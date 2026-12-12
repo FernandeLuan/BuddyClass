@@ -38,7 +38,8 @@ Copie `.env.example` para `.env.local` e preencha as variáveis somente quando o
 Migrações versionadas em `supabase/migrations`:
 
 1. `202612120001_initial_schema.sql` — estrutura inicial dos domínios e políticas RLS.
-2. `202612120002_student_access_hardening.sql` — restringe conteúdo pedagógico às unidades liberadas.\n3. `202612120003_secure_student_mutations.sql` — valida submissões e conclusão de preparações por funções controladas.
+2. `202612120002_student_access_hardening.sql` — restringe conteúdo pedagógico às unidades liberadas.
+3. `202612120003_secure_student_mutations.sql` — valida submissões e conclusão de preparações por funções controladas.
 
 Há somente uma migração com a versão `202612120001`; uma migração duplicada e conflitante foi removida. As migrações ainda **não foram aplicadas ao projeto Supabase remoto**.
 
@@ -60,4 +61,4 @@ O projeto deve permanecer em serviços gratuitos, sem contratar planos, habilita
 
 ## Estado atual
 
-A interface administrativa inicial está publicada e o build/TypeScript foi validado pelo GitHub Actions. As telas de domínio ainda são estados vazios de interface: autenticação, persistência, convites, agenda, conteúdo, atividades, financeiro e notificações ainda não estão funcionais. A integração com o banco remoto não está ativa.
+Foi implementado login Supabase Auth, recuperação de sessão, validação do perfil/role, listagem de alunos, criação/listagem de turmas e agendamento/listagem de encontros. Essas telas dependem de migrations aplicadas e variáveis Supabase configuradas; não há validação de ponta a ponta no banco remoto.\n\nAinda faltam convites seguros de alunos, matrículas, biblioteca pedagógica, liberação de unidades, atividades/correções, financeiro, notificações, experiência completa do aluno, testes de RLS e testes de fluxo. A URL do Worker publicada anteriormente não foi atualizada nem verificada após estas mudanças.
