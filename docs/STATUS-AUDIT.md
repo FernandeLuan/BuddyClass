@@ -1,65 +1,46 @@
 # Auditoria técnica — Buddy Class
 
-Data da auditoria: 2026-12-12
+Atualização: 2026-12-12
 
-## Resumo executivo
+## Estado confirmado no repositório
 
-O repositório contém uma casca visual inicial em React + Vite + TypeScript. Ainda não contém o MVP funcional definido no planejamento do produto. A publicação no Cloudflare comprova apenas que os arquivos estáticos foram compilados e servidos; não comprova autenticação, persistência, regras de negócio ou segurança.
+- React 19 + Vite + TypeScript; Supabase JS client configurado por variáveis de ambiente.
+- Login por e-mail/senha com Supabase Auth, restauração de sessão e logout.
+- Leitura do perfil autenticado e separação inicial por papel admin/aluno.
+- Administrador: listagem de alunos, criação/listagem de turmas e criação/listagem de encontros.
+- Três migrations SQL versionadas com políticas RLS e funções controladas para submissão de respostas e conclusão de preparações.
+- Interface responsiva, com navegação mobile e componentes iniciais de formulário/listagem.
+- GitHub Actions valida TypeScript e build. Isso não valida SQL, RLS, conectividade com Supabase nem fluxos reais.
 
-## O que existe
+## Dependências externas ainda não concluídas
 
-- Aplicação React inicial (`src/App.tsx`).
-- Folha de estilos única (`src/styles.css`).
-- Navegação local entre cinco seções, controlada por estado React.
-- Telas de placeholder para Início, Agenda, Alunos, Atividades e Mais.
-- Dependência do SDK Supabase no `package.json`, mas sem integração identificada nos arquivos inspecionados.
-- Scripts Vite para desenvolvimento, build, preview e typecheck.
+- As migrations ainda não foram aplicadas no projeto Supabase remoto.
+- As variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY não foram verificadas no ambiente de build/publicação.
+- Não foi possível executar testes reais de autenticação, banco ou RLS; não há conexão administrativa Supabase disponível nesta sessão.
+- O Worker publicado anteriormente não foi redeployado/verificado após as alterações recentes.
+- O primeiro administrador ainda precisa ser provisionado por operação confiável no banco.
 
-## Lacunas confirmadas nos arquivos inspecionados
+## Funcionalidades ainda pendentes
 
-- Nenhum fluxo de login, convite, recuperação de senha ou sessão.
-- Nenhuma consulta ou gravação no Supabase.
-- Nenhuma migração SQL ou política RLS identificada.
-- Agenda, alunos e atividades exibem estados vazios; ações estão desabilitadas.
-- A área Mais contém cartões sem navegação ou funcionalidade.
-- Nenhum teste automatizado está configurado no `package.json`.
-- A interface usa um único componente de aplicação e uma folha CSS extensa, sem separação por domínio ou layouts distintos para professor e aluno.
-- Os indicadores da página inicial são placeholders, não métricas reais.
+1. Convites seguros e provisionamento de contas de alunos.
+2. Matrículas e gestão de vínculo aluno/turma.
+3. Biblioteca: cursos, módulos, unidades, versões e materiais.
+4. Recorrência, edição/cancelamento de aulas e liberação de unidades.
+5. Portal funcional do aluno: aulas, conteúdo liberado, preparações e progresso.
+6. Atividades, submissões, tentativas, correção e feedback.
+7. Financeiro: planos, cobranças e registro de pagamentos.
+8. Notificações internas e preferências.
+9. Testes automatizados de interface, integração e autorização positiva/negativa.
+10. Verificação de acessibilidade, segurança e publicação final.
 
-## Riscos
+## Segurança e custo
 
-1. Não cadastrar dados reais de alunos até existir autenticação e RLS testadas.
-2. Não tratar a URL pública do Worker como ambiente seguro para dados privados.
-3. Não adicionar credenciais secretas ao frontend ou ao repositório.
-4. Não habilitar serviços ou planos pagos; o requisito de custo recorrente adicional zero permanece obrigatório.
-
-## Plano de recuperação
-
-### Etapa 1 — Base de produto e qualidade
-- Definir estrutura por domínio e componentes reutilizáveis.
-- Separar layout administrativo e experiência do aluno.
-- Estabelecer tokens visuais, acessibilidade e comportamento responsivo.
-- Configurar testes de unidade e fluxo com Playwright.
-
-### Etapa 2 — Backend seguro
-- Criar migrações PostgreSQL revisáveis.
-- Implementar Auth, perfis, convites e papéis.
-- Aplicar RLS e testes negativos de acesso.
-- Manter o projeto Supabase no plano gratuito, sem ativar recursos pagos.
-
-### Etapa 3 — Fluxos funcionais em ordem de dependência
-1. Login, convite e perfis.
-2. Alunos, turmas e matrículas.
-3. Biblioteca pedagógica e versões.
-4. Agenda, recorrência e liberação de unidades.
-5. Preparações, atividades, respostas e feedback.
-6. Financeiro manual.
-7. Notificações e saúde do sistema.
+- Não habilitar cadastro público.
+- Nunca colocar service_role/secret key no navegador ou no Git.
+- Não inserir dados reais de alunos até aplicar e testar RLS com contas distintas.
+- Manter custo recorrente adicional em R$0; não ativar planos, add-ons ou serviços pagos sem aprovação explícita.
+- O sucesso do build não deve ser descrito como conclusão do produto.
 
 ## Critério de conclusão
 
-Uma seção só será considerada pronta quando possuir interface final, persistência real, validação de regras, permissões RLS correspondentes e testes do fluxo. Uma tela estática ou um deploy bem-sucedido não contam como funcionalidade concluída.
-
-## Limite desta auditoria
-
-A análise foi feita sobre os arquivos README.md, package.json, index.html, src/main.tsx, src/App.tsx, src/styles.css e vite.config.ts. Não representa auditoria completa de todos os arquivos ou de um projeto Supabase, pois não há conexão de banco configurada nesta etapa.
+O Buddy Class só poderá ser declarado pronto quando os fluxos de professor e aluno estiverem completos, dados persistirem no Supabase, as permissões RLS passarem por testes positivos e negativos, as migrations estiverem aplicadas e a versão final estiver publicada e verificada.
