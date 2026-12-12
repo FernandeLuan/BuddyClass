@@ -118,7 +118,7 @@ begin
   insert into public.student_preparations (enrollment_id, unit_id, completed_at)
   values (p_enrollment_id, p_unit_id, now())
   on conflict (enrollment_id, unit_id)
-  do update set completed_at = coalesce(public.student_preparations.completed_at, now())
+  do update set completed_at = coalesce(student_preparations.completed_at, now())
   returning * into v_preparation;
 
   return v_preparation;
