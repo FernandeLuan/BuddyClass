@@ -29,7 +29,7 @@ function Home() {
         <h1>{greeting}</h1>
         <p>Organize suas aulas de inglês e acompanhe a evolução dos seus alunos.</p>
       </div>
-      <div className="hero-art" aria-hidden="true"><img className="hero-mascot" src="/buddy-mascot.webp" alt="" /></div>
+      <div className="hero-art" aria-hidden="true"><img className="hero-mascot mascot-float" src="/buddy-mascot.webp" alt="" /></div>
     </section>
     <section className="section metric-section" aria-label="Resumo">
       <div className="metric-grid">
