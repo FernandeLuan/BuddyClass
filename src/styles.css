@@ -16,3 +16,22 @@
 @media(min-width:760px){body{padding-bottom:100px}.app-shell{max-width:1360px}.app-header{height:76px;padding:10px 32px}.page-content{padding:28px 32px 40px}.hero{min-height:210px;padding:28px 30px;margin-bottom:22px}.hero h1{font-size:31px}.hero p{font-size:14px}.hero-art{width:34%}.hero-mascot{height:100%}.section{margin-bottom:22px}.metric-grid{max-width:760px;gap:13px}.metric-card{min-height:104px;padding:14px}.metric-card>span:last-child{font-size:12px}.panel{max-width:900px;padding:14px}.empty-state{min-height:150px}.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:620px;bottom:14px}.page-intro{padding-top:10px}.page-intro h1{font-size:29px}}
 @media(max-width:390px){.page-content{padding-left:13px;padding-right:13px}.hero{min-height:158px;padding:18px 16px}.hero-copy{max-width:68%}.hero h1{font-size:24px}.hero p{font-size:12px}.hero-art{width:42%}.metric-grid{gap:7px}.metric-card{min-height:84px;padding:10px 8px}.metric-card>span:last-child{font-size:10px}.empty-state p{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Refinos de usabilidade mobile */
+html{overflow-x:hidden;scroll-behavior:smooth}
+body{overflow-x:hidden}
+button:focus-visible{outline:3px solid #86aef3;outline-offset:3px}
+.dashboard-heading button,.quick-actions button,.nav-btn,.header-action,.menu-link{ -webkit-appearance:none; }
+@media(max-width:759px){
+  .page-content{padding-bottom:26px}
+  .hero{min-height:164px}
+  .metric-card{min-height:98px}
+  .dashboard-section{width:100%;min-width:0}
+  .dashboard-card{min-width:0}
+  .dashboard-card .empty-state{padding-left:10px;padding-right:10px}
+  .bottom-nav{min-height:62px}
+  .nav-btn{min-height:48px}
+}
+@media(min-width:760px){
+  .page-content{padding-bottom:40px}
+}

@@ -68,7 +68,7 @@ export default function App() {
   </>, [page]);
   return <div className="app-shell">
     <header className="app-header"><div className="brand"><img className="brand-mascot" src="/buddy-mascot.webp" alt="" /><div className="brand-copy"><strong>Buddy Class</strong></div></div><button className="header-action" aria-label="Perfil do professor"><i className="fa-regular fa-user" /></button></header>
-    <main className="page-content">{content}</main>
-    <nav className="bottom-nav" aria-label="Navegação principal">{navigation.map(item => <button key={item.label} className={page === item.label ? "nav-btn active" : "nav-btn"} onClick={() => setPage(item.label)}><i className={`fa-solid ${item.icon}`} /><span>{item.label}</span></button>)}</nav>
+    <main className="page-content" id="main-content">{content}</main>
+    <nav className="bottom-nav" aria-label="Navegação principal">{navigation.map(item => <button key={item.label} className={page === item.label ? "nav-btn active" : "nav-btn"} aria-current={page === item.label ? "page" : undefined} onClick={() => setPage(item.label)}><i className={`fa-solid ${item.icon}`} /><span>{item.label}</span></button>)}</nav>
   </div>;
 }
