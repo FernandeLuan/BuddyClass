@@ -3,6 +3,8 @@ import type { Session } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 
 type Page = "Início" | "Agenda" | "Alunos" | "Turmas" | "Atividades" | "Biblioteca" | "Financeiro" | "Mais";
+type Profile = { id: string; full_name: string; role: "admin" | "student"; phone: string | null };
+type StudentRow = { profile_id: string; account_status: string; entry_date: string; profile: { full_name: string; email: string; phone: string | null } | null };
 const navigation: { label: Page; icon: string }[] = [
   { label: "Início", icon: "fa-house" }, { label: "Agenda", icon: "fa-calendar-days" },
   { label: "Alunos", icon: "fa-users" }, { label: "Atividades", icon: "fa-book-open" },
@@ -52,6 +54,73 @@ function Login({ onSignedIn }: { onSignedIn: () => void }) {
     </div>
   </main>;
 }
+function StudentsPage() {
+  const [rows, setRows] = useState<StudentRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase) return;
+      setLoading(true); setError("");
+      const { data, error: queryError } = await supabase.from("student_profiles")
+        .select("profile_id, account_status, entry_date, profile:profiles!student_profiles_profile_id_fkey(full_name,email,phone)")
+        .order("entry_date", { ascending: false });
+      if (!active) return;
+      if (queryError) setError("Não foi possível carregar os alunos. Confira se as migrations foram aplicadas.");
+      else setRows((data ?? []) as unknown as StudentRow[]);
+      setLoading(false);
+    }
+    void load(); return () => { active = false; };
+  }, []);
+  return <div className="data-panel">
+    <div className="data-toolbar"><div><h2>Seus alunos</h2><p>Contas individuais e situação de acesso.</p></div><span className="data-count">{rows.length}</span></div>
+    {loading ? <p className="data-message">Carregando alunos...</p> : error ? <p className="data-error" role="alert">{error}</p> : rows.length === 0 ? <EmptyState icon="fa-users" title="Nenhum aluno cadastrado" text="As contas de aluno aparecerão aqui depois de serem criadas no Supabase Auth." /> :
+      <div className="data-list">{rows.map(row => <article className="data-row" key={row.profile_id}><span className="avatar-initial">{(row.profile?.full_name ?? "A").slice(0,1).toUpperCase()}</span><div className="data-row-main"><b>{row.profile?.full_name ?? "Nome não informado"}</b><small>{row.profile?.email ?? "Sem e-mail"} · Desde {new Date(row.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</small></div><span className={row.account_status === "active" ? "status-pill status-active" : "status-pill"}>{row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}</span></article>)}</div>}
+    <p className="data-footnote">Por segurança, convites e criação de contas ainda precisam ser feitos pelo painel administrativo do Supabase. Não há cadastro público.</p>
+  </div>;
+}
+function ClassesPage() {
+  const [classes, setClasses] = useState<Array<{id:string;name:string;description:string|null;status:string;meet_url:string|null}>>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [meetUrl, setMeetUrl] = useState("");
+  const [status, setStatus] = useState("planned");
+  async function load() {
+    if (!supabase) return;
+    setLoading(true);
+    const {data,error:loadError}=await supabase.from("classes").select("id,name,description,status,meet_url").order("created_at",{ascending:false});
+    if(loadError) setError("Não foi possível carregar as turmas. Verifique a conexão e as migrations.");
+    else setClasses((data??[]) as typeof classes);
+    setLoading(false);
+  }
+  useEffect(()=>{void load();},[]);
+  async function createClass(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if(!supabase) return;
+    setSaving(true);setError("");
+    const {error:saveError}=await supabase.from("classes").insert({name:name.trim(),description:description.trim()||null,meet_url:meetUrl.trim()||null,status});
+    setSaving(false);
+    if(saveError){setError("Não foi possível salvar a turma. Verifique se sua conta tem permissão de administrador.");return;}
+    setName("");setDescription("");setMeetUrl("");setStatus("planned");await load();
+  }
+  return <div className="data-panel">
+    <div className="data-toolbar"><div><h2>Turmas</h2><p>Grupos, links de aula e situação.</p></div><span className="data-count">{classes.length}</span></div>
+    <form className="data-form" onSubmit={createClass}><h3>Nova turma</h3>
+      <label htmlFor="class-name">Nome da turma</label><input id="class-name" value={name} onChange={e=>setName(e.target.value)} maxLength={120} required placeholder="Ex.: Inglês iniciante - noite"/>
+      <label htmlFor="class-description">Descrição (opcional)</label><textarea id="class-description" value={description} onChange={e=>setDescription(e.target.value)} rows={2} placeholder="Objetivo ou observações"/>
+      <label htmlFor="class-meet">Link do Google Meet (opcional)</label><input id="class-meet" type="url" value={meetUrl} onChange={e=>setMeetUrl(e.target.value)} placeholder="https://meet.google.com/..."/>
+      <label htmlFor="class-status">Situação</label><select id="class-status" value={status} onChange={e=>setStatus(e.target.value)}><option value="planned">Planejada</option><option value="active">Ativa</option><option value="paused">Pausada</option><option value="ended">Encerrada</option></select>
+      <button type="submit" disabled={saving}>{saving?"Salvando...":"Criar turma"}</button>
+    </form>
+    {error&&<p className="data-error" role="alert">{error}</p>}
+    <h3 className="list-heading">Turmas cadastradas</h3>
+    {loading?<p className="data-message">Carregando turmas...</p>:classes.length===0?<EmptyState icon="fa-chalkboard-user" title="Nenhuma turma criada" text="Crie a primeira turma usando o formulário acima."/>:
+      <div className="data-list">{classes.map(item=><article className="data-row class-row" key={item.id}><span className="avatar-initial"><i className="fa-solid fa-chalkboard-user"/></span><div className="data-row-main"><b>{item.name}</b><small>{item.description||"Sem descrição"}{item.meet_url?" · Link de Meet configurado":""}</small></div><span className="status-pill">{item.status==="active"?"Ativa":item.status==="paused"?"Pausada":item.status==="ended"?"Encerrada":"Planejada"}</span></article>)}</div>}
+  </div>;
+}
 function Home({ go, name }: { go: (page: Page) => void; name: string }) {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia!" : hour < 18 ? "Boa tarde!" : "Boa noite!";
@@ -74,22 +143,38 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [page, setPage] = useState<Page>("Início");
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState("");
   useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
     let alive = true;
     supabase.auth.getSession().then(({ data }) => { if (alive) { setSession(data.session); setAuthReady(true); } });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession); setAuthReady(true);
+      setSession(nextSession); setProfile(null); setProfileError(""); setAuthReady(true);
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
+  useEffect(() => {
+    let active = true;
+    async function loadProfile() {
+      if (!supabase || !session) { setProfile(null); return; }
+      const { data, error } = await supabase.from("profiles").select("id,full_name,role,phone").eq("id", session.user.id).maybeSingle();
+      if (!active) return;
+      if (error || !data) setProfileError("Não foi possível validar seu perfil. Peça ao administrador para conferir sua conta.");
+      else setProfile(data as Profile);
+    }
+    void loadProfile(); return () => { active = false; };
+  }, [session]);
   const content = useMemo(() => page === "Início" ? <Home go={setPage} name={session?.user.user_metadata?.full_name ?? ""} /> : <>
     <div className="page-intro"><h1>{pages[page].title}</h1><p>{pages[page].description}</p></div>
-    {page === "Mais" ? <div className="menu-list">{(["Turmas", "Biblioteca", "Financeiro"] as Page[]).map(item => <button className="menu-link" key={item} onClick={() => setPage(item)}><span className="menu-icon"><i className={`fa-solid ${item === "Turmas" ? "fa-chalkboard-user" : item === "Biblioteca" ? "fa-book-open" : "fa-wallet"}`} /></span><span><b>{item}</b><small>{item === "Turmas" ? "Grupos e horários de aula" : item === "Biblioteca" ? "Módulos e unidades de inglês" : "Cobranças e pagamentos"}</small></span><i className="fa-solid fa-chevron-right menu-chevron" /></button>)}</div> : <div className="panel"><EmptyState icon={pages[page].icon} title={pages[page].empty} text={pages[page].detail} /></div>}
+    {page === "Alunos" ? <StudentsPage /> : page === "Turmas" ? <ClassesPage /> : page === "Mais" ? <div className="menu-list">{(["Turmas", "Biblioteca", "Financeiro"] as Page[]).map(item => <button className="menu-link" key={item} onClick={() => setPage(item)}><span className="menu-icon"><i className={`fa-solid ${item === "Turmas" ? "fa-chalkboard-user" : item === "Biblioteca" ? "fa-book-open" : "fa-wallet"}`} /></span><span><b>{item}</b><small>{item === "Turmas" ? "Grupos e horários de aula" : item === "Biblioteca" ? "Módulos e unidades de inglês" : "Cobranças e pagamentos"}</small></span><i className="fa-solid fa-chevron-right menu-chevron" /></button>)}</div> : <div className="panel"><EmptyState icon={pages[page].icon} title={pages[page].empty} text={pages[page].detail} /></div>}
   </>, [page, session]);
   if (!authReady) return <div className="auth-loading">Carregando acesso...</div>;
   if (!session) return <Login onSignedIn={() => setPage("Início")} />;
-  const displayName = session.user.user_metadata?.full_name || session.user.email || "Conta";
+  if (profileError) return <main className="auth-screen"><div className="auth-card"><h1>Acesso não validado</h1><p>{profileError}</p><button className="auth-logout" onClick={()=>supabase?.auth.signOut()}>Sair</button></div></main>;
+  if (!profile) return <div className="auth-loading">Validando seu perfil...</div>;
+  if (profile.role === "student") return <main className="auth-screen"><div className="auth-card"><img className="auth-mascot" src="/buddy-mascot.webp" alt=""/><h1>Olá, {profile.full_name}</h1><p>Sua área de aluno está sendo preparada. Entre em contato com seu professor para saber sobre suas aulas.</p><button className="auth-logout" onClick={()=>supabase?.auth.signOut()}>Sair da conta</button></div></main>;
+  const displayName = profile.full_name || session.user.email || "Conta";
   return <div className="app-shell">
     <header className="app-header"><div className="brand"><img className="brand-mascot" src="/buddy-mascot.webp" alt="" /><div className="brand-copy"><strong>Buddy Class</strong></div></div><div className="account-area"><span>{displayName}</span><button className="header-action" aria-label="Sair da conta" onClick={() => supabase?.auth.signOut()}><i className="fa-solid fa-arrow-right-from-bracket" /></button></div></header>
     <main className="page-content" id="main-content">{content}</main>
