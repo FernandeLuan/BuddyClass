@@ -80,6 +80,49 @@ function StudentsPage() {
     <p className="data-footnote">Por segurança, convites e criação de contas ainda precisam ser feitos pelo painel administrativo do Supabase. Não há cadastro público.</p>
   </div>;
 }
+function AgendaPage() {
+  const [classes,setClasses]=useState<Array<{id:string;name:string;meet_url:string|null}>>([]);
+  const [sessions,setSessions]=useState<Array<{id:string;class_id:string;starts_at:string;duration_minutes:number;meet_url:string|null;status:string}>>([]);
+  const [classId,setClassId]=useState(""); const [startsAt,setStartsAt]=useState("");
+  const [duration,setDuration]=useState("60"); const [meetUrl,setMeetUrl]=useState("");
+  const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState("");
+  async function load(){
+    if(!supabase)return;
+    setLoading(true);setError("");
+    const [classResult,sessionResult]=await Promise.all([
+      supabase.from("classes").select("id,name,meet_url").order("name"),
+      supabase.from("class_sessions").select("id,class_id,starts_at,duration_minutes,meet_url,status").gte("starts_at",new Date(Date.now()-86400000).toISOString()).order("starts_at").limit(50)
+    ]);
+    if(classResult.error||sessionResult.error)setError("Não foi possível carregar a agenda. Verifique a conexão e as migrations.");
+    else {const cs=(classResult.data??[]) as typeof classes;setClasses(cs);setSessions((sessionResult.data??[]) as typeof sessions);if(!classId&&cs[0])setClassId(cs[0].id);}
+    setLoading(false);
+  }
+  useEffect(()=>{void load();},[]);
+  async function createSession(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||!classId)return;
+    setSaving(true);setError("");
+    const selected=classes.find(item=>item.id===classId);
+    const {error:saveError}=await supabase.from("class_sessions").insert({class_id:classId,starts_at:new Date(startsAt).toISOString(),duration_minutes:Number(duration),timezone:"America/Sao_Paulo",meet_url:meetUrl.trim()||selected?.meet_url||null});
+    setSaving(false);
+    if(saveError){setError("Não foi possível agendar. Confira se sua conta é administradora e se a turma está cadastrada.");return;}
+    setStartsAt("");setMeetUrl("");await load();
+  }
+  const className=(id:string)=>classes.find(item=>item.id===id)?.name??"Turma";
+  return <div className="data-panel">
+    <div className="data-toolbar"><div><h2>Agenda de aulas</h2><p>Agende encontros e organize os links do Meet.</p></div></div>
+    <form className="data-form" onSubmit={createSession}><h3>Novo encontro</h3>
+      <label htmlFor="session-class">Turma</label><select id="session-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione uma turma</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select>
+      <label htmlFor="session-date">Data e horário</label><input id="session-date" type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} required/>
+      <label htmlFor="session-duration">Duração</label><select id="session-duration" value={duration} onChange={e=>setDuration(e.target.value)}><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option></select>
+      <label htmlFor="session-meet">Link do Meet (opcional)</label><input id="session-meet" type="url" value={meetUrl} onChange={e=>setMeetUrl(e.target.value)} placeholder="https://meet.google.com/..."/>
+      <button type="submit" disabled={saving||!classes.length}>{saving?"Agendando...":"Agendar aula"}</button>
+    </form>
+    {error&&<p className="data-error" role="alert">{error}</p>}
+    <h3 className="list-heading">Próximos encontros</h3>
+    {loading?<p className="data-message">Carregando agenda...</p>:sessions.length===0?<EmptyState icon="fa-calendar-day" title="Nenhuma aula agendada" text="Crie um encontro no formulário acima."/>:
+    <div className="data-list">{sessions.map(item=><article className="data-row" key={item.id}><span className="avatar-initial"><i className="fa-solid fa-calendar-day"/></span><div className="data-row-main"><b>{className(item.class_id)}</b><small>{new Date(item.starts_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})} · {item.duration_minutes} min{item.meet_url?" · Meet configurado":""}</small></div><span className="status-pill">{item.status==="canceled"?"Cancelada":item.status==="completed"?"Concluída":"Agendada"}</span></article>)}</div>}
+  </div>;
+}
 function ClassesPage() {
   const [classes, setClasses] = useState<Array<{id:string;name:string;description:string|null;status:string;meet_url:string|null}>>([]);
   const [loading, setLoading] = useState(true);
@@ -167,7 +210,7 @@ export default function App() {
   }, [session]);
   const content = useMemo(() => page === "Início" ? <Home go={setPage} name={session?.user.user_metadata?.full_name ?? ""} /> : <>
     <div className="page-intro"><h1>{pages[page].title}</h1><p>{pages[page].description}</p></div>
-    {page === "Alunos" ? <StudentsPage /> : page === "Turmas" ? <ClassesPage /> : page === "Mais" ? <div className="menu-list">{(["Turmas", "Biblioteca", "Financeiro"] as Page[]).map(item => <button className="menu-link" key={item} onClick={() => setPage(item)}><span className="menu-icon"><i className={`fa-solid ${item === "Turmas" ? "fa-chalkboard-user" : item === "Biblioteca" ? "fa-book-open" : "fa-wallet"}`} /></span><span><b>{item}</b><small>{item === "Turmas" ? "Grupos e horários de aula" : item === "Biblioteca" ? "Módulos e unidades de inglês" : "Cobranças e pagamentos"}</small></span><i className="fa-solid fa-chevron-right menu-chevron" /></button>)}</div> : <div className="panel"><EmptyState icon={pages[page].icon} title={pages[page].empty} text={pages[page].detail} /></div>}
+    {page === "Agenda" ? <AgendaPage /> : page === "Alunos" ? <StudentsPage /> : page === "Turmas" ? <ClassesPage /> : page === "Mais" ? <div className="menu-list">{(["Turmas", "Biblioteca", "Financeiro"] as Page[]).map(item => <button className="menu-link" key={item} onClick={() => setPage(item)}><span className="menu-icon"><i className={`fa-solid ${item === "Turmas" ? "fa-chalkboard-user" : item === "Biblioteca" ? "fa-book-open" : "fa-wallet"}`} /></span><span><b>{item}</b><small>{item === "Turmas" ? "Grupos e horários de aula" : item === "Biblioteca" ? "Módulos e unidades de inglês" : "Cobranças e pagamentos"}</small></span><i className="fa-solid fa-chevron-right menu-chevron" /></button>)}</div> : <div className="panel"><EmptyState icon={pages[page].icon} title={pages[page].empty} text={pages[page].detail} /></div>}
   </>, [page, session]);
   if (!authReady) return <div className="auth-loading">Carregando acesso...</div>;
   if (!session) return <Login onSignedIn={() => setPage("Início")} />;
