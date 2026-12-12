@@ -20,7 +20,7 @@ const pages: Record<Exclude<Page, "Início">, { title: string; description: stri
 function EmptyState({ icon, title, text }: { icon: string; title: string; text: string }) {
   return <div className="empty-state"><span className="empty-icon"><i className={`fa-solid ${icon}`} /></span><h3>{title}</h3><p>{text}</p></div>;
 }
-function Home() {
+function Home({ go }: { go: (page: Page) => void }) {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia!" : hour < 18 ? "Boa tarde!" : "Boa noite!";
   return <>
@@ -31,21 +31,36 @@ function Home() {
       </div>
       <div className="hero-art" aria-hidden="true"><img className="hero-mascot mascot-float" src="/buddy-mascot.webp" alt="" /></div>
     </section>
-    <section className="section metric-section" aria-label="Resumo">
+    <section className="section metric-section" aria-label="Resumo do dia">
       <div className="metric-grid">
-        <article className="metric-card"><span className="metric-icon blue"><i className="fa-solid fa-calendar-check" /></span><span>Aulas de hoje</span></article>
-        <article className="metric-card"><span className="metric-icon violet"><i className="fa-solid fa-pen-to-square" /></span><span>Para corrigir</span></article>
-        <article className="metric-card"><span className="metric-icon green"><i className="fa-solid fa-user-group" /></span><span>Alunos ativos</span></article>
+        <article className="metric-card"><span className="metric-icon blue"><i className="fa-solid fa-calendar-check" /></span><strong>—</strong><span>Aulas de hoje</span></article>
+        <article className="metric-card"><span className="metric-icon violet"><i className="fa-solid fa-pen-to-square" /></span><strong>—</strong><span>Para corrigir</span></article>
+        <article className="metric-card"><span className="metric-icon green"><i className="fa-solid fa-user-group" /></span><strong>—</strong><span>Alunos ativos</span></article>
       </div>
     </section>
-    <section className="section">
-      <div className="panel"><EmptyState icon="fa-calendar-check" title="Tudo pronto para começar" text="Quando você cadastrar suas turmas e horários, os próximos encontros aparecerão aqui." /></div>
+    <section className="dashboard-section">
+      <div className="dashboard-heading"><h2>Próximas aulas</h2><button onClick={() => go("Agenda")}>Agenda <i className="fa-solid fa-arrow-right" /></button></div>
+      <div className="dashboard-card"><EmptyState icon="fa-calendar-day" title="Nenhuma aula agendada" text="Cadastre uma turma e defina os encontros para visualizar sua agenda aqui." /></div>
+    </section>
+    <section className="dashboard-section">
+      <div className="dashboard-heading"><h2>Preparações</h2><button onClick={() => go("Atividades")}>Ver atividades <i className="fa-solid fa-arrow-right" /></button></div>
+      <div className="dashboard-card compact-card"><EmptyState icon="fa-book-open" title="Nenhuma preparação pendente" text="As preparações dos alunos aparecerão aqui." /></div>
+    </section>
+    <section className="dashboard-section">
+      <div className="dashboard-heading"><h2>Atividades para corrigir</h2></div>
+      <div className="dashboard-card compact-card"><EmptyState icon="fa-pen-to-square" title="Tudo em dia" text="Quando os alunos enviarem respostas, você poderá revisar aqui." /></div>
+    </section>
+    <section className="quick-actions" aria-label="Ações rápidas">
+      <button onClick={() => go("Alunos")}><i className="fa-solid fa-user-plus" /><span>Novo aluno</span></button>
+      <button onClick={() => go("Turmas")}><i className="fa-solid fa-chalkboard-user" /><span>Nova turma</span></button>
+      <button onClick={() => go("Biblioteca")}><i className="fa-solid fa-book-open" /><span>Biblioteca</span></button>
+      <button onClick={() => go("Financeiro")}><i className="fa-solid fa-wallet" /><span>Financeiro</span></button>
     </section>
   </>;
 }
 export default function App() {
   const [page, setPage] = useState<Page>("Início");
-  const content = useMemo(() => page === "Início" ? <Home /> : <>
+  const content = useMemo(() => page === "Início" ? <Home go={setPage} /> : <>
     <div className="page-intro"><h1>{pages[page].title}</h1><p>{pages[page].description}</p></div>
     {page === "Mais" ? <div className="menu-list">
       {(["Turmas", "Biblioteca", "Financeiro"] as Page[]).map((item) => <button className="menu-link" key={item} onClick={() => setPage(item)}><span className="menu-icon"><i className={`fa-solid ${item === "Turmas" ? "fa-chalkboard-user" : item === "Biblioteca" ? "fa-book-open" : "fa-wallet"}`} /></span><span><b>{item}</b><small>{item === "Turmas" ? "Grupos e horários de aula" : item === "Biblioteca" ? "Módulos e unidades de inglês" : "Cobranças e pagamentos"}</small></span><i className="fa-solid fa-chevron-right menu-chevron" /></button>)}
