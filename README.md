@@ -35,11 +35,16 @@ Copie `.env.example` para `.env.local` e preencha as variáveis somente quando o
 
 ## Banco de dados
 
-As migrações versionadas ficam em `supabase/migrations`.
+Migrações versionadas em `supabase/migrations`:
 
-A migração inicial `202612120001_core_identity_classes.sql` cria perfis, perfis de estudante, turmas, matrículas, funções auxiliares e políticas RLS. Ela está **no repositório, mas ainda não foi aplicada** ao projeto Supabase remoto. Revise e aplique pelo SQL Editor antes de conectar dados reais.
+1. `202612120001_initial_schema.sql` — estrutura inicial dos domínios e políticas RLS.
+2. `202612120002_student_access_hardening.sql` — restringe conteúdo pedagógico às unidades liberadas e habilita submissões próprias.
 
-Depois de criar a conta do proprietário no Supabase Auth, o primeiro administrador deve ser provisionado manualmente no banco, conforme o comentário final da migração. Não permita que um usuário se promova a administrador pela interface ou por metadados de cadastro.
+Há somente uma migração com a versão `202612120001`; uma migração duplicada e conflitante foi removida. As migrações ainda **não foram aplicadas ao projeto Supabase remoto**.
+
+Antes de aplicar em produção, concluir a revisão das políticas RLS e executar testes positivos e negativos com contas de administrador, aluno ativo e aluno inativo. Não cadastrar dados reais de alunos antes dessa validação.
+
+O primeiro administrador deve ser provisionado por operação confiável no banco, após criar a identidade do proprietário no Supabase Auth. O papel nunca pode ser definido por metadados controlados pelo usuário nem por cadastro público.
 
 ## Segurança
 
@@ -55,4 +60,4 @@ O projeto deve permanecer em serviços gratuitos, sem contratar planos, habilita
 
 ## Estado atual
 
-A interface administrativa inicial foi reconstruída e o build foi validado pelo GitHub Actions. As telas de domínio ainda são estados vazios de interface: autenticação, persistência, convites, agenda, conteúdo, atividades, financeiro e notificações ainda não estão funcionais. A integração com o banco remoto não está ativa.
+A interface administrativa inicial está publicada e o build/TypeScript foi validado pelo GitHub Actions. As telas de domínio ainda são estados vazios de interface: autenticação, persistência, convites, agenda, conteúdo, atividades, financeiro e notificações ainda não estão funcionais. A integração com o banco remoto não está ativa.
