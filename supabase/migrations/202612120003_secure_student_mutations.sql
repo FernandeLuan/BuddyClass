@@ -124,7 +124,6 @@ begin
   return v_preparation;
 end;
 $;
-
 revoke all on function public.complete_student_preparation(uuid, uuid) from public;
 revoke all on function public.complete_student_preparation(uuid, uuid) from anon;
 grant execute on function public.complete_student_preparation(uuid, uuid) to authenticated;
