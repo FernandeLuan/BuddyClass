@@ -21,20 +21,16 @@ function EmptyState({ icon, title, text }: { icon: string; title: string; text: 
   return <div className="empty-state"><span className="empty-icon"><i className={`fa-solid ${icon}`} /></span><h3>{title}</h3><p>{text}</p></div>;
 }
 function Home({ go }: { go: (page: Page) => void }) {
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   return <>
     <section className="hero">
       <div className="hero-copy">
-        <span className="hero-kicker">SEU ESPAÇO DE ENSINO</span>
-        <h1>{greeting}!</h1>
+        <h1>Bem-vindo ao Buddy Class!</h1>
         <p>Organize suas aulas de inglês e acompanhe a evolução dos seus alunos.</p>
-        <button className="btn btn-light" onClick={() => go("Agenda")}>Ver minha agenda <i className="fa-solid fa-arrow-right" /></button>
       </div>
         <img className="hero-mascot" src="/buddy-mascot.webp" alt="" />
     </section>
     <section className="section">
-      <div className="section-head"><div><span className="eyebrow">VISÃO GERAL</span><h2>Seu resumo</h2></div><span className="section-note">Dados não conectados</span></div>
+      
       <div className="metric-grid">
         <article className="metric-card"><span className="metric-icon blue"><i className="fa-solid fa-calendar-check" /></span><strong>—</strong><span>Aulas de hoje</span></article>
         <article className="metric-card"><span className="metric-icon violet"><i className="fa-solid fa-pen-to-square" /></span><strong>—</strong><span>Para corrigir</span></article>
@@ -42,7 +38,7 @@ function Home({ go }: { go: (page: Page) => void }) {
       </div>
     </section>
     <section className="section">
-      <div className="section-head"><div><span className="eyebrow">ROTINA</span><h2>Próximas aulas</h2></div><button className="text-action" onClick={() => go("Agenda")}>Ver agenda <i className="fa-solid fa-arrow-right" /></button></div>
+      
       <div className="panel"><EmptyState icon="fa-calendar-day" title="Nenhuma aula agendada" text="Cadastre uma turma e defina os encontros para visualizar sua rotina por aqui." /></div>
     </section>
     <section className="section">
@@ -64,7 +60,7 @@ export default function App() {
     </div> : <div className="panel"><EmptyState icon={pages[page].icon} title={pages[page].empty} text={pages[page].detail} /></div>}
   </>, [page]);
   return <div className="app-shell">
-    <header className="app-header"><div className="brand"><img className="brand-mascot" src="/buddy-mascot.webp" alt="Mascote Buddy" /><div className="brand-copy"><strong>Buddy Class</strong><span>Seu espaço de ensino</span></div></div><button className="header-action" aria-label="Perfil do professor"><i className="fa-regular fa-user" /></button></header>
+    <header className="app-header"><div className="brand"><img className="brand-mascot" src="/buddy-mascot.webp" alt="Mascote Buddy" /><div className="brand-copy"><strong>Buddy Class</strong></div></div><button className="header-action" aria-label="Perfil do professor"><i className="fa-regular fa-user" /></button></header>
     <main className="page-content">{content}<footer>Buddy Class <span>·</span> Inglês com organização e propósito</footer></main>
     <nav className="bottom-nav" aria-label="Navegação principal">{navigation.map(item => <button key={item.label} className={page === item.label ? "nav-btn active" : "nav-btn"} onClick={() => setPage(item.label)}><i className={`fa-solid ${item.icon}`} /><span>{item.label}</span></button>)}</nav>
   </div>;
