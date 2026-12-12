@@ -1,85 +1,9 @@
 import { useMemo, useState } from "react";
-
-type Page = "Início" | "Agenda" | "Alunos" | "Atividades" | "Mais";
-
-const navigation: { label: Page; icon: string }[] = [
-  { label: "Início", icon: "⌂" },
-  { label: "Agenda", icon: "▦" },
-  { label: "Alunos", icon: "◎" },
-  { label: "Atividades", icon: "✎" },
-  { label: "Mais", icon: "•••" },
-];
-
-function EmptyState({ title, description }: { title: string; description: string }) {
-  return <div className="empty-state"><div className="empty-symbol">✦</div><h3>{title}</h3><p>{description}</p></div>;
-}
-
-function Dashboard() {
-  return <>
-    <section className="welcome">
-      <div className="welcome-text"><p className="eyebrow">VISÃO GERAL</p><h2>Organize suas aulas.<br /><em>Acompanhe cada evolução.</em></h2><p className="welcome-copy">Sua rotina de ensino, em um só lugar.</p></div>
-      <div className="buddy" aria-label="Mascote Buddy ilustrativo"><span className="buddy-eye left" /><span className="buddy-eye right" /><span className="buddy-smile" /></div>
-    </section>
-    <div className="section-heading"><div><p className="eyebrow">ACOMPANHAMENTO</p><h3>Resumo da sua rotina</h3></div><span className="muted">Sem dados conectados</span></div>
-    <div className="stat-grid">
-      <article className="stat-card"><span className="stat-icon">◷</span><p>Aulas hoje</p><strong>—</strong><small>Será exibido após conectar o banco</small></article>
-      <article className="stat-card"><span className="stat-icon">✎</span><p>Preparações</p><strong>—</strong><small>Atividades aguardando acompanhamento</small></article>
-      <article className="stat-card"><span className="stat-icon">◎</span><p>Alunos ativos</p><strong>—</strong><small>Alunos com matrícula ativa</small></article>
-    </div>
-    <div className="notice"><span>i</span><p><strong>Ambiente inicial.</strong> A interface está pronta para a próxima etapa. Nenhum dado de aluno é fictício ou está sendo apresentado como real.</p></div>
-  </>;
-}
-
-function Agenda() {
-  return <><PageHeading eyebrow="ROTINA" title="Agenda de aulas" description="Visualize aulas, horários, links e alterações das turmas." /><EmptyState title="Agenda ainda não conectada" description="As aulas aparecerão aqui depois da configuração do Supabase e do cadastro das turmas." /></>;
-}
-
-function Students() {
-  return <><PageHeading eyebrow="GESTÃO" title="Alunos" description="Cadastre alunos, acompanhe matrículas e consulte o histórico individual." /><div className="toolbar"><input aria-label="Buscar aluno" placeholder="Buscar aluno por nome ou e-mail" disabled /><button disabled>＋ Novo aluno</button></div><EmptyState title="Nenhum aluno cadastrado" description="O cadastro será habilitado quando autenticação, permissões e tabelas estiverem configuradas." /></>;
-}
-
-function Activities() {
-  return <><PageHeading eyebrow="ENSINO" title="Atividades" description="Acompanhe preparações, respostas e correções dos alunos." /><div className="tabs"><span className="selected">Pendentes</span><span>Em andamento</span><span>Aguardando correção</span><span>Corrigidas</span></div><EmptyState title="Sem atividades para mostrar" description="As atividades serão listadas aqui conforme forem liberadas para as turmas." /></>;
-}
-
-function More() {
-  return <><PageHeading eyebrow="CONFIGURAÇÕES" title="Mais" description="Acesse as áreas complementares do Buddy Class." /><div className="more-grid">
-    <article><span>▤</span><h3>Preparações</h3><p>Materiais e tarefas antes das aulas.</p></article>
-    <article><span>▣</span><h3>Turmas</h3><p>Organização de alunos, conteúdo e encontros.</p></article>
-    <article><span>＄</span><h3>Financeiro</h3><p>Cobranças e pagamentos registrados manualmente.</p></article>
-    <article><span>♧</span><h3>Notificações</h3><p>Avisos internos para professor e aluno.</p></article>
-    <article><span>⚙</span><h3>Configurações</h3><p>Preferências e dados do ambiente.</p></article>
-    <article><span>⌁</span><h3>Saúde do sistema</h3><p>Uso do banco e limites do plano gratuito.</p></article>
-  </div></>;
-}
-
-function PageHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
-  return <div className="page-heading"><p className="eyebrow">{eyebrow}</p><h2>{title}</h2><p>{description}</p></div>;
-}
-
-export default function App() {
-  const [page, setPage] = useState<Page>("Início");
-  const content = useMemo(() => {
-    switch (page) {
-      case "Agenda": return <Agenda />;
-      case "Alunos": return <Students />;
-      case "Atividades": return <Activities />;
-      case "Mais": return <More />;
-      default: return <Dashboard />;
-    }
-  }, [page]);
-
-  return <main className="app-shell">
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-mark">B</div><div><p className="eyebrow">PLATAFORMA DE ENSINO</p><h1>Buddy Class</h1></div></div>
-      <nav aria-label="Navegação principal">{navigation.map(item => <button key={item.label} onClick={() => setPage(item.label)} className={page === item.label ? "nav-item active" : "nav-item"} aria-current={page === item.label ? "page" : undefined}><span className="nav-icon">{item.icon}</span>{item.label}</button>)}</nav>
-      <div className="sidebar-footer"><span className="avatar">P</span><div><strong>Professor</strong><small>Área administrativa</small></div><span className="footer-menu">•••</span></div>
-    </aside>
-    <section className="workspace">
-      <header className="topbar"><div><span className="eyebrow">BUDDY CLASS</span><p className="date-line">Seu espaço de ensino</p></div><span className="status-pill"><span /> Ambiente inicial</span></header>
-      {content}
-      <footer>Buddy Class <span>•</span> Fundação do produto em desenvolvimento</footer>
-    </section>
-    <nav className="mobile-nav" aria-label="Navegação móvel">{navigation.map(item => <button key={item.label} onClick={() => setPage(item.label)} className={page === item.label ? "active" : ""}><span>{item.icon}</span>{item.label}</button>)}</nav>
-  </main>;
-}
+type Page = "Início" | "Agenda" | "Alunos" | "Atividades" | "Turmas" | "Financeiro" | "Biblioteca" | "Configurações";
+const nav: {label:Page;icon:string;group:string}[]=[{label:"Início",icon:"⌂",group:"PRINCIPAL"},{label:"Agenda",icon:"▦",group:"PRINCIPAL"},{label:"Alunos",icon:"♙",group:"ENSINO"},{label:"Turmas",icon:"▤",group:"ENSINO"},{label:"Atividades",icon:"✎",group:"ENSINO"},{label:"Biblioteca",icon:"▧",group:"ENSINO"},{label:"Financeiro",icon:"＄",group:"GESTÃO"},{label:"Configurações",icon:"⚙",group:"GESTÃO"}];
+function Buddy(){return <div className="buddy-scene" role="img" aria-label="Mascote Buddy, personagem branco e azul de olhos grandes"><div className="buddy-character"><i className="spike spike-one"/><i className="spike spike-two"/><i className="spike spike-three"/><i className="brow brow-one"/><i className="brow brow-two"/><i className="eye eye-one"><b/></i><i className="eye eye-two"><b/></i><i className="freckles freckles-one"/><i className="freckles freckles-two"/><i className="mouth"/></div></div>}
+function Heading({kicker,title,description}:{kicker:string;title:string;description:string}){return <div className="page-heading"><span className="kicker">{kicker}</span><h2>{title}</h2><p>{description}</p></div>}
+function Empty({icon,title,text}:{icon:string;title:string;text:string}){return <div className="empty-panel"><span className="empty-icon">{icon}</span><h3>{title}</h3><p>{text}</p></div>}
+function Dashboard({go}:{go:(p:Page)=>void}){return <><section className="hero"><div className="hero-copy"><span className="kicker">ESPAÇO DO PROFESSOR</span><h2>Ensinar fica mais leve<br/><em>quando tudo se conecta.</em></h2><p>Organize suas aulas, acompanhe seus alunos e cuide da evolução de cada turma em um só lugar.</p><button className="primary-btn" onClick={()=>go("Agenda")}>Abrir minha agenda <span>→</span></button></div><Buddy/><div className="hero-orb orb-a"/><div className="hero-orb orb-b"/></section><div className="section-title"><div><span className="kicker">VISÃO GERAL</span><h3>Seu resumo</h3></div><span className="muted">Indicadores disponíveis após conectar o banco.</span></div><div className="metrics"><article className="metric"><span className="metric-icon blue">▦</span><div><small>Aulas de hoje</small><strong>—</strong><span>Agenda ainda não conectada</span></div></article><article className="metric"><span className="metric-icon lilac">✎</span><div><small>Para corrigir</small><strong>—</strong><span>Respostas aguardando revisão</span></div></article><article className="metric"><span className="metric-icon peach">♙</span><div><small>Alunos ativos</small><strong>—</strong><span>Matrículas ativas</span></div></article></div><div className="lower-grid"><section className="content-card"><div className="card-heading"><div><span className="kicker">ACOMPANHAMENTO</span><h3>Próximas aulas</h3></div><button className="text-btn" onClick={()=>go("Agenda")}>Ver agenda →</button></div><Empty icon="◷" title="Sua agenda está pronta para começar" text="Quando as turmas e os encontros forem cadastrados, você verá aqui os próximos horários e links do Google Meet."/></section><section className="content-card quick-card"><span className="kicker">ATALHOS</span><h3>O que você precisa fazer?</h3><button className="quick-link" onClick={()=>go("Alunos")}><span className="quick-icon">＋</span><span><b>Adicionar aluno</b><small>Crie o acesso de um estudante</small></span><i>→</i></button><button className="quick-link" onClick={()=>go("Turmas")}><span className="quick-icon">▤</span><span><b>Organizar turmas</b><small>Gerencie alunos e encontros</small></span><i>→</i></button><button className="quick-link" onClick={()=>go("Biblioteca")}><span className="quick-icon">▧</span><span><b>Conteúdo das aulas</b><small>Monte sua sequência pedagógica</small></span><i>→</i></button></section></div></>}
+const info:Record<Exclude<Page,"Início">,{kicker:string;title:string;description:string;icon:string;emptyTitle:string;emptyText:string}>={Agenda:{kicker:"ROTINA",title:"Agenda de aulas",description:"Planeje encontros, acompanhe alterações e acesse os links das suas aulas.",icon:"◷",emptyTitle:"Nenhum encontro cadastrado",emptyText:"Depois de criar uma turma e definir a recorrência, seus encontros aparecerão nesta agenda."},Alunos:{kicker:"ENSINO",title:"Seus alunos",description:"Gerencie convites, perfis, matrículas e o histórico de aprendizagem.",icon:"♙",emptyTitle:"Sua lista de alunos começa aqui",emptyText:"O cadastro será habilitado junto com autenticação e permissões individuais. Nenhum aluno fictício será exibido."},Atividades:{kicker:"APRENDIZAGEM",title:"Atividades e correções",description:"Acompanhe preparações, respostas e devolutivas dos estudantes.",icon:"✎",emptyTitle:"Nenhuma atividade disponível",emptyText:"As atividades aparecerão conforme forem criadas e liberadas para as turmas."},Turmas:{kicker:"ORGANIZAÇÃO",title:"Turmas",description:"Agrupe estudantes, defina horários e organize a sequência de conteúdo.",icon:"▤",emptyTitle:"Crie sua primeira turma",emptyText:"Cada turma terá seus alunos, agenda, link do Meet e progresso compartilhado."},Biblioteca:{kicker:"CONTEÚDO",title:"Biblioteca pedagógica",description:"Organize módulos, unidades, preparações e materiais do curso de inglês.",icon:"▧",emptyTitle:"Sua biblioteca está vazia",emptyText:"A biblioteca central permitirá reutilizar o mesmo conteúdo em diferentes turmas, preservando versões."},Financeiro:{kicker:"GESTÃO",title:"Financeiro",description:"Acompanhe cobranças, vencimentos e pagamentos confirmados manualmente.",icon:"＄",emptyTitle:"Nenhuma cobrança registrada",emptyText:"Os valores e ciclos serão configurados individualmente para cada estudante."},Configurações:{kicker:"PREFERÊNCIAS",title:"Configurações",description:"Ajuste sua experiência e consulte a situação técnica do ambiente.",icon:"⚙",emptyTitle:"Configurações do ambiente",emptyText:"As preferências e os indicadores de saúde serão habilitados nas próximas etapas."}};
+export default function App(){const[page,setPage]=useState<Page>("Início");const[mobileMenu,setMobileMenu]=useState(false);const content=useMemo(()=>page==="Início"?<Dashboard go={setPage}/>:<><Heading kicker={info[page].kicker} title={info[page].title} description={info[page].description}/><div className="content-card"><Empty icon={info[page].icon} title={info[page].emptyTitle} text={info[page].emptyText}/></div></>,[page]);return <div className="app-shell"><aside className="sidebar"><div className="brand"><div className="brand-symbol">b<span>.</span></div><div><strong>buddy class</strong><small>ENGLISH, IN YOUR WAY</small></div></div><div className="workspace-label">WORKSPACE <span>⌄</span></div><nav>{["PRINCIPAL","ENSINO","GESTÃO"].map(group=><div className="nav-group" key={group}><small>{group}</small>{nav.filter(n=>n.group===group).map(item=><button key={item.label} onClick={()=>setPage(item.label)} className={page===item.label?"nav-link selected":"nav-link"}><span>{item.icon}</span>{item.label}{page===item.label&&<i/>}</button>)}</div>)}</nav><div className="sidebar-bottom"><div className="teacher-avatar">P</div><div><b>Professor</b><small>Administrador</small></div><button aria-label="Opções do perfil">•••</button></div></aside><main className="main-area"><header className="topbar"><button className="mobile-menu" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Abrir menu">☰</button><div className="breadcrumb">Workspace <span>/</span> <b>{page}</b></div><div className="top-actions"><span className="environment"><i/> Ambiente de demonstração</span><button className="notification" aria-label="Notificações">♧<i/></button><div className="top-avatar">P</div></div></header>{mobileMenu&&<div className="mobile-drawer">{nav.map(n=><button key={n.label} onClick={()=>{setPage(n.label);setMobileMenu(false)}}>{n.icon}　{n.label}</button>)}</div>}<div className="page-content">{content}<footer>Buddy Class <span>·</span> Seu espaço de ensino de inglês</footer></div></main><nav className="mobile-tabs">{nav.slice(0,5).map(n=><button key={n.label} className={page===n.label?"active":""} onClick={()=>setPage(n.label)}><span>{n.icon}</span>{n.label}</button>)}</nav></div>}
