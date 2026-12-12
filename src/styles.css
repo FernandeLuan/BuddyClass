@@ -4,4 +4,4 @@
 @media(max-width:370px){.page-content{padding-left:13px;padding-right:13px}.welcome-card{padding:17px 15px;min-height:156px}.welcome-copy{max-width:74%}.welcome-card h1{font-size:21px}.welcome-card p{font-size:12px}.buddy-mini{right:-7px;transform:scale(.88);transform-origin:bottom right}.nav-btn{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
-.app-header .brand{gap:9px}.app-header .brand-mascot{display:block;width:38px;height:38px;object-fit:cover;border-radius:12px}.app-header .brand>div b{font:800 17px Manrope;letter-spacing:-.5px;color:#29372f}
+.app-header .brand{gap:9px}.app-header .brand-mascot{display:block;width:54px;height:54px;object-fit:contain;border-radius:12px;flex:0 0 54px}.app-header .brand>div b{font:800 17px Manrope;letter-spacing:-.5px;color:#29372f}
