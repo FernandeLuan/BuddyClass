@@ -20,7 +20,7 @@ const pages: Record<Exclude<Page, "Início">, { title: string; description: stri
 function EmptyState({ icon, title, text }: { icon: string; title: string; text: string }) {
   return <div className="empty-state"><span className="empty-icon"><i className={`fa-solid ${icon}`} /></span><h3>{title}</h3><p>{text}</p></div>;
 }
-function Home({ go }: { go: (page: Page) => void }) {
+function Home() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia!" : hour < 18 ? "Boa tarde!" : "Boa noite!";
   return <>
@@ -45,7 +45,7 @@ function Home({ go }: { go: (page: Page) => void }) {
 }
 export default function App() {
   const [page, setPage] = useState<Page>("Início");
-  const content = useMemo(() => page === "Início" ? <Home go={setPage} /> : <>
+  const content = useMemo(() => page === "Início" ? <Home /> : <>
     <div className="page-intro"><h1>{pages[page].title}</h1><p>{pages[page].description}</p></div>
     {page === "Mais" ? <div className="menu-list">
       {(["Turmas", "Biblioteca", "Financeiro"] as Page[]).map((item) => <button className="menu-link" key={item} onClick={() => setPage(item)}><span className="menu-icon"><i className={`fa-solid ${item === "Turmas" ? "fa-chalkboard-user" : item === "Biblioteca" ? "fa-book-open" : "fa-wallet"}`} /></span><span><b>{item}</b><small>{item === "Turmas" ? "Grupos e horários de aula" : item === "Biblioteca" ? "Módulos e unidades de inglês" : "Cobranças e pagamentos"}</small></span><i className="fa-solid fa-chevron-right menu-chevron" /></button>)}
