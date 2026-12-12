@@ -30,7 +30,7 @@ A chave publicável pode ser usada no frontend somente com RLS revisada e habili
 Ordem de aplicação:
 
 1. `supabase/migrations/202612120001_initial_schema.sql`
-2. `supabase/migrations/202612120002_student_access_hardening.sql`
+2. `supabase/migrations/202612120002_student_access_hardening.sql`\n3. `supabase/migrations/202612120003_secure_student_mutations.sql`
 
 Aplicar somente no projeto dedicado Buddy Class, depois de revisar o SQL. Não aplicar em qualquer projeto que contenha dados de outro produto.
 
