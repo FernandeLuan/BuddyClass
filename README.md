@@ -38,7 +38,7 @@ Copie `.env.example` para `.env.local` e preencha as variáveis somente quando o
 Migrações versionadas em `supabase/migrations`:
 
 1. `202612120001_initial_schema.sql` — estrutura inicial dos domínios e políticas RLS.
-2. `202612120002_student_access_hardening.sql` — restringe conteúdo pedagógico às unidades liberadas e habilita submissões próprias.
+2. `202612120002_student_access_hardening.sql` — restringe conteúdo pedagógico às unidades liberadas.\n3. `202612120003_secure_student_mutations.sql` — valida submissões e conclusão de preparações por funções controladas.
 
 Há somente uma migração com a versão `202612120001`; uma migração duplicada e conflitante foi removida. As migrações ainda **não foram aplicadas ao projeto Supabase remoto**.
 
