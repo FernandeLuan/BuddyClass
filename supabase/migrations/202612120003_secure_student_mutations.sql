@@ -81,9 +81,55 @@ grant execute on function public.submit_student_response(uuid, uuid, text) to au
 -- Students must use the validated RPC rather than inserting arbitrary attempts.
 revoke insert on public.student_responses from authenticated;
 
--- A student may only change the completion timestamp of their own preparation.
-revoke update on public.student_preparations from authenticated;
-grant update (completed_at) on public.student_preparations to authenticated;
+-- Preparation completion is also routed through a validated function. This prevents
+-- clients from forging created_at or inserting a completion for an unreleased unit.
+create or replace function public.complete_student_preparation(
+  p_enrollment_id uuid,
+  p_unit_id uuid
+)
+returns public.student_preparations
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_student_id uuid := (select auth.uid());
+  v_preparation public.student_preparations;
+begin
+  if v_student_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  if not exists (
+    select 1
+    from public.enrollments e
+    join public.unit_releases ur on ur.class_id = e.class_id
+    join public.class_modules cm on cm.class_id = e.class_id
+    join public.units u on u.id = ur.unit_id and u.module_id = cm.module_id
+    where e.id = p_enrollment_id
+      and e.student_id = v_student_id
+      and e.status = 'active'
+      and ur.unit_id = p_unit_id
+  ) then
+    raise exception 'Unit is not available for this active enrollment'
+      using errcode = '42501';
+  end if;
+
+  insert into public.student_preparations (enrollment_id, unit_id, completed_at)
+  values (p_enrollment_id, p_unit_id, now())
+  on conflict (enrollment_id, unit_id)
+  do update set completed_at = coalesce(public.student_preparations.completed_at, now())
+  returning * into v_preparation;
+
+  return v_preparation;
+end;
+$;
+
+revoke all on function public.complete_student_preparation(uuid, uuid) from public;
+revoke all on function public.complete_student_preparation(uuid, uuid) from anon;
+grant execute on function public.complete_student_preparation(uuid, uuid) to authenticated;
+
+revoke insert, update on public.student_preparations from authenticated;
 
 -- Profile self-service is limited to non-privileged contact/display fields.
 revoke update on public.profiles from authenticated;
