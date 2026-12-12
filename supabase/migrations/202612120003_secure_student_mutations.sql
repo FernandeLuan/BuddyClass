@@ -91,7 +91,7 @@ returns public.student_preparations
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_student_id uuid := (select auth.uid());
   v_preparation public.student_preparations;
@@ -123,7 +123,7 @@ begin
 
   return v_preparation;
 end;
-$;
+$$;
 revoke all on function public.complete_student_preparation(uuid, uuid) from public;
 revoke all on function public.complete_student_preparation(uuid, uuid) from anon;
 grant execute on function public.complete_student_preparation(uuid, uuid) to authenticated;
