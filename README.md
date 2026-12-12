@@ -1,4 +1,4 @@
-# Buddy Class
+# Buddy Class!
 
 Plataforma privada de apoio às aulas de inglês, com áreas separadas para professor e aluno.
 
