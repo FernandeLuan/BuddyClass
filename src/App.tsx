@@ -19,16 +19,14 @@ import { setQueryCacheScope } from "./lib/queryCache";
 
 function AdminPageContent({
   page,
-  displayName,
   onNavigate,
 }: {
   page: AdminPage;
-  displayName: string;
   onNavigate: (page: AdminPage) => void;
 }) {
   switch (page) {
     case "Início":
-      return <HomePage displayName={displayName} onNavigate={onNavigate} />;
+      return <HomePage onNavigate={onNavigate} />;
     case "Agenda":
       return <AgendaPage />;
     case "Alunos":
@@ -210,7 +208,7 @@ export default function App() {
 
   const displayName = profile.full_name || session.user.email || "Professor";
   const content = (
-    <AdminPageContent page={page} displayName={displayName} onNavigate={navigate} />
+    <AdminPageContent page={page} onNavigate={navigate} />
   );
 
   return (
