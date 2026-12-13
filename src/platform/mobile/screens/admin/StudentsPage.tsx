@@ -226,7 +226,7 @@ export function StudentsPage() {
             </button>
           ))}
         </div>
-      )}
+      ) : null}
 
       <section className="feature-panel directory-list-panel">
         <div className="directory-list-heading">
