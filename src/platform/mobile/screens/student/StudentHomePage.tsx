@@ -105,7 +105,6 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     if(evaluationsQuery.error)throw evaluationsQuery.error;
     return {enrollments:activeEnrollments,activities:eligibleActivities,items:(items.data??[]) as Item[],responses:responseRows,evaluations:(evaluationsQuery.data??[]) as Evaluation[],releases};
   },30000);
-  const classForActivity=(activity:Activity)=>data?.releases.find(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&data.enrollments.some(e=>e.class_id===release.class_id));
   const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   return <main className="student-learning">
     <header className="student-learning__header">
