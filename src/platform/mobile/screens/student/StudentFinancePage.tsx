@@ -184,6 +184,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     { open: 0, paid: 0, overdue: 0 },
   ), [charges, today]);
 
+  const paymentSettings = data?.paymentSettings;
   const visibleCharges = useMemo(
     () => charges.filter((charge) => {
       if (chargeFilter === "all") return true;
@@ -195,7 +196,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     setChargeFilter((current) => current === nextFilter ? "all" : nextFilter);
   };
   const bankName = paymentSettings?.bank_name
-    ?.replace(/\\s*-\\s*Instituição de Pagamento\\s*$/i, "")
+    ?.replace(/\s*-\s*Instituição de Pagamento\s*$/i, "")
     .trim();
   async function copyPixKey() {
     const key = paymentSettings?.pix_key;
@@ -210,7 +211,6 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     }
   }
 
-  const paymentSettings = data?.paymentSettings;
   const hasPaymentSettings = Boolean(paymentSettings && (
     paymentSettings.pix_key || paymentSettings.bank_name || paymentSettings.payment_instructions
   ));
