@@ -315,8 +315,8 @@ export function ActivitiesPage(){
                     {(builderData?.courses??[]).map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </FormField>
-                <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)}>
-                  <i className="fa-solid fa-plus" aria-hidden="true"/> Novo curso
+                <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)} aria-label="Criar novo curso" title="Criar novo curso">
+                  <i className="fa-solid fa-plus" aria-hidden="true"/>
                 </Button>
               </div>
               <FormField label="Tema do módulo" htmlFor="module-title" optional hint="Opcional. Sem um tema, o Buddy Class mantém apenas a numeração.">
