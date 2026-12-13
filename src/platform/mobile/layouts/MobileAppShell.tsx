@@ -6,17 +6,13 @@ import { NotificationCenter } from "../../../components/notifications/Notificati
 
 type MobileAppShellProps = {
   activePage: AdminPage;
-  displayName: string;
   onNavigate: (page: AdminPage) => void;
-  onSignOut: () => void;
   children: ReactNode;
 };
 
 export function MobileAppShell({
   activePage,
-  displayName,
   onNavigate,
-  onSignOut,
   children,
 }: MobileAppShellProps) {
   const [isCompact, setIsCompact] = useState(false);
@@ -60,10 +56,6 @@ export function MobileAppShell({
         </button>
         <div className="mobile-shell__account">
           <NotificationCenter />
-          <span title={displayName}>{displayName}</span>
-          <button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta">
-            <i className="fa-solid fa-arrow-right-from-bracket" />
-          </button>
         </div>
       </header>
 

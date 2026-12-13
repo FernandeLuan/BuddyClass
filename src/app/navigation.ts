@@ -2,7 +2,6 @@ import type { AdminPage, NavigationItem, PageMetadata } from "./types";
 
 export const mobileNavigation: NavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
-  { page: "Agenda", label: "Agenda", icon: "fa-calendar-days" },
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
   { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
   { page: "Mais", label: "Mais", icon: "fa-ellipsis" },
@@ -10,7 +9,6 @@ export const mobileNavigation: NavigationItem[] = [
 
 export const desktopNavigation: NavigationItem[] = [
   { page: "Início", label: "Visão geral", icon: "fa-house" },
-  { page: "Agenda", label: "Agenda", icon: "fa-calendar-days" },
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
   { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
   { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
@@ -29,13 +27,6 @@ export const pageMetadata: Record<AdminPage, PageMetadata> = {
     icon: "fa-house",
     emptyTitle: "Seu painel está pronto para começar",
     emptyDescription: "Cadastre turmas, organize a agenda e crie atividades de inglês.",
-  },
-  Agenda: {
-    title: "Agenda de aulas",
-    description: "Acompanhe encontros, horários e links do Google Meet.",
-    icon: "fa-calendar-days",
-    emptyTitle: "Sua agenda começa aqui",
-    emptyDescription: "Cadastre turmas e horários para visualizar seus próximos encontros.",
   },
   Alunos: {
     title: "Alunos",

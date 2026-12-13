@@ -7,7 +7,6 @@ import { LoginPage } from "./platform/mobile/screens/auth/LoginPage";
 import { PasswordRecoveryPage } from "./platform/mobile/screens/auth/PasswordRecoveryPage";
 import { HomePage } from "./platform/mobile/screens/admin/HomePage";
 import { StudentsPage } from "./platform/mobile/screens/admin/StudentsPage";
-import { AgendaPage } from "./platform/mobile/screens/admin/AgendaPage";
 import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
 import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
@@ -21,21 +20,23 @@ import { setQueryCacheScope } from "./lib/queryCache";
 function AdminPageContent({
   page,
   onNavigate,
+  displayName,
+  onSignOut,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
+  displayName: string;
+  onSignOut: () => void;
 }) {
   switch (page) {
     case "Início":
-      return <HomePage onNavigate={onNavigate} />;
-    case "Agenda":
-      return <AgendaPage />;
+      return <HomePage displayName={displayName} onNavigate={onNavigate} />;
     case "Alunos":
       return <StudentsPage />;
     case "Turmas":
       return <ClassesPage />;
     case "Mais":
-      return <MorePage onNavigate={onNavigate} />;
+      return <MorePage onNavigate={onNavigate} onSignOut={onSignOut} />;
     case "Atividades":
       return <ActivitiesPage />;
     case "Financeiro":
@@ -258,17 +259,12 @@ export default function App() {
   const displayName = profile.full_name || session.user.email || "Professor";
   const content = (
     <AdminPageErrorBoundary key={page} onNavigate={navigate}>
-      <AdminPageContent page={page} onNavigate={navigate} />
+      <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} onSignOut={signOut} />
     </AdminPageErrorBoundary>
   );
 
   return (
-    <MobileAppShell
-      activePage={page}
-      displayName={displayName}
-      onNavigate={navigate}
-      onSignOut={signOut}
-    >
+    <MobileAppShell activePage={page} onNavigate={navigate}>
       {content}
     </MobileAppShell>
   );

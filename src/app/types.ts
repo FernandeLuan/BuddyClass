@@ -1,6 +1,5 @@
 export type AdminPage =
   | "Início"
-  | "Agenda"
   | "Alunos"
   | "Turmas"
   | "Atividades"
