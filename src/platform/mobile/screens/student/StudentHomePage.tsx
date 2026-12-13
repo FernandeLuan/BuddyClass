@@ -10,7 +10,7 @@ import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCa
 type Item={id:string;activity_id:string;item_type:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
 type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;activity_type:string;due_at:string|null;unit_version:{unit_id:string;unit:{id:string;title:string}[]|null}[]|null};
+type Activity={id:string;title:string;instructions:string;activity_type:string;activity_phase:string;due_at:string|null;unit_version:{unit_id:string;unit:{id:string;title:string}[]|null}[]|null};
 type LearningData={
   enrollments:{id:string;class_id:string}[];
   activities:Activity[];
@@ -52,7 +52,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   }
   return <article className="student-activity-card">
     <div className="student-activity-card__heading">
-      <div><span className="section-heading__eyebrow">{activity.activity_type.replaceAll("_"," ")}</span><h3>{activity.title}</h3></div>
+      <div><span className="section-heading__eyebrow">{activity.activity_phase.replaceAll("_"," ")+" · "+activity.activity_type.replaceAll("_"," ")}</span><h3>{activity.title}</h3></div>
       {lastEvaluation?<span className="status-pill status-pill--active">{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
     </div>
     <p>{activity.instructions}</p>
@@ -81,7 +81,7 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     if(enrollmentError)throw enrollmentError;
     const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
     if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],releases:[]};
-    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,activity_type,due_at,unit_version:unit_versions(unit_id,unit:units(id,title))").eq("active",true).order("position");
+    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,activity_type,activity_phase,due_at,unit_version:unit_versions(unit_id,unit:units(id,title))").eq("active",true).order("position");
     if(activityError)throw activityError;
     const activityRows=(activities??[]) as unknown as Activity[];
     const unitIds=[...new Set(activityRows.map(a=>a.unit_version?.[0]?.unit_id).filter((v):v is string=>Boolean(v)))];

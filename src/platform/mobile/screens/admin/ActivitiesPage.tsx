@@ -18,7 +18,7 @@ type DraftItem = { item_type:"vocabulary"|"sentence"|"open"; prompt:string; cont
 type Data = {
   versions:{id:string;unit_id:string;version_number:number;unit:{title:string}[]|null}[];
   classes:{id:string;name:string}[];
-  activities:{id:string;title:string;activity_type:string}[];
+  activities:{id:string;title:string;activity_type:string;activity_phase:string}[];
   responses:ResponseRow[];
   students:{id:string;full_name:string}[];
 };
@@ -33,7 +33,7 @@ export function ActivitiesPage(){
     const [versions,classes,activities,responses]=await Promise.all([
       supabase.from("unit_versions").select("id,unit_id,version_number,unit:units(title)").order("published_at",{ascending:false}),
       supabase.from("classes").select("id,name").order("name"),
-      supabase.from("activities").select("id,title,activity_type").order("position"),
+      supabase.from("activities").select("id,title,activity_type,activity_phase").order("position"),
       supabase.from("student_responses").select("id,activity_id,response_text,attempt_number,submitted_at,activity:activities(title,instructions,activity_items(id,item_type,prompt,context,position,answer_key:activity_item_keys(expected_answer,notes))),enrollment:enrollments(student_id),evaluation_attempts(id,evaluator,published_at,result,feedback,created_at)").order("submitted_at",{ascending:false}).limit(150),
     ]);
     for(const q of [versions,classes,activities,responses])if(q.error)throw q.error;
@@ -60,7 +60,7 @@ export function ActivitiesPage(){
       if(items.some(i=>!i.prompt.trim()||!i.expected_answer.trim()))throw new Error("Preencha o enunciado e o gabarito de todos os itens.");
       const version=data?.versions.find(v=>v.id===versionId);if(!version)throw new Error("Selecione uma unidade válida.");
       const released=await supabase.rpc("release_unit_to_class",{p_unit_id:version.unit_id,p_class_id:classId});if(released.error)throw released.error;
-      const created=await supabase.rpc("create_activity_with_items",{p_unit_version_id:versionId,p_title:title.trim(),p_instructions:instructions.trim(),p_activity_type:activityType,p_due_at:dueAt?new Date(dueAt).toISOString():null,p_items:items.map(i=>({item_type:i.item_type,prompt:i.prompt.trim(),context:i.context.trim()||null,expected_answer:i.expected_answer.trim(),notes:i.notes.trim()||null}))});
+      const created=await supabase.rpc("create_activity_with_items",{p_unit_version_id:versionId,p_title:title.trim(),p_instructions:instructions.trim(),p_activity_type:activityType,p_activity_phase:activityPhase,p_due_at:dueAt?new Date(dueAt).toISOString():null,p_items:items.map(i=>({item_type:i.item_type,prompt:i.prompt.trim(),context:i.context.trim()||null,expected_answer:i.expected_answer.trim(),notes:i.notes.trim()||null}))});
       if(created.error)throw created.error;
       setTitle("");setInstructions("");setDueAt("");setItems([{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]);
       invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");await refetch();setNotice("Atividade criada e liberada para a turma.");
@@ -92,6 +92,7 @@ export function ActivitiesPage(){
         <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-file-circle-plus"/></span><div><h2>Nova atividade</h2><small>O aluno responde a cada item individualmente.</small></div></div>
         <label htmlFor="activity-title">Título</label><input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required/>
         <label htmlFor="activity-instructions">Instruções</label><textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={6000} required placeholder="Ex.: traduza cada palavra e depois as frases."/>
+        <label htmlFor="activity-phase">Etapa pedagógica</label><select id="activity-phase" value={activityPhase} onChange={e=>setActivityPhase(e.target.value)}><option value="preparation">Preparação pré-aula</option><option value="live_class">Durante a aula</option><option value="assessment">Avaliação</option><option value="review">Revisão</option></select>
         <label htmlFor="activity-type">Formato</label><select id="activity-type" value={activityType} onChange={e=>setActivityType(e.target.value)}><option value="preparation">Preparação pré-aula</option><option value="practice">Prática</option><option value="assessment">Avaliação</option></select>
         <label htmlFor="activity-version">Unidade</label><select id="activity-version" value={versionId} onChange={e=>setVersionId(e.target.value)} required><option value="">Selecione</option>{(data?.versions??[]).map(v=><option key={v.id} value={v.id}>{v.unit?.[0]?.title??"Unidade"} · v{v.version_number}</option>)}</select>
         <label htmlFor="activity-class">Turma</label><select id="activity-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione</option>{(data?.classes??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -121,7 +122,7 @@ export function ActivitiesPage(){
             <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{r.activity?.[0]?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
           </button>;
         })}</div>}
-        <div className="activity-created-list"><strong>Atividades criadas</strong>{(data?.activities??[]).map(a=><div className="activity-created-row" key={a.id}><span>{a.title}</span><small>{a.activity_type.replaceAll("_"," ")}</small></div>)}</div>
+        <div className="activity-created-list"><strong>Atividades criadas</strong>{(data?.activities??[]).map(a=><div className="activity-created-row" key={a.id}><span>{a.title}</span><small>{a.activity_phase.replaceAll("_"," ")} · {a.activity_type.replaceAll("_"," ")}</small></div>)}</div>
       </section>
     </div>
     {selected?<section className="feature-panel evaluation-panel">
