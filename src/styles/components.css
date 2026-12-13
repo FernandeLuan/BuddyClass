@@ -701,3 +701,29 @@
 .session-reschedule label { display:grid; gap:5px; color:var(--ink-soft); font-size:11px; font-weight:700; }
 .session-reschedule .ui-button { justify-self:start; }
 @media(max-width:380px){.session-reschedule{grid-template-columns:1fr;}}
+
+
+.activity-queue-tabs {
+  display: flex;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f5f9;
+}
+.activity-queue-tabs button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted-strong);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.activity-queue-tabs button.is-active {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(20,40,60,.1);
+}
