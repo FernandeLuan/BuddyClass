@@ -24,7 +24,7 @@ export function StudentsPage() {
       const [studentQuery, classQuery] = await Promise.all([
         supabase
           .from("student_profiles")
-          .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,email,phone,role)")
+          .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
           .eq("profile.role", "student")
           .order("entry_date", { ascending: false }),
         supabase.from("classes").select("id,name").order("name"),
@@ -63,11 +63,7 @@ export function StudentsPage() {
   const visibleRows = rows.filter((row) => {
     const matchesStatus = statusFilter === "all" || row.account_status === statusFilter;
     const term = search.trim().toLocaleLowerCase("pt-BR");
-    const matchesSearch = !term || [
-      row.profile?.full_name ?? "",
-      row.profile?.email ?? "",
-      row.profile?.phone ?? "",
-    ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
+    const matchesSearch = !term || (row.profile?.full_name ?? "").toLocaleLowerCase("pt-BR").includes(term);
     return matchesStatus && matchesSearch;
   });
 
@@ -191,7 +187,7 @@ export function StudentsPage() {
       <div className="student-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aluno" aria-label="Buscar alunos por nome, e-mail ou telefone" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar alunos pelo nome completo" />
         </label>
         <button
           type="button"
@@ -251,7 +247,6 @@ export function StudentsPage() {
                   </span>
                   <div className="student-row__copy">
                     <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
-                    <small>{row.profile?.email ?? "Sem e-mail"}{row.profile?.phone ? " · " + row.profile.phone : ""}</small>
                     <div className="student-row__footer">
                       <span className={`status-pill status-pill--${row.account_status}`}>
                         {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}

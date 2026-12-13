@@ -23,10 +23,10 @@ type Charge = {
 type FinanceStudent = {
   profile_id: string;
   account_status: "invited" | "active" | "inactive";
-  profile: { full_name: string; email: string; role: string } | null;
+  profile: { full_name: string; role: string } | null;
 };
 type FinanceData = { charges: Charge[]; students: FinanceStudent[] };
-type ChargeFilter = "all" | ChargeStatus;
+type ChargeFilter = "all" | "overdue" | "pending" | "paid" | "canceled";
 
 function localDateValue() {
   const today = new Date();
@@ -54,7 +54,7 @@ export function FinancePage() {
       const [chargesQuery, studentsQuery] = await Promise.all([
         supabase.from("charges").select("id,student_id,amount,currency,due_date,status,created_at").order("due_date", { ascending: true }),
         supabase.from("student_profiles")
-          .select("profile_id,account_status,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,email,role)")
+          .select("profile_id,account_status,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
           .eq("profile.role", "student")
           .order("entry_date", { ascending: false }),
       ]);
@@ -103,23 +103,39 @@ export function FinancePage() {
   const totalValue = totals.pending + totals.paid + totals.canceled;
   const percent = (value: number) => totalValue > 0 ? (value / totalValue * 100) + "%" : "0%";
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
-  const studentEmail = (id: string) => students.find((student) => student.profile_id === id)?.profile?.email ?? "";
+  const today = localDateValue();
+  const paymentState = (charge: Charge): ChargeFilter => (
+    charge.status === "pending" && charge.due_date < today ? "overdue" : charge.status
+  );
+  const overdueCount = charges.filter((charge) => paymentState(charge) === "overdue").length;
+  const unpaidCount = totals.counts.pending - overdueCount;
 
-  const visibleCharges = charges.filter((charge) => {
-    const matchesStatus = filter === "all" || charge.status === filter;
-    const term = search.trim().toLocaleLowerCase("pt-BR");
-    const matchesSearch = !term || [
-      studentName(charge.student_id),
-      studentEmail(charge.student_id),
-      formatMoney(Number(charge.amount), charge.currency),
-      formatDate(charge.due_date),
-    ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
-    return matchesStatus && matchesSearch;
-  });
+  const visibleCharges = charges
+    .filter((charge) => {
+      const state = paymentState(charge);
+      const matchesStatus = filter === "all" || state === filter;
+      const term = search.trim().toLocaleLowerCase("pt-BR");
+      const matchesSearch = !term || [
+        studentName(charge.student_id),
+        formatMoney(Number(charge.amount), charge.currency),
+        formatDate(charge.due_date),
+      ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => {
+      const rank: Record<ChargeFilter, number> = { overdue: 0, pending: 1, paid: 2, canceled: 3, all: 4 };
+      const stateDifference = rank[paymentState(a)] - rank[paymentState(b)];
+      if (stateDifference !== 0) return stateDifference;
+      if (paymentState(a) === "overdue" || paymentState(a) === "pending") {
+        return a.due_date.localeCompare(b.due_date);
+      }
+      return b.created_at.localeCompare(a.created_at);
+    });
 
   const filterOptions: { value: ChargeFilter; label: string; count: number }[] = [
     { value: "all", label: "Todas", count: charges.length },
-    { value: "pending", label: "Em aberto", count: totals.counts.pending },
+    { value: "overdue", label: "Em atraso", count: overdueCount },
+    { value: "pending", label: "Não pagas", count: unpaidCount },
     { value: "paid", label: "Pagas", count: totals.counts.paid },
     { value: "canceled", label: "Canceladas", count: totals.counts.canceled },
   ];
@@ -255,7 +271,7 @@ export function FinancePage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Buscar cobrança"
-                aria-label="Buscar por aluno, e-mail, valor ou vencimento"
+                aria-label="Buscar por nome do aluno, valor ou vencimento"
               />
             </label>
             <button
@@ -318,14 +334,13 @@ export function FinancePage() {
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
                         <strong>{studentName(charge.student_id)}</strong>
-                        <small>{studentEmail(charge.student_id)}</small>
-                      </div>
+                              </div>
                       <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
                     </div>
                     <div className="charge-row__meta">
                       <span>Vencimento: {formatDate(charge.due_date)}</span>
-                      <span className={"status-pill status-pill--" + charge.status}>
-                        {charge.status === "pending" ? "Em aberto" : charge.status === "paid" ? "Pago" : "Cancelado"}
+                      <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : charge.status)}>
+                        {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Não pago" : charge.status === "paid" ? "Pago" : "Cancelado"}
                       </span>
                     </div>
                     {charge.status === "pending" ? (

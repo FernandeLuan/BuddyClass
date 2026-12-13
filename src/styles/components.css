@@ -1809,3 +1809,10 @@
   .activity-accordion__summary > .page-count { min-width:27px; min-height:27px; font-size:10px; }
   .activity-accordion__body { padding:12px; }
 }
+
+/* Finance summary labels follow the same legibility scale as directory summaries. */
+.finance-overview .overview-stat__copy small {
+  font-size:clamp(10px,2.65vw,11.5px);
+  line-height:1.25;
+}
+.status-pill--pending { color:#9a6a24; background:#fff6e6; border-color:#f0dfbd; }
