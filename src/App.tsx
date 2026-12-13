@@ -131,6 +131,8 @@ export default function App() {
         setProfile(null);
         setProfileError("");
         setProfileLoading(Boolean(nextSession));
+        setPage("Início");
+        setStudentPage("Início");
       }
 
       setSession(nextSession);
