@@ -40,11 +40,15 @@ O produto está sendo desenvolvido primeiro para celular. A aplicação mobile a
 Estrutura principal:
 
 - \`src/app\`: tipos e metadados de navegação.
-- \`src/components\`: componentes globais, skeletons, feedback e mascote.
-- \`src/platform/mobile\`: telas e navegação da primeira plataforma.
-- \`src/platform/web\`: shell e estilos Web, reservados para a segunda fase.
-- \`src/lib\`: cliente Supabase.
-- \`src/styles\`: tokens e estilos verdadeiramente compartilhados.
+- \`src/components\`: primitives e componentes React reutilizáveis, feedback, navegação e mascote.
+- \`src/platform/mobile/screens/admin\`: telas do professor.
+- \`src/platform/mobile/screens/student\`: telas e fluxos do aluno.
+- \`src/platform/mobile/screens/auth\`: login e recuperação de senha.
+- \`src/platform/mobile/layouts\`: shells e navegação por perfil.
+- \`src/platform/mobile/styles\`: componentes, layouts e estilos específicos do mobile.
+- \`src/platform/web\`: documentação de uma plataforma futura; ainda não há implementação Web.
+- \`src/lib\`: cliente Supabase, cache de consultas e utilitários.
+- \`src/styles\`: tokens, base e estilos globais compartilháveis.
 
 O mobile usa scroll do documento, safe areas e navegação inferior. A composição Web não deve ser criada esticando os componentes de celular.
 
