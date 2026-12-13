@@ -1,21 +1,20 @@
 # Sugestões de correção com IA
 
-A Edge Function é implantada pelo workflow **Deploy BuddyClass AI function**.
+A Edge Function é implantada pelo workflow de migrations do Supabase quando há alteração neste diretório.
 
-## Configurar sem adicionar uma assinatura paga ao BuddyClass
+## Configuração
 
-1. Crie uma chave de API no Google AI Studio.
-2. Cadastre a chave como secret no Supabase (não coloque a chave no frontend nem no Git):
+1. Crie uma chave no Google AI Studio.
+2. Cadastre-a como secret no Supabase (não use no frontend nem no Git):
 
 ```sh
 supabase secrets set GEMINI_API_KEY=SUA_CHAVE --project-ref SEU_PROJECT_ID
 ```
 
-3. O workflow do GitHub publica a função quando este diretório é alterado.
+3. Opcionalmente, defina `APP_ORIGIN` como o domínio publicado do BuddyClass para restringir CORS.
 
-A função valida a sessão e o perfil de administrador, busca a resposta e o gabarito privado no banco e retorna apenas uma sugestão. Usa `gemini-3.8-flash`; o modelo `gemini-2.5-flash` foi retirado em 20/10/2026. Erros transitórios 429/5xx recebem até três tentativas com espera progressiva. A chave é enviada no cabeçalho `x-goog-api-key`, não na URL. Ela não publica avaliações nem cria notificações. A publicação depende da confirmação explícita do professor.
+A função usa o modelo `gemini-3.8-flash`. O modelo `gemini-2.5-flash` foi retirado em 20/10/2026. A chamada usa o cabeçalho `x-goog-api-key`, e erros temporários 429/5xx recebem até três tentativas com espera progressiva.
 
-O uso do provedor deve permanecer dentro da quota gratuita disponível; limites e condições do plano gratuito podem mudar.
+A função valida a sessão e o perfil de administrador, busca a resposta e o gabarito privado no banco e retorna apenas uma sugestão. Nunca publica a correção nem cria notificações; a confirmação é feita pelo professor. Sem a chave, a correção manual continua disponível.
 
-
-Deployment is automated by the Supabase migration workflow whenever this function directory changes. The deploy command runs with explicit confirmation enabled for non-interactive CI.
+Confirme a quota e as condições atuais do modelo no Google AI Studio. O projeto não deve ativar um plano pago ou ultrapassar a quota aprovada sem autorização.

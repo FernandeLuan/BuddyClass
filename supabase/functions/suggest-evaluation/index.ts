@@ -9,16 +9,20 @@ const corsHeaders = {
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
-const GEMINI_MODEL = "gemini-3.8-flash";\n\nfunction extractText(payload: Record<string, unknown>): string {
+const GEMINI_MODEL = "gemini-3.8-flash";
+
+function extractText(payload: Record<string, unknown>): string {
   const candidates = Array.isArray(payload.candidates) ? payload.candidates : [];
   const first = candidates[0] as Record<string, unknown> | undefined;
   const content = first?.content as Record<string, unknown> | undefined;
   const parts = Array.isArray(content?.parts) ? content.parts : [];
-  const part = parts[0] as Record<string, unknown> | undefined;
-  if (typeof part?.text !== "string") throw new Error("O modelo não retornou uma avaliação.");
-  return part.text;
+  const output = parts
+    .map((part) => part && typeof part === "object" ? (part as Record<string, unknown>).text : null)
+    .filter((value): value is string => typeof value === "string")
+    .join("\n");
+  if (!output) throw new Error("O modelo não retornou uma avaliação.");
+  return output;
 }
-
 
 async function generateWithRetry(apiKey: string, promptText: string) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
@@ -107,8 +111,32 @@ Deno.serve(async (request) => {
   }
   try {
     const suggestion = JSON.parse(extractText(generated.payload));
-    if (!["correct", "almost", "review"].includes(suggestion.result) || typeof suggestion.feedback !== "string" || !Array.isArray(suggestion.item_feedback)) throw new Error("Formato inválido.");
-    const validItemIds = new Set(items.map((item: { id: string }) => item.id));\n    const itemFeedback = suggestion.item_feedback.slice(0, 30).filter((item: Record<string, unknown>) => typeof item.item_id === "string" && validItemIds.has(item.item_id)).map((item: Record<string, unknown>) => ({\n      item_id: item.item_id,\n      result: ["correct", "almost", "review"].includes(String(item.result)) ? item.result : "review",\n      feedback: typeof item.feedback === "string" ? item.feedback.slice(0, 1500) : "",\n      suggested_answer: typeof item.suggested_answer === "string" ? item.suggested_answer.slice(0, 1500) : "",\n    }));\n    return jsonResponse({ suggestion: { result: suggestion.result, feedback: suggestion.feedback.trim().slice(0, 5000), item_feedback: itemFeedback } });
+    if (!["correct", "almost", "review"].includes(suggestion.result)
+        || typeof suggestion.feedback !== "string"
+        || !Array.isArray(suggestion.item_feedback)) {
+      throw new Error("Formato inválido.");
+    }
+
+    const validItemIds = new Set((items as Array<{ id: string }>).map((item) => item.id));
+    const itemFeedback = suggestion.item_feedback
+      .slice(0, 30)
+      .filter((item: Record<string, unknown>) =>
+        typeof item.item_id === "string" && validItemIds.has(item.item_id as string)
+      )
+      .map((item: Record<string, unknown>) => ({
+        item_id: item.item_id,
+        result: ["correct", "almost", "review"].includes(String(item.result)) ? item.result : "review",
+        feedback: typeof item.feedback === "string" ? item.feedback.slice(0, 1500) : "",
+        suggested_answer: typeof item.suggested_answer === "string" ? item.suggested_answer.slice(0, 1500) : "",
+      }));
+
+    return jsonResponse({
+      suggestion: {
+        result: suggestion.result,
+        feedback: suggestion.feedback.trim().slice(0, 5000),
+        item_feedback: itemFeedback,
+      },
+    });
   } catch (error) {
     return jsonResponse({ error: "A IA retornou uma sugestão em formato inesperado.", detail: String(error).slice(0, 250) }, 502);
   }

@@ -48,8 +48,9 @@ export function ActivitiesPage(){
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
   const reviewed=(data?.responses??[]).filter(r=>r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
-  const [queueTab,setQueueTab]=useState<"pending"|"reviewed">("pending");
-  const queueRows=queueTab==="pending"?pending:reviewed;
+  const preparations=(data?.responses??[]).filter(r=>r.activity?.[0]?.activity_phase==="preparation");
+  const [queueTab,setQueueTab]=useState<"pending"|"reviewed"|"preparations">("pending");
+  const queueRows=queueTab==="pending"?pending:queueTab==="reviewed"?reviewed:preparations;
   const studentName=(r:ResponseRow)=>students.get(r.enrollment?.[0]?.student_id??"")??"Aluno";
   const selectedEvaluation=selected?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
@@ -113,7 +114,8 @@ export function ActivitiesPage(){
         <div className="panel-heading"><div><span className="section-heading__eyebrow">RESPOSTAS INDIVIDUAIS</span><h2>{queueTab==="pending"?"Para corrigir":queueTab==="reviewed"?"Correções enviadas":"Preparações recebidas"}</h2></div><span className="page-count">{queueRows.length}</span></div>
         <div className="activity-queue-tabs" role="group" aria-label="Filtrar respostas">
           <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>Pendentes ({pending.length})</button>
-          <button type="button" className={queueTab==="reviewed"?"is-active":""} aria-pressed={queueTab==="reviewed"} onClick={()=>{setQueueTab("reviewed");setSelected(null)}}>Enviadas ({reviewed.length})</button>\n          <button type="button" className={queueTab==="preparations"?"is-active":""} aria-pressed={queueTab==="preparations"} onClick={()=>{setQueueTab("preparations");setSelected(null)}}>Preparações ({preparations.length})</button>
+          <button type="button" className={queueTab==="reviewed"?"is-active":""} aria-pressed={queueTab==="reviewed"} onClick={()=>{setQueueTab("reviewed");setSelected(null)}}>Enviadas ({reviewed.length})</button>
+          <button type="button" className={queueTab==="preparations"?"is-active":""} aria-pressed={queueTab==="preparations"} onClick={()=>{setQueueTab("preparations");setSelected(null)}}>Preparações ({preparations.length})</button>
         </div>
         {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-check-circle":"fa-inbox"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="reviewed"?"Nenhuma correção enviada":"Nenhuma preparação recebida"} description={queueTab==="pending"?"As respostas recebidas dos alunos aparecerão aqui.":queueTab==="reviewed"?"As devolutivas publicadas ficam disponíveis aqui para consulta durante e depois das aulas.":"As preparações enviadas pela turma aparecerão aqui para consulta antes e durante a aula."}/>:
         <div className="student-list">{queueRows.map(r=>{
