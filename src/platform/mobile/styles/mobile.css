@@ -798,7 +798,7 @@
   .mobile-shell--student .metric-card__top > strong,
   .mobile-shell--admin .overview-stat__copy strong,
   .mobile-shell--student .overview-stat__copy strong {
-    font-size:18px !important;
+    font-size:17px !important;
     line-height:1.05;
     font-variant-numeric:tabular-nums;
   }
