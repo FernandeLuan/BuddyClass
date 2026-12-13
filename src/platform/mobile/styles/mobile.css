@@ -106,12 +106,6 @@
 
 /* Mobile page composition */
 @media (max-width: 760px) {
-  .welcome-hero { min-height: 166px; gap: 0; padding: 19px 15px; border-radius: 21px; }
-  .welcome-hero__copy { max-width: 70%; }
-  .welcome-hero h1 { font-size: 25px; letter-spacing: -.7px; }
-  .welcome-hero p { font-size: 11px; line-height: 1.45; }
-  .welcome-hero__action { min-height: 36px; margin-top: 12px; padding: 0 11px; font-size: 10px; }
-  .welcome-hero .buddy-mascot { width: 136px; height: 146px; flex: 0 0 136px; margin: 0 -12px -10px -8px; }
   .dashboard-metrics { gap: 7px; }
   .metric-card { min-height: 90px; gap: 6px; padding: 10px 9px; border-radius: 14px; }
   .metric-card__top > strong { font-size: 21px; }
@@ -146,11 +140,6 @@
   .mobile-bottom-nav { left: 7px; right: 7px; width: calc(100% - 14px); padding: 5px; }
   .mobile-bottom-nav__item { min-height: 54px; font-size: 8px; }
   .mobile-bottom-nav__item i { font-size: 15px; }
-  .welcome-hero { min-height: 158px; padding: 17px 13px; }
-  .welcome-hero__copy { max-width: 72%; }
-  .welcome-hero h1 { font-size: 22px; }
-  .welcome-hero p { font-size: 10px; }
-  .welcome-hero .buddy-mascot { width: 122px; height: 136px; flex-basis: 122px; }
   .metric-card > span:last-child { font-size: 8px; }
   .student-row__copy small, .session-row__copy small, .class-row__copy small { max-width: 160px; }
 }
