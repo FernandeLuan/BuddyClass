@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  enrollmentStatusLabel,
+  filterStudentDirectory,
+  formatModuleNumber,
+  parseAnswerMap,
+  relationOne,
+} from "../src/features/shared/domain.ts";
+
+test("relationOne normalizes object, array and empty relations", () => {
+  assert.deepEqual(relationOne({ id: "a" }), { id: "a" });
+  assert.deepEqual(relationOne([{ id: "a" }, { id: "b" }]), { id: "a" });
+  assert.equal(relationOne(null), undefined);
+  assert.equal(relationOne([]), undefined);
+});
+
+test("parseAnswerMap accepts JSON answer maps and legacy text safely", () => {
+  assert.deepEqual(parseAnswerMap('{"q1":"hello","q2":null,"q3":2}'), {
+    q1: "hello",
+    q2: "",
+    q3: "2",
+  });
+  assert.deepEqual(parseAnswerMap("legacy plain-text response"), {});
+  assert.deepEqual(parseAnswerMap("[]"), {});
+  assert.deepEqual(parseAnswerMap("{broken"), {});
+});
+
+test("formatModuleNumber keeps module positions two digits", () => {
+  assert.equal(formatModuleNumber(1), "01");
+  assert.equal(formatModuleNumber(12), "12");
+  assert.equal(formatModuleNumber(103), "103");
+});
+
+test("enrollmentStatusLabel covers known and fallback statuses", () => {
+  assert.equal(enrollmentStatusLabel("active"), "Ativo");
+  assert.equal(enrollmentStatusLabel("completed"), "Concluído");
+  assert.equal(enrollmentStatusLabel("withdrawn"), "Desistente");
+  assert.equal(enrollmentStatusLabel("pending"), "Inativo");
+});
+
+test("filterStudentDirectory combines case-insensitive search and status", () => {
+  const rows = [
+    { name: "José Henrique", status: "active" },
+    { name: "Maria Silva", status: "inactive" },
+    { name: "João Pedro", status: "active" },
+  ];
+  assert.deepEqual(
+    filterStudentDirectory({
+      rows,
+      search: "  jo ",
+      status: "active",
+      getName: (row) => row.name,
+      getStatus: (row) => row.status,
+    }).map((row) => row.name),
+    ["José Henrique", "João Pedro"],
+  );
+  assert.deepEqual(
+    filterStudentDirectory({
+      rows,
+      search: "",
+      status: "inactive",
+      getName: (row) => row.name,
+      getStatus: (row) => row.status,
+    }).map((row) => row.name),
+    ["Maria Silva"],
+  );
+});
