@@ -11,6 +11,8 @@ type ClassOption = { id: string; name: string; meet_url: string | null };
 type ClassSession = { id: string; class_id: string; recurrence_rule_id: string | null; starts_at: string; duration_minutes: number; meet_url: string | null; status: string };
 type AgendaData = { classes: ClassOption[]; sessions: ClassSession[] };
 
+function dateForInput(value: string) { const date = new Date(value); return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-"); }
+
 export function AgendaPage() {
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<AgendaData>(
     "agenda:overview",
@@ -181,7 +183,7 @@ export function AgendaPage() {
                     <small>{new Date(item.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {item.duration_minutes} min{item.meet_url ? " · Meet configurado" : ""}</small>
                   </span>
                   <span className="status-pill">{item.status === "canceled" ? "Cancelada" : item.status === "completed" ? "Concluída" : "Agendada"}</span>
-                  {item.status !== "canceled" && item.status !== "completed" ? <div className="session-row__actions"><button type="button" className="text-button" onClick={() => { setEditingId(item.id); setEditDate(item.starts_at.slice(0,10)); setEditTime(new Date(item.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",hour12:false})); }}>Reagendar</button><button type="button" className="text-button text-button--danger" onClick={() => void cancelSession(item.id)}>Cancelar</button></div> : null}
+                  {item.status !== "canceled" && item.status !== "completed" ? <div className="session-row__actions"><button type="button" className="text-button" onClick={() => { setEditingId(item.id); setEditDate(dateForInput(item.starts_at)); setEditTime(new Date(item.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",hour12:false})); }}>Reagendar</button><button type="button" className="text-button text-button--danger" onClick={() => void cancelSession(item.id)}>Cancelar</button></div> : null}
                   {editingId === item.id ? <form className="session-reschedule" onSubmit={(event) => { event.preventDefault(); void rescheduleSession(item.id); }}><label>Nova data<input type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} required /></label><label>Novo horário<input type="time" value={editTime} onChange={(event) => setEditTime(event.target.value)} required /></label><Button type="submit" isLoading={saving} loadingLabel="Salvando...">Salvar</Button><Button type="button" variant="ghost" onClick={() => setEditingId(null)}>Fechar</Button></form> : null}
                 </article>
               ))}
