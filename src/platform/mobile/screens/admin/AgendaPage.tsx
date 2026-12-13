@@ -53,7 +53,6 @@ export function AgendaPage() {
   const [editTime, setEditTime] = useState("");
   const { confirm, notify } = useFeedback();
   const [saving, setSaving] = useState(false);
-  const [mutationError, setMutationError] = useState("");
   const error = queryError
     ? describeSupabaseError("Carregamento da agenda", queryError)
     : "";
@@ -71,7 +70,7 @@ export function AgendaPage() {
   async function createSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || !classId || !sessionDate || !sessionTime) return;
-    setSaving(true); setMutationError(""); setNotice("");
+    setSaving(true);
     try {
       const selected = classes.find((item) => item.id === classId);
       const url = meetUrl.trim() || selected?.meet_url || null;
@@ -100,7 +99,7 @@ export function AgendaPage() {
       }
       setSessionDate(""); setSessionTime(""); setMeetUrl(""); setEndsOn(""); setWeekly(false);
       invalidateCachedQueries("home:dashboard:"); await refetch();
-    } catch (cause) { setMutationError(describeSupabaseError("Agendamento da aula", cause)); }
+    } catch (cause) { notify(describeSupabaseError("Agendamento da aula", cause), "error"); }
     finally { setSaving(false); }
   }
 
@@ -112,7 +111,7 @@ export function AgendaPage() {
       if (saveError) throw saveError;
       setEditingId(null); notify("Somente esta sessão foi reagendada; as demais permanecem inalteradas.", "success");
       invalidateCachedQueries("home:dashboard:"); await refetch();
-    } catch (cause) { setMutationError(describeSupabaseError("Reagendamento", cause)); }
+    } catch (cause) { notify(describeSupabaseError("Reagendamento", cause), "error"); }
     finally { setSaving(false); }
   }
 
@@ -180,7 +179,6 @@ export function AgendaPage() {
             <input id="session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
           </FormField>
           {error ? <p className="inline-error" role="alert">{error}</p> : null}
-          {mutationError ? <p className="inline-error" role="alert">{mutationError}</p> : null}
           <Button type="submit" isLoading={saving} loadingLabel="Agendando..." disabled={!classes.length}>Agendar aula</Button>
         </form>
 

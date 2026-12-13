@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
 
 type PasswordRecoveryPageProps = {
   onComplete: () => void;
@@ -52,26 +53,28 @@ export function PasswordRecoveryPage({ onComplete, onCancel }: PasswordRecoveryP
             <p>Escolha uma senha nova para sua conta Buddy Class.</p>
           </div>
           <form className="auth-form" onSubmit={submit}>
-            <label htmlFor="new-password">Nova senha</label>
-            <input
-              id="new-password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              minLength={8}
-              required
-            />
-            <label htmlFor="confirm-password">Confirme a nova senha</label>
-            <input
-              id="confirm-password"
-              type="password"
-              autoComplete="new-password"
-              value={confirmation}
-              onChange={(event) => setConfirmation(event.target.value)}
-              minLength={8}
-              required
-            />
+            <FormField label="Nova senha" htmlFor="new-password" hint="Use pelo menos 8 caracteres.">
+              <input
+                id="new-password"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                minLength={8}
+                required
+              />
+            </FormField>
+            <FormField label="Confirme a nova senha" htmlFor="confirm-password">
+              <input
+                id="confirm-password"
+                type="password"
+                autoComplete="new-password"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                minLength={8}
+                required
+              />
+            </FormField>
             {error ? <p className="auth-error" role="alert">{error}</p> : null}
             <Button type="submit" isLoading={busy} loadingLabel="Salvando senha...">
               Salvar nova senha

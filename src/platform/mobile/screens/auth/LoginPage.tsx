@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { isSupabaseConfigured, supabase } from "../../../../lib/supabase";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
 
 type LoginPageProps = { onSignedIn: () => void };
 
@@ -162,39 +163,41 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
               <div className="auth-divider" role="separator"><span>ou entre com e-mail</span></div>
 
               <form className="auth-form" onSubmit={submit}>
-              <label htmlFor="login-email">E-mail</label>
-              <input
-                id="login-email"
-                type="email"
-                autoComplete="username"
-                inputMode="email"
-                placeholder="seuemail@exemplo.com"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                required
-              />
-
-              <label htmlFor="login-password">Senha</label>
-              <div className="auth-password-field">
+              <FormField label="E-mail" htmlFor="login-email">
                 <input
-                  id="login-password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder="Digite sua senha"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
+                  id="login-email"
+                  type="email"
+                  autoComplete="username"
+                  inputMode="email"
+                  placeholder="seuemail@exemplo.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
                   required
                 />
-                <button
-                  className="auth-password-toggle"
-                  type="button"
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                  aria-pressed={showPassword}
-                >
-                  <i className={showPassword ? "fa-solid fa-eye-slash" : "fa-solid fa-eye"} aria-hidden="true" />
-                </button>
-              </div>
+              </FormField>
+
+              <FormField label="Senha" htmlFor="login-password">
+                <div className="auth-password-field">
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="current-password"
+                    placeholder="Digite sua senha"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    required
+                  />
+                  <button
+                    className="auth-password-toggle"
+                    type="button"
+                    onClick={() => setShowPassword((visible) => !visible)}
+                    aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    aria-pressed={showPassword}
+                  >
+                    <i className={showPassword ? "fa-solid fa-eye-slash" : "fa-solid fa-eye"} aria-hidden="true" />
+                  </button>
+                </div>
+              </FormField>
 
               <Button type="submit" isLoading={busy} loadingLabel="Entrando..." className="auth-submit">
                 Entrar

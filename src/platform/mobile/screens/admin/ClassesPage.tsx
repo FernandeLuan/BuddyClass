@@ -1,5 +1,6 @@
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useState, type FormEvent } from "react";
+import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
@@ -27,7 +28,7 @@ export function ClassesPage() {
 
   const classes = data ?? [];
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const { notify } = useFeedback();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [meetUrl, setMeetUrl] = useState("");
@@ -40,7 +41,6 @@ export function ClassesPage() {
     event.preventDefault();
     if (!supabase) return;
     setSaving(true);
-    setError("");
     try {
       const { error: saveError } = await supabase.from("classes").insert({
         name: name.trim(),
@@ -57,8 +57,9 @@ export function ClassesPage() {
       invalidateCachedQueries("agenda:overview");
       invalidateCachedQueries("home:dashboard:");
       await refetch();
+      notify("Turma criada.", "success");
     } catch (cause) {
-      setError(describeSupabaseError("Criação da turma", cause));
+      notify(describeSupabaseError("Criação da turma", cause), "error");
     } finally {
       setSaving(false);
     }
@@ -87,7 +88,6 @@ export function ClassesPage() {
               <option value="planned">Planejada</option><option value="active">Ativa</option><option value="paused">Pausada</option><option value="ended">Encerrada</option>
             </select>
           </FormField>
-          {error ? <p className="inline-error" role="alert">{error}</p> : null}
           {loadError && classes.length > 0 ? <p className="inline-error" role="alert">A atualização falhou; mostrando as turmas salvas anteriormente. {loadError}</p> : null}
           {loadError && classes.length === 0 ? <p className="inline-error" role="alert">{loadError}</p> : null}
           <Button type="submit" isLoading={saving} loadingLabel="Salvando...">Criar turma</Button>
