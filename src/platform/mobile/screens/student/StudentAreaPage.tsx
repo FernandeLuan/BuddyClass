@@ -9,6 +9,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
+import { parseAnswerMap, relationOne } from "../../../../features/shared/domain";
 
 type Item={id:string;activity_id:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
@@ -24,14 +25,7 @@ type LearningData={
 };
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null};
 
-function parseAnswers(value:string):Record<string,string>{
-  try{const parsed=JSON.parse(value) as unknown;if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy submission */}
-  return {};
-}
 function resultLabel(result:string){return result==="correct"?"Correto":result==="almost"?"Quase lá":"Precisa revisar"}
-function relationOne<T>(value:T|T[]|null|undefined):T|undefined {
-  return Array.isArray(value) ? value[0] : value ?? undefined;
-}
 
 function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSubmitted}:{
   activity:Activity;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
@@ -64,7 +58,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     <p>{activity.instructions}</p>
     {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
     {lastEvaluation?<div className="student-feedback"><strong>Feedback do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:last?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
-    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswers(last.response_text)).map(([,value])=>value).join(" · ")||last.response_text}</p></div>:null}
+    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswerMap(last.response_text)).map(([,value])=>value).join(" · ")||last.response_text}</p></div>:null}
     {attempts.length>=3&&lastEvaluation?<p className="student-waiting">Você já utilizou as três tentativas desta atividade.</p>:null}
     {canSubmit&&attempts.length<3?<form className="student-activity-form" onSubmit={submit}>
       <div className="student-attempt-label">Tentativa {currentAttempt} de 3</div>
