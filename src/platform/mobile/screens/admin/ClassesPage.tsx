@@ -97,17 +97,17 @@ export function ClassesPage() {
         <article className="overview-stat overview-stat--blue">
           <span className="overview-stat__icon"><i className="fa-solid fa-chalkboard-user" /></span>
           <span className="overview-stat__copy"><strong>{activeCount}</strong><small>Ativas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? \`\${activeCount / classes.length * 100}%\` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? `${activeCount / classes.length * 100}%` : "0%" }} /></span>
         </article>
         <article className="overview-stat overview-stat--amber">
           <span className="overview-stat__icon"><i className="fa-solid fa-calendar-plus" /></span>
           <span className="overview-stat__copy"><strong>{plannedCount}</strong><small>Planejadas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? \`\${plannedCount / classes.length * 100}%\` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? `${plannedCount / classes.length * 100}%` : "0%" }} /></span>
         </article>
         <article className="overview-stat overview-stat--slate">
           <span className="overview-stat__icon"><i className="fa-solid fa-pause-circle" /></span>
           <span className="overview-stat__copy"><strong>{pausedCount + endedCount}</strong><small>Pausadas / encerradas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? \`\${(pausedCount + endedCount) / classes.length * 100}%\` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? `${(pausedCount + endedCount) / classes.length * 100}%` : "0%" }} /></span>
         </article>
       </div>
 
@@ -122,13 +122,13 @@ export function ClassesPage() {
           ) : (
             classes.map((item) => (
               <article className="class-directory-card" key={item.id}>
-                <div className={\`class-directory-card__icon class-directory-card__icon--\${item.status}\`}>
+                <div className={`class-directory-card__icon class-directory-card__icon--${item.status}`}>
                   <i className="fa-solid fa-chalkboard-user" />
                 </div>
                 <div className="class-directory-card__body">
                   <div className="class-directory-card__top">
                     <strong>{item.name}</strong>
-                    <span className={\`status-pill status-pill--\${item.status}\`}>
+                    <span className={`status-pill status-pill--${item.status}`}>
                       {item.status === "active" ? "Ativa" : item.status === "paused" ? "Pausada" : item.status === "ended" ? "Encerrada" : "Planejada"}
                     </span>
                   </div>

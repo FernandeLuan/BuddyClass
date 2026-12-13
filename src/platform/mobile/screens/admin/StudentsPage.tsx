@@ -125,10 +125,10 @@ export function StudentsPage() {
     const confirmed = await confirm({
       title: isActive ? "Inativar acesso do aluno?" : isInvited ? "Cancelar convite?" : "Reativar acesso do aluno?",
       description: isActive
-        ? \`\${studentName} perderá o acesso às áreas de aluno. O histórico e os registros serão preservados.\`
+        ? `${studentName} perderá o acesso às áreas de aluno. O histórico e os registros serão preservados.`
         : isInvited
-          ? \`O convite de \${studentName} será marcado como inativo. O cadastro permanecerá no histórico.\`
-          : \`\${studentName} voltará a acessar o Buddy Class com o cadastro e o histórico existentes.\`,
+          ? `O convite de ${studentName} será marcado como inativo. O cadastro permanecerá no histórico.`
+          : `${studentName} voltará a acessar o Buddy Class com o cadastro e o histórico existentes.`,
       confirmLabel: isActive ? "Inativar acesso" : isInvited ? "Cancelar convite" : "Reativar acesso",
       tone: isActive || isInvited ? "danger" : "primary",
       icon: isActive ? "fa-user-lock" : isInvited ? "fa-envelope-circle-xmark" : "fa-user-check",
@@ -175,17 +175,17 @@ export function StudentsPage() {
         <article className="overview-stat overview-stat--green">
           <span className="overview-stat__icon"><i className="fa-solid fa-user-check" /></span>
           <span className="overview-stat__copy"><strong>{activeCount}</strong><small>Ativos</small></span>
-          <span className="overview-stat__track"><i style={{ width: rows.length ? \`\${activeCount / rows.length * 100}%\` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: rows.length ? `${activeCount / rows.length * 100}%` : "0%" }} /></span>
         </article>
         <article className="overview-stat overview-stat--amber">
           <span className="overview-stat__icon"><i className="fa-solid fa-envelope" /></span>
           <span className="overview-stat__copy"><strong>{invitedCount}</strong><small>Convites</small></span>
-          <span className="overview-stat__track"><i style={{ width: rows.length ? \`\${invitedCount / rows.length * 100}%\` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: rows.length ? `${invitedCount / rows.length * 100}%` : "0%" }} /></span>
         </article>
         <article className="overview-stat overview-stat--slate">
           <span className="overview-stat__icon"><i className="fa-solid fa-user-lock" /></span>
           <span className="overview-stat__copy"><strong>{inactiveCount}</strong><small>Inativos</small></span>
-          <span className="overview-stat__track"><i style={{ width: rows.length ? \`\${inactiveCount / rows.length * 100}%\` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: rows.length ? `${inactiveCount / rows.length * 100}%` : "0%" }} /></span>
         </article>
       </div>
 
@@ -214,14 +214,14 @@ export function StudentsPage() {
             <div className="student-list">
               {visibleRows.map((row) => (
                 <article className="student-row directory-student-row" key={row.profile_id}>
-                  <span className={\`student-row__avatar student-row__avatar--\${row.account_status}\`}>
+                  <span className={`student-row__avatar student-row__avatar--${row.account_status}`}>
                     {(row.profile?.full_name ?? "A").slice(0, 1).toUpperCase()}
                   </span>
                   <div className="student-row__copy">
                     <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
                     <small>{row.profile?.email ?? "Sem e-mail"}{row.profile?.phone ? " · " + row.profile.phone : ""}</small>
                     <div className="student-row__footer">
-                      <span className={\`status-pill status-pill--\${row.account_status}\`}>
+                      <span className={`status-pill status-pill--${row.account_status}`}>
                         {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
                       </span>
                       <button
