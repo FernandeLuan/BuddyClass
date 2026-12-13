@@ -186,7 +186,7 @@ export default function App() {
       try {
         const { data, error } = await supabase
           .from("profiles")
-          .select("id,full_name,role,phone")
+          .select("id,full_name,role,phone,student_profiles(account_status)")
           .eq("id", sessionUserId)
           .maybeSingle();
         if (!active) return;
@@ -198,8 +198,17 @@ export default function App() {
           );
         } else if (!data) {
           setProfileError(
-            "Sua conta foi autenticada, mas ainda não possui um perfil Buddy Class. " +
-            "O administrador precisa provisionar o perfil antes do primeiro acesso.",
+            "Sua conta Google foi autenticada, mas este e-mail não possui cadastro no Buddy Class. " +
+            "Peça ao administrador para cadastrar seu acesso.",
+          );
+        } else if (data.role === "student" && data.student_profiles?.account_status !== "active") {
+          const accountStatus = data.student_profiles?.account_status;
+          setProfileError(
+            accountStatus === "invited"
+              ? "Seu convite ainda não foi confirmado. Abra o convite enviado pelo Buddy Class para ativar seu acesso."
+              : accountStatus === "inactive"
+                ? "Seu cadastro no Buddy Class está inativo. Entre em contato com o administrador."
+                : "Não encontramos um cadastro de aluno ativo para este e-mail. Entre em contato com o administrador.",
           );
         } else {
           setProfile(data as Profile);
