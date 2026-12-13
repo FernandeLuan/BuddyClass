@@ -33,13 +33,13 @@ drop policy if exists "activity_release_batches_admin_read" on public.activity_r
 drop policy if exists "activity_release_batch_items_read_released" on public.activity_release_batch_items;
 
 alter table public.activities
-  drop column if exists class_id,
-  drop column if exists release_batch_id,
-  drop column if exists unit_version_id,
-  drop column if exists activity_type,
-  drop column if exists activity_phase;
+  drop column if exists class_id cascade,
+  drop column if exists release_batch_id cascade,
+  drop column if exists unit_version_id cascade,
+  drop column if exists activity_type cascade,
+  drop column if exists activity_phase cascade;
 alter table public.activities alter column module_id set not null;
-alter table public.activity_items drop column if exists item_type;
+alter table public.activity_items drop column if exists item_type cascade;
 alter table public.activity_release_batches alter column module_id set not null;
 
 drop table if exists public.student_preparations;
