@@ -69,3 +69,8 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 ## Critério de conclusão
 
 O Buddy Class só poderá ser declarado pronto quando os fluxos do professor e aluno estiverem completos, os dados persistirem no Supabase, RLS passar por testes, a versão atualizada estiver publicada e os fluxos principais forem verificados em celulares e navegadores desktop.
+
+
+## Deploy
+
+O workflow GitHub manual redundante foi removido. Cloudflare Workers Builds permanece conectado à branch main e é a rota oficial de build/deploy; confirmar Ready/Active no painel do Cloudflare após os commits recentes.
