@@ -264,34 +264,30 @@
 .skeleton-block--input { height: 46px; border-radius: 12px; }
 @keyframes buddy-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -120% 0; } }
 
-/* 3D mascot and feedback states */
-.buddy-mascot { position: relative; display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 0; }
-.buddy-mascot__canvas-button { position: relative; display: block; width: 100%; height: 100%; padding: 0; overflow: visible; border: 0; background: transparent; cursor: pointer; }
-.buddy-mascot__canvas-button:disabled { cursor: default; opacity: 1; }
-.buddy-mascot__canvas-button canvas { display: block; width: 100% !important; height: 100% !important; outline: none; }
-.buddy-mascot__fallback { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Static high-quality WebP mascot shared by every screen. */
+.buddy-mascot {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.buddy-mascot__image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: center;
+  filter: drop-shadow(0 8px 12px rgba(17, 66, 105, .12));
+  user-select: none;
+  -webkit-user-drag: none;
+}
 .buddy-mascot--small { width: 54px; height: 58px; }
 .buddy-mascot--medium { width: 154px; height: 168px; }
 .buddy-mascot--large { width: 220px; height: 240px; }
-.buddy-mascot__speech {
-  position: absolute;
-  z-index: 3;
-  right: 0;
-  top: 0;
-  max-width: 190px;
-  padding: 9px 12px;
-  border: 1px solid #dbeaf8;
-  border-radius: 13px 13px 3px 13px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.4;
-  box-shadow: var(--shadow-card);
-  animation: buddy-speech-in .18s ease both;
-  pointer-events: none;
-}
-@keyframes buddy-speech-in { from { opacity: 0; transform: translateY(4px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
 .mascot-loading {
   position: relative;
   min-height: 190px;
@@ -305,10 +301,19 @@
   font-weight: 700;
   text-align: center;
 }
-.mascot-loading--screen { min-height: 100svh; background: radial-gradient(circle at 50% 25%, #e8f6ff 0, #f3f7fb 53%); }
-.mascot-loading .buddy-mascot { width: 160px; height: 172px; }
-.mascot-loading__pulse { width: 76px; height: 7px; margin: -8px 0 8px; border-radius: 50%; background: rgba(29, 104, 167, .13); filter: blur(2px); }
-
+.mascot-loading--screen {
+  min-height: 100svh;
+  background: radial-gradient(circle at 50% 25%, #e8f6ff 0, #f3f7fb 53%);
+}
+.mascot-loading .buddy-mascot { width: 178px; height: 194px; }
+.mascot-loading__pulse {
+  width: 76px;
+  height: 7px;
+  margin: -8px 0 8px;
+  border-radius: 50%;
+  background: rgba(29, 104, 167, .13);
+  filter: blur(2px);
+}
 /* Authentication */
 .auth-screen {
   min-height: 100svh;
@@ -478,64 +483,6 @@
 .student-welcome__card p { max-width: 380px; margin: 0 0 8px; color: var(--muted-strong); font-size: 13px; line-height: 1.6; }
 
 
-/* Buddy mascot fallback for browsers without WebGL */
-.buddy-fallback {
-  position: relative;
-  width: 88px;
-  height: 118px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-}
-.buddy-fallback__cap {
-  position: absolute;
-  z-index: 3;
-  top: 2px;
-  width: 78px;
-  height: 10px;
-  border-radius: 3px;
-  background: #082d68;
-  box-shadow: 0 3px 0 #1463a7;
-}
-.buddy-fallback__head {
-  position: absolute;
-  top: 17px;
-  width: 66px;
-  height: 60px;
-  display: grid;
-  place-items: center;
-  border: 4px solid #dcecf6;
-  border-radius: 22px;
-  background: linear-gradient(145deg,#fff,#dcebf5);
-  box-shadow: 0 6px 10px rgba(16,65,100,.12);
-}
-.buddy-fallback__visor {
-  width: 52px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  border-radius: 12px;
-  background: #071b37;
-}
-.buddy-fallback__visor i { width: 6px; height: 9px; border-radius: 50%; background: #74efff; box-shadow: 0 0 8px #74efff; }
-.buddy-fallback__visor b { position: absolute; top: 39px; width: 8px; height: 3px; border-radius: 4px; background: #74efff; }
-.buddy-fallback__body {
-  width: 54px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  margin-bottom: 8px;
-  border: 3px solid #dcecf6;
-  border-radius: 13px;
-  background: linear-gradient(145deg,#fff,#e5f1f8);
-}
-.buddy-fallback__flag { font-size: 17px; }
-.buddy-fallback__boots { position: absolute; bottom: 0; display: flex; gap: 8px; }
-.buddy-fallback__boots i { width: 23px; height: 11px; border-radius: 5px; background: #118ac2; box-shadow: inset 0 -3px 0 rgba(0,36,75,.15); }
-
 .student-welcome__notice {
   width: 100%;
   display: grid;
@@ -550,36 +497,3 @@
   line-height: 1.5;
 }
 .student-welcome__notice strong { color: var(--ink); font-size: 12px; }
-
-
-/* Buddy activity reactions: the message bubble follows the current learning state. */
-.buddy-mascot[data-mood="success"] .buddy-mascot__speech,
-.buddy-mascot[data-mood="celebrating"] .buddy-mascot__speech {
-  border-color: #bfe9d7;
-  background: #f5fff9;
-}
-.buddy-mascot[data-mood="incorrect"] .buddy-mascot__speech {
-  border-color: #f1d9b2;
-  background: #fffaf1;
-}
-.buddy-mascot[data-mood="thinking"] .buddy-mascot__speech,
-.buddy-mascot[data-mood="listening"] .buddy-mascot__speech {
-  border-color: #cfe2f5;
-  background: #f7fbff;
-}
-.buddy-fallback--success .buddy-fallback__visor i,
-.buddy-fallback--celebrating .buddy-fallback__visor i {
-  background: #a9ffdd;
-  box-shadow: 0 0 8px #a9ffdd;
-}
-.buddy-fallback--incorrect .buddy-fallback__visor i {
-  background: #ffd28a;
-  box-shadow: 0 0 8px #ffd28a;
-}
-.buddy-fallback--celebrating {
-  animation: buddy-fallback-celebrate .52s ease-in-out infinite alternate;
-}
-@keyframes buddy-fallback-celebrate {
-  from { transform: translateY(0) rotate(-2deg); }
-  to { transform: translateY(-5px) rotate(2deg); }
-}
