@@ -9,7 +9,7 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-import { getClassCatalog, getClassDetail, type ClassCatalog, type ClassRow, type ClassDetail, type ModuleRow } from "../../../../features/classes/data";
+import { getClassCatalog, getClassDetail, type ClassCatalog, type ClassRow, type ClassDetail } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 
 export function ClassesPage() {
