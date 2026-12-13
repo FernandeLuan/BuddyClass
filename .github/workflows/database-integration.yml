@@ -1,0 +1,43 @@
+name: Buddy Class database integration
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-integration.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buddy-class-database-integration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Supabase local integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+
+      - name: Start local Supabase
+        run: supabase start
+
+      - name: Run database and RLS integration tests
+        run: supabase test db
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
