@@ -30,6 +30,26 @@ where id::text like 'd3600000-%'
      where e.student_id in (select id from _buddyclass_demo_users)
    );
 
+-- Also remove feedback and responses attached to demo activities, even if an old
+-- test enrollment was not tagged as a demo auth user.
+delete from public.evaluation_attempts
+where response_id in (
+  select sr.id
+  from public.student_responses sr
+  where sr.activity_id in (
+    select a.id from public.activities a
+    where a.module_id in (select id from _buddyclass_demo_modules)
+       or a.id::text like 'd3300000-%'
+  )
+);
+
+delete from public.student_responses
+where activity_id in (
+  select a.id from public.activities a
+  where a.module_id in (select id from _buddyclass_demo_modules)
+     or a.id::text like 'd3300000-%'
+);
+
 delete from public.audit_logs where actor_id in (select id from _buddyclass_demo_users);
 
 delete from public.evaluation_attempts
