@@ -57,19 +57,28 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 - Dashboard com contagens exatas no PostgreSQL e consultas reduzidas; índices de apoio aplicados.
 - Componente Buddy consolidado em uma única imagem WebP estática; dependências Three.js removidas.
 
-## Funcionalidades ainda pendentes
+## Funcionalidades pedagógicas incluídas nesta entrega
 
-1. Convites seguros e provisionamento de contas de alunos.
-2. Matrículas e gestão de vínculo aluno/turma.
-3. Biblioteca: cursos, módulos, unidades, versões e materiais.
-4. Recorrência, edição/cancelamento de aulas e liberação de unidades.
-5. Área completa do aluno.
-6. Atividades, submissões, tentativas, correção e feedback.
-7. Financeiro e notificações.
-8. Testes automatizados de interface, integração e autorização positiva/negativa.
-9. Testes de acessibilidade, responsividade, desempenho e PWA.
-10. Deploy e validação em dispositivos físicos.
-11. Construção das telas da plataforma Web depois da fase mobile.
+- Biblioteca para criar curso, módulo e unidade e liberar conteúdo para turmas existentes.
+- Atividades com itens individuais e gabaritos privados por item.
+- Área de aprendizagem do aluno vinculada às matrículas ativas já existentes; sem novo cadastro ou ficha administrativa.
+- Respostas por item e até três tentativas sequenciais, controladas pelo RPC do banco.
+- Preparação pré-aula marca student_preparations quando submetida.
+- Fila de correção individual, sugestão Gemini no servidor, revisão e publicação pelo professor.
+- Trigger gera notificação somente após feedback do professor ser publicado.
+- Central de notificações filtrada pelo destinatário, com atualização Realtime.
+- Dashboard administrativo sem saudação genérica nem cards vazios de preparação/alunos.
+
+## Pendências e validação externa
+
+1. Configurar GEMINI_API_KEY em Supabase Functions Secrets; não há chave no repositório e a IA não funciona até essa configuração.
+2. Confirmar deploy de suggest-evaluation e do frontend Cloudflare.
+3. Executar testes ponta a ponta com contas reais distintas: aluno matriculado, professor, envio, bloqueio do gabarito, correção, publicação e notificação.
+4. Testar RLS positiva e negativa, Realtime e comportamento em Safari/iPhone.
+5. Completar materiais avançados das unidades, histórico pedagógico por aula e navegação direta da notificação para a devolutiva.
+6. Agenda com recorrência, cancelamento e histórico de encontros.
+7. Financeiro individual.
+8. Testes automatizados, acessibilidade, desempenho, PWA e telas específicas Web.
 
 ## Segurança e custo
 

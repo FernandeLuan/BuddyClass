@@ -80,6 +80,12 @@ Manter custo recorrente adicional em R$0. Não ativar serviços pagos, upgrades 
 
 ## Estado atual
 
-Login, sessão, leitura do perfil, recuperação de senha, listagem de alunos, criação/listagem de turmas e agendamento/listagem de encontros já têm implementação no repositório. Ainda faltam convites seguros, matrículas, biblioteca, atividades/correções, financeiro, notificações e área completa do aluno, além de testes reais de Auth/RLS. A publicação usa Cloudflare Workers Builds, conectado ao repositório e à branch main; confirme Ready/Active no painel Deployments depois do push.
+O aplicativo mobile contém os fluxos pedagógicos de biblioteca, preparação, atividades, envio item a item, fila de correção, sugestão de IA no servidor, publicação pelo professor e notificação interna ao aluno. A experiência do aluno mostra apenas atividades liberadas para suas matrículas ativas e mantém o histórico das tentativas pedagógicas.
+
+O cadastro e a ficha administrativa do aluno não são recriados nesta entrega. O fluxo usa as identidades, perfis e matrículas existentes; a área de aprendizagem é separada do histórico administrativo.
+
+A IA usa Gemini pela Edge Function do Supabase. Configure GEMINI_API_KEY nos secrets do projeto antes de utilizar a sugestão de correção. Sem essa chave, a correção manual continua disponível e a função responde com erro de configuração.
+
+Ainda exigem validação do ambiente: deploy da função e do frontend, teste ponta a ponta com professor e aluno reais, testes RLS positivos/negativos e inspeção em Safari/iPhone. O financeiro completo e as telas específicas Web continuam como etapas futuras.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.

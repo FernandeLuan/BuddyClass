@@ -30,8 +30,8 @@ O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do 
         mobile/
           screens/
             auth/            # Login e recuperação de senha
-            admin/           # Início, alunos, agenda, turmas, mais
-            student/         # entrada da área do aluno
+            admin/           # Início, alunos, agenda, turmas, biblioteca e atividades
+            student/         # atividades liberadas, submissões e feedback
           layouts/            # shell e bottom navigation
           styles/             # estilos exclusivos da experiência mobile
         web/
@@ -90,13 +90,26 @@ O mascote usa uma única imagem WebP estática em `public/images/buddy-mascot.we
 - O frontend usa somente a chave publicável com RLS.
 - Chave service_role e tokens administrativos ficam fora do navegador.
 - O perfil indica o papel; RLS e funções controladas permanecem a autoridade.
-- Convites/criação de alunos futuros precisam de operação confiável no servidor; nunca usar Auth Admin no navegador.
+- Esta entrega não recria cadastro, ficha administrativa ou histórico do aluno. O fluxo pedagógico consome os perfis e as matrículas já existentes.
+- A chave do provedor de IA fica somente nos secrets de Edge Functions, nunca no navegador.
 - Migrations versionadas:
   1. \`202612120001_initial_schema.sql\`
   2. \`202612120002_student_access_hardening.sql\`
   3. \`202612120003_secure_student_mutations.sql\`
 
 As seis migrations estão aplicadas ao projeto Supabase remoto. A última migration de índices foi aplicada pelo workflow GitHub Actions (run 49057338722, success). Ainda faltam testes funcionais positivos e negativos de Auth/RLS com identidades separadas.
+
+## Fluxo pedagógico implementado
+
+- Biblioteca: professor organiza curso, módulo e unidade; uma unidade nova recebe sua primeira versão.
+- Liberação: um RPC valida o papel de administrador, vincula o módulo à turma e publica a unidade para matrículas ativas.
+- Preparação e atividades: professor cria atividades com itens individuais de vocabulário, frases ou respostas livres. O gabarito fica em tabela separada, visível somente ao professor.
+- Submissão: o aluno vê apenas as atividades liberadas, responde cada item e envia pelo RPC validado, com limite de três tentativas sequenciais.
+- Preparação: a submissão de uma atividade do tipo preparation marca a conclusão em student_preparations automaticamente.
+- Correção: o professor vê as respostas e pode solicitar uma sugestão à IA. A IA não publica nem notifica; o professor revisa e confirma.
+- Feedback: publicar uma avaliação do professor grava published_at e o trigger cria uma notificação idempotente para o aluno dono da matrícula.
+- Notificações: o sino consulta somente o destinatário autenticado; eventos novos são atualizados por Supabase Realtime.
+- Configuração de IA em docs/pedagogical-workflow.md.
 
 ## Infraestrutura e custo
 
@@ -108,16 +121,15 @@ As seis migrations estão aplicadas ao projeto Supabase remoto. A última migrat
 
 ## Próximas entregas
 
-1. Validar primeiro acesso do professor e publicar a versão mobile corrigida.
-2. Completar provisionamento/convites de alunos e matrículas.
-3. Biblioteca: cursos, módulos, unidades, versões e materiais.
-4. Agenda com recorrência, cancelamentos e liberação de unidades.
-5. Área funcional do aluno: aulas, conteúdo liberado, preparação, atividades e progresso.
-6. Correção, tentativas, feedback e histórico.
-7. Financeiro individual e notificações.
-8. Testes automatizados de componente, fluxo, Auth/RLS e acessibilidade.
-9. PWA, testes físicos e observabilidade.
-10. Iniciar telas específicas da Web após estabilizar o mobile.
+1. Validar o fluxo pedagógico completo com duas contas reais e distintas.
+2. Configurar a chave Gemini nos secrets de Supabase e confirmar deploy da Edge Function.
+3. Verificar Realtime e notificações em Safari/iPhone.
+4. Completar materiais e recursos ricos dentro das unidades.
+5. Evoluir agenda para recorrência, cancelamentos e histórico de encontros.
+6. Completar financeiro individual.
+7. Automatizar testes de interface, integração, Auth/RLS, acessibilidade e tentativas.
+8. PWA, testes físicos, observabilidade e hardening.
+9. Criar as telas específicas Web depois de estabilizar a experiência mobile.
 
 ## Critério de conclusão
 
