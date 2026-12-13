@@ -7,10 +7,10 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 
-type Item={id:string;activity_id:string;item_type:string;prompt:string;context:string|null;position:number};
+type Item={id:string;activity_id:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
 type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;activity_type:string;activity_phase:string;due_at:string|null;class_id:string|null;unit_version:{unit_id:string;unit:{id:string;title:string}[]|null}[]|null};
+type Activity={id:string;title:string;instructions:string;due_at:string|null;class_id:string|null;unit_version:{unit_id:string}|null};
 type LearningData={
   enrollments:{id:string;class_id:string}[];
   activities:Activity[];
@@ -81,11 +81,11 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     if(enrollmentError)throw enrollmentError;
     const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
     if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],releases:[]};
-    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,activity_type,activity_phase,due_at,class_id,unit_version:unit_versions(unit_id,unit:units(id,title))").eq("active",true).order("position");
+    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,due_at,class_id,unit_version:unit_versions(unit_id)").eq("active",true).order("position");
     if(activityError)throw activityError;
     const activityRows=(activities??[]) as unknown as Activity[];
     const enrolledClassIds=new Set(activeEnrollments.map(e=>e.class_id));
-    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id).map(a=>a.unit_version?.[0]?.unit_id).filter((v):v is string=>Boolean(v)))];
+    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id).map(a=>a.unit_version?.unit_id).filter((v):v is string=>Boolean(v)))];
     const releasesQuery=legacyUnitIds.length
       ? await supabase.from("unit_releases").select("unit_id,class_id").in("unit_id",legacyUnitIds)
       : {data:[],error:null};
@@ -95,20 +95,20 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     const eligibleActivities=activityRows.filter(activity =>
       activity.class_id
         ? enrolledClassIds.has(activity.class_id)
-        : eligibleUnitIds.has(activity.unit_version?.[0]?.unit_id??""),
+        : eligibleUnitIds.has(activity.unit_version?.unit_id??""),
     );
     const activityIds=eligibleActivities.map(a=>a.id);
     const eligibleEnrollments=activeEnrollments.filter(enrollment =>
       eligibleActivities.some(activity =>
         activity.class_id
           ? activity.class_id===enrollment.class_id
-          : releases.some(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&release.class_id===enrollment.class_id),
+          : releases.some(release=>release.unit_id===activity.unit_version?.unit_id&&release.class_id===enrollment.class_id),
       ),
     );
     const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
     if(!activityIds.length||!enrollmentIds.length)return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],releases};
     const [items,responses]=await Promise.all([
-      supabase.from("activity_items").select("id,activity_id,item_type,prompt,context,position").in("activity_id",activityIds).order("position"),
+      supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",activityIds).order("position"),
       supabase.from("student_responses").select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at").in("activity_id",activityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
     ]);
     if(items.error)throw items.error;if(responses.error)throw responses.error;
@@ -140,7 +140,7 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
           data.enrollments
             .filter(enrollment=>activity.class_id
               ? activity.class_id===enrollment.class_id
-              : data.releases.some(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&release.class_id===enrollment.class_id))
+              : data.releases.some(release=>release.unit_id===activity.unit_version?.unit_id&&release.class_id===enrollment.class_id))
             .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
         )}
       </section>}

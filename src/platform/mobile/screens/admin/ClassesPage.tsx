@@ -67,9 +67,9 @@ export function ClassesPage() {
       setDescription("");
       setMeetUrl("");
       setStatus("planned");
-      invalidateCachedQueries("agenda:overview");
-      invalidateCachedQueries("home:dashboard:");
-      invalidateCachedQueries("agenda:classes");
+      invalidateCachedQueries("classes:select-options");
+      invalidateCachedQueries("students:list");
+      invalidateCachedQueries("admin:activities:builder");
       await refetch();
       notify("Turma criada.", "success");
     } catch (cause) {

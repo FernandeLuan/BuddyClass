@@ -90,7 +90,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const { data: calendarSessions = [], isLoading: calendarLoading, error: calendarError, refetch: refetchMonth } =
     useMonthlyClassSessions(calendarMonth);
   const { data: classes = [], isLoading: classesLoading, error: classesError } = useCachedQuery<ClassOption[]>(
-    "agenda:classes",
+    "classes:select-options",
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
       const { data, error } = await supabase.from("classes").select("id,name,meet_url").order("name");

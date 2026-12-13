@@ -29,7 +29,7 @@ export function useMonthlyClassSessions(month: Date) {
         duration_minutes: number;
         meet_url: string | null;
         status: string;
-        class: Array<{ name: string }> | null;
+        class: { name: string } | null;
       }>;
 
       return rows.map((row) => ({
@@ -39,7 +39,7 @@ export function useMonthlyClassSessions(month: Date) {
         duration_minutes: row.duration_minutes,
         meet_url: row.meet_url,
         status: row.status,
-        class_name: row.class?.[0]?.name ?? "Turma",
+        class_name: row.class?.name ?? "Turma",
       }));
     },
     60_000,

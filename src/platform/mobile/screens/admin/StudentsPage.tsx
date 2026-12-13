@@ -144,6 +144,7 @@ export function StudentsPage() {
         .eq("profile_id", row.profile_id);
       if (error) throw error;
       invalidateCachedQueries("students:list");
+      invalidateCachedQueries("home:dashboard:");
       await refetch();
       notify(
         nextStatus === "active"
