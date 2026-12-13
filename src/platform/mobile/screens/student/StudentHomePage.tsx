@@ -9,11 +9,12 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
+import { useMonthlyClassSessions } from "../../../../lib/useMonthlyClassSessions";
 
 type Item={id:string;activity_id:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
 type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;due_at:string|null;module_id:string};
+type Activity={id:string;title:string;instructions:string;due_at:string|null;module_id:string;position:number};
 type LearningData={
   enrollments:{id:string;class_id:string}[];
   activities:Activity[];
@@ -89,31 +90,36 @@ export function StudentHomePage({fullName,userId,section,focusEvaluationId}:Stud
     const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
     if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],moduleReleases:[]};
 
-    const [activitiesQuery,batchItemsQuery]=await Promise.all([
-      supabase.from("activities").select("id,title,instructions,due_at,module_id").eq("active",true).order("position"),
-      supabase.from("activity_release_batch_items")
-        .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)"),
-    ]);
-    if(activitiesQuery.error)throw activitiesQuery.error;
-    if(batchItemsQuery.error)throw batchItemsQuery.error;
+    const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
+    const {data:releaseRows,error:releaseError}=await supabase.from("activity_release_batch_items")
+      .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status),activity:activities!activity_release_batch_items_activity_id_fkey!inner(id,title,instructions,due_at,module_id,position,active)")
+      .eq("batch.status","released")
+      .in("batch.class_id",enrolledClassIds)
+      .eq("activity.active",true);
+    if(releaseError)throw releaseError;
 
-    const enrolledClassIds=new Set(activeEnrollments.map(enrollment=>enrollment.class_id));
-    const moduleReleases=(batchItemsQuery.data??[]).flatMap(row=>{
-      const batch=relationOne(row.batch as {class_id:string;module_id:string;status:string}|Array<{class_id:string;module_id:string;status:string}>|null);
-      return batch&&batch.status==="released"&&enrolledClassIds.has(batch.class_id)
-        ? [{activity_id:row.activity_id,class_id:batch.class_id,module_id:batch.module_id}]
-        : [];
-    });
-    const activityRows=(activitiesQuery.data??[]) as Activity[];
-    const eligibleActivities=activityRows.filter(activity=>
-      moduleReleases.some(release=>release.activity_id===activity.id),
-    );
+    type ReleasedActivityRow={
+      activity_id:string;
+      batch:{class_id:string;module_id:string;status:string}|Array<{class_id:string;module_id:string;status:string}>|null;
+      activity:Activity|Activity[]|null;
+    };
+    const activityById=new Map<string,Activity>();
+    const releaseByClassActivity=new Map<string,{activity_id:string;class_id:string;module_id:string}>();
+    for(const row of (releaseRows??[]) as unknown as ReleasedActivityRow[]){
+      const batch=relationOne(row.batch);
+      const activity=relationOne(row.activity);
+      if(!batch||!activity)continue;
+      activityById.set(activity.id,activity);
+      const releaseKey=batch.class_id+":"+row.activity_id;
+      if(!releaseByClassActivity.has(releaseKey)){
+        releaseByClassActivity.set(releaseKey,{activity_id:row.activity_id,class_id:batch.class_id,module_id:batch.module_id});
+      }
+    }
+    const eligibleActivities=[...activityById.values()].sort((a,b)=>a.position-b.position);
+    const moduleReleases=[...releaseByClassActivity.values()];
     const activityIds=eligibleActivities.map(activity=>activity.id);
-    const eligibleEnrollments=activeEnrollments.filter(enrollment=>
-      eligibleActivities.some(activity=>
-        moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id),
-      ),
-    );
+    const eligibleClassIds=new Set(moduleReleases.map(release=>release.class_id));
+    const eligibleEnrollments=activeEnrollments.filter(enrollment=>eligibleClassIds.has(enrollment.class_id));
     const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
     if(!activityIds.length||!enrollmentIds.length){
       return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
@@ -166,37 +172,7 @@ export function StudentHomePage({fullName,userId,section,focusEvaluationId}:Stud
     data:calendarSessions=[],
     isLoading:calendarLoading,
     error:calendarError,
-  }=useCachedQuery<CalendarSession[]>(
-    "student:calendar:"+userId+":"+monthKey+":"+enrolledClassIds.join(","),
-    async()=>{
-      if(!supabase)throw new Error("Supabase não configurado.");
-      if(!enrolledClassIds.length)return [];
-      const start=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
-      const end=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);
-      const {data:rows,error:calendarQueryError}=await supabase.from("class_sessions")
-        .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
-        .in("class_id",enrolledClassIds)
-        .gte("starts_at",start.toISOString())
-        .lt("starts_at",end.toISOString())
-        .neq("status","canceled")
-        .order("starts_at")
-        .limit(300);
-      if(calendarQueryError)throw calendarQueryError;
-      return (rows??[]).map(row=>{
-        const relatedClass=relationOne(row.class as {name:string}|Array<{name:string}>|null);
-        return {
-          id:row.id,
-          class_id:row.class_id,
-          starts_at:row.starts_at,
-          duration_minutes:row.duration_minutes,
-          meet_url:row.meet_url,
-          status:row.status,
-          class_name:relatedClass?.name??"Sua turma",
-        } satisfies CalendarSession;
-      });
-    },
-    60_000,
-  );
+  }=useMonthlyClassSessions(calendarMonth,enrolledClassIds);
 
   const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
   const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString("pt-BR",{
