@@ -48,10 +48,8 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
       const [
         todayResult,
         studentsResult,
-        responsesResult,
-        evaluationsResult,
+        pendingCorrectionsResult,
         upcomingResult,
-        classesResult,
       ] = await Promise.all([
         supabase.from("class_sessions").select("id", { count: "exact", head: true })
           .gte("starts_at", todayStart.toISOString())
@@ -59,43 +57,47 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
           .neq("status", "canceled"),
         supabase.from("student_profiles").select("profile_id", { count: "exact", head: true })
           .eq("account_status", "active"),
-        supabase.from("student_responses").select("id").limit(1000),
-        supabase.from("evaluation_attempts").select("response_id").limit(1000),
-        supabase.from("class_sessions").select("id,class_id,starts_at,duration_minutes,meet_url")
+        // Count responses without evaluations on the server, not two truncated lists.
+        supabase.from("student_responses")
+          .select("id,evaluation_attempts!left(id)", { count: "exact", head: true })
+          .is("evaluation_attempts.id", null),
+        supabase.from("class_sessions")
+          .select("id,class_id,starts_at,duration_minutes,meet_url,class:classes(name)")
           .gte("starts_at", now.toISOString())
           .neq("status", "canceled")
           .order("starts_at")
           .limit(4),
-        supabase.from("classes").select("id,name"),
       ]);
 
       const results = [
-        todayResult, studentsResult, responsesResult,
-        evaluationsResult, upcomingResult, classesResult,
+        todayResult,
+        studentsResult,
+        pendingCorrectionsResult,
+        upcomingResult,
       ];
       const failed = results.find((result) => result.error);
       if (failed?.error) throw failed.error;
 
-      const responses = (responsesResult.data ?? []) as Array<{ id: string }>;
-      const evaluations = (evaluationsResult.data ?? []) as Array<{ response_id: string }>;
-      const evaluatedResponseIds = new Set(evaluations.map((item) => item.response_id));
-      const classes = (classesResult.data ?? []) as Array<{ id: string; name: string }>;
-      const classNames = new Map(classes.map((item) => [item.id, item.name]));
       const upcomingRows = (upcomingResult.data ?? []) as Array<{
         id: string;
         class_id: string;
         starts_at: string;
         duration_minutes: number;
         meet_url: string | null;
+        class: { name: string } | null;
       }>;
 
       return {
         lessonsToday: todayResult.count ?? 0,
-        pendingCorrections: responses.filter((item) => !evaluatedResponseIds.has(item.id)).length,
+        pendingCorrections: pendingCorrectionsResult.count ?? 0,
         activeStudents: studentsResult.count ?? 0,
         upcoming: upcomingRows.map((item) => ({
-          ...item,
-          class_name: classNames.get(item.class_id) ?? "Turma",
+          id: item.id,
+          class_id: item.class_id,
+          starts_at: item.starts_at,
+          duration_minutes: item.duration_minutes,
+          meet_url: item.meet_url,
+          class_name: item.class?.name ?? "Turma",
         })),
       };
     },

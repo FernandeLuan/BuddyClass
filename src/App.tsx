@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile } from "./app/types";
@@ -66,6 +66,8 @@ export default function App() {
   const [profileError, setProfileError] = useState("");
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [page, setPage] = useState<AdminPage>("Início");
+  const activeUserIdRef = useRef<string | null>(null);
+  const receivedAuthEventRef = useRef(false);
   const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
 
   useEffect(() => {
@@ -79,29 +81,46 @@ export default function App() {
     }
 
     let active = true;
+
+    const applySession = (nextSession: Session | null) => {
+      const nextUserId = nextSession?.user.id ?? null;
+      const accountChanged = activeUserIdRef.current !== nextUserId;
+      activeUserIdRef.current = nextUserId;
+
+      if (accountChanged) {
+        setProfile(null);
+        setProfileError("");
+        setProfileLoading(Boolean(nextSession));
+      }
+
+      setSession(nextSession);
+      if (!nextSession) setPage("Início");
+    };
+
+    // Subscribe first so a slower getSession result cannot overwrite a newer auth event.
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      receivedAuthEventRef.current = true;
+      applySession(nextSession);
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+      if (event === "SIGNED_OUT") setPasswordRecovery(false);
+      setAuthReady(true);
+    });
+
     void supabase.auth.getSession()
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) setProfileError("Não foi possível recuperar sua sessão. Entre novamente.");
-        setSession(data.session);
+        if (error && !receivedAuthEventRef.current) {
+          setProfileError("Não foi possível recuperar sua sessão. Entre novamente.");
+        }
+        if (!receivedAuthEventRef.current) applySession(data.session);
         setAuthReady(true);
       })
       .catch(() => {
-        if (active) {
+        if (active && !receivedAuthEventRef.current) {
           setProfileError("Não foi possível conectar ao serviço de autenticação.");
           setAuthReady(true);
         }
       });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      setSession(nextSession);
-      setProfile(null);
-      setProfileError("");
-      setProfileLoading(Boolean(nextSession));
-      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
-      if (event === "SIGNED_OUT") setPasswordRecovery(false);
-      if (!nextSession) setPage("Início");
-    });
 
     return () => {
       active = false;
@@ -109,8 +128,10 @@ export default function App() {
     };
   }, []);
 
+  const sessionUserId = session?.user.id ?? null;
+
   useEffect(() => {
-    if (!supabase || !session) {
+    if (!supabase || !sessionUserId) {
       setProfile(null);
       setProfileLoading(false);
       return;
@@ -125,7 +146,7 @@ export default function App() {
         const { data, error } = await supabase
           .from("profiles")
           .select("id,full_name,role,phone")
-          .eq("id", session.user.id)
+          .eq("id", sessionUserId)
           .maybeSingle();
         if (!active) return;
         if (error) {
@@ -152,7 +173,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [session]);
+  }, [sessionUserId]);
 
   const signOut = () => {
     void supabase?.auth.signOut();

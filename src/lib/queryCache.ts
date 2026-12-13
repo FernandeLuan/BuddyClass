@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-
-type CacheEntry<T> = {
-  data: T | undefined;
-  hasData: boolean;
-  error: unknown;
-  updatedAt: number;
-  isFetching: boolean;
-  promise: Promise<T> | null;
-  fetcher?: () => Promise<T>;
-  staleTimeMs: number;
-  listeners: Set<() => void>;
-};
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 
 type QuerySnapshot<T> = {
   data: T | undefined;
   hasData: boolean;
   error: unknown;
   isFetching: boolean;
+};
+
+type CacheEntry<T> = {
+  snapshot: QuerySnapshot<T>;
+  updatedAt: number;
+  invalidationVersion: number;
+  isFetching: boolean;
+  promise: Promise<T> | null;
+  refetchAfterFlight: boolean;
+  fetcher?: () => Promise<T>;
+  staleTimeMs: number;
+  listeners: Set<() => void>;
 };
 
 export type CachedQueryResult<T> = {
@@ -38,12 +38,12 @@ function getEntry<T>(key: string): CacheEntry<T> {
   let entry = entries.get(key) as CacheEntry<T> | undefined;
   if (!entry) {
     entry = {
-      data: undefined,
-      hasData: false,
-      error: undefined,
+      snapshot: { data: undefined, hasData: false, error: undefined, isFetching: false },
       updatedAt: 0,
+      invalidationVersion: 0,
       isFetching: false,
       promise: null,
+      refetchAfterFlight: false,
       staleTimeMs: 0,
       listeners: new Set(),
     };
@@ -52,54 +52,76 @@ function getEntry<T>(key: string): CacheEntry<T> {
   return entry;
 }
 
-function notify<T>(entry: CacheEntry<T>) {
-  entry.listeners.forEach((listener) => listener());
-}
-
-function readSnapshot<T>(key: string): QuerySnapshot<T> {
-  const entry = entries.get(key) as CacheEntry<T> | undefined;
-  return entry
-    ? { data: entry.data, hasData: entry.hasData, error: entry.error, isFetching: entry.isFetching }
-    : { data: undefined, hasData: false, error: undefined, isFetching: false };
+function publish<T>(entry: CacheEntry<T>): void {
+  entry.snapshot = {
+    ...entry.snapshot,
+    isFetching: entry.isFetching,
+  };
+  for (const listener of [...entry.listeners]) listener();
 }
 
 async function execute<T>(entry: CacheEntry<T>, force = false): Promise<T> {
-  if (entry.promise) return entry.promise;
+  if (entry.promise) {
+    if (force) {
+      entry.invalidationVersion += 1;
+      entry.updatedAt = 0;
+      entry.refetchAfterFlight = true;
+      publish(entry);
+    }
+    return entry.promise;
+  }
 
-  const isFresh = entry.hasData && Date.now() - entry.updatedAt < entry.staleTimeMs;
-  if (!force && isFresh) return entry.data as T;
+  const isFresh =
+    entry.snapshot.hasData &&
+    Date.now() - entry.updatedAt < entry.staleTimeMs;
+
+  if (!force && isFresh) return entry.snapshot.data as T;
   if (!entry.fetcher) throw new Error("A consulta não possui uma função de carregamento.");
 
+  const versionAtStart = entry.invalidationVersion;
+  const fetcher = entry.fetcher;
   entry.isFetching = true;
-  entry.error = undefined;
-  notify(entry);
+  entry.snapshot = { ...entry.snapshot, error: undefined, isFetching: true };
 
   const request = Promise.resolve()
-    .then(() => entry.fetcher!())
+    .then(fetcher)
     .then((data) => {
-      entry.data = data;
-      entry.hasData = true;
-      entry.updatedAt = Date.now();
-      entry.error = undefined;
+      // A response started before an invalidation must not replace newer data.
+      if (versionAtStart === entry.invalidationVersion) {
+        entry.snapshot = { data, hasData: true, error: undefined, isFetching: true };
+        entry.updatedAt = Date.now();
+      }
       return data;
     })
     .catch((error: unknown) => {
-      entry.error = error;
+      if (versionAtStart === entry.invalidationVersion) {
+        entry.snapshot = { ...entry.snapshot, error, isFetching: true };
+      }
       throw error;
     })
     .finally(() => {
       entry.isFetching = false;
       entry.promise = null;
-      notify(entry);
+
+      const needsRefresh =
+        entry.refetchAfterFlight ||
+        versionAtStart !== entry.invalidationVersion;
+      entry.refetchAfterFlight = false;
+      publish(entry);
+
+      if (needsRefresh && entry.listeners.size > 0 && entry.fetcher) {
+        void execute(entry, true).catch(() => undefined);
+      }
     });
 
   entry.promise = request;
+  publish(entry);
   return request;
 }
 
 /**
- * Shared in-memory cache for data fetched from Supabase.
- * Cached values remain on screen while stale data refreshes in the background.
+ * Shared per-account in-memory cache. Cached values remain visible during
+ * background refreshes; in-flight responses invalidated by mutations are discarded.
  */
 export function useCachedQuery<T>(
   key: string,
@@ -110,28 +132,23 @@ export function useCachedQuery<T>(
   const fetcherRef = useRef(fetcher);
   fetcherRef.current = fetcher;
 
-  const [snapshot, setSnapshot] = useState<QuerySnapshot<T>>(
-    () => readSnapshot<T>(keyForUser),
+  const subscribe = useCallback((listener: () => void) => {
+    const entry = getEntry<T>(keyForUser);
+    entry.listeners.add(listener);
+    return () => entry.listeners.delete(listener);
+  }, [keyForUser]);
+
+  const getSnapshot = useCallback(
+    () => getEntry<T>(keyForUser).snapshot,
+    [keyForUser],
   );
+  const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
-    let mounted = true;
     const entry = getEntry<T>(keyForUser);
     entry.fetcher = () => fetcherRef.current();
     entry.staleTimeMs = staleTimeMs;
-
-    const update = () => {
-      if (mounted) setSnapshot(readSnapshot<T>(keyForUser));
-    };
-
-    entry.listeners.add(update);
-    update();
     void execute(entry).catch(() => undefined);
-
-    return () => {
-      mounted = false;
-      entry.listeners.delete(update);
-    };
   }, [keyForUser, staleTimeMs]);
 
   const refetch = useCallback(() => {
@@ -150,29 +167,33 @@ export function useCachedQuery<T>(
   };
 }
 
-/** Invalidate exact keys or all keys with a prefix for the active account. */
-export function invalidateCachedQueries(keyPrefix: string) {
+/** Invalidate an exact key or all cached keys beginning with a prefix. */
+export function invalidateCachedQueries(keyPrefix: string): void {
   const prefix = scopedKey(keyPrefix);
 
   for (const [key, rawEntry] of entries) {
     if (!key.startsWith(prefix)) continue;
     const entry = rawEntry as CacheEntry<unknown>;
+    entry.invalidationVersion += 1;
     entry.updatedAt = 0;
-    notify(entry);
 
+    if (entry.promise) {
+      entry.refetchAfterFlight = true;
+      publish(entry);
+      continue;
+    }
+
+    publish(entry);
     if (entry.listeners.size > 0 && entry.fetcher) {
       void execute(entry, true).catch(() => undefined);
     }
   }
 }
 
-/** Keep cached data isolated between authenticated accounts. */
-export function setQueryCacheScope(userId: string | null) {
+/** Isolate cached records between authenticated accounts. */
+export function setQueryCacheScope(userId: string | null): void {
   const nextScope = userId ?? "anonymous";
   if (nextScope === cacheScope) return;
-
-  const previousEntries = [...entries.values()];
   entries.clear();
   cacheScope = nextScope;
-  previousEntries.forEach((entry) => notify(entry));
 }
