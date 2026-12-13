@@ -1,0 +1,53 @@
+export type Relation<T> = T | T[] | null | undefined;
+
+export function relationOne<T>(value: Relation<T>): T | undefined {
+  return Array.isArray(value) ? value[0] : value ?? undefined;
+}
+
+export function parseAnswerMap(value: string): Record<string, string> {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return Object.fromEntries(
+        Object.entries(parsed).map(([key, answer]) => [key, String(answer ?? "")]),
+      );
+    }
+  } catch {
+    // Older submissions may contain plain text instead of JSON.
+  }
+  return {};
+}
+
+export function formatModuleNumber(position: number): string {
+  return String(position).padStart(2, "0");
+}
+
+export function enrollmentStatusLabel(status: string): string {
+  if (status === "active") return "Ativo";
+  if (status === "completed") return "Concluído";
+  if (status === "withdrawn") return "Desistente";
+  return "Inativo";
+}
+
+export type StudentDirectoryFilter<T> = {
+  rows: T[];
+  search: string;
+  status: "all" | string;
+  getName: (row: T) => string;
+  getStatus: (row: T) => string;
+};
+
+export function filterStudentDirectory<T>({
+  rows,
+  search,
+  status,
+  getName,
+  getStatus,
+}: StudentDirectoryFilter<T>): T[] {
+  const term = search.trim().toLocaleLowerCase("pt-BR");
+  return rows.filter((row) => {
+    const matchesStatus = status === "all" || getStatus(row) === status;
+    const matchesSearch = !term || getName(row).toLocaleLowerCase("pt-BR").includes(term);
+    return matchesStatus && matchesSearch;
+  });
+}
