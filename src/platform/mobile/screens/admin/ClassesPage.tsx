@@ -385,7 +385,7 @@ export function ClassesPage() {
                 <div><strong>Alunos da turma</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} ativos · {detail?.students.length ?? 0} matrícula(s)</small></div>
                 <div className="class-detail-section__tools">
                   <span className="page-count">{detail?.students.length ?? 0}</span>
-                  <Button type="button" size="small" onClick={openAddStudents}>
+                  <Button type="button" className="class-add-student-button" onClick={openAddStudents}>
                     <i className="fa-solid fa-user-plus" aria-hidden="true"/> Adicionar aluno
                   </Button>
                 </div>

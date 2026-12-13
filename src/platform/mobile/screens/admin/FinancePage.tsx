@@ -376,7 +376,7 @@ export function FinancePage() {
                 <h2>Dados para recebimento</h2>
                 <p className="form-hint">As informações cadastradas aqui aparecem em Meu financeiro para os alunos ativos.</p>
               </div>
-              <Button type="button" variant="secondary" size="small" onClick={() => setPaymentSettingsOpen((open) => !open)}>
+              <Button type="button" variant="secondary" className="finance-payment-settings__toggle" onClick={() => setPaymentSettingsOpen((open) => !open)}>
                 <i className={"fa-solid " + (paymentSettingsOpen ? "fa-chevron-up" : "fa-pen")} aria-hidden="true"/>
                 {paymentSettingsOpen ? "Fechar" : data?.paymentSettings ? "Editar" : "Configurar"}
               </Button>
