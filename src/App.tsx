@@ -125,25 +125,25 @@ export default function App() {
     setProfileLoading(true);
     setProfileError("");
 
-    void supabase
-      .from("profiles")
-      .select("id,full_name,role,phone")
-      .eq("id", session.user.id)
-      .maybeSingle()
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id,full_name,role,phone")
+          .eq("id", session.user.id)
+          .maybeSingle();
         if (!active) return;
         if (error || !data) {
           setProfileError("Não foi possível validar seu perfil. Peça ao administrador para conferir sua conta.");
         } else {
           setProfile(data as Profile);
         }
-      })
-      .catch(() => {
+      } catch {
         if (active) setProfileError("Não foi possível consultar seu perfil. Verifique sua conexão.");
-      })
-      .finally(() => {
+      } finally {
         if (active) setProfileLoading(false);
-      });
+      }
+    })();
 
     return () => {
       active = false;
