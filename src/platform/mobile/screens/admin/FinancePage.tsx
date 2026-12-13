@@ -348,27 +348,27 @@ export function FinancePage() {
       {!isLoading && !loadError ? (
         <>
           <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
-            <article className="overview-stat overview-stat--amber">
+            <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.pending, "BRL")}</strong>
                 <small>Em aberto · {totals.counts.pending}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.pending) }} /></span>
-            </article>
-            <article className="overview-stat overview-stat--violet">
+            </button>
+            <button type="button" className={"overview-stat overview-stat--violet overview-stat--interactive" + (filter==="overdue" ? " is-selected" : "")} aria-pressed={filter==="overdue"} onClick={()=>{setFilter(current=>current==="overdue"?"all":"overdue");setDraftFilter(current=>current==="overdue"?"all":"overdue");}}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.overdue, "BRL")}</strong>
                 <small>Em atraso · {totals.counts.overdue}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.overdue) }} /></span>
-            </article>
-            <article className="overview-stat overview-stat--green">
+            </button>
+            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
                 <small>Já pago · {totals.counts.paid}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.paid) }} /></span>
-            </article>
+            </button>
           </div>
 
           <section className="feature-panel finance-payment-settings">
@@ -388,7 +388,7 @@ export function FinancePage() {
               <p className="finance-payment-settings__summary">
                 <i className="fa-solid fa-circle-check" aria-hidden="true"/>
                 {data.paymentSettings.pix_key ? "Chave Pix cadastrada" : "Pix não informado"}
-                {data.paymentSettings.bank_name ? " · " + data.paymentSettings.bank_name : ""}
+                {data.paymentSettings.bank_name ? " · " + data.paymentSettings.bank_name.replace(/\\s*-\\s*Instituição de Pagamento\\s*$/i, "").trim() + (data.paymentSettings.bank_code ? " · " + data.paymentSettings.bank_code : "") : ""}
                 {data.paymentSettings.recipient_name ? " · Titular: " + data.paymentSettings.recipient_name : ""}
               </p>
             ) : (

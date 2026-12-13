@@ -1,11 +1,13 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useCachedQuery } from "../../../../lib/queryCache";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
+import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type ChargeStatus = "pending" | "paid" | "canceled";
+type StudentChargeFilter = "all" | "pending" | "overdue" | "paid";
 type StudentCharge = {
   id: string;
   amount: number;
@@ -162,6 +164,9 @@ export function StudentFinancePage({ userId }: { userId: string }) {
 
   const today = localToday();
   const charges = data?.charges ?? [];
+  const [chargeFilter,setChargeFilter] = useState<StudentChargeFilter>("all");
+  const [pixCopied,setPixCopied] = useState(false);
+  const { notify } = useFeedback();
   const paymentsByCharge = useMemo(() => {
     const map = new Map<string, PaymentRecord>();
     for (const payment of data?.payments ?? []) map.set(payment.charge_id, payment);
@@ -178,6 +183,32 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     },
     { open: 0, paid: 0, overdue: 0 },
   ), [charges, today]);
+
+  const visibleCharges = useMemo(
+    () => charges.filter((charge) => {
+      if (chargeFilter === "all") return true;
+      return chargeState(charge, today) === chargeFilter;
+    }),
+    [charges, chargeFilter, today],
+  );
+  const toggleChargeFilter = (nextFilter: Exclude<StudentChargeFilter,"all">) => {
+    setChargeFilter((current) => current === nextFilter ? "all" : nextFilter);
+  };
+  const bankName = paymentSettings?.bank_name
+    ?.replace(/\\s*-\\s*Instituição de Pagamento\\s*$/i, "")
+    .trim();
+  async function copyPixKey() {
+    const key = paymentSettings?.pix_key;
+    if (!key) return;
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Cópia não disponível neste navegador.");
+      await navigator.clipboard.writeText(key);
+      setPixCopied(true);
+      notify("Chave Pix copiada.", "success");
+    } catch {
+      notify("Não foi possível copiar automaticamente. Selecione a chave Pix para copiá-la.", "warning");
+    }
+  }
 
   const paymentSettings = data?.paymentSettings;
   const hasPaymentSettings = Boolean(paymentSettings && (
@@ -209,14 +240,18 @@ export function StudentFinancePage({ userId }: { userId: string }) {
 
       {!isLoading && !loadError && data && hasFinanceData ? (
         <>
-          <section className="feature-panel student-payment-details">
-            <div className="finance-section__heading">
-              <div>
-                <h2>Dados para pagamento</h2>
-                <p className="form-hint">Informações disponibilizadas pelo professor.</p>
-              </div>
-              <span className="student-payment-details__icon"><i className="fa-solid fa-building-columns" aria-hidden="true"/></span>
-            </div>
+          <details className="feature-panel student-payment-details">
+            <summary className="student-payment-details__summary">
+              <span className="student-payment-details__summary-copy">
+                <strong>Dados para pagamento</strong>
+                <small>Informações disponibilizadas pelo professor.</small>
+              </span>
+              <span className="student-payment-details__summary-actions">
+                <span className="student-payment-details__icon"><i className="fa-solid fa-building-columns" aria-hidden="true"/></span>
+                <i className="fa-solid fa-chevron-down student-payment-details__chevron" aria-hidden="true"/>
+              </span>
+            </summary>
+            <div className="student-payment-details__body">
             {hasPaymentSettings ? (
               <div className="student-payment-details__content">
                 {paymentSettings?.pix_key ? (
@@ -226,12 +261,16 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                       {paymentSettings.pix_key_type ? <span>{({cpf:"CPF",cnpj:"CNPJ",email:"E-mail",phone:"Telefone",random:"Aleatória"} as Record<string,string>)[paymentSettings.pix_key_type] ?? "Chave Pix"}</span> : null}
                     </div>
                     <div className="student-payment-method__value">{paymentSettings.pix_key}</div>
+                    <button type="button" className="student-payment-copy" onClick={() => void copyPixKey()}>
+                      <i className={"fa-solid " + (pixCopied ? "fa-check" : "fa-copy")} aria-hidden="true"/>
+                      {pixCopied ? "Chave Pix copiada" : "Copiar chave Pix"}
+                    </button>
                   </div>
                 ) : null}
                 {paymentSettings?.bank_name || paymentSettings?.bank_branch || paymentSettings?.bank_account ? (
                   <div className="student-payment-method">
                     <strong><i className="fa-solid fa-building-columns" aria-hidden="true"/> Transferência bancária</strong>
-                    {paymentSettings.bank_name ? <div className="student-payment-details__line"><span>Banco</span><strong>{paymentSettings.bank_name}{paymentSettings.bank_code ? " · " + paymentSettings.bank_code : ""}</strong></div> : null}
+                    {paymentSettings.bank_name ? <div className="student-payment-details__line"><span>Banco</span><strong>{bankName}{paymentSettings.bank_code ? " · " + paymentSettings.bank_code : ""}</strong></div> : null}
                     {paymentSettings.bank_branch ? <div className="student-payment-details__line"><span>Agência</span><strong>{paymentSettings.bank_branch}</strong></div> : null}
                     {paymentSettings.bank_account ? <div className="student-payment-details__line"><span>Conta</span><strong>{paymentSettings.bank_account}{paymentSettings.bank_account_digit ? "-" + paymentSettings.bank_account_digit : ""}{paymentSettings.bank_account_type ? " · " + ({checking:"Corrente",savings:"Poupança",payment:"Pagamento"} as Record<string,string>)[paymentSettings.bank_account_type] : ""}</strong></div> : null}
                   </div>
@@ -252,30 +291,31 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             ) : (
               <p className="form-hint">O professor ainda não cadastrou os dados para pagamento. Quando disponibilizar, eles aparecerão automaticamente aqui.</p>
             )}
-          </section>
+            </div>
+          </details>
 
           <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
-            <article className="overview-stat overview-stat--amber">
+            <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.open, "BRL")}</strong>
                 <small>Em aberto</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
-            </article>
-            <article className="overview-stat overview-stat--violet">
+            </button>
+            <button type="button" className={"overview-stat overview-stat--violet overview-stat--interactive" + (chargeFilter==="overdue" ? " is-selected" : "")} aria-pressed={chargeFilter==="overdue"} onClick={()=>toggleChargeFilter("overdue")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.overdue, "BRL")}</strong>
                 <small>Em atraso</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.overdue > 0 ? "100" : "0") + "%" }}/></span>
-            </article>
-            <article className="overview-stat overview-stat--green">
+            </button>
+            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
                 <small>Já pago</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.paid > 0 ? "100" : "0") + "%" }}/></span>
-            </article>
+            </button>
           </div>
 
           {data.profile?.active ? (
@@ -324,13 +364,13 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             <div className="finance-section__heading">
               <div>
                 <h2>Minhas cobranças</h2>
-                <p className="form-hint">{charges.length} lançamento(s)</p>
+                <p className="form-hint">{visibleCharges.length} de {charges.length} lançamento(s)</p>
               </div>
               <span className="page-count">{charges.length}</span>
             </div>
-            {charges.length ? (
+            {visibleCharges.length ? (
               <div className="charge-list">
-                {charges.map(charge => {
+                {visibleCharges.map(charge => {
                   const state = chargeState(charge, today);
                   const payment = paymentsByCharge.get(charge.id);
                   return (
@@ -363,8 +403,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
               <div className="finance-empty">
                 <EmptyState
                   icon="fa-receipt"
-                  title="Nenhuma cobrança registrada"
-                  description="Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui."
+                  title={chargeFilter==="all" ? "Nenhuma cobrança registrada" : "Nenhuma cobrança nesta situação"}
+                  description={chargeFilter==="all" ? "Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui." : "Selecione outro indicador para consultar as demais cobranças."}
                 />
               </div>
             )}
