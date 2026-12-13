@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/validate-styles.mjs && tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "node scripts/validate-styles.mjs && tsc -b"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
