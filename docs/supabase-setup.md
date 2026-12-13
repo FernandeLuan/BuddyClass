@@ -5,7 +5,7 @@ Região: South America (São Paulo) — \`sa-east-1\`
 
 ## Estado de conexão
 
-As três migrations iniciais foram aplicadas no projeto remoto pelo workflow GitHub Actions **Apply Supabase migrations**, execução [49044489843](https://github.com/FernandeLuan/BuddyClass/actions/runs/49044489843), concluída com sucesso em 13/12/2026 UTC. Duas migrations posteriores corrigem privilégios de leitura e operação usados pelo perfil e pelo painel administrativo; elas ainda precisam ser aplicadas pela próxima execução manual do workflow.
+As três migrations iniciais foram aplicadas no projeto remoto pelo workflow GitHub Actions **Apply Supabase migrations**, execução [49044489843](https://github.com/FernandeLuan/BuddyClass/actions/runs/49044489843), concluída com sucesso em 13/12/2026 UTC. A migração 202612130001_profiles_select_grant.sql corrigiu a leitura do perfil. A migração 202612130002_admin_operational_table_grants.sql foi aplicada automaticamente em 13/12/2026 pelo workflow 49050862096, com sucesso.
 
 Isso confirma a aplicação das migrations, mas não confirma que existe uma conta de professor provisionada, que as variáveis do deploy estão corretas ou que o fluxo de autenticação foi validado com uma conta real.
 
@@ -40,7 +40,7 @@ A tela de login inclui solicitação de redefinição por e-mail. O link depende
 2. \`202612120002_student_access_hardening.sql\`
 3. \`202612120003_secure_student_mutations.sql\`
 
-As próximas alterações no banco devem ser novas migrations versionadas. Não edite migrations que já foram aplicadas em produção. Execute **Actions → Apply Supabase migrations → Run workflow** para aplicar as duas migrations pendentes.
+As próximas alterações no banco devem ser novas migrations versionadas. Não edite migrations que já foram aplicadas em produção. O workflow agora aplica novas migrations automaticamente em pushes à branch main que alterem supabase/migrations/**; também permanece disponível para execução manual.
 
 ## Publicação do frontend
 
