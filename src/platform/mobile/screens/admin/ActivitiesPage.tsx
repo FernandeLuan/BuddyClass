@@ -8,6 +8,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { formatModuleNumber, relationOne } from "../../../../features/shared/domain";
 
 type Related<T> = T | T[] | null;
 type Item = { id:string; activity_id:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
@@ -36,15 +37,10 @@ type Data = {
   responses:ResponseRow[];
   students:{id:string;full_name:string}[];
 };
-function moduleNumber(position:number){return String(position).padStart(2,"0")}
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function answersFrom(text:string):Record<string,string>{
   try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
   return {answer:text};
-}
-function relationOne<T>(value:Related<T>|undefined):T|undefined{
-  if(Array.isArray(value))return value[0] as T|undefined;
-  return value as T|undefined;
 }
 
 export function ActivitiesPage(){
@@ -427,8 +423,8 @@ export function ActivitiesPage(){
                 <strong>Adicionar módulo</strong>
                 <small>O número é gerado automaticamente dentro do curso selecionado.</small>
               </div>
-              <span className="activity-module-next-number" aria-label={"Próximo módulo " + moduleNumber(nextModulePosition)}>
-                {moduleNumber(nextModulePosition)}
+              <span className="activity-module-next-number" aria-label={"Próximo módulo " + formatModuleNumber(nextModulePosition)}>
+                {formatModuleNumber(nextModulePosition)}
               </span>
             </div>
             <form className="activity-module-create" onSubmit={createModule}>
@@ -455,7 +451,7 @@ export function ActivitiesPage(){
                 <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} placeholder="Ex.: Apresentações pessoais"/>
               </FormField>
               <div className="activity-module-create-card__footer">
-                <p>Será criado o módulo <strong>{moduleNumber(nextModulePosition)}</strong>{selectedModuleCourse?.name ? " de "+selectedModuleCourse.name : ""}.</p>
+                <p>Será criado o módulo <strong>{formatModuleNumber(nextModulePosition)}</strong>{selectedModuleCourse?.name ? " de "+selectedModuleCourse.name : ""}.</p>
                 <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo..." disabled={!builderData?.courses.length||!selectedModuleCourseId}>
                   <i className="fa-solid fa-layer-group" aria-hidden="true"/> Adicionar módulo
                 </Button>
@@ -477,8 +473,8 @@ export function ActivitiesPage(){
                     const count=builderData?.activities.filter(activity=>activity.module_id===module.id).length??0;
                     const topic=moduleTopic(module.title);
                     return <div className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id}>
-                      <button type="button" className="activity-module-catalog__select" onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}} aria-label={"Selecionar módulo "+moduleNumber(module.position)}>
-                        <span className="activity-module-catalog__number">{moduleNumber(module.position)}</span>
+                      <button type="button" className="activity-module-catalog__select" onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}} aria-label={"Selecionar módulo "+formatModuleNumber(module.position)}>
+                        <span className="activity-module-catalog__number">{formatModuleNumber(module.position)}</span>
                         <span className="activity-module-catalog__copy"><strong>{topic||"Módulo"}</strong><small>{count} atividade(s) cadastrada(s)</small></span>
                         <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
                       </button>
@@ -526,7 +522,7 @@ export function ActivitiesPage(){
                   const course=builderData?.courses.find(item=>item.id===module.course_id);
                   return <article className="activity-archived-item" key={module.id}>
                     <span className="activity-archived-item__icon"><i className="fa-solid fa-layer-group" aria-hidden="true"/></span>
-                    <span className="activity-archived-item__copy"><strong>{moduleTopic(module.title)||"Módulo "+moduleNumber(module.position)}</strong><small>{course?.name??"Curso"} · módulo arquivado</small></span>
+                    <span className="activity-archived-item__copy"><strong>{moduleTopic(module.title)||"Módulo "+formatModuleNumber(module.position)}</strong><small>{course?.name??"Curso"} · módulo arquivado</small></span>
                     <Button type="button" variant="secondary" className="activity-restore-button" onClick={()=>void restoreModule(module)} disabled={archivingId!==null}>
                       <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
                     </Button>
@@ -560,7 +556,7 @@ export function ActivitiesPage(){
             {activeModules.map(module=>{
               const course=activeCourses.find(item=>item.id===module.course_id);
               const topic=moduleTopic(module.title);
-              return <option key={module.id} value={module.id}>{course?.name??"Curso"} · {moduleNumber(module.position)}{topic?" — "+topic:""}</option>;
+              return <option key={module.id} value={module.id}>{course?.name??"Curso"} · {formatModuleNumber(module.position)}{topic?" — "+topic:""}</option>;
             })}
           </select>
         </FormField>
@@ -642,7 +638,7 @@ export function ActivitiesPage(){
                   return (
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
                       <div className="activity-class-group__heading">
-                        <div><strong>{moduleTopic(moduleRow.title)||"Módulo "+moduleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {moduleNumber(moduleRow.position)}</small></div>
+                        <div><strong>{moduleTopic(moduleRow.title)||"Módulo "+formatModuleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {formatModuleNumber(moduleRow.position)}</small></div>
                         <span className="status-pill status-pill--active">{moduleActivities.length} atividade(s)</span>
                       </div>
                       {pairBatches.length ? (
@@ -744,7 +740,7 @@ export function ActivitiesPage(){
     </Modal>:null}
     {editingModule?<Modal
       title="Editar módulo"
-      description={"Altere o tema do módulo "+moduleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
+      description={"Altere o tema do módulo "+formatModuleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
       eyebrow="BIBLIOTECA"
       icon="fa-layer-group"
       className="activity-course-modal"
