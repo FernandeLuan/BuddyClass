@@ -18,6 +18,7 @@ type MonthCalendarProps = {
   onMonthChange: (month: Date) => void;
   compact?: boolean;
   loading?: boolean;
+  onAddSession?: () => void;
 };
 
 const weekdays = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
@@ -38,6 +39,7 @@ export function MonthCalendar({
   onMonthChange,
   compact = false,
   loading = false,
+  onAddSession,
 }: MonthCalendarProps) {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
@@ -84,6 +86,11 @@ export function MonthCalendar({
           <small>{loading ? "Carregando encontros..." : sessions.length + " encontro(s) neste mês"}</small>
         </div>
         <div className="month-calendar__controls">
+          {onAddSession ? (
+            <button type="button" className="month-calendar__add" onClick={onAddSession} aria-label="Adicionar novo encontro">
+              <i className="fa-solid fa-plus" aria-hidden="true" />
+            </button>
+          ) : null}
           <button type="button" onClick={() => changeMonth(-1)} aria-label="Mês anterior">
             <i className="fa-solid fa-chevron-left" />
           </button>
