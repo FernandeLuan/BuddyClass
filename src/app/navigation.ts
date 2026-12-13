@@ -1,4 +1,4 @@
-import type { AdminPage, NavigationItem, PageMetadata } from "./types";
+import type { AdminPage, NavigationItem } from "./types";
 
 export const mobileNavigation: NavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
@@ -19,51 +19,6 @@ export const moreNavigation: NavigationItem[] = [
   { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
 ];
-
-export const pageMetadata: Record<AdminPage, PageMetadata> = {
-  "Início": {
-    title: "Visão geral",
-    description: "Organize suas aulas de inglês e acompanhe a evolução dos alunos.",
-    icon: "fa-house",
-    emptyTitle: "Seu painel está pronto para começar",
-    emptyDescription: "Cadastre turmas, organize a agenda e crie atividades de inglês.",
-  },
-  Alunos: {
-    title: "Alunos",
-    description: "Gerencie acessos individuais, matrículas e acompanhamento.",
-    icon: "fa-users",
-    emptyTitle: "Nenhum aluno cadastrado",
-    emptyDescription: "Os alunos aparecerão aqui depois que suas contas forem provisionadas.",
-  },
-  Turmas: {
-    title: "Turmas",
-    description: "Organize grupos, encontros e sequências de aprendizagem.",
-    icon: "fa-chalkboard-user",
-    emptyTitle: "Crie sua primeira turma",
-    emptyDescription: "Cada turma terá seus estudantes, agenda e conteúdos.",
-  },
-  Atividades: {
-    title: "Atividades",
-    description: "Crie perguntas em inglês, organize lotes e corrija as respostas dos alunos.",
-    icon: "fa-list-check",
-    emptyTitle: "Nenhuma atividade por enquanto",
-    emptyDescription: "As atividades aparecerão aqui quando forem criadas e liberadas.",
-  },
-  Financeiro: {
-    title: "Financeiro",
-    description: "Acompanhe cobranças, mensalidades e pagamentos.",
-    icon: "fa-wallet",
-    emptyTitle: "Nenhuma cobrança registrada",
-    emptyDescription: "Os lançamentos serão configurados individualmente para cada estudante.",
-  },
-  Mais: {
-    title: "Mais opções",
-    description: "Acesse outras áreas de gestão do Buddy Class.",
-    icon: "fa-grid-2",
-    emptyTitle: "Outras áreas",
-    emptyDescription: "Escolha uma área para continuar.",
-  },
-};
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown;

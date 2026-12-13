@@ -32,11 +32,3 @@ export type NavigationItem = {
   label: string;
   icon: string;
 };
-
-export type PageMetadata = {
-  title: string;
-  description: string;
-  icon: string;
-  emptyTitle: string;
-  emptyDescription: string;
-};
