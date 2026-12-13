@@ -20,6 +20,7 @@ import type {
   ActivityBuilderData,
   ActivityResponseRow as ResponseRow,
   ActivityResponsesData,
+  ActivityRow,
   CourseRow,
   ModuleRow,
 } from "../../../../features/activities/data";
@@ -276,7 +277,6 @@ export function ActivitiesPage(){
     }
   }
   async function releaseBatch(batchId:string){
-    if(!supabase)return;
     const targetBatch=builderData?.batches.find(batch=>batch.id===batchId);
     if(targetBatch&&builderData?.modules.find(module=>module.id===targetBatch.module_id)?.archived_at){
       notify("Restaure o módulo antes de liberar este lote.","warning");return;
