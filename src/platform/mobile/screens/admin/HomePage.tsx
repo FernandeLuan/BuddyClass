@@ -110,18 +110,42 @@ export function HomePage({ onNavigate }: HomePageProps) {
   return (
     <div className="page-stack">
       <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading || undefined}>
-        <article className="metric-card">
-          <div className="metric-card__top"><span className="metric-card__icon metric-card__icon--blue"><i className="fa-solid fa-calendar-check" /></span>
-            <strong>{loading ? "—" : dashboard.lessonsToday}</strong></div><span>Aulas de hoje</span>
-        </article>
-        <article className="metric-card">
-          <div className="metric-card__top"><span className="metric-card__icon metric-card__icon--violet"><i className="fa-solid fa-pen-to-square" /></span>
-            <strong>{loading ? "—" : dashboard.pendingCorrections}</strong></div><span>Para corrigir</span>
-        </article>
-        <article className="metric-card">
-          <div className="metric-card__top"><span className="metric-card__icon metric-card__icon--green"><i className="fa-solid fa-user-group" /></span>
-            <strong>{loading ? "—" : dashboard.activeStudents}</strong></div><span>Alunos ativos</span>
-        </article>
+        <button
+          type="button"
+          className="metric-card metric-card--interactive"
+          aria-label="Abrir agenda de aulas de hoje"
+          onClick={() => onNavigate("Agenda")}
+        >
+          <span className="metric-card__top">
+            <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-calendar-check" /></span>
+            <strong>{loading ? "—" : dashboard.lessonsToday}</strong>
+          </span>
+          <span>Aulas de hoje</span>
+        </button>
+        <button
+          type="button"
+          className="metric-card metric-card--interactive"
+          aria-label="Abrir atividades pendentes de correção"
+          onClick={() => onNavigate("Atividades")}
+        >
+          <span className="metric-card__top">
+            <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-pen-to-square" /></span>
+            <strong>{loading ? "—" : dashboard.pendingCorrections}</strong>
+          </span>
+          <span>Para corrigir</span>
+        </button>
+        <button
+          type="button"
+          className="metric-card metric-card--interactive"
+          aria-label="Abrir gestão de alunos ativos"
+          onClick={() => onNavigate("Alunos")}
+        >
+          <span className="metric-card__top">
+            <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-user-group" /></span>
+            <strong>{loading ? "—" : dashboard.activeStudents}</strong>
+          </span>
+          <span>Alunos ativos</span>
+        </button>
       </section>
 
       {error ? <p className="dashboard-error" role="alert">{error}</p> : null}

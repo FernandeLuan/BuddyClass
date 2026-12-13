@@ -387,6 +387,34 @@
 .metric-card__icon--blue { background: var(--primary-soft); color: var(--primary); }
 .metric-card__icon--violet { background: #f0ecfc; color: #8065bd; }
 .metric-card__icon--green { background: var(--success-soft); color: var(--success); }
+.metric-card--interactive {
+  width: 100%;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease, background-color .14s ease;
+}
+.metric-card--interactive:hover {
+  border-color: #c8dced;
+  box-shadow: 0 7px 20px rgba(25,68,105,.09);
+}
+.metric-card--interactive:focus-visible {
+  outline: 3px solid rgba(36,114,206,.3);
+  outline-offset: 3px;
+  border-color: var(--primary);
+}
+.metric-card--interactive:active {
+  transform: translateY(1px) scale(.99);
+  background: #fbfdff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric-card--interactive { transition: none; }
+}
 .dashboard-section { display: grid; gap: 11px; min-width: 0; }
 .dashboard-card { min-width: 0; }
 .dashboard-card--compact .empty-state { min-height: 135px; }
