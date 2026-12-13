@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mobileNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
 import { BuddyMascot3D } from "../../../components/mascot/BuddyMascot3D";
@@ -18,6 +18,31 @@ export function MobileAppShell({
   onSignOut,
   children,
 }: MobileAppShellProps) {
+  const [isCompact, setIsCompact] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+
+    const handleScroll = () => {
+      const currentY = Math.max(window.scrollY, document.documentElement.scrollTop);
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= 28) {
+        setIsCompact(false);
+      } else if (delta > 3) {
+        setIsCompact(true);
+      } else if (delta < -7) {
+        setIsCompact(false);
+      }
+
+      lastScrollY.current = currentY;
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   const isMoreActive = activePage === "Mais" ||
     !mobileNavigation.some((item) => item.page === activePage);
 
@@ -43,7 +68,7 @@ export function MobileAppShell({
         {children}
       </main>
 
-      <nav className="mobile-bottom-nav" aria-label="Navegação principal">
+      <nav className={isCompact ? "mobile-bottom-nav is-compact" : "mobile-bottom-nav"} aria-label="Navegação principal">
         {mobileNavigation.map((item) => {
           const active = item.page === "Mais" ? isMoreActive : activePage === item.page;
           return (
