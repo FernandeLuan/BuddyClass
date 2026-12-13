@@ -13,9 +13,9 @@ export type Profile = {
   full_name: string;
   role: "admin" | "student";
   phone: string | null;
-  student_profiles?: {
+  student_profiles?: Array<{
     account_status: "invited" | "active" | "inactive";
-  } | null;
+  }> | null;
 };
 
 export type StudentRow = {
