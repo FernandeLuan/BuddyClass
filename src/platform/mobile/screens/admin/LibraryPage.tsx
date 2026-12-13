@@ -50,20 +50,20 @@ export function LibraryPage(){
     try{await operation();await refetch();setNotice(label)}catch(cause){setNotice(describeSupabaseError("Biblioteca",cause));setNoticeError(true)}finally{setSaving(false)}
   }
   async function createCourse(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(!supabase)return;
-    await runMutation("Curso criado.",async()=>{const {error:saveError}=await supabase.from("courses").insert({name:courseName.trim(),language_code:"en"});if(saveError)throw saveError;setCourseName("")});
+    e.preventDefault();const client=supabase;if(!client)return;
+    await runMutation("Curso criado.",async()=>{const {error:saveError}=await client.from("courses").insert({name:courseName.trim(),language_code:"en"});if(saveError)throw saveError;setCourseName("")});
   }
   async function createModule(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(!supabase||!courseId)return;
-    await runMutation("Módulo criado.",async()=>{const {error:saveError}=await supabase.rpc("create_module_for_course",{p_course_id:courseId,p_title:moduleName.trim()});if(saveError)throw saveError;setModuleName("")});
+    e.preventDefault();const client=supabase;if(!client||!courseId)return;
+    await runMutation("Módulo criado.",async()=>{const {error:saveError}=await client.rpc("create_module_for_course",{p_course_id:courseId,p_title:moduleName.trim()});if(saveError)throw saveError;setModuleName("")});
   }
   async function createUnit(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(!supabase||!moduleId)return;
-    await runMutation("Unidade criada com a primeira versão de conteúdo.",async()=>{const {error:saveError}=await supabase.rpc("create_unit_with_version",{p_module_id:moduleId,p_title:unitName.trim(),p_description:unitDescription.trim()});if(saveError)throw saveError;setUnitName("");setUnitDescription("")});
+    e.preventDefault();const client=supabase;if(!client||!moduleId)return;
+    await runMutation("Unidade criada com a primeira versão de conteúdo.",async()=>{const {error:saveError}=await client.rpc("create_unit_with_version",{p_module_id:moduleId,p_title:unitName.trim(),p_description:unitDescription.trim()});if(saveError)throw saveError;setUnitName("");setUnitDescription("")});
   }
   async function releaseUnit(e:FormEvent<HTMLFormElement>){
-    e.preventDefault();if(!supabase||!releaseUnitId||!releaseClassId)return;
-    await runMutation("Unidade liberada para a turma. As atividades associadas ficam disponíveis aos alunos matriculados.",async()=>{const {error:saveError}=await supabase.rpc("release_unit_to_class",{p_unit_id:releaseUnitId,p_class_id:releaseClassId});if(saveError)throw saveError});
+    e.preventDefault();const client=supabase;if(!client||!releaseUnitId||!releaseClassId)return;
+    await runMutation("Unidade liberada para a turma. As atividades associadas ficam disponíveis aos alunos matriculados.",async()=>{const {error:saveError}=await client.rpc("release_unit_to_class",{p_unit_id:releaseUnitId,p_class_id:releaseClassId});if(saveError)throw saveError});
   }
   const unitLabel=(unit:Unit)=>{const module=data?.modules.find(m=>m.id===unit.module_id);const course=data?.courses.find(c=>c.id===module?.course_id);return [course?.name,module?.title,unit.title].filter(Boolean).join(" / ")};
 

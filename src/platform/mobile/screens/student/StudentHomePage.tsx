@@ -58,7 +58,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     <p>{activity.instructions}</p>
     {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
     {lastEvaluation?<div className="student-feedback"><strong>Feedback do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:last?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
-    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswers(last.response_text)).map(([key,value])=>value).join(" · ")||last.response_text}</p></div>:null}
+    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswers(last.response_text)).map(([,value])=>value).join(" · ")||last.response_text}</p></div>:null}
     {attempts.length>=3&&lastEvaluation?<p className="student-waiting">Você já utilizou as três tentativas desta atividade.</p>:null}
     {canSubmit&&attempts.length<3?<form className="student-activity-form" onSubmit={submit}>
       <div className="student-attempt-label">Tentativa {currentAttempt} de 3</div>
