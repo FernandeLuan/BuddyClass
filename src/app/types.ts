@@ -1,3 +1,5 @@
+export type StudentPage = "Início" | "Atividades";
+
 export type AdminPage =
   | "Início"
   | "Alunos"
@@ -29,6 +31,12 @@ export type StudentRow = {
 
 export type NavigationItem = {
   page: AdminPage;
+  label: string;
+  icon: string;
+};
+
+export type StudentNavigationItem = {
+  page: StudentPage;
   label: string;
   icon: string;
 };

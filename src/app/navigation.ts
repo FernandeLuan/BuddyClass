@@ -1,10 +1,15 @@
-import type { NavigationItem } from "./types";
+import type { NavigationItem, StudentNavigationItem } from "./types";
 
 export const mobileNavigation: NavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
   { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
   { page: "Mais", label: "Mais", icon: "fa-ellipsis" },
+];
+
+export const studentNavigation: StudentNavigationItem[] = [
+  { page: "Início", label: "Início", icon: "fa-house" },
+  { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
 ];
 
 export const moreNavigation: NavigationItem[] = [

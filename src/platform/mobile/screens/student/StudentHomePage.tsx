@@ -1,7 +1,9 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { NotificationCenter, type NotificationRow } from "../../../../components/notifications/NotificationCenter";
+import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
+import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
@@ -19,7 +21,7 @@ type LearningData={
   evaluations:Evaluation[];
   moduleReleases:{activity_id:string;class_id:string;module_id:string}[];
 };
-type StudentHomePageProps={fullName:string;userId:string;onSignOut:()=>void};
+type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;onNavigate:(page:StudentPage)=>void};
 
 function parseAnswers(value:string):Record<string,string>{
   try{const parsed=JSON.parse(value) as unknown;if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy submission */}
@@ -77,7 +79,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   </article>;
 }
 
-export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps){
+export function StudentHomePage({fullName,userId,section,onNavigate}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>("student:learning:"+userId,async()=>{
     if(!supabase)throw new Error("Supabase não configurado.");
     const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments")
@@ -140,28 +142,127 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     };
   },30000);
   const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
+  const publishedResponseIds=useMemo(
+    ()=>new Set((data?.evaluations??[]).map(evaluation=>evaluation.response_id)),
+    [data?.evaluations],
+  );
+  const pendingCorrections=(data?.responses??[]).filter(response=>!publishedResponseIds.has(response.id)).length;
+  const publishedFeedback=(data?.evaluations??[]).length;
+  const firstName=fullName.trim().split(/\s+/)[0]||"Aluno";
+  const [pendingFocusTarget,setPendingFocusTarget]=useState<string|null>(null);
+
+  useEffect(()=>{
+    if(section!=="Atividades"||!pendingFocusTarget)return;
+    const timeoutId=window.setTimeout(()=>{
+      const target=document.getElementById(pendingFocusTarget);
+      target?.scrollIntoView({behavior:"smooth",block:"center"});
+      target?.focus({preventScroll:true});
+      setPendingFocusTarget(null);
+    },80);
+    return ()=>window.clearTimeout(timeoutId);
+  },[section,pendingFocusTarget]);
+
   function openNotifiedFeedback(notification: NotificationRow) {
     if (!data || notification.related_entity_type !== "evaluation_attempt" || !notification.related_entity_id) return;
     const evaluation = data.evaluations.find(item => item.id === notification.related_entity_id);
     const response = evaluation ? data.responses.find(item => item.id === evaluation.response_id) : undefined;
     if (!response) return;
-    const target = document.getElementById(`student-activity-${response.activity_id}-${response.enrollment_id}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    target?.focus({ preventScroll: true });
+    setPendingFocusTarget("student-activity-" + response.activity_id + "-" + response.enrollment_id);
+    if(section!=="Atividades")onNavigate("Atividades");
   }
-  return <main className="student-learning">
-    <header className="student-learning__header">
-      <div><span className="section-heading__eyebrow">BUDDY CLASS · ÁREA DO ALUNO</span><h1>Olá, {fullName.split(/\s+/)[0]}.</h1><p>Atividades liberadas pelo professor e suas devolutivas.</p></div>
-      <div className="student-learning__actions"><NotificationCenter onSelect={openNotifiedFeedback}/><button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div>
-    </header>
-    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<div className="student-empty-panel"><EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="Seu acesso está ativo. O professor precisa vincular sua conta a uma turma; quando liberar atividades, elas aparecerão aqui."/></div>:visibleActivities.length===0?<div className="student-empty-panel"><EmptyState icon="fa-list-check" title="Nenhuma atividade liberada" description="Não há atividades disponibilizadas para suas turmas no momento. Quando o professor liberar uma atividade, ela aparecerá aqui."/></div>:
-      <section className="student-activity-list">
-        <div className="student-learning__section-title"><div><span className="section-heading__eyebrow">SEU CONTEÚDO</span><h2>Atividades</h2></div><span className="page-count">{visibleActivities.length}</span></div>
-        {visibleActivities.flatMap(activity=>
-          data.enrollments
-            .filter(enrollment=>data.moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id))
-            .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
-        )}
-      </section>}
-  </main>;
+
+  return (
+    <div className="page-stack student-learning">
+      <section className="dashboard-overview student-dashboard-overview" aria-label="Resumo do aluno">
+        <div className="dashboard-welcome">
+          <div className="dashboard-welcome__copy">
+            <span className="section-heading__eyebrow">ÁREA DO ALUNO</span>
+            <h1>Olá, {firstName}!</h1>
+            <p>Acompanhe suas atividades e as devolutivas do professor.</p>
+          </div>
+          <div className="student-dashboard-overview__actions">
+            <NotificationCenter onSelect={openNotifiedFeedback}/>
+            <BuddyMascot size="small" decorative />
+          </div>
+        </div>
+        <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
+          <article className="metric-card">
+            <span className="metric-card__top">
+              <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
+              <strong>{isLoading?"—":visibleActivities.length}</strong>
+            </span>
+            <span>Disponíveis</span>
+          </article>
+          <article className="metric-card">
+            <span className="metric-card__top">
+              <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-clock"/></span>
+              <strong>{isLoading?"—":pendingCorrections}</strong>
+            </span>
+            <span>Aguardando correção</span>
+          </article>
+          <article className="metric-card">
+            <span className="metric-card__top">
+              <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
+              <strong>{isLoading?"—":publishedFeedback}</strong>
+            </span>
+            <span>Devolutivas</span>
+          </article>
+        </div>
+      </section>
+
+      {section==="Início" ? (
+        <section className="dashboard-section">
+          <div className="section-heading">
+            <div><span className="section-heading__eyebrow">SEU ESPAÇO DE INGLÊS</span><h2>Continue aprendendo</h2></div>
+          </div>
+          {isLoading?<ListSkeleton rows={2}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:
+            !data?.enrollments.length ? (
+              <div className="student-empty-panel">
+                <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="Seu acesso está ativo. O professor precisa vincular sua conta a uma turma; quando liberar atividades, elas aparecerão aqui."/>
+              </div>
+            ) : visibleActivities.length===0 ? (
+              <div className="dashboard-card student-next-step">
+                <span className="section-heading__eyebrow">PRÓXIMO PASSO</span>
+                <h3>Aguardando atividades</h3>
+                <p>Você já tem acesso ao Buddy Class. Quando o professor liberar atividades para sua turma, elas aparecerão nesta área.</p>
+              </div>
+            ) : (
+              <div className="dashboard-card student-next-step">
+                <div>
+                  <span className="section-heading__eyebrow">PRÓXIMO PASSO</span>
+                  <h3>Você tem atividades disponíveis</h3>
+                  <p>Acesse as atividades liberadas pelo professor, envie suas respostas e acompanhe as devolutivas por aqui.</p>
+                </div>
+                <Button type="button" onClick={()=>onNavigate("Atividades")}>Ver minhas atividades</Button>
+              </div>
+            )
+          }
+        </section>
+      ) : (
+        <section className="student-activity-list">
+          <div className="section-heading">
+            <div><span className="section-heading__eyebrow">CONTEÚDO LIBERADO</span><h2>Minhas atividades</h2></div>
+            <span className="page-count">{visibleActivities.length}</span>
+          </div>
+          {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
+            !data?.enrollments.length ? (
+              <div className="student-empty-panel">
+                <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui."/>
+              </div>
+            ) : visibleActivities.length===0 ? (
+              <div className="student-empty-panel">
+                <EmptyState icon="fa-list-check" title="Nenhuma atividade liberada" description="Não há atividades disponibilizadas para suas turmas no momento. Quando o professor liberar uma atividade, ela aparecerá aqui."/>
+              </div>
+            ) : (
+              visibleActivities.flatMap(activity=>
+                data.enrollments
+                  .filter(enrollment=>data.moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id))
+                  .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
+              )
+            )
+          }
+        </section>
+      )}
+    </div>
+  );
 }

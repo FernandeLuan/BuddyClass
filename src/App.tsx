@@ -1,7 +1,7 @@
 import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
-import type { AdminPage, Profile } from "./app/types";
+import type { AdminPage, Profile, StudentPage } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
 import { LoginPage } from "./platform/mobile/screens/auth/LoginPage";
 import { PasswordRecoveryPage } from "./platform/mobile/screens/auth/PasswordRecoveryPage";
@@ -12,9 +12,10 @@ import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
 import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
 import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePage";
+import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
+import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
-import { MobileAppShell } from "./platform/mobile/layouts/MobileAppShell";
 import { setQueryCacheScope } from "./lib/queryCache";
 
 function AdminPageContent({
@@ -103,9 +104,11 @@ export default function App() {
   const [profileError, setProfileError] = useState("");
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [page, setPage] = useState<AdminPage>("Início");
+  const [studentPage, setStudentPage] = useState<StudentPage>("Início");
   const activeUserIdRef = useRef<string | null>(null);
   const receivedAuthEventRef = useRef(false);
   const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
+  const navigateStudent = (nextPage: StudentPage) => navigateWithTransition(() => setStudentPage(nextPage));
 
   useEffect(() => {
     setQueryCacheScope(session?.user.id ?? null);
@@ -256,7 +259,16 @@ export default function App() {
   }
 
   if (profile.role === "student") {
-    return <StudentHomePage fullName={profile.full_name} userId={session.user.id} onSignOut={signOut} />;
+    return (
+      <StudentAppShell activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut}>
+        <StudentHomePage
+          fullName={profile.full_name}
+          userId={session.user.id}
+          section={studentPage}
+          onNavigate={navigateStudent}
+        />
+      </StudentAppShell>
+    );
   }
 
   const displayName = profile.full_name || session.user.email || "Professor";
@@ -267,8 +279,8 @@ export default function App() {
   );
 
   return (
-    <MobileAppShell activePage={page} onNavigate={navigate} onSignOut={signOut}>
+    <AdminAppShell activePage={page} onNavigate={navigate} onSignOut={signOut}>
       {content}
-    </MobileAppShell>
+    </AdminAppShell>
   );
 }

@@ -1,0 +1,42 @@
+import type { ReactNode } from "react";
+import { mobileNavigation } from "../../../app/navigation";
+import type { AdminPage } from "../../../app/types";
+import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
+import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHeader";
+import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
+
+type AdminAppShellProps = {
+  activePage: AdminPage;
+  onNavigate: (page: AdminPage) => void;
+  onSignOut: () => void;
+  children: ReactNode;
+};
+
+export function AdminAppShell({
+  activePage,
+  onNavigate,
+  onSignOut,
+  children,
+}: AdminAppShellProps) {
+  const isMoreActive = activePage === "Mais" ||
+    !mobileNavigation.some((item) => item.page === activePage);
+
+  return (
+    <div className="mobile-shell mobile-shell--admin">
+      <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
+      <MobileBrandHeader
+        onHome={() => onNavigate("Início")}
+        actions={<NotificationCenter />}
+      />
+      <main className="mobile-shell__content" id="main-content">
+        {children}
+      </main>
+      <MobileBottomNavigation
+        items={mobileNavigation}
+        activePage={isMoreActive ? "Mais" : activePage}
+        onNavigate={(page) => onNavigate(page as AdminPage)}
+        onSignOut={onSignOut}
+      />
+    </div>
+  );
+}

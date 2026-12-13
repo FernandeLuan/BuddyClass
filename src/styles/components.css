@@ -703,24 +703,7 @@
 .student-answer > small { color: var(--muted); font-size: 11px; }
 .evaluation-form { display: grid; gap: 10px; }
 .form-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.student-learning {
-  min-height: 100svh;
-  padding: max(18px,env(safe-area-inset-top)) 15px max(22px,env(safe-area-inset-bottom));
-  background: #f3f7fb;
-}
-.student-learning__header {
-  width: min(100%,760px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin: 0 auto 20px;
-  padding: 8px 0 16px;
-  border-bottom: 1px solid var(--line);
-}
-.student-learning__header h1 { margin: 5px 0; color: var(--ink); font: 800 24px/1.15 var(--font-heading); }
-.student-learning__header p { margin: 0; color: var(--muted); font-size: 12px; }
-.student-learning__actions { display: flex; align-items: center; gap: 8px; }
+.student-learning { min-width: 0; }
 .student-learning > .student-activity-list, .student-learning > .empty-state, .student-learning > .inline-error, .student-learning > .skeleton-list {
   width: min(100%,760px);
   margin: 0 auto;
@@ -1977,4 +1960,81 @@
   .directory-student-row { padding:11px !important; }
   .charge-row { padding:11px; }
   .activity-accordion__body--queue .student-list { gap:9px; }
+}
+
+
+/* Student and admin use distinct shells but share the same mobile design system. */
+.student-dashboard-overview .dashboard-welcome {
+  align-items: center;
+}
+.student-dashboard-overview .dashboard-welcome h1 {
+  margin: 4px 0 5px;
+  color: var(--ink);
+  font: 800 25px/1.12 var(--font-heading);
+  letter-spacing: -.7px;
+}
+.student-dashboard-overview .dashboard-welcome p {
+  max-width: 320px;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.student-dashboard-overview__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.student-dashboard-overview__actions .buddy-mascot--small {
+  width: 58px;
+  height: 62px;
+}
+.student-dashboard-overview .dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 9px;
+}
+.student-dashboard-overview .metric-card {
+  min-width: 0;
+  min-height: 86px;
+}
+.student-dashboard-overview .metric-card > span:last-child {
+  font-size: 10px;
+  line-height: 1.25;
+}
+.student-next-step {
+  display: grid;
+  gap: 10px;
+}
+.student-next-step h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 16px/1.25 var(--font-heading);
+}
+.student-next-step p {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.student-activity-list > .section-heading {
+  margin-bottom: 0;
+}
+.student-activity-list > .student-activity-card,
+.student-activity-list > .student-empty-panel,
+.student-activity-list > .skeleton-list,
+.student-activity-list > .inline-error {
+  width: 100%;
+}
+@media(max-width:390px) {
+  .student-dashboard-overview { padding:14px; gap:13px; }
+  .student-dashboard-overview .dashboard-welcome h1 { font-size:23px; }
+  .student-dashboard-overview .dashboard-welcome p { font-size:11px; }
+  .student-dashboard-overview__actions { gap:5px; }
+  .student-dashboard-overview__actions .buddy-mascot--small { width:48px; height:53px; }
+  .student-dashboard-overview .dashboard-metrics { gap:6px; }
+  .student-dashboard-overview .metric-card { min-height:82px; padding:8px 7px; }
+  .student-dashboard-overview .metric-card__top > strong { font-size:20px; }
+  .student-dashboard-overview .metric-card > span:last-child { font-size:8px; white-space:normal; }
 }
