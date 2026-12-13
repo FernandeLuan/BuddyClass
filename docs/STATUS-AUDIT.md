@@ -8,7 +8,7 @@ Atualização: 2026-12-13
 - Login Supabase Auth, recuperação de sessão, mensagens de erro específicas, solicitação de redefinição e tela para salvar nova senha após o link.
 - A leitura de perfil distingue erro de RLS, perfil ausente e autenticação concluída.
 - Novas contas recebem papel student por padrão. Existe script SQL separado para promover o primeiro professor depois de criar a identidade no Supabase Auth.
-- As três migrations iniciais foram aplicadas no Supabase. Duas migrations adicionais (profiles_select_grant e admin_operational_table_grants) foram criadas para corrigir privilégios e ainda precisam ser aplicadas pelo workflow manual.
+- As cinco migrations estão aplicadas no Supabase. 202612130002_admin_operational_table_grants.sql foi aplicada automaticamente pelo GitHub Actions em 13/12/2026 (run 49050862096, success).
 - Professor: listagem de alunos, criação/listagem de turmas e criação/listagem de encontros.
 - Estrutura mobile-first separada em src/platform/mobile e pasta Web isolada em src/platform/web.
 - Mobile é a experiência atualmente ativa. Web tem shell desktop inicial, mas as telas específicas ainda não estão implementadas.
@@ -31,7 +31,7 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 - Primeiro professor: criar a identidade em Supabase Authentication → Users e executar o script \`supabase/operations/01-promote-initial-admin.sql\` com o e-mail correspondente.
 - O trigger do banco cria novos perfis como student. Uma conta sem promoção admin autentica como aluno e não acessa a gestão.
 - Variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY ainda precisam ser confirmadas no ambiente de build/publicação.
-- O Worker público ainda precisa receber o build mais recente e ser verificado em dispositivo móvel.
+- O build React/Vite está verde no GitHub Actions (run 49050862073, success). O Worker/Cloudflare e o novo mascote ainda precisam de verificação visual no Safari/iPhone após o build conectado ao GitHub.
 - Nenhum teste ponta a ponta foi executado com contas reais distintas contra Auth/RLS.
 - Web ainda não recebeu suas próprias telas; é uma segunda fase.
 
