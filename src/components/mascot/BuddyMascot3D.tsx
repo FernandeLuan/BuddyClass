@@ -247,30 +247,33 @@ function BuddyModel({
 
       {/* Head shell, visor and expressive face */}
       <group ref={head} position={[0, 0.69, 0]}>
-        <RoundedBox args={[1.52, 1.2, 0.9]} radius={0.34} smoothness={10}>
+        <RoundedBox args={[1.52, 1.2, 0.78]} radius={0.3} smoothness={10}>
           <meshStandardMaterial color="#f9fcff" metalness={0.1} roughness={0.24} />
         </RoundedBox>
-        <RoundedBox args={[1.23, 0.63, 0.14]} radius={0.21} smoothness={10} position={[0, -0.04, 0.49]}>
+        <RoundedBox args={[1.29, 0.69, 0.14]} radius={0.23} smoothness={10} position={[0, -0.035, 0.49]}>
+          <meshStandardMaterial color="#087db9" metalness={0.24} roughness={0.24} />
+        </RoundedBox>
+        <RoundedBox args={[1.19, 0.59, 0.09]} radius={0.19} smoothness={10} position={[0, -0.035, 0.59]}>
           <meshStandardMaterial color="#071a34" metalness={0.3} roughness={0.19} />
         </RoundedBox>
 
-        <mesh ref={leftEye} position={[-0.28, 0.01, 0.575]} scale={[0.13, 0.15, 0.045]}>
+        <mesh ref={leftEye} position={[-0.28, 0.015, 0.655]} scale={[0.13, 0.15, 0.045]}>
           <sphereGeometry args={[1, 32, 24]} />
           <meshStandardMaterial color={eyeColor} emissive={eyeColor} emissiveIntensity={1.45} roughness={0.16} />
         </mesh>
-        <mesh ref={rightEye} position={[0.28, 0.01, 0.575]} scale={[0.13, 0.15, 0.045]}>
+        <mesh ref={rightEye} position={[0.28, 0.015, 0.655]} scale={[0.13, 0.15, 0.045]}>
           <sphereGeometry args={[1, 32, 24]} />
           <meshStandardMaterial color={eyeColor} emissive={eyeColor} emissiveIntensity={1.45} roughness={0.16} />
         </mesh>
-        <mesh position={[-0.31, 0.075, 0.615]} scale={[0.035, 0.035, 0.012]}>
+        <mesh position={[-0.31, 0.08, 0.695]} scale={[0.035, 0.035, 0.012]}>
           <sphereGeometry args={[1, 16, 12]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
-        <mesh position={[0.25, 0.075, 0.615]} scale={[0.035, 0.035, 0.012]}>
+        <mesh position={[0.25, 0.08, 0.695]} scale={[0.035, 0.035, 0.012]}>
           <sphereGeometry args={[1, 16, 12]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
-        <mesh ref={mouth} position={[0, -0.22, 0.58]} scale={[0.085, 0.026, 0.025]}>
+        <mesh ref={mouth} position={[0, -0.22, 0.665]} scale={[0.09, 0.028, 0.025]}>
           <sphereGeometry args={[1, 24, 18]} />
           <meshStandardMaterial color="#a7f7ff" emissive="#3ecff0" emissiveIntensity={0.65} />
         </mesh>
