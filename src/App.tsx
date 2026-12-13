@@ -207,7 +207,7 @@ export default function App() {
   }
 
   if (profile.role === "student") {
-    return <StudentHomePage fullName={profile.full_name} onSignOut={signOut} />;
+    return <StudentHomePage fullName={profile.full_name} userId={session.user.id} onSignOut={signOut} />;
   }
 
   const displayName = profile.full_name || session.user.email || "Professor";
