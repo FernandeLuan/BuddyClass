@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
+import { getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import type {
+  StudentLearningActivity as Activity,
+  StudentLearningData as LearningData,
+  StudentLearningEvaluation as Evaluation,
+  StudentLearningItem as Item,
+  StudentLearningResponse as Response,
+} from "../../../../features/students/learning";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { StudentFinancePage } from "./StudentFinancePage";
@@ -11,18 +19,6 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { parseAnswerMap, relationOne } from "../../../../features/shared/domain";
 
-type Item={id:string;activity_id:string;prompt:string;context:string|null;position:number};
-type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
-type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;due_at:string|null;module_id:string};
-type LearningData={
-  enrollments:{id:string;class_id:string}[];
-  activities:Activity[];
-  items:Item[];
-  responses:Response[];
-  evaluations:Evaluation[];
-  moduleReleases:{activity_id:string;class_id:string;module_id:string}[];
-};
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null};
 
 function resultLabel(result:string){return result==="correct"?"Correto":result==="almost"?"Quase lá":"Precisa revisar"}
@@ -39,14 +35,13 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   const [sending,setSending]=useState(false);
   const [error,setError]=useState("");
   async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||!items.length)return;
+    event.preventDefault();if(!items.length)return;
     if(items.some(item=>!answers[item.id]?.trim())){setError("Responda todos os itens antes de enviar.");return}
     const responseText=JSON.stringify(answers);
     if(responseText.length>12000){setError("As respostas ultrapassaram o limite permitido.");return}
     setSending(true);setError("");
     try{
-      const {error:submitError}=await supabase.rpc("submit_student_response",{p_enrollment_id:enrollmentId,p_activity_id:activity.id,p_response_text:responseText});
-      if(submitError)throw submitError;
+      await submitStudentActivityResponse(enrollmentId,activity.id,responseText);
       setAnswers({});invalidateCachedQueries("home:dashboard:");onSubmitted();
     }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}finally{setSending(false)}
   }
@@ -75,77 +70,12 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
 }
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:StudentHomePageProps){
-  const {data,isLoading,error,refetch}=useCachedQuery<LearningData>("student:learning:"+userId,async()=>{
-    if(!supabase)throw new Error("Supabase não configurado.");
-    const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments")
-      .select("id,class_id").eq("student_id",userId).eq("status","active");
-    if(enrollmentError)throw enrollmentError;
-    const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
-    if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],moduleReleases:[]};
-
-    // Filter release batches in PostgREST before downloading rows. Previously the
-    // student client fetched the entire activity and release-item catalogs.
-    const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
-    const batchItemsQuery=await supabase.from("activity_release_batch_items")
-      .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)")
-      .in("batch.class_id",enrolledClassIds)
-      .eq("batch.status","released");
-    if(batchItemsQuery.error)throw batchItemsQuery.error;
-
-    const moduleReleases=(batchItemsQuery.data??[]).flatMap(row=>{
-      const batch=relationOne(row.batch as {class_id:string;module_id:string;status:string}|Array<{class_id:string;module_id:string;status:string}>|null);
-      return batch
-        ? [{activity_id:row.activity_id,class_id:batch.class_id,module_id:batch.module_id}]
-        : [];
-    });
-    const activityIds=[...new Set(moduleReleases.map(release=>release.activity_id))];
-    if(!activityIds.length){
-      return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
-    }
-
-    const activitiesQuery=await supabase.from("activities")
-      .select("id,title,instructions,due_at,module_id")
-      .in("id",activityIds).eq("active",true).order("position");
-    if(activitiesQuery.error)throw activitiesQuery.error;
-    const eligibleActivities=(activitiesQuery.data??[]) as Activity[];
-    const eligibleActivityIds=eligibleActivities.map(activity=>activity.id);
-    if(!eligibleActivityIds.length){
-      return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
-    }
-
-    const releaseKeys=new Set(moduleReleases.map(release=>release.activity_id+":"+release.class_id));
-    const eligibleEnrollments=activeEnrollments.filter(enrollment=>
-      eligibleActivityIds.some(activityId=>releaseKeys.has(activityId+":"+enrollment.class_id)),
-    );
-    const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
-    if(!enrollmentIds.length){
-      return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
-    }
-
-    const [items,responses]=await Promise.all([
-      supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",eligibleActivityIds).order("position"),
-      supabase.from("student_responses").select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
-        .in("activity_id",eligibleActivityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
-    ]);
-    if(items.error)throw items.error;
-    if(responses.error)throw responses.error;
-    const responseRows=(responses.data??[]) as Response[];
-    const responseIds=responseRows.map(response=>response.id);
-    const evaluationsQuery=responseIds.length
-      ? await supabase.from("evaluation_attempts").select("id,response_id,result,feedback,published_at,created_at")
-          .in("response_id",responseIds).not("published_at","is",null).order("created_at",{ascending:false})
-      : {data:[],error:null};
-    if(evaluationsQuery.error)throw evaluationsQuery.error;
-    return {
-      enrollments:activeEnrollments,
-      activities:eligibleActivities,
-      items:(items.data??[]) as Item[],
-      responses:responseRows,
-      evaluations:(evaluationsQuery.data??[]) as Evaluation[],
-      moduleReleases,
-    };
-  },30000);
-  const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
+  const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
+    "student:learning:"+userId,
+    ()=>getStudentLearningData(userId),
+    30000,
+  );
+    const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   const publishedResponseIds=useMemo(
     ()=>new Set((data?.evaluations??[]).map(evaluation=>evaluation.response_id)),
     [data?.evaluations],
