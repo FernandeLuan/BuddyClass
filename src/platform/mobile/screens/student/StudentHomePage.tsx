@@ -10,7 +10,15 @@ export function StudentHomePage({ fullName, onSignOut }: StudentHomePageProps) {
         <BuddyMascot3D size="large" mode="idle" />
         <span className="section-heading__eyebrow">BUDDY CLASS / ÁREA DO ALUNO</span>
         <h1>Olá, {fullName}!</h1>
-        <p>Sua área de aprendizagem está sendo preparada. Em breve, você encontrará aqui suas aulas, preparações, atividades e progresso.</p>
+        <p>Seu login funcionou. Esta conta entrou com o perfil de aluno.</p>
+        <div className="student-welcome__notice">
+          <strong>A área de aprendizagem ainda está em construção.</strong>
+          <span>
+            Se você é o professor e esperava acessar o painel de gestão, esta conta precisa
+            receber o perfil de administrador no Supabase. Novas contas são criadas como aluno
+            por segurança.
+          </span>
+        </div>
         <Button variant="secondary" onClick={onSignOut}>Sair da conta</Button>
       </div>
     </main>
