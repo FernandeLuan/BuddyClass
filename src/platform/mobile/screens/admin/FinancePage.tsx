@@ -9,7 +9,7 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getFinanceDashboard, type Charge, type FinanceData, type FinanceStudent, type PaymentSettings } from "../../../../features/finance/data";
+import { getFinanceDashboard, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type PaymentSettingsDraft = {
   recipient_name: string;
