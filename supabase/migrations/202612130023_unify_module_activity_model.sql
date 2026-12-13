@@ -42,13 +42,13 @@ alter table public.activities alter column module_id set not null;
 alter table public.activity_items drop column if exists item_type cascade;
 alter table public.activity_release_batches alter column module_id set not null;
 
-drop table if exists public.student_preparations;
-drop table if exists public.learning_materials;
-drop table if exists public.unit_sections;
-drop table if exists public.unit_releases;
+drop table if exists public.student_preparations cascade;
+drop table if exists public.learning_materials cascade;
+drop table if exists public.unit_sections cascade;
+drop table if exists public.unit_releases cascade;
 alter table public.units drop constraint if exists units_current_version_fk;
-drop table if exists public.unit_versions;
-drop table if exists public.units;
+drop table if exists public.unit_versions cascade;
+drop table if exists public.units cascade;
 
 create policy "activities_read_authenticated" on public.activities
 for select to authenticated
