@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
-type NotificationRow = { id:string; title:string; body:string; notification_type:string; related_entity_type:string|null; related_entity_id:string|null; is_read:boolean; created_at:string };\ntype NotificationCenterProps = { onSelect?: (notification: NotificationRow) => void };
+type NotificationRow = { id:string; title:string; body:string; notification_type:string; related_entity_type:string|null; related_entity_id:string|null; is_read:boolean; created_at:string };
+type NotificationCenterProps = { onSelect?: (notification: NotificationRow) => void };
 
 export function NotificationCenter({onSelect}: NotificationCenterProps){
   const [items,setItems]=useState<NotificationRow[]>([]);
