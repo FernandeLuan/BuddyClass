@@ -100,7 +100,7 @@ function chargeState(charge: StudentCharge, today: string) {
 function statusLabel(status: string) {
   if (status === "overdue") return "Em atraso";
   if (status === "pending") return "Em aberto";
-  if (status === "paid") return "Pago";
+  if (status === "paid") return "Já pago";
   return "Cancelado";
 }
 
@@ -171,9 +171,9 @@ export function StudentFinancePage({ userId }: { userId: string }) {
   const totals = useMemo(() => charges.reduce(
     (result, charge) => {
       const amount = Number(charge.amount) || 0;
-      if (charge.status === "pending") result.open += amount;
+      if (charge.status === "pending" && charge.due_date < today) result.overdue += amount;
+      else if (charge.status === "pending") result.open += amount;
       if (charge.status === "paid") result.paid += amount;
-      if (charge.status === "pending" && charge.due_date < today) result.overdue += 1;
       return result;
     },
     { open: 0, paid: 0, overdue: 0 },
@@ -264,8 +264,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             </article>
             <article className="overview-stat overview-stat--violet">
               <span className="overview-stat__copy">
-                <strong>{totals.overdue}</strong>
-                <small>Cobrança(s) em atraso</small>
+                <strong>{formatMoney(totals.overdue, "BRL")}</strong>
+                <small>Em atraso</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.overdue > 0 ? "100" : "0") + "%" }}/></span>
             </article>

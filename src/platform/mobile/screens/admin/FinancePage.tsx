@@ -155,25 +155,26 @@ export function FinancePage() {
     });
   }, [data?.paymentSettings]);
 
-  const totals = useMemo(() => charges.reduce(
-    (result, charge) => {
-      const value = Number(charge.amount) || 0;
-      result[charge.status] += value;
-      result.counts[charge.status] += 1;
-      return result;
-    },
-    { pending: 0, paid: 0, canceled: 0, counts: { pending: 0, paid: 0, canceled: 0 } },
-  ), [charges]);
-
-  const totalValue = totals.pending + totals.paid + totals.canceled;
-  const percent = (value: number) => totalValue > 0 ? (value / totalValue * 100) + "%" : "0%";
-  const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
   const today = localDateValue();
   const paymentState = (charge: Charge): ChargeFilter => (
     charge.status === "pending" && charge.due_date < today ? "overdue" : charge.status
   );
-  const overdueCount = charges.filter((charge) => paymentState(charge) === "overdue").length;
-  const unpaidCount = totals.counts.pending - overdueCount;
+  const totals = useMemo(() => charges.reduce(
+    (result, charge) => {
+      const value = Number(charge.amount) || 0;
+      const state = paymentState(charge);
+      result[state === "overdue" ? "overdue" : charge.status] += value;
+      result.counts[state === "overdue" ? "overdue" : charge.status] += 1;
+      return result;
+    },
+    { pending: 0, overdue: 0, paid: 0, canceled: 0, counts: { pending: 0, overdue: 0, paid: 0, canceled: 0 } },
+  ), [charges, today]);
+
+  const totalValue = totals.pending + totals.overdue + totals.paid + totals.canceled;
+  const percent = (value: number) => totalValue > 0 ? (value / totalValue * 100) + "%" : "0%";
+  const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
+  const overdueCount = totals.counts.overdue;
+  const unpaidCount = totals.counts.pending;
 
   const visibleCharges = charges
     .filter((charge) => {
@@ -200,8 +201,8 @@ export function FinancePage() {
   const filterOptions: { value: ChargeFilter; label: string; count: number }[] = [
     { value: "all", label: "Todas", count: charges.length },
     { value: "overdue", label: "Em atraso", count: overdueCount },
-    { value: "pending", label: "Não pagas", count: unpaidCount },
-    { value: "paid", label: "Pagas", count: totals.counts.paid },
+    { value: "pending", label: "Em aberto", count: unpaidCount },
+    { value: "paid", label: "Já pagas", count: totals.counts.paid },
     { value: "canceled", label: "Canceladas", count: totals.counts.canceled },
   ];
 
@@ -254,8 +255,8 @@ export function FinancePage() {
   async function savePaymentSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || savingPaymentSettings) return;
-    if (Object.values(paymentDraft).some((value) => value.trim()) && !paymentDraft.recipient_name.trim()) {
-      notify("Informe o nome do titular para identificar os dados de recebimento.", "warning");
+    if (!paymentDraft.pix_key.trim() && !paymentDraft.bank_account.trim()) {
+      notify("Informe uma chave Pix ou uma conta bancária para disponibilizar os dados aos alunos.", "warning");
       return;
     }
     setSavingPaymentSettings(true);
@@ -354,19 +355,19 @@ export function FinancePage() {
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.pending) }} /></span>
             </article>
+            <article className="overview-stat overview-stat--violet">
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.overdue, "BRL")}</strong>
+                <small>Em atraso · {totals.counts.overdue}</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: percent(totals.overdue) }} /></span>
+            </article>
             <article className="overview-stat overview-stat--green">
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
-                <small>Recebido · {totals.counts.paid}</small>
+                <small>Já pago · {totals.counts.paid}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.paid) }} /></span>
-            </article>
-            <article className="overview-stat overview-stat--slate">
-              <span className="overview-stat__copy">
-                <strong>{formatMoney(totals.canceled, "BRL")}</strong>
-                <small>Cancelado · {totals.counts.canceled}</small>
-              </span>
-              <span className="overview-stat__track"><i style={{ width: percent(totals.canceled) }} /></span>
             </article>
           </div>
 
@@ -396,7 +397,7 @@ export function FinancePage() {
             {paymentSettingsOpen ? (
               <form className="finance-payment-form" onSubmit={savePaymentSettings}>
                 <div className="finance-payment-form__grid">
-                  <FormField label="Nome do titular" htmlFor="payment-recipient-name">
+                  <FormField label="Nome do titular" htmlFor="payment-recipient-name" optional>
                     <input id="payment-recipient-name" value={paymentDraft.recipient_name} onChange={(event) => updatePaymentDraft("recipient_name", event.target.value)} maxLength={160} placeholder="Nome ou razão social"/>
                   </FormField>
                   <FormField label="CPF/CNPJ do titular" htmlFor="payment-recipient-document" optional>
@@ -527,7 +528,7 @@ export function FinancePage() {
                     <div className="charge-row__meta">
                       <span>Vencimento: {formatDate(charge.due_date)}</span>
                       <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : charge.status)}>
-                        {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Não pago" : charge.status === "paid" ? "Pago" : "Cancelado"}
+                        {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Em aberto" : charge.status === "paid" ? "Já pago" : "Cancelado"}
                       </span>
                       {charge.status === "pending" ? (
                         <button
