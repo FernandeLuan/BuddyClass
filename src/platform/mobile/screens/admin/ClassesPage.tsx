@@ -12,7 +12,8 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 
 type ClassRow = { id: string; name: string; description: string | null; status: string; meet_url: string | null };
 type ModuleRow = { id: string; title: string; position: number; course_id: string };
-type ClassCatalog = { classes: ClassRow[]; modules: ModuleRow[] };
+type CourseRow = { id: string; name: string; language_code: string };
+type ClassCatalog = { classes: ClassRow[]; courses: CourseRow[]; modules: ModuleRow[] };
 type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
 type AvailableStudent = { profile_id: string; full_name: string };
 type ClassDetail = {
@@ -33,14 +34,17 @@ export function ClassesPage() {
     "classes:list",
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const [classesQuery, modulesQuery] = await Promise.all([
+      const [classesQuery, coursesQuery, modulesQuery] = await Promise.all([
         supabase.from("classes").select("id,name,description,status,meet_url").order("created_at", { ascending: false }),
+        supabase.from("courses").select("id,name,language_code").order("name"),
         supabase.from("modules").select("id,title,position,course_id").is("archived_at", null).order("course_id").order("position"),
       ]);
       if (classesQuery.error) throw classesQuery.error;
+      if (coursesQuery.error) throw coursesQuery.error;
       if (modulesQuery.error) throw modulesQuery.error;
       return {
         classes: (classesQuery.data ?? []) as ClassRow[],
+        courses: (coursesQuery.data ?? []) as CourseRow[],
         modules: (modulesQuery.data ?? []) as ModuleRow[],
       };
     },
@@ -48,9 +52,12 @@ export function ClassesPage() {
   );
 
   const classes = data?.classes ?? [];
+  const courses = data?.courses ?? [];
   const modules = data?.modules ?? [];
   const [saving, setSaving] = useState(false);
-  const [linkingModule, setLinkingModule] = useState(false);
+  const [linkingModules, setLinkingModules] = useState(false);
+  const [linkModulesOpen, setLinkModulesOpen] = useState(false);
+  const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>([]);
   const [linkingStudents, setLinkingStudents] = useState(false);
   const [addStudentsOpen, setAddStudentsOpen] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
@@ -66,7 +73,6 @@ export function ClassesPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "planned" | "paused" | "ended">("all");
   const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [moduleToLink, setModuleToLink] = useState("");
 
   const selectedClassId = selectedClass?.id ?? null;
   const {
@@ -165,7 +171,8 @@ export function ClassesPage() {
   }
 
   function openClass(item: ClassRow) {
-    setModuleToLink("");
+    setSelectedModuleIds([]);
+    setLinkModulesOpen(false);
     setSelectedClass(item);
   }
 
@@ -239,27 +246,43 @@ export function ClassesPage() {
     }
   }
 
-  async function linkModule(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!supabase || !selectedClass || !moduleToLink || linkingModule) return;
-    setLinkingModule(true);
+  function openLinkModules() {
+    setSelectedModuleIds([]);
+    setLinkModulesOpen(true);
+  }
+
+  function toggleModuleSelection(moduleId: string) {
+    setSelectedModuleIds((current) => current.includes(moduleId)
+      ? current.filter((id) => id !== moduleId)
+      : [...current, moduleId]);
+  }
+
+  async function linkSelectedModules() {
+    if (!supabase || !selectedClass || !selectedModuleIds.length || linkingModules) return;
+    setLinkingModules(true);
     try {
       const nextPosition = Math.max(0, ...(detail?.modules ?? []).map((item) => item.position)) + 1;
-      const { error: insertError } = await supabase.from("class_modules").insert({
+      const selectedModules = availableModules
+        .filter((module) => selectedModuleIds.includes(module.id))
+        .sort((a, b) => a.course_id.localeCompare(b.course_id) || a.position - b.position);
+      const rows = selectedModules.map((module, index) => ({
         class_id: selectedClass.id,
-        module_id: moduleToLink,
-        position: nextPosition,
-      });
+        module_id: module.id,
+        position: nextPosition + index,
+      }));
+      const { error: insertError } = await supabase.from("class_modules")
+        .upsert(rows, { onConflict: "class_id,module_id" });
       if (insertError) throw insertError;
-      setModuleToLink("");
+      setLinkModulesOpen(false);
+      setSelectedModuleIds([]);
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:detail:" + selectedClass.id);
       await refetchDetail();
-      notify("Módulo vinculado à turma.", "success");
+      notify(selectedModules.length === 1 ? "Módulo vinculado à turma." : selectedModules.length + " módulos vinculados à turma.", "success");
     } catch (cause) {
-      notify(describeSupabaseError("Vínculo do módulo", cause), "error");
+      notify(describeSupabaseError("Vínculo dos módulos", cause), "error");
     } finally {
-      setLinkingModule(false);
+      setLinkingModules(false);
     }
   }
 
@@ -383,12 +406,9 @@ export function ClassesPage() {
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>Alunos da turma</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} ativos · {detail?.students.length ?? 0} matrícula(s)</small></div>
-                <div className="class-detail-section__tools">
-                  <span className="page-count">{detail?.students.length ?? 0}</span>
-                  <Button type="button" className="class-add-student-button" onClick={openAddStudents}>
-                    <i className="fa-solid fa-user-plus" aria-hidden="true"/> Adicionar aluno
-                  </Button>
-                </div>
+                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openAddStudents} aria-label="Adicionar aluno" title="Adicionar aluno">
+                  <i className="fa-solid fa-user-plus" aria-hidden="true"/>
+                </Button>
               </div>
               {detailLoading ? <ListSkeleton rows={3} /> :
                 detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
@@ -408,35 +428,86 @@ export function ClassesPage() {
             </section>
 
             <section className="class-detail-section">
-              <div className="class-detail-section__heading">
-                <div><strong>Módulos vinculados</strong><small>O conteúdo é criado no módulo e liberado para cada turma.</small></div>
-                <span className="page-count">{detail?.modules.length ?? 0}</span>
+              <div className="class-detail-section__heading class-detail-section__heading--action">
+                <div><strong>Módulos vinculados</strong><small>Escolha os módulos do curso que esta turma vai trabalhar.</small></div>
+                <Button type="button" variant="secondary" className="class-link-modules-button" onClick={openLinkModules} disabled={!availableModules.length}>
+                  <i className="fa-solid fa-link" aria-hidden="true"/> Vincular módulos
+                </Button>
               </div>
               {detail?.modules.length ? (
                 <div className="class-module-list">
                   {detail.modules.map((linked) => {
                     const module = modules.find((item) => item.id === linked.module_id);
-                    return <span className="class-module-chip" key={linked.module_id}>{module?.title ?? "Módulo não localizado"}</span>;
+                    const course = module ? courses.find((item) => item.id === module.course_id) : undefined;
+                    const defaultTitle = module ? /^m[oó]dulo\\s+\\d+$/i.test(module.title.trim()) : false;
+                    return <span className="class-module-chip" key={linked.module_id}>
+                      <strong>{module ? String(module.position).padStart(2,"0") : "—"}</strong>
+                      <span>{module ? (defaultTitle ? "Módulo" : module.title) : "Não localizado"}</span>
+                      {course ? <small>{course.name}</small> : null}
+                    </span>;
                   })}
                 </div>
               ) : <p className="class-detail-empty">Nenhum módulo vinculado a esta turma.</p>}
-              {availableModules.length ? (
-                <form className="class-module-link-form" onSubmit={linkModule}>
-                  <FormField label="Vincular módulo" htmlFor="class-module-link">
-                    <select id="class-module-link" value={moduleToLink} onChange={(event) => setModuleToLink(event.target.value)} required>
-                      <option value="">Selecione um módulo</option>
-                      {availableModules.map((module) => <option key={module.id} value={module.id}>{module.title}</option>)}
-                    </select>
-                  </FormField>
-                  <Button type="submit" isLoading={linkingModule} loadingLabel="Vinculando..." disabled={!moduleToLink}>Vincular módulo</Button>
-                </form>
-              ) : (
-                <p className="class-detail-empty">Todos os módulos disponíveis já estão vinculados.</p>
-              )}
+              {!availableModules.length ? (
+                <p className="class-detail-empty">Todos os módulos cadastrados já estão vinculados. Você pode adicionar novos módulos na área Atividades.</p>
+              ) : null}
             </section>
           </div>
           <div className="class-detail-footer">
             <Button type="button" variant="secondary" onClick={() => setSelectedClass(null)}>Fechar</Button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {linkModulesOpen && selectedClass ? (
+        <Modal
+          title="Vincular módulos"
+          description={"Escolha um ou vários módulos já cadastrados para " + selectedClass.name + ". Você pode acrescentar novos módulos depois, sem criar outro curso."}
+          eyebrow="CONTEÚDO DA TURMA"
+          icon="fa-layer-group"
+          className="class-modules-modal"
+          onClose={() => { if (!linkingModules) setLinkModulesOpen(false); }}
+          closeOnBackdrop={!linkingModules}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setLinkModulesOpen(false)} disabled={linkingModules}>Cancelar</Button>
+              <Button type="button" onClick={() => void linkSelectedModules()} isLoading={linkingModules} loadingLabel="Vinculando..." disabled={!selectedModuleIds.length}>
+                Vincular {selectedModuleIds.length ? selectedModuleIds.length + " módulo(s)" : "módulos"}
+              </Button>
+            </>
+          }
+        >
+          <div className="class-module-picker">
+            <p className="class-module-picker__hint">Os módulos são organizados por curso. Selecione todos os que esta turma deve receber agora.</p>
+            {courses.map((course) => {
+              const courseModules = availableModules
+                .filter((module) => module.course_id === course.id)
+                .sort((a, b) => a.position - b.position);
+              if (!courseModules.length) return null;
+              return (
+                <section className="class-module-picker__course" key={course.id}>
+                  <div className="class-module-picker__course-heading">
+                    <span className="class-module-picker__course-icon"><i className="fa-solid fa-book-open" aria-hidden="true"/></span>
+                    <span><strong>{course.name}</strong><small>{courseModules.length} módulo(s) disponível(is)</small></span>
+                  </div>
+                  <div className="class-module-picker__options">
+                    {courseModules.map((module) => {
+                      const topic = /^m[oó]dulo\\s+\\d+$/i.test(module.title.trim()) ? "" : module.title;
+                      return (
+                        <label className="class-module-picker__option" key={module.id}>
+                          <input type="checkbox" checked={selectedModuleIds.includes(module.id)} onChange={() => toggleModuleSelection(module.id)}/>
+                          <span className="class-module-picker__number">{String(module.position).padStart(2,"0")}</span>
+                          <span className="class-module-picker__label"><strong>{topic || "Módulo"}</strong><small>{course.name}</small></span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+            {!availableModules.length ? (
+              <EmptyState icon="fa-layer-group" title="Nenhum módulo disponível" description="Cadastre os módulos em Atividades antes de vinculá-los a uma turma."/>
+            ) : null}
           </div>
         </Modal>
       ) : null}

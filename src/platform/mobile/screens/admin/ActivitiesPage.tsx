@@ -36,6 +36,8 @@ type Data = {
   responses:ResponseRow[];
   students:{id:string;full_name:string}[];
 };
+function moduleNumber(position:number){return String(position).padStart(2,"0")}
+function moduleTopic(title:string){return /^m[oó]dulo\\s+\\d+$/i.test(title.trim())?"":title.trim()}
 function answersFrom(text:string):Record<string,string>{
   try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
   return {answer:text};
@@ -139,6 +141,12 @@ export function ActivitiesPage(){
   const studentName=(r:ResponseRow)=>students.get(relationOne(r.enrollment)?.student_id??"")??"Aluno";
   const selectedActivity=selected?relationOne(selected.activity):undefined;
   const selectedEvaluation=selected?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
+  const selectedModuleCourseId=moduleCourseId||builderData?.courses[0]?.id||"";
+  const selectedModuleCourse=builderData?.courses.find(course=>course.id===selectedModuleCourseId);
+  const selectedCourseModules=(builderData?.modules??[])
+    .filter(module=>module.course_id===selectedModuleCourseId)
+    .sort((a,b)=>a.position-b.position);
+  const nextModulePosition=Math.max(0,...selectedCourseModules.map(module=>module.position))+1;
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   async function createCourse(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!supabase||creatingCourse||!courseName.trim())return;
@@ -162,14 +170,15 @@ export function ActivitiesPage(){
     }finally{setCreatingCourse(false)}
   }
   async function createModule(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||creatingModule||!moduleTitle.trim())return;
-    const selectedCourseId=moduleCourseId||builderData?.courses[0]?.id||"";
+    event.preventDefault();if(!supabase||creatingModule)return;
+    const selectedCourseId=selectedModuleCourseId;
     if(!selectedCourseId){notify("Crie ou selecione um curso antes de cadastrar o módulo.","warning");return;}
     setCreatingModule(true);
     try{
-      const position=Math.max(0,...(builderData?.modules??[]).filter(module=>module.course_id===selectedCourseId).map(module=>module.position))+1;
+      const position=nextModulePosition;
+      const generatedTitle=moduleTitle.trim()||"Módulo "+position;
       const {data:createdModule,error:moduleError}=await supabase.from("modules")
-        .insert({course_id:selectedCourseId,title:moduleTitle.trim(),position})
+        .insert({course_id:selectedCourseId,title:generatedTitle,position})
         .select("id,title,position,course_id").single();
       if(moduleError)throw moduleError;
       setModuleId(createdModule.id);
@@ -287,46 +296,63 @@ export function ActivitiesPage(){
           <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
         </summary>
         <div className="activity-accordion__body activity-module-manager__body">
-          <form className="activity-module-create" onSubmit={createModule}>
-            <FormField label="Curso" htmlFor="module-course">
-              <select id="module-course" value={moduleCourseId||builderData?.courses[0]?.id||""} onChange={event=>setModuleCourseId(event.target.value)} required>
-                <option value="">Selecione um curso</option>
-                {(builderData?.courses??[]).map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
-              </select>
-            </FormField>
-            <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)}>
-              <i className="fa-solid fa-plus" aria-hidden="true"/> Novo curso
-            </Button>
-            <FormField label="Nome do módulo" htmlFor="module-title">
-              <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} required placeholder="Ex.: Present Simple"/>
-            </FormField>
-            <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo..." disabled={!builderData?.courses.length||!moduleTitle.trim()}>
-              <i className="fa-solid fa-layer-group" aria-hidden="true"/> Criar módulo
-            </Button>
-          </form>
+          <section className="activity-module-create-card">
+            <div className="activity-module-create-card__heading">
+              <div>
+                <span className="section-heading__eyebrow">SEQUÊNCIA DO CURSO</span>
+                <strong>Adicionar módulo</strong>
+                <small>O número é gerado automaticamente dentro do curso selecionado.</small>
+              </div>
+              <span className="activity-module-next-number" aria-label={"Próximo módulo " + moduleNumber(nextModulePosition)}>
+                {moduleNumber(nextModulePosition)}
+              </span>
+            </div>
+            <form className="activity-module-create" onSubmit={createModule}>
+              <div className="activity-module-course-row">
+                <FormField label="Curso" htmlFor="module-course">
+                  <select id="module-course" value={selectedModuleCourseId} onChange={event=>{setModuleCourseId(event.target.value);setModuleId("");setModuleTitle("");}} required>
+                    <option value="">Selecione um curso</option>
+                    {(builderData?.courses??[]).map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
+                  </select>
+                </FormField>
+                <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)}>
+                  <i className="fa-solid fa-plus" aria-hidden="true"/> Novo curso
+                </Button>
+              </div>
+              <FormField label="Tema do módulo" htmlFor="module-title" optional hint="Opcional. Sem um tema, o Buddy Class mantém apenas a numeração.">
+                <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} placeholder="Ex.: Apresentações pessoais"/>
+              </FormField>
+              <div className="activity-module-create-card__footer">
+                <p>Será criado o módulo <strong>{moduleNumber(nextModulePosition)}</strong>{selectedModuleCourse?.name ? " de "+selectedModuleCourse.name : ""}.</p>
+                <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo..." disabled={!builderData?.courses.length||!selectedModuleCourseId}>
+                  <i className="fa-solid fa-layer-group" aria-hidden="true"/> Adicionar módulo
+                </Button>
+              </div>
+            </form>
+          </section>
           {!builderLoading&&!(builderData?.courses.length) ? (
-            <EmptyState icon="fa-book-open" title="Comece criando um curso" description="Todo módulo pertence a um curso. Cadastre o primeiro curso para começar a organizar o conteúdo."/>
+            <EmptyState icon="fa-book-open" title="Comece criando um curso" description="Crie o curso uma única vez. Depois, adicione quantos módulos precisar dentro dele."/>
           ) : null}
           <div className="activity-module-catalog">
             <div className="activity-module-catalog__heading">
-              <strong>Módulos cadastrados</strong>
-              <span className="page-count">{builderData?.modules.length??0}</span>
+              <div><strong>Módulos do curso</strong><small>{selectedModuleCourse?.name??"Selecione um curso"}</small></div>
+              <span className="page-count">{selectedCourseModules.length}</span>
             </div>
             {builderLoading?<ListSkeleton rows={2}/>:
-              builderData?.modules.length ? (
+              selectedCourseModules.length ? (
                 <div className="activity-module-catalog__list">
-                  {builderData.modules.map(module=>{
-                    const course=builderData.courses.find(item=>item.id===module.course_id);
-                    const count=builderData.activities.filter(activity=>activity.module_id===module.id).length;
+                  {selectedCourseModules.map(module=>{
+                    const count=builderData?.activities.filter(activity=>activity.module_id===module.id).length??0;
+                    const topic=moduleTopic(module.title);
                     return <button type="button" className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id} onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}}>
-                      <span className="activity-module-catalog__icon"><i className="fa-solid fa-layer-group" aria-hidden="true"/></span>
-                      <span className="activity-module-catalog__copy"><strong>{module.title}</strong><small>{course?.name??"Curso"} · {count} atividade(s)</small></span>
+                      <span className="activity-module-catalog__number">{moduleNumber(module.position)}</span>
+                      <span className="activity-module-catalog__copy"><strong>{topic||"Módulo"}</strong><small>{count} atividade(s) cadastrada(s)</small></span>
                       <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
                     </button>;
                   })}
                 </div>
               ) : (
-                <p className="form-hint">Nenhum módulo cadastrado ainda.</p>
+                <p className="form-hint">Nenhum módulo cadastrado neste curso. Adicione o primeiro acima.</p>
               )
             }
           </div>
@@ -351,7 +377,11 @@ export function ActivitiesPage(){
         <FormField label="Módulo" htmlFor="activity-module">
           <select id="activity-module" value={moduleId} onChange={e=>setModuleId(e.target.value)} required>
             <option value="">Selecione o módulo</option>
-            {(builderData?.modules??[]).map(module=><option key={module.id} value={module.id}>{module.title}</option>)}
+            {(builderData?.modules??[]).map(module=>{
+              const course=builderData?.courses.find(item=>item.id===module.course_id);
+              const topic=moduleTopic(module.title);
+              return <option key={module.id} value={module.id}>{course?.name??"Curso"} · {moduleNumber(module.position)}{topic?" — "+topic:""}</option>;
+            })}
           </select>
         </FormField>
         <FormField label="Prazo" htmlFor="activity-due" optional>
@@ -431,7 +461,7 @@ export function ActivitiesPage(){
                   return (
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
                       <div className="activity-class-group__heading">
-                        <div><strong>{moduleRow.title}</strong><small>{classRow.name}</small></div>
+                        <div><strong>{moduleRowTopic(moduleRow.title)||"Módulo "+moduleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {moduleNumber(moduleRow.position)}</small></div>
                         <span className="status-pill status-pill--active">{moduleActivities.length} atividade(s)</span>
                       </div>
                       {pairBatches.length ? (
