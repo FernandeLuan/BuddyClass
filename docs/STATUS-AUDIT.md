@@ -36,7 +36,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 
 ## Migrations e deploy
 
-As migrations históricas permanecem versionadas. A migration `202612130023_unify_module_activity_model.sql` estabelece o schema ativo do fluxo de atividades por módulo e remove as estruturas legadas de unidades/preparações.
+As migrations históricas permanecem versionadas para preservar a integridade do histórico Supabase. A migration `202612130023_unify_module_activity_model.sql` estabelece o schema ativo do fluxo de atividades por módulo e remove as estruturas legadas de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove registros sintéticos identificados pelo marcador de seed, preservando contas e registros não-demo.
 
 - A migration de consolidação do modelo atual é `202612130023_unify_module_activity_model.sql`; seu resultado remoto depende da conclusão do workflow de migrations.
 - A Edge Function `suggest-evaluation` foi empacotada e publicada pela mesma esteira.

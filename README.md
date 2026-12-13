@@ -56,7 +56,7 @@ O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mas
 
 As migrations ficam em `supabase/migrations/` e são aplicadas automaticamente pelo workflow `Apply Supabase migrations`. O pipeline também publica a Edge Function `suggest-evaluation` quando há alterações em `supabase/functions/**`.
 
-A migration `202612130023_unify_module_activity_model.sql` consolida o modelo ativo em atividades vinculadas a módulos e liberadas por lote, removendo tabelas, colunas e RPCs legados de unidades/preparações. As migrations anteriores permanecem versionadas como histórico e não representam o schema ativo.
+A migration `202612130023_unify_module_activity_model.sql` consolida o modelo ativo em atividades vinculadas a módulos e liberadas por lote, removendo tabelas, colunas e RPCs legados de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove apenas usuários, turmas, módulos, respostas e registros financeiros sintéticos do seed de demonstração. As migrations históricas permanecem versionadas para preservar o histórico do Supabase; elas não representam o schema ativo nem requisitos do produto.
 
 
 ## Primeiro acesso do professor
