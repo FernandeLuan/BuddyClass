@@ -4,7 +4,7 @@ Atualização: 2026-12-13
 
 ## Estado confirmado no repositório
 
-- React 19 + Vite 8 + TypeScript; Three.js + React Three Fiber + Drei para a cena 3D.
+- React 19 + Vite 8 + TypeScript; mascote estático em WebP, sem renderização WebGL.
 - Login Supabase Auth, recuperação de sessão, mensagens de erro específicas, solicitação de redefinição e tela para salvar nova senha após o link.
 - A leitura de perfil distingue erro de RLS, perfil ausente e autenticação concluída.
 - Novas contas recebem papel student por padrão. Existe script SQL separado para promover o primeiro professor depois de criar a identidade no Supabase Auth.
@@ -13,8 +13,17 @@ Atualização: 2026-12-13
 - Estrutura mobile-first separada em src/platform/mobile e pasta Web isolada em src/platform/web.
 - Mobile é a experiência atualmente ativa. Web tem shell desktop inicial, mas as telas específicas ainda não estão implementadas.
 - Componentes globais: Button, EmptyState, skeletons de dashboard/lista/formulário e MascotLoading.
-- Buddy 3D procedural com visor, olhos ciano, fones, capelo centralizado, tassel lateral, bandeira no peito, livro e botas. A captura mobile compartilhada ainda mostra artefatos da versão publicada anteriormente; a nova build precisa ser publicada e inspecionada.
+- Buddy usa uma única imagem WebP de alta qualidade partilhada entre cabeçalho, telas e loading; a arte não depende de Three.js/WebGL.
 - CI GitHub Actions executa npm run build (TypeScript e Vite).
+
+## Estado da revisão técnica — 13/12/2026
+
+- Cache em memória compartilhado entre as páginas, com isolamento por usuário, deduplicação de consultas e invalidação segura de requisições em andamento.
+- Refresh do token de autenticação não limpa o perfil do mesmo usuário nem deve reabrir o loading global.
+- Painel usa contagens exatas no banco e busca o nome das turmas na própria consulta de próximos encontros.
+- Índices de apoio adicionados por migration versionada em `supabase/migrations/202612130003_dashboard_query_indexes.sql`.
+- Títulos das telas padronizados, sem breadcrumbs e descrições repetidas; formulário de data/hora limita a largura e usa fonte de 16 px no mobile.
+- O build automatizado confirma compilação TypeScript/Vite; ainda são necessários testes E2E reais de Auth/RLS e inspeção em iPhone/Safari.
 
 ## Referência visual/UX
 
@@ -54,7 +63,7 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 6. Atividades, submissões, tentativas, correção e feedback.
 7. Financeiro e notificações.
 8. Testes automatizados de interface, integração e autorização positiva/negativa.
-9. Testes de acessibilidade, responsividade, desempenho 3D e PWA.
+9. Testes de acessibilidade, responsividade, desempenho e PWA.
 10. Deploy e validação em dispositivos físicos.
 11. Construção das telas da plataforma Web depois da fase mobile.
 

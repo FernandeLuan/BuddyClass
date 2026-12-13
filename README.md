@@ -17,7 +17,6 @@ O Buddy Class não hospeda videochamadas nem armazena materiais pedagógicos pes
 ## Stack
 
 - React 19 + Vite 8 + TypeScript
-- Three.js + React Three Fiber + Drei para o Buddy tridimensional
 - Supabase Auth + PostgreSQL + Row Level Security
 - Cloudflare Workers Static Assets
 - GitHub Actions para validação de build e TypeScript
@@ -49,9 +48,9 @@ Estrutura principal:
 
 O mobile usa scroll do documento, safe areas e navegação inferior. A composição Web não deve ser criada esticando os componentes de celular.
 
-## Buddy 3D
+## Buddy
 
-O Buddy é um personagem procedural em Three.js/React Three Fiber, não uma imagem 2D com animação CSS. Possui visor, olhos luminosos, fones laterais, capelo centralizado com tassel lateral, bandeira britânica no peito e livro. Pode acompanhar o ponteiro, piscar, acenar e exibir uma fala ao toque/clique. Há fallback CSS para navegadores sem WebGL.
+O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mascot.webp`, compartilhada entre cabeçalho, páginas e carregamento. O componente mantém dimensões proporcionais e texto alternativo configurável. Não usa Canvas, WebGL ou animações, reduzindo peso e complexidade.
 
 ## Banco de dados
 

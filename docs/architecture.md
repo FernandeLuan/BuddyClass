@@ -11,7 +11,7 @@ O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do 
 3. Tipos, acesso a dados, segurança e regras de domínio não dependem do layout.
 4. Mobile e Web ficam em diretórios separados. Reutilizar somente componentes e regras realmente comuns.
 5. Mobile usa rolagem do documento, navegação inferior fixa e safe areas; não criar rolagem vertical dupla.
-6. Carregamentos locais usam skeletons; autenticação e início de sessão usam o Buddy 3D.
+6. Carregamentos locais usam skeletons; o Buddy estático aparece apenas nos estados globais de autenticação/carregamento.
 7. Acessibilidade: foco visível, feedback semântico, aria-live/aria-busy, alvos de toque confortáveis e prefers-reduced-motion.
 8. Manter custo recorrente adicional em R$0; nenhum plano, add-on ou serviço pago sem aprovação explícita.
 9. Nunca expor service_role, segredo, senha ou dados reais de alunos no frontend ou no Git.
@@ -72,19 +72,9 @@ O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do 
 - MascotLoading: carregamento global de autenticação e perfil.
 - BuddyMascot3D: cena procedural Three.js via React Three Fiber; não é um PNG ou WebP animado.
 
-## Buddy 3D
+## Buddy
 
-O Buddy foi reconstruído com proporções compactas e sem faixas/cordões atravessando o rosto. Elementos da cena: cabeça branca arredondada, visor escuro com olhos ciano, fones laterais, capelo centralizado com um único tassel lateral, corpo branco/azul, bandeira britânica no peito, livro e botas azuis.
-
-Interações:
-- acompanha o ponteiro com movimento suave;
-- pisca e flutua;
-- acena ao toque/clique;
-- alterna balão de fala;
-- respeita prefers-reduced-motion;
-- cena WebGL tem fallback visual CSS, não reutiliza o mascote rasterizado antigo.
-
-O personagem ainda é procedural, construído com geometrias Three.js; não é um modelo esculpido em Blender nem possui rigging avançado.
+O mascote usa uma única imagem WebP estática em `public/images/buddy-mascot.webp`. O componente `BuddyMascot` é compartilhado entre cabeçalho, telas, login e loading; mantém a proporção nativa da arte e permite uso decorativo sem duplicar anúncios a leitores de tela. Não há Canvas, WebGL, Three.js ou animações.
 
 ## Autenticação e primeiro professor
 
