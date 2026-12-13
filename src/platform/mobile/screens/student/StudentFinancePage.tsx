@@ -190,14 +190,6 @@ export function StudentFinancePage({ userId }: { userId: string }) {
 
   return (
     <section className="feature-page directory-page student-finance-page">
-      <header className="page-heading">
-        <div>
-          <span className="section-heading__eyebrow">FINANCEIRO</span>
-          <h2>Meu financeiro</h2>
-          <p>Consulte suas cobranças, vencimentos e pagamentos.</p>
-        </div>
-      </header>
-
       {isLoading ? <ListSkeleton rows={4}/> : null}
       {!isLoading && loadError ? (
         <div className="feature-panel">

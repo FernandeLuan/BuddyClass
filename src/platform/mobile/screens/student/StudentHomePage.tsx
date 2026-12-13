@@ -326,8 +326,7 @@ export function StudentHomePage({fullName,userId,section,focusEvaluationId}:Stud
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
-          <div className="section-heading">
-            <div><span className="section-heading__eyebrow">CONTEÚDO LIBERADO</span><h2>Minhas atividades</h2></div>
+          <div className="student-activity-list__meta" aria-label={visibleActivities.length + " atividades disponíveis"}>
             <span className="page-count">{visibleActivities.length}</span>
           </div>
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
