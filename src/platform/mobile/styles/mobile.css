@@ -1,0 +1,111 @@
+/* Mobile platform: designed first for narrow touch screens. */
+.mobile-shell { width: min(100%, 820px); min-height: 100svh; margin: 0 auto; background: #f3f7fb; }
+.mobile-shell__header {
+  position: sticky; z-index: 30; top: 0; min-height: 68px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 6px 14px; border-bottom: 1px solid rgba(215,228,238,.85);
+  background: rgba(250,252,254,.91); backdrop-filter: blur(18px);
+}
+.mobile-shell__brand { min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.mobile-shell__brand .buddy-mascot--small { width: 46px; height: 54px; }
+.mobile-shell__brand-copy { display: grid; gap: 1px; }
+.mobile-shell__brand-copy strong { color: var(--ink); font: 800 15px var(--font-heading); letter-spacing: -.3px; }
+.mobile-shell__brand-copy small { color: var(--muted); font-size: 9px; font-weight: 600; }
+.mobile-shell__account { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.mobile-shell__account > span { max-width: 104px; overflow: hidden; color: var(--muted-strong); font-size: 10px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.icon-button { width: 40px; height: 40px; display: inline-grid; flex: 0 0 40px; place-items: center; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink-soft); box-shadow: var(--shadow-soft); cursor: pointer; }
+.icon-button:hover { border-color: #c4ddf0; color: var(--primary); }
+.mobile-shell__content { min-height: calc(100svh - 68px); padding: 17px 14px calc(var(--mobile-nav-height) + 36px + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
+.mobile-bottom-nav {
+  position: fixed; z-index: 50; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom));
+  width: min(calc(100% - 20px), 620px); min-height: var(--mobile-nav-height);
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; margin: 0 auto; padding: 6px;
+  border: 1px solid rgba(202,219,232,.88); border-radius: 20px; background: rgba(255,255,255,.94);
+  box-shadow: 0 10px 30px rgba(22,55,86,.13); backdrop-filter: blur(18px);
+}
+.mobile-bottom-nav__item {
+  min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; padding: 5px 2px; border: 0; border-radius: 14px; background: transparent;
+  color: #8495a2; font-size: 9px; font-weight: 800; cursor: pointer;
+}
+.mobile-bottom-nav__item i { font-size: 16px; }
+.mobile-bottom-nav__item.is-active { background: var(--primary-soft); color: var(--primary); }
+
+/* Mobile login: compact single-column composition and iOS safe areas. */
+.auth-screen--mobile { min-height: 100svh; display: grid; place-items: center; padding: max(18px,env(safe-area-inset-top)) 13px max(18px,env(safe-area-inset-bottom)); }
+.auth-experience--mobile { width: min(100%, 470px); display: block; margin: 0 auto; }
+.auth-card--mobile { width: 100%; max-width: 470px; padding: 24px 20px 22px; border-radius: 25px; }
+.auth-card__mascot--mobile { width: 100%; height: 124px; display: flex; align-items: center; justify-content: center; margin: -2px auto 10px; overflow: visible; }
+.auth-card__mascot--mobile .buddy-mascot--medium { width: 126px; height: 132px; }
+.auth-card--mobile .auth-card__intro { margin-bottom: 20px; text-align: center; }
+.auth-card--mobile .auth-card__intro h1 { margin: 6px 0; color: var(--ink); font: 800 23px/1.16 var(--font-heading); letter-spacing: -.65px; }
+.auth-card--mobile .auth-card__intro p { margin: 0; color: var(--muted); font-size: 13px; }
+.auth-card--mobile .auth-form { gap: 9px; }
+.auth-card--mobile .auth-form label { margin-top: 4px; color: var(--ink-soft); font-size: 12px; font-weight: 800; }
+.auth-card--mobile .auth-form input { min-height: 50px; border-radius: 14px; background: #fbfdff; font-size: 16px; }
+.auth-password-field { position: relative; min-width: 0; }
+.auth-password-field input { padding-right: 49px !important; }
+.auth-password-toggle { position: absolute; top: 5px; right: 5px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; }
+.auth-password-toggle:hover { color: var(--primary); background: var(--primary-soft); }
+.auth-card--mobile .auth-submit { min-height: 52px; margin-top: 8px; border-radius: 14px; font-size: 15px; }
+.auth-forgot { min-height: 38px; justify-self: center; padding: 4px 8px; border: 0; background: transparent; color: var(--primary); font-size: 12px; font-weight: 800; cursor: pointer; }
+.auth-forgot:disabled { opacity: .6; }
+.auth-success { margin: 3px 0; padding: 10px 12px; border: 1px solid #cdebdc; border-radius: 11px; background: var(--success-soft); color: var(--success); font-size: 11px; line-height: 1.45; }
+.auth-card--mobile .auth-form__hint { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; text-align: center; }
+
+/* Mobile page composition */
+@media (max-width: 760px) {
+  .welcome-hero { min-height: 166px; gap: 0; padding: 19px 15px; border-radius: 21px; }
+  .welcome-hero__copy { max-width: 70%; }
+  .welcome-hero h1 { font-size: 25px; letter-spacing: -.7px; }
+  .welcome-hero p { font-size: 11px; line-height: 1.45; }
+  .welcome-hero__action { min-height: 36px; margin-top: 12px; padding: 0 11px; font-size: 10px; }
+  .welcome-hero .buddy-mascot { width: 136px; height: 146px; flex: 0 0 136px; margin: 0 -12px -10px -8px; }
+  .dashboard-metrics { gap: 7px; }
+  .metric-card { min-height: 90px; gap: 6px; padding: 10px 9px; border-radius: 14px; }
+  .metric-card > strong { font-size: 21px; }
+  .metric-card > span:last-child { font-size: 9px; }
+  .metric-card__icon { width: 31px; height: 31px; font-size: 13px; }
+  .page-stack, .feature-page { gap: 17px; }
+  .section-heading h2 { font-size: 16px; }
+  .section-heading > button { font-size: 10px; }
+  .dashboard-columns { grid-template-columns: 1fr; gap: 15px; }
+  .feature-panel { padding: 14px; border-radius: 16px; }
+  .agenda-layout, .classes-layout { grid-template-columns: 1fr; gap: 14px; }
+  .form-panel { position: static; }
+  .more-grid { grid-template-columns: 1fr; gap: 9px; }
+  .more-card { min-height: 76px; padding: 12px; }
+  .page-heading h1 { font-size: 24px; }
+  .page-heading p { font-size: 11px; }
+  .student-row, .session-row, .class-row { gap: 8px; }
+  .student-row__copy strong, .session-row__copy strong, .class-row__copy strong { font-size: 12px; }
+  .student-row__copy small, .session-row__copy small, .class-row__copy small { font-size: 9px; }
+  .status-pill { min-height: 23px; padding: 4px 7px; font-size: 9px; }
+  .skeleton-dashboard__metrics { gap: 7px; }
+  .skeleton-card--metric { min-height: 90px; padding: 10px; }
+  .student-welcome { padding: 16px; }
+  .student-welcome__card { padding: 25px 18px; border-radius: 22px; }
+}
+@media (max-width: 390px) {
+  .mobile-shell__header { padding-right: 10px; padding-left: 10px; }
+  .mobile-shell__account > span { max-width: 78px; font-size: 9px; }
+  .mobile-shell__brand-copy strong { font-size: 14px; }
+  .mobile-shell__brand-copy small { font-size: 8px; }
+  .mobile-shell__content { padding-right: 11px; padding-left: 11px; }
+  .mobile-bottom-nav { left: 7px; right: 7px; width: calc(100% - 14px); padding: 5px; }
+  .mobile-bottom-nav__item { min-height: 54px; font-size: 8px; }
+  .mobile-bottom-nav__item i { font-size: 15px; }
+  .welcome-hero { min-height: 158px; padding: 17px 13px; }
+  .welcome-hero__copy { max-width: 72%; }
+  .welcome-hero h1 { font-size: 22px; }
+  .welcome-hero p { font-size: 10px; }
+  .welcome-hero .buddy-mascot { width: 122px; height: 136px; flex-basis: 122px; }
+  .metric-card > span:last-child { font-size: 8px; }
+  .student-row__copy small, .session-row__copy small, .class-row__copy small { max-width: 160px; }
+}
+@media (max-width: 360px) {
+  .mobile-shell__account > span { display: none; }
+  .auth-card--mobile { padding-right: 15px; padding-left: 15px; }
+  .dashboard-metrics { gap: 5px; }
+  .metric-card { padding: 8px 7px; }
+}
