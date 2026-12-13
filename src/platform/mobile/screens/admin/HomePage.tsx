@@ -158,25 +158,6 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      <div className="dashboard-columns">
-        <section className="dashboard-section">
-          <div className="section-heading"><div><span className="section-heading__eyebrow">ANTES DA AULA</span><h2>Preparações</h2></div>
-            <button type="button" onClick={() => onNavigate("Atividades")}>Ver atividades <i className="fa-solid fa-arrow-right" /></button>
-          </div>
-          <div className="dashboard-card dashboard-card--compact">
-            <EmptyState icon="fa-book-open" title="Preparações e atividades" description="Os materiais e as preparações aparecerão aqui conforme forem liberados para as turmas." />
-          </div>
-        </section>
-        <section className="dashboard-section">
-          <div className="section-heading"><div><span className="section-heading__eyebrow">ACOMPANHAMENTO</span><h2>Alunos</h2></div>
-            <button type="button" onClick={() => onNavigate("Alunos")}>Ver alunos <i className="fa-solid fa-arrow-right" /></button>
-          </div>
-          <div className="dashboard-card dashboard-card--compact">
-            <EmptyState icon="fa-users" title="Acompanhamento de alunos" description="Consulte os alunos ativos e seus vínculos na área de alunos." />
-          </div>
-        </section>
-      </div>
-
       <section className="dashboard-section">
         <div className="section-heading"><div><span className="section-heading__eyebrow">ATALHOS</span><h2>Organize seu espaço</h2></div></div>
         <div className="quick-actions">

@@ -115,12 +115,11 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<EmptyState icon="fa-user-clock" title="Nenhuma turma ativa" description="Seu acesso está ativo, mas ainda não há uma turma vinculada à sua conta. Fale com o professor."/>:visibleActivities.length===0?<EmptyState icon="fa-book-open" title="Nenhuma atividade liberada" description="Quando o professor liberar uma unidade para sua turma, as preparações e atividades aparecerão aqui."/>:
       <section className="student-activity-list">
         <div className="student-learning__section-title"><div><span className="section-heading__eyebrow">SEU CONTEÚDO</span><h2>Preparações e atividades</h2></div><span className="page-count">{visibleActivities.length}</span></div>
-        {visibleActivities.map(activity=>{
-          const release=classForActivity(activity);
-          const enrollment=data.enrollments.find(e=>e.class_id===release?.class_id);
-          if(!enrollment)return null;
-          return <StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>;
-        })}
+        {visibleActivities.flatMap(activity=>
+          data.enrollments
+            .filter(enrollment=>data.releases.some(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&release.class_id===enrollment.class_id))
+            .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
+        )}
       </section>}
   </main>;
 }
