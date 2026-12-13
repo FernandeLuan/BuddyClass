@@ -3,18 +3,18 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
-import { LoginPage } from "./features/auth/LoginPage";
-import { HomePage } from "./features/admin/pages/HomePage";
-import { StudentsPage } from "./features/admin/pages/StudentsPage";
-import { AgendaPage } from "./features/admin/pages/AgendaPage";
-import { ClassesPage } from "./features/admin/pages/ClassesPage";
-import { MorePage } from "./features/admin/pages/MorePage";
-import { PlaceholderPage } from "./features/admin/pages/PlaceholderPage";
-import { StudentHomePage } from "./features/student/StudentHomePage";
+import { LoginPage } from "./platform/mobile/screens/auth/LoginPage";
+import { HomePage } from "./platform/mobile/screens/admin/HomePage";
+import { StudentsPage } from "./platform/mobile/screens/admin/StudentsPage";
+import { AgendaPage } from "./platform/mobile/screens/admin/AgendaPage";
+import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
+import { MorePage } from "./platform/mobile/screens/admin/MorePage";
+import { PlaceholderPage } from "./platform/mobile/screens/admin/PlaceholderPage";
+import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePage";
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
-import { MobileAppShell } from "./layouts/MobileAppShell";
-import { DesktopAppShell } from "./layouts/DesktopAppShell";
+import { MobileAppShell } from "./platform/mobile/layouts/MobileAppShell";
+import { DesktopAppShell } from "./platform/web/layouts/DesktopAppShell";
 
 function useDesktopLayout() {
   const [isDesktop, setIsDesktop] = useState(false);
@@ -135,8 +135,16 @@ export default function App() {
           .eq("id", session.user.id)
           .maybeSingle();
         if (!active) return;
-        if (error || !data) {
-          setProfileError("Não foi possível validar seu perfil. Peça ao administrador para conferir sua conta.");
+        if (error) {
+          setProfileError(
+            "Sua senha foi aceita, mas não conseguimos ler o perfil desta conta. " +
+            "Verifique a política de leitura da tabela profiles no Supabase.",
+          );
+        } else if (!data) {
+          setProfileError(
+            "Sua conta foi autenticada, mas ainda não possui um perfil Buddy Class. " +
+            "O administrador precisa provisionar o perfil antes do primeiro acesso.",
+          );
         } else {
           setProfile(data as Profile);
         }
@@ -185,7 +193,7 @@ export default function App() {
     <DesktopAppShell
       activePage={page}
       displayName={displayName}
-      onNavigate={setPage}
+      onNavigate={navigate}
       onSignOut={signOut}
     >
       {content}
@@ -194,7 +202,7 @@ export default function App() {
     <MobileAppShell
       activePage={page}
       displayName={displayName}
-      onNavigate={setPage}
+      onNavigate={navigate}
       onSignOut={signOut}
     >
       {content}
