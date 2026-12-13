@@ -124,9 +124,10 @@ export default function App() {
           .maybeSingle();
         if (!active) return;
         if (error) {
+          const diagnostic = [error.code, error.message].filter(Boolean).join(" — ");
           setProfileError(
-            "Sua senha foi aceita, mas não conseguimos ler o perfil desta conta. " +
-            "Verifique a política de leitura da tabela profiles no Supabase.",
+            "Sua senha foi aceita, mas a consulta do perfil falhou. " +
+            "Detalhe técnico: " + diagnostic,
           );
         } else if (!data) {
           setProfileError(
