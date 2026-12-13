@@ -187,9 +187,18 @@ export function ActivitiesPage(){
       </article>
     </div>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
-    <div className="activities-layout">
-      <form className="feature-panel activity-builder" onSubmit={createActivity}>
-        <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-list-check"/></span><div><h2>Nova atividade</h2><small>Cadastre suas atividades e libere-as em lotes de até quatro para cada turma.</small></div></div>
+    <div className="activity-accordion-list">
+      <details className="activity-accordion">
+        <summary className="activity-accordion__summary">
+          <span className="activity-accordion__copy">
+            <span className="section-heading__eyebrow">CRIAR CONTEÚDO</span>
+            <strong>Nova atividade</strong>
+            <small>Cadastre perguntas e respostas de referência.</small>
+          </span>
+          <span className="page-count">{items.length} pergunta(s)</span>
+          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
+        </summary>
+        <form className="activity-accordion__body activity-builder" onSubmit={createActivity}>
         <FormField label="Título da atividade" htmlFor="activity-title">
           <input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required placeholder="Ex.: Talking about your weekend"/>
         </FormField>
@@ -215,9 +224,19 @@ export function ActivitiesPage(){
         <p className="form-hint">As atividades ficam em rascunho até a liberação do lote. Cada lote reúne até quatro atividades da mesma turma.</p>
         <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.classes.length||!classId||!title.trim()||items.some(item=>!item.prompt.trim())}>Salvar atividade</Button>
         {!builderLoading&&!builderData?.classes.length?<p className="form-hint">Cadastre uma turma antes de criar uma atividade.</p>:null}
-      </form>
-      <section className="feature-panel">
-        <div className="panel-heading"><div><span className="section-heading__eyebrow">RESPOSTAS INDIVIDUAIS</span><h2>{queueTab==="pending"?"Para corrigir":queueTab==="reviewed"?"Correções enviadas":"Todas as respostas"}</h2></div><span className="page-count">{queueRows.length}</span></div>
+        </form>
+      </details>
+      <details className="activity-accordion">
+        <summary className="activity-accordion__summary">
+          <span className="activity-accordion__copy">
+            <span className="section-heading__eyebrow">ACOMPANHAMENTO</span>
+            <strong>Respostas dos alunos</strong>
+            <small>Consulte, corrija e acompanhe as devolutivas.</small>
+          </span>
+          <span className="page-count">{queueRows.length}</span>
+          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
+        </summary>
+        <section className="activity-accordion__body activity-accordion__body--queue">
         <div className="activity-queue-tabs" role="group" aria-label="Filtrar respostas">
           <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>Pendentes ({pending.length})</button>
           <button type="button" className={queueTab==="reviewed"?"is-active":""} aria-pressed={queueTab==="reviewed"} onClick={()=>{setQueueTab("reviewed");setSelected(null)}}>Enviadas ({reviewed.length})</button>
@@ -230,17 +249,19 @@ export function ActivitiesPage(){
             <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
           </button>;
         })}</div>}
-      </section>
-    </div>
-    <section className="feature-panel activity-release-board">
-      <div className="panel-heading">
-        <div>
-          <span className="section-heading__eyebrow">PUBLICAÇÃO PARA AS TURMAS</span>
-          <h2>Atividades cadastradas</h2>
-          <p className="activity-release-board__description">As atividades são organizadas em lotes de até quatro. Só ficam visíveis aos alunos depois da liberação.</p>
-        </div>
-        <span className="page-count">{builderData?.activities.length??0}</span>
-      </div>
+        </section>
+      </details>
+      <details className="activity-accordion">
+        <summary className="activity-accordion__summary">
+          <span className="activity-accordion__copy">
+            <span className="section-heading__eyebrow">PUBLICAÇÃO PARA AS TURMAS</span>
+            <strong>Atividades cadastradas</strong>
+            <small>Organize os lotes e libere o conteúdo para cada turma.</small>
+          </span>
+          <span className="page-count">{builderData?.activities.length??0}</span>
+          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
+        </summary>
+        <section className="activity-accordion__body activity-accordion__body--release activity-release-board">
       {builderLoading?<ListSkeleton rows={3}/>:builderError?<p className="inline-error" role="alert">{describeSupabaseError("Lotes de atividades",builderError)}</p>:
         <div className="activity-release-board__classes">
           {(builderData?.classes??[]).map(classRow=>{
@@ -286,7 +307,9 @@ export function ActivitiesPage(){
             </section>;
           })}
         </div>}
-    </section>
+        </section>
+      </details>
+    </div>
     {selected?<Modal
       title={studentName(selected)}
       description={(selectedActivity?.title??"Atividade")+" · Tentativa "+selected.attempt_number}

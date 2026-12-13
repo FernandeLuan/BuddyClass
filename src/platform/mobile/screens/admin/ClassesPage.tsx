@@ -7,6 +7,7 @@ import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
+import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
 type ClassRow = { id: string; name: string; description: string | null; status: string; meet_url: string | null };
@@ -34,6 +35,10 @@ export function ClassesPage() {
   const [description, setDescription] = useState("");
   const [meetUrl, setMeetUrl] = useState("");
   const [status, setStatus] = useState("planned");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "planned" | "paused" | "ended">("all");
+  const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
     : "";
@@ -41,6 +46,23 @@ export function ClassesPage() {
   const plannedCount = classes.filter((item) => item.status === "planned").length;
   const pausedCount = classes.filter((item) => item.status === "paused").length;
   const endedCount = classes.filter((item) => item.status === "ended").length;
+  const visibleClasses = classes.filter((item) => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    const matchesSearch = !term || [item.name, item.description ?? ""].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
+    return matchesSearch && (statusFilter === "all" || item.status === statusFilter);
+  });
+  const filterOptions = [
+    { value: "all", label: "Todas as situações", count: classes.length },
+    { value: "active", label: "Ativas", count: activeCount },
+    { value: "planned", label: "Planejadas", count: plannedCount },
+    { value: "paused", label: "Pausadas", count: pausedCount },
+    { value: "ended", label: "Encerradas", count: endedCount },
+  ] as const;
+
+  function openFilters() {
+    setDraftStatusFilter(statusFilter);
+    setFilterOpen(true);
+  }
 
   function openCreateModal() {
     setName("");
@@ -81,18 +103,6 @@ export function ClassesPage() {
 
   return (
     <section className="feature-page directory-page">
-      <header className="directory-heading">
-        <div>
-          <span className="section-heading__eyebrow">ORGANIZAÇÃO DO ENSINO</span>
-          <h2>Turmas cadastradas</h2>
-          <p>{classes.length} turma(s) · {activeCount} ativa(s)</p>
-        </div>
-        <Button type="button" onClick={openCreateModal} aria-label="Cadastrar nova turma">
-          <i className="fa-solid fa-plus" aria-hidden="true" />
-          Nova
-        </Button>
-      </header>
-
       <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo das turmas">
         <article className="overview-stat overview-stat--blue">
           <span className="overview-stat__icon"><i className="fa-solid fa-chalkboard-user" /></span>
@@ -111,16 +121,56 @@ export function ClassesPage() {
         </article>
       </div>
 
+      <div className="student-toolbar">
+        <label className="directory-search">
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar turma" aria-label="Buscar turmas por nome ou descrição" />
+        </label>
+        <button
+          type="button"
+          className={filterOpen || statusFilter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
+          aria-label="Filtrar turmas"
+          aria-expanded={filterOpen}
+          onClick={openFilters}
+        >
+          <i className="fa-solid fa-sliders" aria-hidden="true" />
+          {statusFilter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
+        </button>
+        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label="Adicionar turma">
+          <i className="fa-solid fa-plus" aria-hidden="true" />
+        </button>
+      </div>
+      {filterOpen ? (
+        <FilterModal
+          description="Escolha quais turmas deseja visualizar."
+          onClose={() => setFilterOpen(false)}
+          onClear={() => setDraftStatusFilter("all")}
+          onApply={() => { setStatusFilter(draftStatusFilter); setFilterOpen(false); }}
+        >
+          <FormField label="Situação" htmlFor="classes-status-filter">
+            <select id="classes-status-filter" value={draftStatusFilter} onChange={(event) => setDraftStatusFilter(event.target.value as typeof draftStatusFilter)}>
+              {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}
+            </select>
+          </FormField>
+        </FilterModal>
+      ) : null}
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
-      <section className="class-directory-grid" aria-label="Turmas">
-        {loading ? <div className="feature-panel"><ListSkeleton rows={4} /></div> :
-          !data && queryError ? <div className="feature-panel"><p className="inline-error">{loadError}</p></div> :
-          classes.length === 0 ? (
-            <div className="feature-panel class-directory-empty">
-              <EmptyState icon="fa-chalkboard-user" title="Nenhuma turma criada" description="Crie a primeira turma pelo botão Nova." />
-            </div>
+      <section className="feature-panel directory-list-panel class-directory-panel" aria-label="Turmas">
+        <div className="directory-list-heading">
+          <div><strong>Todas as turmas</strong><small>{visibleClasses.length} de {classes.length} turma(s)</small></div>
+          <span className="page-count">{visibleClasses.length}</span>
+        </div>
+        {loading ? <ListSkeleton rows={4} /> :
+          !data && queryError ? <p className="inline-error">{loadError}</p> :
+          visibleClasses.length === 0 ? (
+            <EmptyState
+              icon={search || statusFilter !== "all" ? "fa-filter-circle-xmark" : "fa-chalkboard-user"}
+              title={search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhuma turma criada"}
+              description={search || statusFilter !== "all" ? "Ajuste a busca ou selecione outra situação no filtro." : "Crie a primeira turma pelo botão de adicionar."}
+            />
           ) : (
-            classes.map((item) => (
+            <div className="class-directory-grid">
+              {visibleClasses.map((item) => (
               <article className="class-directory-card" key={item.id}>
                 <div className={`class-directory-card__icon class-directory-card__icon--${item.status}`}>
                   <i className="fa-solid fa-chalkboard-user" />
@@ -138,7 +188,8 @@ export function ClassesPage() {
                   </div>
                 </div>
               </article>
-            ))
+            ))}
+            </div>
           )}
       </section>
 

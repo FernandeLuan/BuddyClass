@@ -7,6 +7,7 @@ import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
+import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type ChargeStatus = "pending" | "paid" | "canceled";
@@ -74,6 +75,7 @@ export function FinancePage() {
   const [amount, setAmount] = useState("");
   const [dueDate, setDueDate] = useState(localDateValue);
   const [filter, setFilter] = useState<ChargeFilter>("all");
+  const [draftFilter, setDraftFilter] = useState<ChargeFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -121,6 +123,11 @@ export function FinancePage() {
     { value: "paid", label: "Pagas", count: totals.counts.paid },
     { value: "canceled", label: "Canceladas", count: totals.counts.canceled },
   ];
+
+  function openFilters() {
+    setDraftFilter(filter);
+    setFilterOpen(true);
+  }
 
   function openCreateModal() {
     setStudentId(activeStudents[0]?.profile_id ?? "");
@@ -218,7 +225,6 @@ export function FinancePage() {
         <>
           <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
             <article className="overview-stat overview-stat--amber">
-              <span className="overview-stat__icon"><i className="fa-solid fa-clock" /></span>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.pending, "BRL")}</strong>
                 <small>Em aberto · {totals.counts.pending}</small>
@@ -226,7 +232,6 @@ export function FinancePage() {
               <span className="overview-stat__track"><i style={{ width: percent(totals.pending) }} /></span>
             </article>
             <article className="overview-stat overview-stat--green">
-              <span className="overview-stat__icon"><i className="fa-solid fa-circle-check" /></span>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
                 <small>Recebido · {totals.counts.paid}</small>
@@ -234,7 +239,6 @@ export function FinancePage() {
               <span className="overview-stat__track"><i style={{ width: percent(totals.paid) }} /></span>
             </article>
             <article className="overview-stat overview-stat--slate">
-              <span className="overview-stat__icon"><i className="fa-solid fa-ban" /></span>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.canceled, "BRL")}</strong>
                 <small>Cancelado · {totals.counts.canceled}</small>
@@ -259,7 +263,7 @@ export function FinancePage() {
               className={filterOpen || filter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
               aria-label="Filtrar cobranças"
               aria-expanded={filterOpen}
-              onClick={() => setFilterOpen((value) => !value)}
+              onClick={openFilters}
             >
               <i className="fa-solid fa-sliders" aria-hidden="true" />
               {filter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
@@ -276,19 +280,18 @@ export function FinancePage() {
           </div>
 
           {filterOpen ? (
-            <div className="student-filter-menu" role="group" aria-label="Filtrar cobranças por situação">
-              {filterOptions.map((option) => (
-                <button
-                  type="button"
-                  key={option.value}
-                  className={filter === option.value ? "student-filter-menu__option is-active" : "student-filter-menu__option"}
-                  aria-pressed={filter === option.value}
-                  onClick={() => { setFilter(option.value); setFilterOpen(false); }}
-                >
-                  <span>{option.label}</span><strong>{option.count}</strong>
-                </button>
-              ))}
-            </div>
+            <FilterModal
+              description="Escolha quais cobranças deseja visualizar."
+              onClose={() => setFilterOpen(false)}
+              onClear={() => setDraftFilter("all")}
+              onApply={() => { setFilter(draftFilter); setFilterOpen(false); }}
+            >
+              <FormField label="Situação" htmlFor="finance-status-filter">
+                <select id="finance-status-filter" value={draftFilter} onChange={(event) => setDraftFilter(event.target.value as ChargeFilter)}>
+                  {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}
+                </select>
+              </FormField>
+            </FilterModal>
           ) : null}
 
           <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">

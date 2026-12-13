@@ -7,6 +7,7 @@ import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
+import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
@@ -46,6 +47,7 @@ export function StudentsPage() {
   const [classId, setClassId] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "invited" | "inactive">("all");
+  const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -68,6 +70,11 @@ export function StudentsPage() {
     ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
     return matchesStatus && matchesSearch;
   });
+
+  function openFilters() {
+    setDraftStatusFilter(statusFilter);
+    setFilterOpen(true);
+  }
 
   function openCreateModal() {
     setFullName("");
@@ -163,14 +170,6 @@ export function StudentsPage() {
 
   return (
     <section className="feature-page directory-page">
-      <header className="directory-heading">
-        <div>
-          <span className="section-heading__eyebrow">GESTÃO DE ESTUDANTES</span>
-          <h2>Alunos cadastrados</h2>
-          <p>{rows.length} cadastro(s) · {activeCount} com acesso ativo</p>
-        </div>
-      </header>
-
       <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo dos alunos">
         <article className="overview-stat overview-stat--green">
           <span className="overview-stat__icon"><i className="fa-solid fa-user-check" /></span>
@@ -199,7 +198,7 @@ export function StudentsPage() {
           className={filterOpen || statusFilter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
           aria-label="Filtrar alunos"
           aria-expanded={filterOpen}
-          onClick={() => setFilterOpen((value) => !value)}
+          onClick={openFilters}
         >
           <i className="fa-solid fa-sliders" aria-hidden="true" />
           {statusFilter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
@@ -209,24 +208,21 @@ export function StudentsPage() {
         </button>
       </div>
       {filterOpen ? (
-        <div className="student-filter-menu" role="group" aria-label="Filtrar por situação">
-          {[
-            { value: "all", label: "Todos", count: rows.length },
-            { value: "active", label: "Ativos", count: activeCount },
-            { value: "invited", label: "Convites", count: invitedCount },
-            { value: "inactive", label: "Inativos", count: inactiveCount },
-          ].map((option) => (
-            <button
-              type="button"
-              key={option.value}
-              className={statusFilter === option.value ? "student-filter-menu__option is-active" : "student-filter-menu__option"}
-              aria-pressed={statusFilter === option.value}
-              onClick={() => { setStatusFilter(option.value as typeof statusFilter); setFilterOpen(false); }}
-            >
-              <span>{option.label}</span><strong>{option.count}</strong>
-            </button>
-          ))}
-        </div>
+        <FilterModal
+          description="Escolha quais alunos deseja visualizar."
+          onClose={() => setFilterOpen(false)}
+          onClear={() => setDraftStatusFilter("all")}
+          onApply={() => { setStatusFilter(draftStatusFilter); setFilterOpen(false); }}
+        >
+          <FormField label="Status" htmlFor="students-status-filter">
+            <select id="students-status-filter" value={draftStatusFilter} onChange={(event) => setDraftStatusFilter(event.target.value as typeof draftStatusFilter)}>
+              <option value="all">Todos os status ({rows.length})</option>
+              <option value="active">Ativos ({activeCount})</option>
+              <option value="invited">Convites ({invitedCount})</option>
+              <option value="inactive">Inativos ({inactiveCount})</option>
+            </select>
+          </FormField>
+        </FilterModal>
       ) : null}
 
       <section className="feature-panel directory-list-panel">
