@@ -393,3 +393,9 @@
   .student-finance-plan,.student-finance-schedules,.student-finance-charges { padding:12px; }
   .student-finance-schedule { align-items:flex-start; }
 }
+
+
+.mobile-shell--student .mobile-shell__account .notification-center {
+  display:flex;
+  align-items:center;
+}

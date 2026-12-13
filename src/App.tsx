@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import type { NotificationRow } from "./components/notifications/NotificationCenter";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile, StudentPage } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
@@ -105,10 +106,17 @@ export default function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [page, setPage] = useState<AdminPage>("Início");
   const [studentPage, setStudentPage] = useState<StudentPage>("Início");
+  const [studentFocusEvaluationId, setStudentFocusEvaluationId] = useState<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
   const receivedAuthEventRef = useRef(false);
   const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
   const navigateStudent = (nextPage: StudentPage) => navigateWithTransition(() => setStudentPage(nextPage));
+  const handleStudentNotification = (notification: NotificationRow) => {
+    if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
+      setStudentFocusEvaluationId(notification.related_entity_id);
+      navigateStudent("Atividades");
+    }
+  };
 
   useEffect(() => {
     setQueryCacheScope(session?.user.id ?? null);
@@ -133,6 +141,7 @@ export default function App() {
         setProfileLoading(Boolean(nextSession));
         setPage("Início");
         setStudentPage("Início");
+        setStudentFocusEvaluationId(null);
       }
 
       setSession(nextSession);
@@ -262,12 +271,13 @@ export default function App() {
 
   if (profile.role === "student") {
     return (
-      <StudentAppShell activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut}>
+      <StudentAppShell activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
         <StudentHomePage
           fullName={profile.full_name}
           userId={session.user.id}
           section={studentPage}
           onNavigate={navigateStudent}
+          focusEvaluationId={studentFocusEvaluationId}
         />
       </StudentAppShell>
     );

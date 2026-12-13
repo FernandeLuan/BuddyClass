@@ -703,7 +703,7 @@
 .student-answer > small { color: var(--muted); font-size: 11px; }
 .evaluation-form { display: grid; gap: 10px; }
 .form-hint { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.student-learning { min-width: 0; }
+.student-learning { width:100%; max-width:none; min-width:0; margin:0; }
 .student-learning > .student-activity-list, .student-learning > .empty-state, .student-learning > .inline-error, .student-learning > .skeleton-list {
   width: min(100%,760px);
   margin: 0 auto;
@@ -785,8 +785,6 @@
 @media(max-width:760px){
   .activities-layout { grid-template-columns:minmax(0,1fr); }
   .activity-builder { position:static; }
-  .student-learning { padding-right:12px; padding-left:12px; }
-  .student-learning__header h1 { font-size:21px; }
   .student-activity-card { padding:14px; }
 }
 
@@ -2037,4 +2035,52 @@
   .student-dashboard-overview .metric-card { min-height:82px; padding:8px 7px; }
   .student-dashboard-overview .metric-card__top > strong { font-size:20px; }
   .student-dashboard-overview .metric-card > span:last-child { font-size:8px; white-space:normal; }
+}
+
+
+/* Student home follows the admin page width and calendar composition. */
+.student-class-notice {
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr);
+  align-items:start;
+  gap:11px;
+  padding:13px;
+}
+.student-class-notice__icon {
+  width:36px;
+  height:36px;
+  display:grid;
+  place-items:center;
+  border-radius:11px;
+  background:var(--primary-soft);
+  color:var(--primary);
+  font-size:15px;
+}
+.student-class-notice strong {
+  display:block;
+  color:var(--ink);
+  font-size:12px;
+  line-height:1.35;
+}
+.student-class-notice p {
+  margin:4px 0 0;
+  color:var(--muted-strong);
+  font-size:11px;
+  line-height:1.45;
+}
+.student-calendar-card { width:100%; }
+.student-calendar-card .month-calendar { width:100%; min-width:0; }
+.student-calendar-card .home-calendar__event-title {
+  display:grid;
+  gap:2px;
+  min-width:0;
+}
+.student-calendar-card .home-calendar__event-duration {
+  color:var(--muted);
+  font-size:9px;
+}
+@media(max-width:390px) {
+  .student-class-notice { padding:11px; }
+  .student-class-notice strong { font-size:11px; }
+  .student-class-notice p { font-size:10px; }
 }

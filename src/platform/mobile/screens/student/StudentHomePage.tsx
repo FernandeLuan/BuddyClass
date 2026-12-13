@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { NotificationCenter, type NotificationRow } from "../../../../components/notifications/NotificationCenter";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { StudentFinancePage } from "./StudentFinancePage";
+import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -22,7 +22,7 @@ type LearningData={
   evaluations:Evaluation[];
   moduleReleases:{activity_id:string;class_id:string;module_id:string}[];
 };
-type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;onNavigate:(page:StudentPage)=>void};
+type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;onNavigate:(page:StudentPage)=>void;focusEvaluationId:string|null};
 
 function parseAnswers(value:string):Record<string,string>{
   try{const parsed=JSON.parse(value) as unknown;if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy submission */}
@@ -80,7 +80,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   </article>;
 }
 
-export function StudentHomePage({fullName,userId,section,onNavigate}:StudentHomePageProps){
+export function StudentHomePage({fullName,userId,section,onNavigate,focusEvaluationId}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>("student:learning:"+userId,async()=>{
     if(!supabase)throw new Error("Supabase não configurado.");
     const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments")
@@ -150,98 +150,181 @@ export function StudentHomePage({fullName,userId,section,onNavigate}:StudentHome
   const pendingCorrections=(data?.responses??[]).filter(response=>!publishedResponseIds.has(response.id)).length;
   const publishedFeedback=(data?.evaluations??[]).length;
   const firstName=fullName.trim().split(/\s+/)[0]||"Aluno";
-  const [pendingFocusTarget,setPendingFocusTarget]=useState<string|null>(null);
+  const handledFocusId=useRef<string|null>(null);
+
+  const enrolledClassIds=useMemo(
+    ()=>Array.from(new Set((data?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
+    [data?.enrollments],
+  );
+  const [calendarMonth,setCalendarMonth]=useState(()=>{
+    const now=new Date();
+    return new Date(now.getFullYear(),now.getMonth(),1);
+  });
+  const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
+  const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
+  const {
+    data:calendarSessions=[],
+    isLoading:calendarLoading,
+    error:calendarError,
+  }=useCachedQuery<CalendarSession[]>(
+    "student:calendar:"+userId+":"+monthKey+":"+enrolledClassIds.join(","),
+    async()=>{
+      if(!supabase)throw new Error("Supabase não configurado.");
+      if(!enrolledClassIds.length)return [];
+      const start=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
+      const end=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);
+      const {data:rows,error:calendarQueryError}=await supabase.from("class_sessions")
+        .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
+        .in("class_id",enrolledClassIds)
+        .gte("starts_at",start.toISOString())
+        .lt("starts_at",end.toISOString())
+        .neq("status","canceled")
+        .order("starts_at")
+        .limit(300);
+      if(calendarQueryError)throw calendarQueryError;
+      return (rows??[]).map(row=>{
+        const relatedClass=relationOne(row.class as {name:string}|Array<{name:string}>|null);
+        return {
+          id:row.id,
+          class_id:row.class_id,
+          starts_at:row.starts_at,
+          duration_minutes:row.duration_minutes,
+          meet_url:row.meet_url,
+          status:row.status,
+          class_name:relatedClass?.name??"Sua turma",
+        } satisfies CalendarSession;
+      });
+    },
+    60_000,
+  );
+
+  const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
+  const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString("pt-BR",{
+    weekday:"long",day:"numeric",month:"long",
+  });
+  const calendarLoadError=calendarError?describeSupabaseError("Calendário de aulas",calendarError):"";
 
   useEffect(()=>{
-    if(section!=="Atividades"||!pendingFocusTarget)return;
+    if(section!=="Atividades"||!focusEvaluationId||!data||handledFocusId.current===focusEvaluationId)return;
+    const evaluation=data.evaluations.find(item=>item.id===focusEvaluationId);
+    const response=evaluation?data.responses.find(item=>item.id===evaluation.response_id):undefined;
+    if(!response)return;
+    handledFocusId.current=focusEvaluationId;
     const timeoutId=window.setTimeout(()=>{
-      const target=document.getElementById(pendingFocusTarget);
+      const target=document.getElementById("student-activity-"+response.activity_id+"-"+response.enrollment_id);
       target?.scrollIntoView({behavior:"smooth",block:"center"});
       target?.focus({preventScroll:true});
-      setPendingFocusTarget(null);
-    },80);
+    },100);
     return ()=>window.clearTimeout(timeoutId);
-  },[section,pendingFocusTarget]);
+  },[section,focusEvaluationId,data]);
 
-  function openNotifiedFeedback(notification: NotificationRow) {
-    if (!data || notification.related_entity_type !== "evaluation_attempt" || !notification.related_entity_id) return;
-    const evaluation = data.evaluations.find(item => item.id === notification.related_entity_id);
-    const response = evaluation ? data.responses.find(item => item.id === evaluation.response_id) : undefined;
-    if (!response) return;
-    setPendingFocusTarget("student-activity-" + response.activity_id + "-" + response.enrollment_id);
-    if(section!=="Atividades")onNavigate("Atividades");
+  function changeCalendarMonth(nextMonth:Date){
+    setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
+  }
+  function formatTime(value:string){
+    return new Date(value).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
   }
 
   return (
     <div className="page-stack student-learning">
-      <section className="dashboard-overview student-dashboard-overview" aria-label="Resumo do aluno">
-        <div className="dashboard-welcome">
-          <div className="dashboard-welcome__copy">
-            <span className="section-heading__eyebrow">ÁREA DO ALUNO</span>
-            <h1>Olá, {firstName}!</h1>
-            <p>Acompanhe suas atividades e as devolutivas do professor.</p>
-          </div>
-          <div className="student-dashboard-overview__actions">
-            <NotificationCenter onSelect={openNotifiedFeedback}/>
-            <BuddyMascot size="small" decorative />
-          </div>
-        </div>
-        <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
-          <article className="metric-card">
-            <span className="metric-card__top">
-              <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
-              <strong>{isLoading?"—":visibleActivities.length}</strong>
-            </span>
-            <span>Disponíveis</span>
-          </article>
-          <article className="metric-card">
-            <span className="metric-card__top">
-              <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-clock"/></span>
-              <strong>{isLoading?"—":pendingCorrections}</strong>
-            </span>
-            <span>Aguardando correção</span>
-          </article>
-          <article className="metric-card">
-            <span className="metric-card__top">
-              <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
-              <strong>{isLoading?"—":publishedFeedback}</strong>
-            </span>
-            <span>Devolutivas</span>
-          </article>
-        </div>
-      </section>
+      {section==="Início" ? (
+        <>
+          <section className="dashboard-overview student-dashboard-overview" aria-label="Resumo do aluno">
+            <div className="dashboard-welcome">
+              <div className="dashboard-welcome__copy">
+                <h1>Olá, {firstName}!</h1>
+                <p>Acompanhe suas atividades e as devolutivas do professor.</p>
+              </div>
+              <BuddyMascot size="small" decorative />
+            </div>
+            <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
+              <article className="metric-card">
+                <span className="metric-card__top">
+                  <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
+                  <strong>{isLoading?"—":visibleActivities.length}</strong>
+                </span>
+                <span>Disponíveis</span>
+              </article>
+              <article className="metric-card">
+                <span className="metric-card__top">
+                  <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-clock"/></span>
+                  <strong>{isLoading?"—":pendingCorrections}</strong>
+                </span>
+                <span>Aguardando correção</span>
+              </article>
+              <article className="metric-card">
+                <span className="metric-card__top">
+                  <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
+                  <strong>{isLoading?"—":publishedFeedback}</strong>
+                </span>
+                <span>Devolutivas</span>
+              </article>
+            </div>
+          </section>
 
-      {section==="Financeiro" ? (
-        <StudentFinancePage userId={userId}/>
-      ) : section==="Início" ? (
-        <section className="dashboard-section">
-          <div className="section-heading">
-            <div><span className="section-heading__eyebrow">SEU ESPAÇO DE INGLÊS</span><h2>Continue aprendendo</h2></div>
-          </div>
-          {isLoading?<ListSkeleton rows={2}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:
-            !data?.enrollments.length ? (
-              <div className="student-empty-panel">
-                <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="Seu acesso está ativo. O professor precisa vincular sua conta a uma turma; quando liberar atividades, elas aparecerão aqui."/>
+          {!isLoading&&!error&&!data?.enrollments.length ? (
+            <div className="dashboard-card student-class-notice">
+              <span className="student-class-notice__icon"><i className="fa-solid fa-user-clock" aria-hidden="true"/></span>
+              <div>
+                <strong>Sua conta ainda não está vinculada a uma turma</strong>
+                <p>Quando o professor vincular sua conta, os encontros e as atividades liberadas aparecerão aqui.</p>
               </div>
-            ) : visibleActivities.length===0 ? (
-              <div className="dashboard-card student-next-step">
-                <span className="section-heading__eyebrow">PRÓXIMO PASSO</span>
-                <h3>Aguardando atividades</h3>
-                <p>Você já tem acesso ao Buddy Class. Quando o professor liberar atividades para sua turma, elas aparecerão nesta área.</p>
+            </div>
+          ) : null}
+
+          <section className="dashboard-section" id="student-calendar">
+            <div className="section-heading">
+              <div>
+                <span className="section-heading__eyebrow">ACOMPANHAMENTO</span>
+                <h2>Calendário de aulas</h2>
               </div>
-            ) : (
-              <div className="dashboard-card student-next-step">
-                <div>
-                  <span className="section-heading__eyebrow">PRÓXIMO PASSO</span>
-                  <h3>Você tem atividades disponíveis</h3>
-                  <p>Acesse as atividades liberadas pelo professor, envie suas respostas e acompanhe as devolutivas por aqui.</p>
+            </div>
+            <div className="dashboard-card dashboard-card--calendar student-calendar-card">
+              <MonthCalendar
+                compact
+                month={calendarMonth}
+                sessions={calendarSessions}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onMonthChange={changeCalendarMonth}
+                loading={calendarLoading}
+              />
+              <div className="home-calendar__day">
+                <div className="home-calendar__day-heading">
+                  <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR")+selectedDateLabel.slice(1)}</strong>
+                  <span>{selectedSessions.length} aula(s)</span>
                 </div>
-                <Button type="button" onClick={()=>onNavigate("Atividades")}>Ver minhas atividades</Button>
+                {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p>:
+                  calendarLoading ? <p className="home-calendar__empty">Carregando aulas...</p>:
+                  selectedSessions.length ? (
+                    <div className="home-calendar__events">
+                      {selectedSessions.map(session=>(
+                        <article className="home-calendar__event-card" key={session.id}>
+                          <div className="home-calendar__event">
+                            <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
+                            <span className="home-calendar__event-title">
+                              <span className="home-calendar__event-name">{session.class_name}</span>
+                              <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
+                            </span>
+                            {session.meet_url&&session.status==="scheduled" ? (
+                              <a href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Entrar na aula de "+session.class_name}>
+                                <i className="fa-solid fa-video" aria-hidden="true"/>
+                              </a>
+                            ) : <span aria-hidden="true"/>}
+                          </div>
+                          {session.status==="completed" ? <small className="home-calendar__completed">Aula concluída</small>:null}
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="home-calendar__empty">Nenhuma aula programada para este dia.</p>
+                  )
+                }
               </div>
-            )
-          }
-        </section>
-      ) : (
+            </div>
+          </section>
+        </>
+      ) : section==="Atividades" ? (
         <section className="student-activity-list">
           <div className="section-heading">
             <div><span className="section-heading__eyebrow">CONTEÚDO LIBERADO</span><h2>Minhas atividades</h2></div>
@@ -265,6 +348,8 @@ export function StudentHomePage({fullName,userId,section,onNavigate}:StudentHome
             )
           }
         </section>
+      ) : (
+        <StudentFinancePage userId={userId}/>
       )}
     </div>
   );
