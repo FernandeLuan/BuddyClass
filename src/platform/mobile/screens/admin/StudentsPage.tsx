@@ -7,6 +7,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
+import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type StudentData = {
   students: StudentRow[];
@@ -43,9 +44,8 @@ export function StudentsPage() {
   const [phone, setPhone] = useState("");
   const [classId, setClassId] = useState("");
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
-  const [noticeIsError, setNoticeIsError] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
+  const { confirm, notify } = useFeedback();
 
   const loadError = queryError
     ? describeSupabaseError("Carregamento dos alunos", queryError)
@@ -55,8 +55,6 @@ export function StudentsPage() {
     event.preventDefault();
     if (!supabase) return;
     setSaving(true);
-    setNotice("");
-    setNoticeIsError(false);
     try {
       const { data: result, error } = await supabase.functions.invoke("invite-student", {
         body: {
@@ -86,10 +84,9 @@ export function StudentsPage() {
       invalidateCachedQueries("students:list");
       await refetch();
       const warnings = Array.isArray(result?.warnings) ? result.warnings.filter(Boolean).join(" ") : "";
-      setNotice((result?.message ?? "Convite enviado e aluno cadastrado.") + (warnings ? " Atenção: " + warnings : ""));
+      notify((result?.message ?? "Convite enviado e aluno cadastrado.") + (warnings ? " Atenção: " + warnings : ""), warnings ? "warning" : "success");
     } catch (cause) {
-      setNotice(describeSupabaseError("Cadastro do aluno", cause));
-      setNoticeIsError(true);
+      notify(describeSupabaseError("Cadastro do aluno", cause), "error");
     } finally {
       setSaving(false);
     }
@@ -99,17 +96,23 @@ export function StudentsPage() {
     if (!supabase || updatingStudentId) return;
 
     const nextStatus = row.account_status === "inactive" ? "active" : "inactive";
-    const actionLabel = row.account_status === "active"
-      ? "inativar este aluno"
-      : row.account_status === "invited"
-        ? "cancelar este convite"
-        : "reativar o acesso deste aluno";
-
-    if (!window.confirm(`Confirma ${actionLabel}?`)) return;
+    const studentName = row.profile?.full_name ?? "este aluno";
+    const isActive = row.account_status === "active";
+    const isInvited = row.account_status === "invited";
+    const confirmed = await confirm({
+      title: isActive ? "Inativar acesso do aluno?" : isInvited ? "Cancelar convite?" : "Reativar acesso do aluno?",
+      description: isActive
+        ? `${studentName} perderá o acesso às áreas de aluno. O histórico e os registros serão preservados.`
+        : isInvited
+          ? `O convite de ${studentName} será marcado como inativo. O cadastro permanecerá no histórico.`
+          : `${studentName} voltará a acessar o Buddy Class com o cadastro e o histórico existentes.`,
+      confirmLabel: isActive ? "Inativar acesso" : isInvited ? "Cancelar convite" : "Reativar acesso",
+      tone: isActive || isInvited ? "danger" : "primary",
+      icon: isActive ? "fa-user-lock" : isInvited ? "fa-envelope-circle-xmark" : "fa-user-check",
+    });
+    if (!confirmed) return;
 
     setUpdatingStudentId(row.profile_id);
-    setNotice("");
-    setNoticeIsError(false);
     try {
       const { error } = await supabase
         .from("student_profiles")
@@ -119,16 +122,16 @@ export function StudentsPage() {
 
       invalidateCachedQueries("students:list");
       await refetch();
-      setNotice(
+      notify(
         nextStatus === "active"
           ? "Acesso do aluno reativado."
           : row.account_status === "invited"
             ? "Convite cancelado. O acesso permanece bloqueado."
             : "Acesso do aluno inativado.",
+        "success",
       );
     } catch (cause) {
-      setNotice(describeSupabaseError("Atualização do acesso do aluno", cause));
-      setNoticeIsError(true);
+      notify(describeSupabaseError("Atualização do acesso do aluno", cause), "error");
     } finally {
       setUpdatingStudentId(null);
     }
@@ -137,7 +140,6 @@ export function StudentsPage() {
   return (
     <section className="feature-page">
       <PageTitle title="Alunos" count={rows.length} countLabel="alunos" />
-      {notice ? <p className={noticeIsError ? "inline-error" : "inline-success"} role="status">{notice}</p> : null}
       <form className="feature-panel form-panel" onSubmit={createStudent}>
         <div className="form-panel__heading">
           <span className="form-panel__icon"><i className="fa-solid fa-user-plus" /></span>

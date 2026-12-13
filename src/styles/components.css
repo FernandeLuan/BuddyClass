@@ -970,3 +970,94 @@
   .student-row__footer { align-items: flex-start; flex-direction: column; }
   .finance-summary__card strong { font-size: 11px; }
 }
+
+
+/* Shared feedback layer: centered dialogs + dock-aware status toasts. */
+.feedback-dialog-backdrop {
+  position: fixed; z-index: 200; inset: 0; display: grid; place-items: center;
+  padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+  overflow: hidden; background: rgba(16,33,49,.46);
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+  animation: feedback-backdrop-in .16s ease-out;
+}
+.feedback-dialog {
+  display: flex; flex-direction: column; width: min(440px,100%); max-width: 440px;
+  max-height: min(86dvh,720px); overflow: hidden;
+  border: 1px solid rgba(211,224,234,.95); border-radius: 22px;
+  background: var(--surface); box-shadow: 0 22px 65px rgba(12,35,57,.28);
+  animation: feedback-dialog-in .18s cubic-bezier(.2,.75,.25,1);
+}
+.feedback-dialog__head {
+  display: grid; grid-template-columns: 46px minmax(0,1fr) 34px; align-items: start; gap: 12px;
+  padding: 18px 18px 16px; border-bottom: 1px solid var(--line); background: var(--surface);
+}
+.feedback-dialog__mark {
+  width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid #d8e8f7;
+  border-radius: 15px; background: var(--primary-soft); color: var(--primary); font-size: 18px;
+}
+.feedback-dialog--danger .feedback-dialog__mark { border-color: #f0d5d8; background: var(--danger-soft); color: var(--danger); }
+.feedback-dialog--warning .feedback-dialog__mark { border-color: #f0dfb8; background: var(--warning-soft); color: var(--warning); }
+.feedback-dialog__copy { min-width: 0; padding-top: 1px; }
+.feedback-dialog__copy h2 { margin: 0; color: var(--ink); font: 800 17px/1.25 var(--font-heading); letter-spacing: -.25px; }
+.feedback-dialog__copy p { margin: 6px 0 0; color: var(--muted-strong); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.feedback-dialog__close {
+  width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid transparent;
+  border-radius: 11px; background: transparent; color: var(--muted); font-size: 15px; cursor: pointer;
+}
+.feedback-dialog__close:hover { border-color: var(--line); background: var(--surface-soft); color: var(--ink); }
+.feedback-dialog__footer {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px;
+  padding: 13px 18px max(15px,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface);
+}
+.feedback-dialog__footer .ui-button { width: 100%; min-width: 0; min-height: 45px; padding: 9px 10px; white-space: normal; line-height: 1.25; font-size: 12px; }
+@keyframes feedback-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes feedback-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+.feedback-toast {
+  position: fixed; z-index: 220; left: 50%;
+  bottom: calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom));
+  width: min(440px,calc(100vw - 28px)); display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
+  background: #17324a; color: #fff; box-shadow: 0 12px 34px rgba(13,43,73,.24);
+  font-size: 12px; font-weight: 600; line-height: 1.45;
+  transform: translate(-50%,12px); animation: feedback-toast-in .2s ease-out forwards; pointer-events: none;
+}
+.feedback-toast__icon {
+  width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 12px;
+}
+.feedback-toast--success .feedback-toast__icon { background: rgba(60,190,130,.22); color: #a6f0ca; }
+.feedback-toast--error .feedback-toast__icon { background: rgba(241,96,108,.2); color: #ffb7bd; }
+.feedback-toast--warning .feedback-toast__icon { background: rgba(233,176,65,.2); color: #ffda91; }
+.feedback-toast--info .feedback-toast__icon { background: rgba(93,166,232,.22); color: #b9dcff; }
+@keyframes feedback-toast-in { to { transform: translate(-50%,0); } }
+
+@media (max-width:390px) {
+  .feedback-dialog-backdrop { padding-left:10px; padding-right:10px; }
+  .feedback-dialog { border-radius:20px; }
+  .feedback-dialog__head { grid-template-columns:42px minmax(0,1fr) 32px; gap:10px; padding:15px 14px 13px; }
+  .feedback-dialog__mark { width:42px; height:42px; border-radius:13px; }
+  .feedback-dialog__copy h2 { font-size:16px; }
+  .feedback-dialog__copy p { font-size:11px; }
+  .feedback-dialog__footer { padding-left:14px; padding-right:14px; }
+}
+
+/* Shared form hierarchy: compact labels, readable values, bounded native controls. */
+.feature-panel label { margin:3px 0 -1px; color:var(--ink-soft); font-size:11px; font-weight:700; line-height:1.3; }
+.form-panel__heading h2 { font-size:17px; line-height:1.2; }
+.form-panel__heading small { display:block; margin-top:3px; color:var(--muted); font-size:11px; font-weight:500; line-height:1.45; }
+
+/* iOS Safari date controls need a zero-minimum wrapper and a non-intrinsic value width. */
+.finance-form > * { min-width:0; max-width:100%; }
+.finance-date-field { width:100%; min-width:0; max-width:100%; overflow:hidden; }
+.finance-date-field input[type="date"] {
+  display:block; width:100%; min-width:0; max-width:100%; min-height:48px; box-sizing:border-box;
+  padding:10px 38px 10px 12px; border:1px solid var(--line-strong); border-radius:12px;
+  background:#fbfdff; color:var(--ink); font:500 16px/1.35 "DM Sans",Inter,system-ui,sans-serif;
+  -webkit-appearance:none; appearance:none; text-align:center; overflow:hidden;
+}
+.finance-date-field input[type="date"]::-webkit-date-and-time-value { width:100%; min-width:0; margin:0; text-align:center; }
+.finance-date-field input[type="date"]::-webkit-calendar-picker-indicator { margin:0; padding:3px; opacity:.78; }
+@media (prefers-reduced-motion:reduce) {
+  .feedback-dialog-backdrop,.feedback-dialog,.feedback-toast { animation:none; }
+}

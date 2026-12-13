@@ -6,6 +6,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
+import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type ChargeStatus = "pending" | "paid" | "canceled";
 type Charge = {
@@ -81,8 +82,7 @@ export function FinancePage() {
   const [filter, setFilter] = useState<ChargeFilter>("all");
   const [saving, setSaving] = useState(false);
   const [busyChargeId, setBusyChargeId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
-  const [noticeIsError, setNoticeIsError] = useState(false);
+  const { confirm, notify } = useFeedback();
 
   useEffect(() => {
     if (!studentId && activeStudents[0]) setStudentId(activeStudents[0].profile_id);
@@ -110,13 +110,10 @@ export function FinancePage() {
     if (!supabase || saving) return;
     const parsedAmount = Number(amount.replace(",", "."));
     if (!studentId || !Number.isFinite(parsedAmount) || parsedAmount <= 0 || !dueDate) {
-      setNotice("Selecione um aluno ativo, informe um valor válido e defina o vencimento.");
-      setNoticeIsError(true);
+      notify("Selecione um aluno ativo, informe um valor válido e defina o vencimento.", "warning");
       return;
     }
     setSaving(true);
-    setNotice("");
-    setNoticeIsError(false);
     try {
       const { error: insertError } = await supabase.from("charges").insert({
         student_id: studentId,
@@ -129,10 +126,9 @@ export function FinancePage() {
       setDueDate(localDateValue());
       invalidateCachedQueries("admin:finance");
       await refetch();
-      setNotice("Cobrança registrada.");
+      notify("Cobrança registrada.", "success");
     } catch (cause) {
-      setNotice(describeSupabaseError("Registro da cobrança", cause));
-      setNoticeIsError(true);
+      notify(describeSupabaseError("Registro da cobrança", cause), "error");
     } finally {
       setSaving(false);
     }
@@ -140,19 +136,23 @@ export function FinancePage() {
 
   async function confirmPayment(charge: Charge) {
     if (!supabase || busyChargeId) return;
-    if (!window.confirm(`Confirmar o recebimento de ${formatMoney(Number(charge.amount), charge.currency)} de ${studentName(charge.student_id)}?`)) return;
+    const confirmed = await confirm({
+      title: "Confirmar pagamento?",
+      description: `Registrar o recebimento de ${formatMoney(Number(charge.amount), charge.currency)} de ${studentName(charge.student_id)}?`,
+      confirmLabel: "Confirmar pagamento",
+      tone: "primary",
+      icon: "fa-circle-check",
+    });
+    if (!confirmed) return;
     setBusyChargeId(charge.id);
-    setNotice("");
-    setNoticeIsError(false);
     try {
       const { error: paymentError } = await supabase.rpc("confirm_charge_payment", { p_charge_id: charge.id, p_note: null });
       if (paymentError) throw paymentError;
       invalidateCachedQueries("admin:finance");
       await refetch();
-      setNotice("Pagamento confirmado e registrado no histórico.");
+      notify("Pagamento confirmado e registrado no histórico.", "success");
     } catch (cause) {
-      setNotice(describeSupabaseError("Confirmação do pagamento", cause));
-      setNoticeIsError(true);
+      notify(describeSupabaseError("Confirmação do pagamento", cause), "error");
     } finally {
       setBusyChargeId(null);
     }
@@ -160,19 +160,23 @@ export function FinancePage() {
 
   async function cancelCharge(charge: Charge) {
     if (!supabase || busyChargeId) return;
-    if (!window.confirm(`Cancelar a cobrança de ${formatMoney(Number(charge.amount), charge.currency)} para ${studentName(charge.student_id)}?`)) return;
+    const confirmed = await confirm({
+      title: "Cancelar cobrança?",
+      description: `A cobrança de ${formatMoney(Number(charge.amount), charge.currency)} para ${studentName(charge.student_id)} será cancelada. O registro permanecerá no histórico financeiro.`,
+      confirmLabel: "Cancelar cobrança",
+      tone: "danger",
+      icon: "fa-file-circle-xmark",
+    });
+    if (!confirmed) return;
     setBusyChargeId(charge.id);
-    setNotice("");
-    setNoticeIsError(false);
     try {
       const { error: cancelError } = await supabase.rpc("cancel_charge", { p_charge_id: charge.id });
       if (cancelError) throw cancelError;
       invalidateCachedQueries("admin:finance");
       await refetch();
-      setNotice("Cobrança cancelada.");
+      notify("Cobrança cancelada.", "success");
     } catch (cause) {
-      setNotice(describeSupabaseError("Cancelamento da cobrança", cause));
-      setNoticeIsError(true);
+      notify(describeSupabaseError("Cancelamento da cobrança", cause), "error");
     } finally {
       setBusyChargeId(null);
     }
@@ -184,7 +188,6 @@ export function FinancePage() {
     <section className="feature-page">
       <PageTitle title="Financeiro" />
       <p className="page-intro">Registre cobranças por aluno e acompanhe o que está em aberto, pago ou cancelado.</p>
-      {notice ? <p className={noticeIsError ? "inline-error" : "inline-success"} role="status">{notice}</p> : null}
       {isLoading ? <ListSkeleton rows={3} /> : null}
       {!isLoading && loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
@@ -222,7 +225,9 @@ export function FinancePage() {
                 <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required />
               </div>
               <label htmlFor="charge-due-date">Data de vencimento</label>
-              <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+              <div className="finance-date-field">
+                <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+              </div>
               {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
               <Button type="submit" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate}>
                 Registrar cobrança
