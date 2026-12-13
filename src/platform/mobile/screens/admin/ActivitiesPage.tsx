@@ -50,6 +50,7 @@ export function ActivitiesPage() {
   const [classId, setClassId] = useState("");
   const [activityType, setActivityType] = useState("translation");
   const [expectedAnswer, setExpectedAnswer] = useState("");
+  const [contentItems, setContentItems] = useState("");
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<ResponseRow | null>(null);
   const [result, setResult] = useState("review");
@@ -73,14 +74,14 @@ export function ActivitiesPage() {
       const { error: insertError } = await supabase.from("activities").insert({
         unit_version_id: versionId, title: title.trim(), instructions: instructions.trim(),
         activity_type: activityType, expected_answer: expected,
-        content: {}, position: 1, active: true,
+        content: { items: contentItems.split("\\n").map(item => item.trim()).filter(Boolean) }, position: 1, active: true,
       });
       if (insertError) throw insertError;
       const { error: releaseError } = await supabase.from("unit_releases").upsert({
         class_id: classId, unit_id: version.unit_id,
       }, { onConflict: "class_id,unit_id" });
       if (releaseError) throw releaseError;
-      setTitle(""); setInstructions(""); setExpectedAnswer("");
+      setTitle(""); setInstructions(""); setExpectedAnswer(""); setContentItems("");
       invalidateCachedQueries("home:dashboard:");
       invalidateCachedQueries("student:learning:");
       setRefreshKey(k => k + 1); await refetch();
@@ -141,6 +142,8 @@ export function ActivitiesPage() {
         <select id="activity-type" value={activityType} onChange={e=>setActivityType(e.target.value)}>
           <option value="word_bank">Banco de palavras</option><option value="translation">Tradução</option><option value="sentence_building">Construção de frases</option><option value="question_answer">Perguntas e respostas</option><option value="listening">Listening</option><option value="conversation">Conversação</option><option value="review">Revisão</option>
         </select>
+        <label htmlFor="activity-items">Itens para resposta individual (um por linha)</label>
+        <textarea id="activity-items" rows={4} value={contentItems} onChange={e=>setContentItems(e.target.value)} placeholder="Ex.:\nbook\nwindow\nI study English."/>
         <label htmlFor="activity-answer">Resposta esperada / critérios (opcional)</label>
         <textarea id="activity-answer" rows={3} value={expectedAnswer} onChange={e=>setExpectedAnswer(e.target.value)} placeholder="Referência para correção da atividade." />
         <label htmlFor="activity-version">Unidade</label>
