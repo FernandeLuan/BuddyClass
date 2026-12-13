@@ -476,3 +476,77 @@
 .student-welcome__card { width: min(100%,520px); display: grid; justify-items: center; gap: 12px; padding: 32px; border: 1px solid var(--line); border-radius: 27px; background: #fff; box-shadow: var(--shadow-card); text-align: center; }
 .student-welcome__card h1 { margin: 0; font: 800 25px var(--font-heading); }
 .student-welcome__card p { max-width: 380px; margin: 0 0 8px; color: var(--muted-strong); font-size: 13px; line-height: 1.6; }
+
+
+/* Buddy mascot fallback for browsers without WebGL */
+.buddy-fallback {
+  position: relative;
+  width: 88px;
+  height: 118px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.buddy-fallback__cap {
+  position: absolute;
+  z-index: 3;
+  top: 2px;
+  width: 78px;
+  height: 10px;
+  border-radius: 3px;
+  background: #082d68;
+  box-shadow: 0 3px 0 #1463a7;
+}
+.buddy-fallback__head {
+  position: absolute;
+  top: 17px;
+  width: 66px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border: 4px solid #dcecf6;
+  border-radius: 22px;
+  background: linear-gradient(145deg,#fff,#dcebf5);
+  box-shadow: 0 6px 10px rgba(16,65,100,.12);
+}
+.buddy-fallback__visor {
+  width: 52px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 12px;
+  background: #071b37;
+}
+.buddy-fallback__visor i { width: 6px; height: 9px; border-radius: 50%; background: #74efff; box-shadow: 0 0 8px #74efff; }
+.buddy-fallback__visor b { position: absolute; top: 39px; width: 8px; height: 3px; border-radius: 4px; background: #74efff; }
+.buddy-fallback__body {
+  width: 54px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+  border: 3px solid #dcecf6;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#fff,#e5f1f8);
+}
+.buddy-fallback__flag { font-size: 17px; }
+.buddy-fallback__boots { position: absolute; bottom: 0; display: flex; gap: 8px; }
+.buddy-fallback__boots i { width: 23px; height: 11px; border-radius: 5px; background: #118ac2; box-shadow: inset 0 -3px 0 rgba(0,36,75,.15); }
+
+.student-welcome__notice {
+  width: 100%;
+  display: grid;
+  gap: 7px;
+  padding: 14px;
+  border: 1px solid #d8e9f7;
+  border-radius: 14px;
+  background: #f3f9ff;
+  color: var(--ink-soft);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.student-welcome__notice strong { color: var(--ink); font-size: 12px; }
