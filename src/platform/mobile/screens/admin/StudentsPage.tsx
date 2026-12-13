@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { supabase } from "../../../../lib/supabase";
+import type { StudentRow } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
