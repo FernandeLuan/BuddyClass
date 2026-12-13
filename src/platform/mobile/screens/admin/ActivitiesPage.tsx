@@ -6,6 +6,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
+import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type Related<T> = T | T[] | null;
 type Item = { id:string; activity_id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
@@ -103,7 +104,8 @@ export function ActivitiesPage(){
   },30000);
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [versionId,setVersionId]=useState(""); const [classId,setClassId]=useState(""); const [activityType,setActivityType]=useState("word_bank"); const [activityPhase,setActivityPhase]=useState("preparation"); const [dueAt,setDueAt]=useState("");
   const [items,setItems]=useState<DraftItem[]>([{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]);
-  const [creating,setCreating]=useState(false); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false); const [notice,setNotice]=useState(""); const [isError,setIsError]=useState(false);
+  const [creating,setCreating]=useState(false); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false);
+  const { notify } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
   const reviewed=(data?.responses??[]).filter(r=>r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
@@ -116,7 +118,7 @@ export function ActivitiesPage(){
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   async function createActivity(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!supabase||!versionId||!classId)return;
-    setCreating(true);setNotice("");setIsError(false);
+    setCreating(true);
     try{
       if(items.some(i=>!i.prompt.trim()||!i.expected_answer.trim()))throw new Error("Preencha o enunciado e o gabarito de todos os itens.");
       const version=builderData?.versions.find(v=>v.id===versionId);if(!version)throw new Error("Selecione uma unidade válida.");
@@ -124,30 +126,29 @@ export function ActivitiesPage(){
       const created=await supabase.rpc("create_activity_with_items",{p_unit_version_id:versionId,p_title:title.trim(),p_instructions:instructions.trim(),p_activity_type:activityType,p_activity_phase:activityPhase,p_due_at:dueAt?new Date(dueAt).toISOString():null,p_items:items.map(i=>({item_type:i.item_type,prompt:i.prompt.trim(),context:i.context.trim()||null,expected_answer:i.expected_answer.trim(),notes:i.notes.trim()||null}))});
       if(created.error)throw created.error;
       setTitle("");setInstructions("");setDueAt("");setItems([{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]);
-      invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);setNotice("Atividade criada e liberada para a turma.");
-    }catch(e){setNotice(describeSupabaseError("Criação da atividade",e));setIsError(true)}finally{setCreating(false)}
+      invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);notify("Atividade criada e liberada para a turma.","success");
+    }catch(e){notify(describeSupabaseError("Criação da atividade",e),"error")}finally{setCreating(false)}
   }
   async function suggestWithAI(){
-    if(!supabase||!selected)return;setAiLoading(true);setNotice("");setIsError(false);
+    if(!supabase||!selected)return;setAiLoading(true);
     try{
       const {data:response,error:fnError}=await supabase.functions.invoke("suggest-evaluation",{body:{response_id:selected.id}});
       if(fnError)throw fnError;if(response?.error)throw new Error(response.message??response.error);
       const suggestion=response?.suggestion;if(!suggestion||!["correct","almost","review"].includes(suggestion.result)||typeof suggestion.feedback!=="string")throw new Error("Resposta inválida da IA.");
       const detail=Array.isArray(suggestion.item_feedback)?suggestion.item_feedback.map((i:{feedback?:string;suggested_answer?:string},n:number)=>`${n+1}. ${i.feedback??""}${i.suggested_answer?"\nSugestão: "+i.suggested_answer:""}`).join("\n\n"):"";
-      setResult(suggestion.result);setFeedback(suggestion.feedback+(detail?"\n\nAnálise por item:\n"+detail:""));setNotice("Sugestão gerada. Revise antes de enviar.");
-    }catch(e){setNotice(describeSupabaseError("Sugestão da IA",e));setIsError(true)}finally{setAiLoading(false)}
+      setResult(suggestion.result);setFeedback(suggestion.feedback+(detail?"\n\nAnálise por item:\n"+detail:""));notify("Sugestão gerada. Revise antes de enviar.","info");
+    }catch(e){notify(describeSupabaseError("Sugestão da IA",e),"error")}finally{setAiLoading(false)}
   }
   async function publish(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||!selected||!feedback.trim())return;setSaving(true);setNotice("");setIsError(false);
+    event.preventDefault();if(!supabase||!selected||!feedback.trim())return;setSaving(true);
     try{
       const {data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user)throw new Error("Sessão expirada.");
       const {error:insertError}=await supabase.from("evaluation_attempts").insert({response_id:selected.id,result,feedback:feedback.trim(),evaluator:"teacher",created_by:auth.user.id,published_at:new Date().toISOString()});
-      if(insertError)throw insertError;setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();setNotice("Correção enviada. O aluno receberá uma notificação.");
-    }catch(e){setNotice(describeSupabaseError("Envio da correção",e));setIsError(true)}finally{setSaving(false)}
+      if(insertError)throw insertError;setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();notify("Correção enviada. O aluno receberá uma notificação.","success");
+    }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
   return <section className="feature-page">
     <PageTitle title="Atividades" count={pending.length} countLabel="para corrigir"/>
-    {notice?<p className={isError?"inline-error":"inline-success"} role="status">{notice}</p>:null}
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activities-layout">
       <form className="feature-panel activity-builder" onSubmit={createActivity}>
@@ -181,12 +182,12 @@ export function ActivitiesPage(){
         {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-check-circle":"fa-inbox"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="reviewed"?"Nenhuma correção enviada":"Nenhuma preparação recebida"} description={queueTab==="pending"?"As respostas recebidas dos alunos aparecerão aqui.":queueTab==="reviewed"?"As devolutivas publicadas ficam disponíveis aqui para consulta durante e depois das aulas.":"As preparações enviadas pela turma aparecerão aqui para consulta antes e durante a aula."}/>:
         <div className="student-list">{queueRows.map(r=>{
           const published=r.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at));
-          return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback(published?.feedback??"");setNotice("");setResult(published?.result??"review")}}>
+          return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback(published?.feedback??"");setResult(published?.result??"review")}}>
             <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
           </button>;
         })}</div>}
         <div className="activity-created-list"><strong>Respostas recentes</strong>
-          {(data?.responses??[]).slice(0,30).map(r=><button type="button" className="activity-created-row activity-created-row--button" key={r.id} onClick={()=>{setSelected(r);setFeedback("");setNotice("");}}>
+          {(data?.responses??[]).slice(0,30).map(r=><button type="button" className="activity-created-row activity-created-row--button" key={r.id} onClick={()=>{setSelected(r);setFeedback("");}}>
             <span>{studentName(r)} · {relationOne(r.activity)?.title??"Atividade"}</span>
             <small>{r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&e.published_at)?"Corrigida":"Aguardando"}</small>
           </button>)}

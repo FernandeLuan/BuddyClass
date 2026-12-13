@@ -1061,3 +1061,40 @@
 @media (prefers-reduced-motion:reduce) {
   .feedback-dialog-backdrop,.feedback-dialog,.feedback-toast { animation:none; }
 }
+
+
+/* iOS Safari: prevent automatic viewport zoom when a labelled field receives focus. */
+@media screen and (max-width: 760px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Activity response rows are native buttons; normalize their appearance on iOS. */
+.activity-response-row {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--ink);
+  box-shadow: none;
+  font: inherit;
+  text-align: left;
+  -webkit-tap-highlight-color: rgba(36,114,206,.08);
+}
+.activity-response-row:hover,
+.activity-response-row:focus-visible {
+  background: #f7fbff !important;
+}
+.activity-response-row .student-row__copy,
+.activity-response-row .student-row__copy :is(strong, small) {
+  text-align: left;
+}

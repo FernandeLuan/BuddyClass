@@ -4,7 +4,7 @@ export const mobileNavigation: NavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
   { page: "Agenda", label: "Agenda", icon: "fa-calendar-days" },
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
-  { page: "Atividades", label: "Atividades", icon: "fa-book-open" },
+  { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
   { page: "Mais", label: "Mais", icon: "fa-ellipsis" },
 ];
 
@@ -13,7 +13,7 @@ export const desktopNavigation: NavigationItem[] = [
   { page: "Agenda", label: "Agenda", icon: "fa-calendar-days" },
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
   { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
-  { page: "Atividades", label: "Atividades", icon: "fa-book-open" },
+  { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
   { page: "Biblioteca", label: "Biblioteca", icon: "fa-book" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
 ];
@@ -56,7 +56,7 @@ export const pageMetadata: Record<AdminPage, PageMetadata> = {
   Atividades: {
     title: "Atividades",
     description: "Acompanhe preparações, respostas e correções.",
-    icon: "fa-book-open",
+    icon: "fa-list-check",
     emptyTitle: "Nenhuma atividade por enquanto",
     emptyDescription: "As atividades aparecerão aqui quando forem criadas e liberadas.",
   },
