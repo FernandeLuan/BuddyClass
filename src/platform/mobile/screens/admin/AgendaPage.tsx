@@ -30,7 +30,7 @@ export function AgendaPage() {
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data: classes = [], isLoading: classesLoading } = useCachedQuery<ClassOption[]>(
+  const { data: classes = [], isLoading: classesLoading, error: classesError } = useCachedQuery<ClassOption[]>(
     "agenda:classes",
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
@@ -44,7 +44,7 @@ export function AgendaPage() {
   const { data: monthSessions = [], isLoading: sessionsLoading, error: sessionsError, refetch: refetchMonth } =
     useMonthlyClassSessions(calendarMonth);
 
-  const { data: upcomingCount = 0, isLoading: countLoading, refetch: refetchUpcomingCount } =
+  const { data: upcomingCount = 0, isLoading: countLoading, error: countError, refetch: refetchUpcomingCount } =
     useCachedQuery<number>(
       "agenda:upcoming-count:" + todayKey,
       async () => {
@@ -249,6 +249,8 @@ export function AgendaPage() {
         action={pageAction}
       />
 
+      {classesError ? <p className="inline-error" role="alert">{describeSupabaseError("Carregamento das turmas", classesError)}</p> : null}
+      {countError ? <p className="inline-error" role="alert">{describeSupabaseError("Contagem dos próximos encontros", countError)}</p> : null}
       {sessionsError ? <p className="inline-error" role="alert">{describeSupabaseError("Carregamento do calendário", sessionsError)}</p> : null}
 
       <section className="feature-panel agenda-calendar-panel">
