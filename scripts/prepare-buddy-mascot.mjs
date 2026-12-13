@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,4 +19,5 @@ if (image.toString("ascii", 0, 4) !== "RIFF" || image.toString("ascii", 8, 12) !
 
 await mkdir(dirname(destination), { recursive: true });
 await writeFile(destination, image);
-console.log(`Prepared static Buddy WebP: ${image.length.toLocaleString()} bytes`);
+const sha256 = createHash("sha256").update(image).digest("hex");
+console.log(`Prepared static Buddy WebP: ${image.length.toLocaleString()} bytes; SHA-256 ${sha256}`);
