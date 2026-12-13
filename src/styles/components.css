@@ -520,9 +520,6 @@
 
 
 /* Activity review and notification center */
-.activity-response-row { width:100%; border:0; border-bottom:1px solid var(--line); background:transparent; text-align:left; cursor:pointer; }
-.activity-response-row:hover { background:#f7fbff; }
-.evaluation-panel { margin-top:18px; display:grid; gap:14px; }
 .student-answer { padding:14px; border-radius:14px; background:#f4f8fc; border:1px solid var(--line); }
 .student-answer span { color:var(--muted); font-size:10px; font-weight:800; letter-spacing:.08em; }
 .student-answer p { margin:8px 0 0; white-space:pre-wrap; color:var(--ink); line-height:1.6; }
@@ -608,7 +605,6 @@
 .activity-created-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .activity-created-row span { color: var(--ink-soft); font-size: 11px; font-weight: 700; }
 .activity-created-row small { color: var(--muted); font-size: 10px; }
-.evaluation-panel { display: grid; gap: 13px; }
 .activity-answer-review { display: grid; gap: 10px; }
 .student-answer { display: grid; gap: 6px; }
 .student-answer > strong { color: var(--ink); font-size: 13px; }
@@ -689,10 +685,6 @@
 .session-row--manage { flex-wrap:wrap; }
 .session-row__actions { display:flex; gap:6px; margin-left:auto; }
 .text-button--danger { color:#b33d4a; }
-.session-reschedule { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#f8fbfe; }
-.session-reschedule label { display:grid; gap:5px; color:var(--ink-soft); font-size:11px; font-weight:700; }
-.session-reschedule .ui-button { justify-self:start; }
-@media(max-width:380px){.session-reschedule{grid-template-columns:1fr;}}
 
 
 .activity-queue-tabs {
@@ -924,11 +916,6 @@
   border-radius: 11px; background: transparent; color: var(--muted); font-size: 15px; cursor: pointer;
 }
 .feedback-dialog__close:hover { border-color: var(--line); background: var(--surface-soft); color: var(--ink); }
-.feedback-dialog__footer {
-  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px;
-  padding: 13px 18px max(15px,env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface);
-}
-.feedback-dialog__footer .ui-button { width: 100%; min-width: 0; min-height: 45px; padding: 9px 10px; white-space: normal; line-height: 1.25; font-size: 12px; }
 @keyframes feedback-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes feedback-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
@@ -958,7 +945,6 @@
   .feedback-dialog__mark { width:42px; height:42px; border-radius:13px; }
   .feedback-dialog__copy h2 { font-size:16px; }
   .feedback-dialog__copy p { font-size:11px; }
-  .feedback-dialog__footer { padding-left:14px; padding-right:14px; }
 }
 
 /* Shared form hierarchy. Labels and helper text live in FormField. */
