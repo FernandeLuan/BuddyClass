@@ -15,6 +15,7 @@ import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePa
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
 import { MobileAppShell } from "./platform/mobile/layouts/MobileAppShell";
+import { setQueryCacheScope } from "./lib/queryCache";
 
 function AdminPageContent({
   page,
@@ -66,6 +67,10 @@ export default function App() {
   const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [page, setPage] = useState<AdminPage>("Início");
   const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
+
+  useEffect(() => {
+    setQueryCacheScope(session?.user.id ?? null);
+  }, [session?.user.id]);
 
   useEffect(() => {
     if (!supabase) {

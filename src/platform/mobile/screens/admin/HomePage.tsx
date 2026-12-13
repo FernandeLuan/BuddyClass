@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
 import { BuddyMascot3D } from "../../../../components/mascot/BuddyMascot3D";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import type { AdminPage } from "../../../../app/types";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
+import { useCachedQuery } from "../../../../lib/queryCache";
 
 type DashboardData = {
   lessonsToday: number;
@@ -32,108 +32,83 @@ const initialDashboard: DashboardData = {
 };
 
 export function HomePage({ displayName, onNavigate }: HomePageProps) {
-  const [dashboard, setDashboard] = useState<DashboardData>(initialDashboard);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const currentDate = new Date();
+  const dayKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const { data, isLoading: loading, error: queryError } = useCachedQuery<DashboardData>(
+    `home:dashboard:${dayKey}`,
+    async () => {
+      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+
+      const now = new Date();
+      const todayStart = new Date(now);
+      todayStart.setHours(0, 0, 0, 0);
+      const tomorrowStart = new Date(todayStart);
+      tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+
+      const [
+        todayResult,
+        studentsResult,
+        responsesResult,
+        evaluationsResult,
+        upcomingResult,
+        classesResult,
+      ] = await Promise.all([
+        supabase.from("class_sessions").select("id", { count: "exact", head: true })
+          .gte("starts_at", todayStart.toISOString())
+          .lt("starts_at", tomorrowStart.toISOString())
+          .neq("status", "canceled"),
+        supabase.from("student_profiles").select("profile_id", { count: "exact", head: true })
+          .eq("account_status", "active"),
+        supabase.from("student_responses").select("id").limit(1000),
+        supabase.from("evaluation_attempts").select("response_id").limit(1000),
+        supabase.from("class_sessions").select("id,class_id,starts_at,duration_minutes,meet_url")
+          .gte("starts_at", now.toISOString())
+          .neq("status", "canceled")
+          .order("starts_at")
+          .limit(4),
+        supabase.from("classes").select("id,name"),
+      ]);
+
+      const results = [
+        todayResult, studentsResult, responsesResult,
+        evaluationsResult, upcomingResult, classesResult,
+      ];
+      const failed = results.find((result) => result.error);
+      if (failed?.error) throw failed.error;
+
+      const responses = (responsesResult.data ?? []) as Array<{ id: string }>;
+      const evaluations = (evaluationsResult.data ?? []) as Array<{ response_id: string }>;
+      const evaluatedResponseIds = new Set(evaluations.map((item) => item.response_id));
+      const classes = (classesResult.data ?? []) as Array<{ id: string; name: string }>;
+      const classNames = new Map(classes.map((item) => [item.id, item.name]));
+      const upcomingRows = (upcomingResult.data ?? []) as Array<{
+        id: string;
+        class_id: string;
+        starts_at: string;
+        duration_minutes: number;
+        meet_url: string | null;
+      }>;
+
+      return {
+        lessonsToday: todayResult.count ?? 0,
+        pendingCorrections: responses.filter((item) => !evaluatedResponseIds.has(item.id)).length,
+        activeStudents: studentsResult.count ?? 0,
+        upcoming: upcomingRows.map((item) => ({
+          ...item,
+          class_name: classNames.get(item.class_id) ?? "Turma",
+        })),
+      };
+    },
+    60_000,
+  );
+
+  const dashboard = data ?? initialDashboard;
+  const error = queryError
+    ? describeSupabaseError("Carregamento do painel", queryError)
+    : "";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
   const firstName = displayName.trim().split(/\s+/)[0] || "professor";
-
-  useEffect(() => {
-    let active = true;
-
-    async function loadDashboard() {
-      if (!supabase) {
-        setLoading(false);
-        setError("O Supabase ainda não está configurado neste ambiente.");
-        return;
-      }
-
-      setLoading(true);
-      setError("");
-
-      try {
-        const now = new Date();
-        const todayStart = new Date(now);
-        todayStart.setHours(0, 0, 0, 0);
-        const tomorrowStart = new Date(todayStart);
-        tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-
-        const [
-          todayResult,
-          studentsResult,
-          responsesResult,
-          evaluationsResult,
-          upcomingResult,
-          classesResult,
-        ] = await Promise.all([
-          supabase
-            .from("class_sessions")
-            .select("id", { count: "exact", head: true })
-            .gte("starts_at", todayStart.toISOString())
-            .lt("starts_at", tomorrowStart.toISOString())
-            .neq("status", "canceled"),
-          supabase
-            .from("student_profiles")
-            .select("profile_id", { count: "exact", head: true })
-            .eq("account_status", "active"),
-          supabase.from("student_responses").select("id").limit(1000),
-          supabase.from("evaluation_attempts").select("response_id").limit(1000),
-          supabase
-            .from("class_sessions")
-            .select("id,class_id,starts_at,duration_minutes,meet_url")
-            .gte("starts_at", now.toISOString())
-            .neq("status", "canceled")
-            .order("starts_at")
-            .limit(4),
-          supabase.from("classes").select("id,name"),
-        ]);
-
-        const results = [
-          todayResult,
-          studentsResult,
-          responsesResult,
-          evaluationsResult,
-          upcomingResult,
-          classesResult,
-        ];
-        const failed = results.find((result) => result.error);
-        if (failed?.error) throw failed.error;
-
-        const responses = (responsesResult.data ?? []) as Array<{ id: string }>;
-        const evaluations = (evaluationsResult.data ?? []) as Array<{ response_id: string }>;
-        const evaluatedResponseIds = new Set(evaluations.map((item) => item.response_id));
-        const classes = (classesResult.data ?? []) as Array<{ id: string; name: string }>;
-        const classNames = new Map(classes.map((item) => [item.id, item.name]));
-        const upcomingRows = (upcomingResult.data ?? []) as Array<{
-          id: string;
-          class_id: string;
-          starts_at: string;
-          duration_minutes: number;
-          meet_url: string | null;
-        }>;
-
-        if (!active) return;
-
-        setDashboard({
-          lessonsToday: todayResult.count ?? 0,
-          pendingCorrections: responses.filter((item) => !evaluatedResponseIds.has(item.id)).length,
-          activeStudents: studentsResult.count ?? 0,
-          upcoming: upcomingRows.map((item) => ({
-            ...item,
-            class_name: classNames.get(item.class_id) ?? "Turma",
-          })),
-        });
-      } catch (cause) {
-        if (active) setError(describeSupabaseError("Carregamento do painel", cause));
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    void loadDashboard();
-    return () => { active = false; };
-  }, []);
 
   return (
     <div className="page-stack">
@@ -149,7 +124,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
         <BuddyMascot3D size="large" mode="idle" />
       </section>
 
-      <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading}>
+      <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading || undefined}>
         <article className="metric-card">
           <span className="metric-card__icon metric-card__icon--blue"><i className="fa-solid fa-calendar-check" /></span>
           <strong>{loading ? "—" : dashboard.lessonsToday}</strong><span>Aulas de hoje</span>

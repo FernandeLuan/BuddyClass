@@ -222,7 +222,7 @@
   border-radius: 12px;
   background: #fbfdff;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 16px;
   outline: none;
   transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
 }
@@ -509,4 +509,28 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .mascot-loading--visible { animation: none; }
+}
+
+
+/* Compact date/time controls: no iOS focus zoom and no intrinsic overflow. */
+.form-datetime-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+}
+.form-datetime-grid > div { min-width: 0; }
+.form-datetime-grid input[type="date"],
+.form-datetime-grid input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-size: 16px;
+  padding-left: 9px;
+  padding-right: 9px;
+}
+@media (max-width: 360px) {
+  .form-datetime-grid { grid-template-columns: minmax(0, 1fr); }
 }

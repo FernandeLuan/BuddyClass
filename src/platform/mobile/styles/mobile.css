@@ -142,13 +142,15 @@
 }
 
 
-/* Prevent the native iOS date/time control from imposing an intrinsic width. */
-.form-panel input[type="datetime-local"] {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
+
+/* Prevent iOS Safari from zooming when a date/time control receives focus. */
+.form-datetime-grid input[type="date"],
+.form-datetime-grid input[type="time"] {
+  font-size: 16px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
   -webkit-appearance: none;
   appearance: none;
 }

@@ -4,7 +4,6 @@ import type { AdminPage } from "../../../../app/types";
 export function MorePage({ onNavigate }: { onNavigate: (page: AdminPage) => void }) {
   return (
     <section className="feature-page">
-      <div className="page-heading"><div><span className="section-heading__eyebrow">ATALHOS</span><h1>Mais opções</h1><p>Outras áreas de gestão do Buddy Class.</p></div></div>
       <div className="more-grid">
         {moreNavigation.map((item) => (
           <button className="more-card" type="button" key={item.page} onClick={() => onNavigate(item.page)}>

@@ -1,50 +1,36 @@
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import type { StudentRow } from "../../../../app/types";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
+import { useCachedQuery } from "../../../../lib/queryCache";
 
 export function StudentsPage() {
-  const [rows, setRows] = useState<StudentRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { data, isLoading: loading, error: queryError } = useCachedQuery<StudentRow[]>(
+    "students:list",
+    async () => {
+      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+      const { data: rows, error } = await supabase
+        .from("student_profiles")
+        .select("profile_id, account_status, entry_date, profile:profiles!student_profiles_profile_id_fkey(full_name,email,phone)")
+        .order("entry_date", { ascending: false });
+      if (error) throw error;
+      return (rows ?? []) as unknown as StudentRow[];
+    },
+    60_000,
+  );
 
-  useEffect(() => {
-    let active = true;
-    async function load() {
-      if (!supabase) {
-        setLoading(false);
-        return;
-      }
-      setLoading(true);
-      setError("");
-      try {
-        const { data, error: queryError } = await supabase
-          .from("student_profiles")
-          .select("profile_id, account_status, entry_date, profile:profiles!student_profiles_profile_id_fkey(full_name,email,phone)")
-          .order("entry_date", { ascending: false });
-        if (queryError) throw queryError;
-        if (active) setRows((data ?? []) as unknown as StudentRow[]);
-      } catch (cause) {
-        if (active) setError(describeSupabaseError("Carregamento dos alunos", cause));
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
-    return () => { active = false; };
-  }, []);
+  const rows = data ?? [];
+  const error = queryError
+    ? describeSupabaseError("Carregamento dos alunos", queryError)
+    : "";
 
   return (
     <section className="feature-page">
-      <div className="page-heading">
-        <div><span className="section-heading__eyebrow">GESTÃO DE PESSOAS</span><h1>Alunos</h1><p>Contas individuais e situação de acesso.</p></div>
-        <span className="page-count">{rows.length}</span>
-      </div>
       <div className="feature-panel">
+        {error && data ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {error}</p> : null}
         {loading ? <ListSkeleton rows={4} /> :
-          error ? <p className="inline-error" role="alert">{error}</p> :
+          !data && queryError ? <p className="inline-error" role="alert">{error}</p> :
           rows.length === 0 ? <EmptyState icon="fa-users" title="Nenhum aluno cadastrado" description="As contas de aluno aparecerão aqui depois de serem criadas pelo fluxo seguro de convite." /> :
           <div className="student-list">
             {rows.map((row) => (
@@ -61,7 +47,6 @@ export function StudentsPage() {
             ))}
           </div>}
       </div>
-      <p className="page-footnote">Convites e criação de contas ainda dependem do fluxo administrativo seguro. Não há cadastro público.</p>
     </section>
   );
 }

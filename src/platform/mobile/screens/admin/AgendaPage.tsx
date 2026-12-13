@@ -4,29 +4,17 @@ import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
+import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
 type ClassOption = { id: string; name: string; meet_url: string | null };
 type ClassSession = { id: string; class_id: string; starts_at: string; duration_minutes: number; meet_url: string | null; status: string };
+type AgendaData = { classes: ClassOption[]; sessions: ClassSession[] };
 
 export function AgendaPage() {
-  const [classes, setClasses] = useState<ClassOption[]>([]);
-  const [sessions, setSessions] = useState<ClassSession[]>([]);
-  const [classId, setClassId] = useState("");
-  const [startsAt, setStartsAt] = useState("");
-  const [duration, setDuration] = useState("60");
-  const [meetUrl, setMeetUrl] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function load() {
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError("");
-    try {
+  const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<AgendaData>(
+    "agenda:overview",
+    async () => {
+      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
       const [classResult, sessionResult] = await Promise.all([
         supabase.from("classes").select("id,name,meet_url").order("name"),
         supabase.from("class_sessions")
@@ -37,39 +25,57 @@ export function AgendaPage() {
       ]);
       if (classResult.error) throw classResult.error;
       if (sessionResult.error) throw sessionResult.error;
-      const nextClasses = (classResult.data ?? []) as ClassOption[];
-      setClasses(nextClasses);
-      setSessions((sessionResult.data ?? []) as ClassSession[]);
-      if (!classId && nextClasses[0]) setClassId(nextClasses[0].id);
-    } catch (cause) {
-      setError(describeSupabaseError("Carregamento da agenda", cause));
-    } finally {
-      setLoading(false);
-    }
-  }
+      return {
+        classes: (classResult.data ?? []) as ClassOption[],
+        sessions: (sessionResult.data ?? []) as ClassSession[],
+      };
+    },
+    60_000,
+  );
 
-  useEffect(() => { void load(); }, []);
+  const classes = data?.classes ?? [];
+  const sessions = data?.sessions ?? [];
+  const [classId, setClassId] = useState("");
+  const [sessionDate, setSessionDate] = useState("");
+  const [sessionTime, setSessionTime] = useState("");
+  const [duration, setDuration] = useState("60");
+  const [meetUrl, setMeetUrl] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [mutationError, setMutationError] = useState("");
+  const error = queryError
+    ? describeSupabaseError("Carregamento da agenda", queryError)
+    : "";
+
+  useEffect(() => {
+    if (!classId && classes[0]) setClassId(classes[0].id);
+  }, [classes, classId]);
 
   async function createSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !classId || !startsAt) return;
+    if (!supabase || !classId || !sessionDate || !sessionTime) return;
     setSaving(true);
-    setError("");
+    setMutationError("");
     try {
       const selected = classes.find((item) => item.id === classId);
+      const startsAt = new Date(`${sessionDate}T${sessionTime}:00`);
+      if (Number.isNaN(startsAt.getTime())) throw new Error("Informe uma data e um horário válidos.");
+
       const { error: saveError } = await supabase.from("class_sessions").insert({
         class_id: classId,
-        starts_at: new Date(startsAt).toISOString(),
+        starts_at: startsAt.toISOString(),
         duration_minutes: Number(duration),
         timezone: "America/Sao_Paulo",
         meet_url: meetUrl.trim() || selected?.meet_url || null,
       });
       if (saveError) throw saveError;
-      setStartsAt("");
+
+      setSessionDate("");
+      setSessionTime("");
       setMeetUrl("");
-      await load();
+      invalidateCachedQueries("home:dashboard:");
+      await refetch();
     } catch (cause) {
-      setError(describeSupabaseError("Agendamento da aula", cause));
+      setMutationError(describeSupabaseError("Agendamento da aula", cause));
     } finally {
       setSaving(false);
     }
@@ -79,17 +85,29 @@ export function AgendaPage() {
 
   return (
     <section className="feature-page">
-      <div className="page-heading"><div><span className="section-heading__eyebrow">PLANEJAMENTO</span><h1>Agenda</h1><p>Agende encontros e organize os links do Meet.</p></div></div>
       <div className="agenda-layout">
         <form className="feature-panel form-panel" onSubmit={createSession}>
-          <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-calendar-plus" /></span><div><h2>Novo encontro</h2><p>Adicione uma aula à agenda da turma.</p></div></div>
+          <div className="form-panel__heading">
+            <span className="form-panel__icon"><i className="fa-solid fa-calendar-plus" /></span>
+            <div><h2>Novo encontro</h2></div>
+          </div>
           <label htmlFor="session-class">Turma</label>
           <select id="session-class" value={classId} onChange={(event) => setClassId(event.target.value)} required>
             <option value="">Selecione uma turma</option>
             {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
-          <label htmlFor="session-date">Data e horário</label>
-          <input id="session-date" type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required />
+
+          <div className="form-datetime-grid">
+            <div>
+              <label htmlFor="session-date">Data</label>
+              <input id="session-date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} required />
+            </div>
+            <div>
+              <label htmlFor="session-time">Horário</label>
+              <input id="session-time" type="time" value={sessionTime} onChange={(event) => setSessionTime(event.target.value)} required />
+            </div>
+          </div>
+
           <label htmlFor="session-duration">Duração</label>
           <select id="session-duration" value={duration} onChange={(event) => setDuration(event.target.value)}>
             <option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option>
@@ -98,12 +116,15 @@ export function AgendaPage() {
           <label htmlFor="session-meet">Link do Meet (opcional)</label>
           <input id="session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
           {error ? <p className="inline-error" role="alert">{error}</p> : null}
+          {mutationError ? <p className="inline-error" role="alert">{mutationError}</p> : null}
           <Button type="submit" isLoading={saving} loadingLabel="Agendando..." disabled={!classes.length}>Agendar aula</Button>
         </form>
 
         <section className="feature-panel agenda-list-panel">
           <div className="panel-heading"><div><span className="section-heading__eyebrow">CALENDÁRIO</span><h2>Próximos encontros</h2></div><span className="page-count">{sessions.length}</span></div>
+          {queryError && data ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {error}</p> : null}
           {loading ? <ListSkeleton rows={4} /> :
+            !data && queryError ? <p className="inline-error" role="alert">{error}</p> :
             sessions.length === 0 ? <EmptyState icon="fa-calendar-day" title="Nenhuma aula agendada" description="Crie um encontro no formulário para começar." /> :
             <div className="session-list">
               {sessions.map((item) => (
