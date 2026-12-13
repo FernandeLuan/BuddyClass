@@ -1,9 +1,22 @@
 type SupabaseErrorLike = {
-  code?: string;
-  message?: string;
-  details?: string | null;
-  hint?: string | null;
+  code?: unknown;
+  message?: unknown;
+  details?: unknown;
+  hint?: unknown;
 };
+
+function readableErrorField(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value && typeof value === "object") {
+    try {
+      return JSON.stringify(value) ?? "";
+    } catch {
+      return "";
+    }
+  }
+  return "";
+}
 
 export function describeSupabaseError(operation: string, error: unknown): string {
   if (!error || typeof error !== "object") {
@@ -11,14 +24,14 @@ export function describeSupabaseError(operation: string, error: unknown): string
   }
 
   const value = error as SupabaseErrorLike;
-  const code = value.code ? `[${value.code}]` : "";
-  const message = value.message?.trim() || "O Supabase não informou a mensagem do erro.";
-  const details = value.details?.trim();
-  const hint = value.hint?.trim();
+  const code = readableErrorField(value.code);
+  const message = readableErrorField(value.message) || "O Supabase não informou a mensagem do erro.";
+  const details = readableErrorField(value.details);
+  const hint = readableErrorField(value.hint);
 
   return [
     operation,
-    code,
+    code ? `[${code}]` : "",
     message,
     details ? `Detalhes: ${details}` : "",
     hint ? `Orientação: ${hint}` : "",
