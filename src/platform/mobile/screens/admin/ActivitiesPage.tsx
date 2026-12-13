@@ -148,6 +148,7 @@ export function ActivitiesPage(){
   return <section className="feature-page">
     <PageTitle title="Atividades" count={pending.length} countLabel="para corrigir"/>
     {notice?<p className={isError?"inline-error":"inline-success"} role="status">{notice}</p>:null}
+    {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activities-layout">
       <form className="feature-panel activity-builder" onSubmit={createActivity}>
         <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-file-circle-plus"/></span><div><h2>Nova atividade</h2><small>O aluno responde a cada item individualmente.</small></div></div>
