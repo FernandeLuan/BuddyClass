@@ -10,7 +10,7 @@ import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCa
 type Item={id:string;activity_id:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
 type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;due_at:string|null;class_id:string|null;unit_version:{unit_id:string}|null};
+type Activity={id:string;title:string;instructions:string;due_at:string|null;class_id:string|null;unit_version:{unit_id:string}|Array<{unit_id:string}>|null};
 type LearningData={
   enrollments:{id:string;class_id:string}[];
   activities:Activity[];
@@ -26,6 +26,9 @@ function parseAnswers(value:string):Record<string,string>{
   return {};
 }
 function resultLabel(result:string){return result==="correct"?"Correto":result==="almost"?"Quase lá":"Precisa revisar"}
+function relationOne<T>(value:T|T[]|null|undefined):T|undefined {
+  return Array.isArray(value) ? value[0] : value ?? undefined;
+}
 
 function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSubmitted}:{
   activity:Activity;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
@@ -85,7 +88,7 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     if(activityError)throw activityError;
     const activityRows=(activities??[]) as unknown as Activity[];
     const enrolledClassIds=new Set(activeEnrollments.map(e=>e.class_id));
-    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id).map(a=>a.unit_version?.unit_id).filter((v):v is string=>Boolean(v)))];
+    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id).map(a=>relationOne(a.unit_version)?.unit_id).filter((v):v is string=>Boolean(v)))];
     const releasesQuery=legacyUnitIds.length
       ? await supabase.from("unit_releases").select("unit_id,class_id").in("unit_id",legacyUnitIds)
       : {data:[],error:null};
@@ -95,14 +98,14 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     const eligibleActivities=activityRows.filter(activity =>
       activity.class_id
         ? enrolledClassIds.has(activity.class_id)
-        : eligibleUnitIds.has(activity.unit_version?.unit_id??""),
+        : eligibleUnitIds.has(relationOne(activity.unit_version)?.unit_id??""),
     );
     const activityIds=eligibleActivities.map(a=>a.id);
     const eligibleEnrollments=activeEnrollments.filter(enrollment =>
       eligibleActivities.some(activity =>
         activity.class_id
           ? activity.class_id===enrollment.class_id
-          : releases.some(release=>release.unit_id===activity.unit_version?.unit_id&&release.class_id===enrollment.class_id),
+          : releases.some(release=>release.unit_id===relationOne(activity.unit_version)?.unit_id&&release.class_id===enrollment.class_id),
       ),
     );
     const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
@@ -140,7 +143,7 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
           data.enrollments
             .filter(enrollment=>activity.class_id
               ? activity.class_id===enrollment.class_id
-              : data.releases.some(release=>release.unit_id===activity.unit_version?.unit_id&&release.class_id===enrollment.class_id))
+              : data.releases.some(release=>release.unit_id===relationOne(activity.unit_version)?.unit_id&&release.class_id===enrollment.class_id))
             .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
         )}
       </section>}

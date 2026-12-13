@@ -29,18 +29,21 @@ export function useMonthlyClassSessions(month: Date) {
         duration_minutes: number;
         meet_url: string | null;
         status: string;
-        class: Array<{ name: string }> | null;
+        class: { name: string } | Array<{ name: string }> | null;
       }>;
 
-      return rows.map((row) => ({
+      return rows.map((row) => {
+        const relatedClass = Array.isArray(row.class) ? row.class[0] : row.class;
+        return {
         id: row.id,
         class_id: row.class_id,
         starts_at: row.starts_at,
         duration_minutes: row.duration_minutes,
         meet_url: row.meet_url,
         status: row.status,
-        class_name: row.class?.[0]?.name ?? "Turma",
-      }));
+        class_name: relatedClass?.name ?? "Turma",
+        };
+      });
     },
     60_000,
   );

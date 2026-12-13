@@ -197,17 +197,22 @@ export default function App() {
             "Sua conta Google foi autenticada, mas este e-mail não possui cadastro no Buddy Class. " +
             "Peça ao administrador para cadastrar seu acesso.",
           );
-        } else if (data.role === "student" && data.student_profiles?.[0]?.account_status !== "active") {
-          const accountStatus = data.student_profiles?.[0]?.account_status;
-          setProfileError(
-            accountStatus === "invited"
-              ? "Seu convite ainda não foi confirmado. Abra o convite enviado pelo Buddy Class para ativar seu acesso."
-              : accountStatus === "inactive"
-                ? "Seu cadastro no Buddy Class está inativo. Entre em contato com o administrador."
-                : "Não encontramos um cadastro de aluno ativo para este e-mail. Entre em contato com o administrador.",
-          );
         } else {
-          setProfile(data as Profile);
+          const studentProfile = Array.isArray(data.student_profiles)
+            ? data.student_profiles[0]
+            : data.student_profiles;
+          if (data.role === "student" && studentProfile?.account_status !== "active") {
+            const accountStatus = studentProfile?.account_status;
+            setProfileError(
+              accountStatus === "invited"
+                ? "Seu convite ainda não foi confirmado. Abra o convite enviado pelo Buddy Class para ativar seu acesso."
+                : accountStatus === "inactive"
+                  ? "Seu cadastro no Buddy Class está inativo. Entre em contato com o administrador."
+                  : "Não encontramos um cadastro de aluno ativo para este e-mail. Entre em contato com o administrador.",
+            );
+          } else {
+            setProfile(data as unknown as Profile);
+          }
         }
       } catch {
         if (active) setProfileError("Não foi possível consultar seu perfil. Verifique sua conexão.");
