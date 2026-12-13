@@ -4,27 +4,23 @@
 
 do $$
 declare
-  v_admin_email text := lower(trim('SUBSTITUA_PELO_SEU_EMAIL'));
-  v_admin_id uuid;
+  v_admin_id uuid := '707e2f55-75f8-460a-a890-eec2a3547def';
+  v_admin_email text;
   v_full_name text;
 begin
-  if v_admin_email = '' or v_admin_email = 'substitua_pelo_seu_email' then
-    raise exception 'Replace SUBSTITUA_PELO_SEU_EMAIL with the existing Auth email.';
-  end if;
-
   select
-    u.id,
+    u.email,
     coalesce(
       nullif(trim(u.raw_user_meta_data ->> 'full_name'), ''),
       split_part(u.email, '@', 1)
     )
-  into v_admin_id, v_full_name
+  into v_admin_email, v_full_name
   from auth.users u
-  where lower(u.email) = v_admin_email
+  where u.id = v_admin_id
   limit 1;
 
-  if v_admin_id is null then
-    raise exception 'No Supabase Auth user found for %. Check Authentication > Users.', v_admin_email;
+  if v_admin_email is null then
+    raise exception 'No Supabase Auth user found for id %.', v_admin_id;
   end if;
 
   -- The Auth user may predate the profile trigger/migrations.
@@ -43,8 +39,4 @@ $$;
 -- Verify the resulting role:
 select id, email, full_name, role
 from public.profiles
-where id = (
-  select id from auth.users
-  where lower(email) = lower('SUBSTITUA_PELO_SEU_EMAIL')
-  limit 1
-);
+where id = '707e2f55-75f8-460a-a890-eec2a3547def';
