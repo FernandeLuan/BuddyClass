@@ -22,14 +22,38 @@
   display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; margin: 0 auto; padding: 6px;
   border: 1px solid rgba(202,219,232,.88); border-radius: 20px; background: rgba(255,255,255,.94);
   box-shadow: 0 10px 30px rgba(22,55,86,.13); backdrop-filter: blur(18px);
+  transform: translateY(0) scale(1);
+  transform-origin: center bottom;
+  transition: width .22s cubic-bezier(.2,.7,.2,1), min-height .22s ease, padding .22s ease,
+    border-radius .22s ease, transform .22s ease, box-shadow .22s ease;
+  will-change: transform;
 }
 .mobile-bottom-nav__item {
   min-width: 0; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 5px; padding: 5px 2px; border: 0; border-radius: 14px; background: transparent;
   color: #8495a2; font-size: 9px; font-weight: 800; cursor: pointer;
+  transition: min-height .2s ease, gap .2s ease, border-radius .2s ease, font-size .2s ease;
 }
-.mobile-bottom-nav__item i { font-size: 16px; }
+.mobile-bottom-nav__item i { font-size: 16px; transition: font-size .2s ease; }
 .mobile-bottom-nav__item.is-active { background: var(--primary-soft); color: var(--primary); }
+
+/* Instagram-like compact dock: contracts while scrolling down and expands on scroll-up. */
+.mobile-bottom-nav.is-compact {
+  width: min(calc(100% - 56px), 540px);
+  min-height: 56px;
+  padding: 4px;
+  border-radius: 18px;
+  transform: translateY(2px) scale(.98);
+  box-shadow: 0 7px 20px rgba(22,55,86,.15);
+}
+.mobile-bottom-nav.is-compact .mobile-bottom-nav__item {
+  min-height: 44px;
+  gap: 2px;
+  border-radius: 12px;
+  padding: 3px 1px;
+  font-size: 8px;
+}
+.mobile-bottom-nav.is-compact .mobile-bottom-nav__item i { font-size: 14px; }
 
 /* Mobile login: compact single-column composition and iOS safe areas. */
 .auth-screen--mobile { min-height: 100svh; display: grid; place-items: center; padding: max(18px,env(safe-area-inset-top)) 13px max(18px,env(safe-area-inset-bottom)); }
@@ -115,4 +139,16 @@
 @media (min-width: 1024px) {
   .mobile-shell { width: min(100%, 920px); }
   .mobile-shell__content { padding-right: 28px; padding-left: 28px; }
+}
+
+
+/* Prevent the native iOS date/time control from imposing an intrinsic width. */
+.form-panel input[type="datetime-local"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
 }
