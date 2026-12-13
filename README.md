@@ -6,7 +6,7 @@ Plataforma privada de apoio às aulas de inglês, com áreas separadas para prof
 
 - Gestão de alunos, turmas e matrículas.
 - Agenda e links de Google Meet.
-- Biblioteca pedagógica com módulos e unidades.
+- Organização pedagógica por cursos e módulos.
 - Atividades cadastradas pelo professor, respostas dos alunos e feedback.
 - Acompanhamento de progresso.
 - Gestão financeira manual por aluno.
@@ -56,7 +56,7 @@ O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mas
 
 As migrations ficam em `supabase/migrations/` e são aplicadas automaticamente pelo workflow `Apply Supabase migrations`. O pipeline também publica a Edge Function `suggest-evaluation` quando há alterações em `supabase/functions/**`.
 
-A sequência atual contém as migrations `202612120001`–`202612120003` e `202612130001`–`202612130004`, `202612130006`–`202612130012`. O número 005 não existe no histórico versionado. A migration mais recente, `202612130012_activity_phase_default.sql`, foi aplicada ao projeto Supabase remoto; a Edge Function também foi publicada pelo workflow com o código atualizado.
+A migration `202612130023_unify_module_activity_model.sql` consolida o modelo ativo em atividades vinculadas a módulos e liberadas por lote, removendo tabelas, colunas e RPCs legados de unidades/preparações. As migrations anteriores permanecem versionadas como histórico e não representam o schema ativo.
 
 
 ## Primeiro acesso do professor
@@ -78,7 +78,7 @@ Manter custo recorrente adicional em R$0. Não ativar serviços pagos, upgrades 
 ## Estado atual
 
 O mobile já tem os fluxos pedagógicos principais:
-- Biblioteca para organizar curso, módulo, unidade e liberar conteúdo a turmas existentes.
+- Organização de cursos e módulos, com vínculo dos módulos às turmas.
 - Atividades cadastradas pelo professor em módulos, com perguntas e respostas de referência privadas.
 - Gabarito e critérios de correção em tabela separada, com acesso restrito ao professor.
 - Área do aluno vinculada às matrículas ativas: exibe somente atividades liberadas pelo professor para suas turmas, permite responder às perguntas, acompanhar correções e consultar até três tentativas.
@@ -86,10 +86,10 @@ O mobile já tem os fluxos pedagógicos principais:
 - Sugestão de correção com Gemini no servidor; o professor revisa e publica.
 - Notificação criada automaticamente quando o professor publica a correção e exibida no sino da conta do aluno.
 
-O fluxo não recria cadastro, ficha administrativa ou histórico cadastral de alunos. Ele reutiliza identidade e matrículas já existentes no BuddyClass.
+O fluxo não recria cadastro, ficha administrativa ou histórico cadastral de alunos. Ele reutiliza identidade e matrículas já existentes no BuddyClass. Atividades são criadas no módulo pelo professor, montadas em lotes de até quatro por turma e só aparecem ao aluno depois da liberação.
 
 A Edge Function usa `gemini-3.8-flash`. Para habilitar a assistência por IA, configure `GEMINI_API_KEY` nos secrets do Supabase. A correção manual continua disponível sem essa chave. A chamada de IA não publica o feedback e não notifica o aluno: somente o envio confirmado pelo professor faz isso.
 
-O CI de produção (TypeScript + Vite) e o workflow de migrations/deploy da Edge Function passaram no commit atual. Ainda faltam teste ponta a ponta com duas contas reais, verificação de RLS positiva/negativa, confirmação visual do deploy Cloudflare e inspeção em Safari/iPhone. Financeiro completo e telas Web específicas continuam pendentes.
+A limpeza estrutural foi registrada no código e enviada aos workflows de CI, migrations Supabase e deploy Cloudflare. A conclusão desses workflows e o teste ponta a ponta ainda precisam ser confirmados. Financeiro completo e telas Web específicas continuam pendentes.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.

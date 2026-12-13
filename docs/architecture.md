@@ -38,11 +38,15 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 - Gabaritos em \`activity_item_keys\` não são retornados ao navegador do aluno.
 - Apenas devolutivas publicadas ficam visíveis ao aluno.
 
-## Compatibilidade com dados pedagógicos antigos
+## Modelo de atividades
 
-As atividades novas são vinculadas diretamente a uma turma por \`activities.class_id\` e não dependem da Biblioteca. O schema e a tela do aluno ainda preservam leitura de atividades antigas ligadas a unidades liberadas (\`unit_versions\` / \`unit_releases\`) para não perder histórico já existente.
-
-Por isso, as tabelas antigas de cursos, módulos, unidades e liberações continuam no banco por compatibilidade. Não devem ser removidas apenas por limpeza de frontend; qualquer descarte exige levantamento de registros, plano de migração e migration destrutiva revisada.
+- Toda atividade pertence a um módulo por `activities.module_id`.
+- O professor cria a atividade com título, orientações, perguntas abertas e, opcionalmente, respostas de referência privadas.
+- O módulo precisa estar vinculado à turma em `class_modules`.
+- A distribuição é controlada por `activity_release_batches` e `activity_release_batch_items`. Um lote contém de uma a quatro atividades e permanece invisível até o professor liberá-lo.
+- A área do aluno consulta apenas atividades ativas, incluídas em lote liberado para uma turma em que o aluno possui matrícula ativa.
+- Não existe fluxo separado de preparação pré-aula, banco de palavras, tradução ou liberação de unidades.
+- As estruturas antigas de unidade, versão, seção, materiais e preparação foram removidas pela migration `202612130023_unify_module_activity_model.sql`. As migrations históricas permanecem versionadas para preservar a trilha de evolução, mas não representam o schema ativo.
 
 ## Consultas, cache e banco
 

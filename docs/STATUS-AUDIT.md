@@ -13,7 +13,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 - Agenda com criação de encontros, recorrência semanal, remarcação e cancelamento individual.
 - Lista administrativa dos alunos, com criação por convite e ações para inativar, cancelar convite e reativar acesso.
 - Criação e listagem de turmas.
-- Biblioteca para organizar cursos, módulos e unidades, gerar a primeira versão de uma unidade e liberar conteúdo para uma turma.
+- Organização de cursos e módulos, com vínculo dos módulos às turmas.
 - Atividades criadas pelo professor em módulos, com perguntas e respostas de referência privadas.
 - Gabaritos em tabela privada, protegida por RLS para o professor.
 - Área do aluno vinculada à matrícula ativa; exibe atividades liberadas para a turma e permite responder às perguntas, consultar correções e histórico de até três tentativas.
@@ -28,7 +28,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 
 - O aluno não recebe os gabaritos; `activity_item_keys` tem RLS de professor.
 - O aluno envia respostas por RPC validado; não tem permissão para inserir diretamente em `student_responses`.
-- O RPC valida matrícula ativa, unidade liberada e limite/sequência de tentativas.
+- O RPC valida matrícula ativa, vínculo do módulo à turma, lote liberado e limite/sequência de tentativas.
 - A notificação é gerada no banco e vinculada ao aluno da matrícula da resposta.
 - O cliente consulta e altera somente notificações com `recipient_id` da sessão atual.
 - A Edge Function valida JWT e papel admin. A chave Gemini fica em secret do Supabase.
@@ -36,9 +36,9 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 
 ## Migrations e deploy
 
-As migrations estão em `supabase/migrations/` com sequência versionada até `202612130012_activity_phase_default.sql`. A numeração 005 está ausente no diretório; não deve ser tratada como migration aplicada.
+As migrations históricas permanecem versionadas. A migration `202612130023_unify_module_activity_model.sql` estabelece o schema ativo do fluxo de atividades por módulo e remove as estruturas legadas de unidades/preparações.
 
-- A migration `202612130012_activity_phase_default.sql` foi aplicada pelo workflow GitHub Actions.
+- A migration de consolidação do modelo atual é `202612130023_unify_module_activity_model.sql`; seu resultado remoto depende da conclusão do workflow de migrations.
 - A Edge Function `suggest-evaluation` foi empacotada e publicada pela mesma esteira.
 - O CI de produção executou `tsc -b && vite build` com sucesso no commit desta revisão.
 - O workflow não confirma, por si só, que o frontend Cloudflare já está Ready/Active.
@@ -57,7 +57,7 @@ Opcional: definir `APP_ORIGIN` para restringir CORS ao domínio publicado do Bud
 
 1. Não foi possível executar um fluxo ponta a ponta com credenciais reais e duas contas distintas nesta revisão.
 2. Testar o bloqueio de gabarito com conta aluno e a permissão de consulta/correção com conta professor.
-3. Testar envio de atividade, limite de tentativas, feedback publicado e notificação gerada.
+3. Testar atividade vinculada a módulo, liberação por lote, envio de respostas, limite de tentativas, feedback publicado e notificação gerada.
 4. Confirmar o secret `GEMINI_API_KEY` no Supabase e gerar uma avaliação controlada em ambiente real.
 5. Confirmar a publicação do frontend no Cloudflare.
 6. Testar Realtime, responsividade e acessibilidade em Safari/iPhone.
