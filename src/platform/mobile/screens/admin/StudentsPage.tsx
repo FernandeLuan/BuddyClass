@@ -1,3 +1,4 @@
+import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useEffect, useState } from "react";
 import { supabase } from "../../../../lib/supabase";
 import type { StudentRow } from "../../../../app/types";
@@ -25,8 +26,8 @@ export function StudentsPage() {
           .order("entry_date", { ascending: false });
         if (queryError) throw queryError;
         if (active) setRows((data ?? []) as unknown as StudentRow[]);
-      } catch {
-        if (active) setError("Não foi possível carregar os alunos. Confira as permissões e a conexão com o Supabase.");
+      } catch (cause) {
+        if (active) setError(describeSupabaseError("Carregamento dos alunos", cause));
       } finally {
         if (active) setLoading(false);
       }
