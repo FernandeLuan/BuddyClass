@@ -44,18 +44,14 @@ As próximas alterações no banco devem ser novas migrations versionadas. Não 
 
 ## Publicação do frontend
 
-O repositório contém o workflow manual `.github/workflows/deploy-cloudflare.yml`. Ele executa build e `wrangler deploy`, mas não publica automaticamente em cada commit.
+O projeto Cloudflare Workers Builds está conectado ao repositório `FernandeLuan/BuddyClass`, branch `main`, com build e deploy configurados no próprio Cloudflare. O fluxo esperado é:
 
-Antes de executá-lo, configure estes **GitHub Actions secrets** em Settings → Secrets and variables → Actions:
+1. Um push na branch `main` inicia um build no Cloudflare.
+2. O Cloudflare executa `npm run build` e `npx wrangler deploy`.
+3. Acompanhe o resultado em Cloudflare Dashboard → Workers & Pages → buddyclass → Deployments.
+4. Quando o deployment estiver Ready/Active, abra o endereço workers.dev e atualize a página.
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
-- `CLOUDFLARE_API_TOKEN`
-- `CLOUDFLARE_ACCOUNT_ID`
-
-O token Cloudflare deve ter a permissão mínima necessária para editar Workers no account que hospeda `buddyclass`. Guarde-o somente como secret; não o envie por chat nem o coloque no código. Depois, abra Actions → **Deploy Buddy Class to Cloudflare** → Run workflow. Confirme que a execução terminou com sucesso e só então valide o URL público.
-
-O workflow é manual por segurança: commits na branch main não fazem deploy automático.
+As variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` devem permanecer nas Build variables do Cloudflare. Não são secrets do workflow de deploy do GitHub. O workflow GitHub manual redundante foi removido para evitar duas rotas de publicação. Não habilite um plano pago nem crie outro Worker para publicar o projeto.
 
 ## Segurança e validação
 
