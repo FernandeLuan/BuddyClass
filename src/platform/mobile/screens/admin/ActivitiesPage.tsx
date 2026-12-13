@@ -161,7 +161,7 @@ export function ActivitiesPage(){
     if(!activityIds.length||activityIds.length>4)return;
     setCreatingBatchKey(selectionKey);
     try{
-      const {data:batchId,error:batchError}=await supabase.rpc("create_module_activity_batch",{
+      const {error:batchError}=await supabase.rpc("create_module_activity_batch",{
         p_class_id:classId,p_module_id:moduleId,p_activity_ids:activityIds,
       });
       if(batchError)throw batchError;
