@@ -14,7 +14,7 @@ begin
   select coalesce(array_agg(id),'{}'::uuid[]) into demo_units from public.units where title like '[DEMO]%';
   select coalesce(array_agg(id),'{}'::uuid[]) into demo_versions from public.unit_versions where unit_id=any(demo_units);
   select coalesce(array_agg(id),'{}'::uuid[]) into demo_sections from public.unit_sections where unit_version_id=any(demo_versions);
-  select coalesce(array_agg(id),'{}'::uuid[]) into demo_activities from public.activities where unit_version_id=any(demo_versions) and title like '[DEMO]%';
+  select coalesce(array_agg(id),'{}'::uuid[]) into demo_activities from public.activities where title like '[DEMO]%' and (unit_version_id=any(demo_versions) or class_id=any(demo_classes));
   select coalesce(array_agg(id),'{}'::uuid[]) into demo_enrollments from public.enrollments where student_id=any(demo_students) or class_id=any(demo_classes);
   select coalesce(array_agg(id),'{}'::uuid[]) into demo_responses from public.student_responses where enrollment_id=any(demo_enrollments) or activity_id=any(demo_activities);
   select coalesce(array_agg(id),'{}'::uuid[]) into demo_charges from public.charges where student_id=any(demo_students);

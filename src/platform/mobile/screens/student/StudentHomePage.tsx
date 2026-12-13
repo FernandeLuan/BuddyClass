@@ -10,7 +10,7 @@ import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCa
 type Item={id:string;activity_id:string;item_type:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
 type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;activity_type:string;activity_phase:string;due_at:string|null;unit_version:{unit_id:string;unit:{id:string;title:string}[]|null}[]|null};
+type Activity={id:string;title:string;instructions:string;activity_type:string;activity_phase:string;due_at:string|null;class_id:string|null;unit_version:{unit_id:string;unit:{id:string;title:string}[]|null}[]|null};
 type LearningData={
   enrollments:{id:string;class_id:string}[];
   activities:Activity[];
@@ -52,7 +52,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   }
   return <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
     <div className="student-activity-card__heading">
-      <div><span className="section-heading__eyebrow">{activity.activity_phase.replaceAll("_"," ")+" · "+activity.activity_type.replaceAll("_"," ")}</span><h3>{activity.title}</h3></div>
+      <div><span className="section-heading__eyebrow">ATIVIDADE</span><h3>{activity.title}</h3></div>
       {lastEvaluation?<span className="status-pill status-pill--active">{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
     </div>
     <p>{activity.instructions}</p>
@@ -65,7 +65,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       {items.map((item,index)=><div className="student-question" key={item.id}>
         <label htmlFor={`answer-${activity.id}-${item.id}`}><span> {index+1}. </span>{item.prompt}</label>
         {item.context?<small>{item.context}</small>:null}
-        <input id={`answer-${activity.id}-${item.id}`} value={answers[item.id]??""} onChange={e=>setAnswers(old=>({...old,[item.id]:e.target.value}))} maxLength={4000} required placeholder={item.item_type==="vocabulary"?"Digite a tradução":"Escreva sua resposta"}/>
+        <textarea id={`answer-${activity.id}-${item.id}`} value={answers[item.id]??""} onChange={e=>setAnswers(old=>({...old,[item.id]:e.target.value}))} maxLength={4000} required rows={3} spellCheck placeholder="Write your answer in English..."/>
       </div>)}
       {error?<p className="inline-error" role="alert">{error}</p>:null}
       <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!items.length}>Enviar atividade</Button>
@@ -81,18 +81,31 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     if(enrollmentError)throw enrollmentError;
     const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
     if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],releases:[]};
-    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,activity_type,activity_phase,due_at,unit_version:unit_versions(unit_id,unit:units(id,title))").eq("active",true).order("position");
+    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,activity_type,activity_phase,due_at,class_id,unit_version:unit_versions(unit_id,unit:units(id,title))").eq("active",true).order("position");
     if(activityError)throw activityError;
     const activityRows=(activities??[]) as unknown as Activity[];
-    const unitIds=[...new Set(activityRows.map(a=>a.unit_version?.[0]?.unit_id).filter((v):v is string=>Boolean(v)))];
-    const releasesQuery=unitIds.length?await supabase.from("unit_releases").select("unit_id,class_id").in("unit_id",unitIds):{data:[],error:null};
-    if(releasesQuery.error)throw releasesQuery.error;
     const enrolledClassIds=new Set(activeEnrollments.map(e=>e.class_id));
+    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id).map(a=>a.unit_version?.[0]?.unit_id).filter((v):v is string=>Boolean(v)))];
+    const releasesQuery=legacyUnitIds.length
+      ? await supabase.from("unit_releases").select("unit_id,class_id").in("unit_id",legacyUnitIds)
+      : {data:[],error:null};
+    if(releasesQuery.error)throw releasesQuery.error;
     const releases=(releasesQuery.data??[]).filter(r=>enrolledClassIds.has(r.class_id)) as LearningData["releases"];
     const eligibleUnitIds=new Set(releases.map(r=>r.unit_id));
-    const eligibleActivities=activityRows.filter(a=>eligibleUnitIds.has(a.unit_version?.[0]?.unit_id??""));
+    const eligibleActivities=activityRows.filter(activity =>
+      activity.class_id
+        ? enrolledClassIds.has(activity.class_id)
+        : eligibleUnitIds.has(activity.unit_version?.[0]?.unit_id??""),
+    );
     const activityIds=eligibleActivities.map(a=>a.id);
-    const enrollmentIds=activeEnrollments.filter(e=>releases.some(r=>r.class_id===e.class_id)).map(e=>e.id);
+    const eligibleEnrollments=activeEnrollments.filter(enrollment =>
+      eligibleActivities.some(activity =>
+        activity.class_id
+          ? activity.class_id===enrollment.class_id
+          : releases.some(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&release.class_id===enrollment.class_id),
+      ),
+    );
+    const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
     if(!activityIds.length||!enrollmentIds.length)return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],releases};
     const [items,responses]=await Promise.all([
       supabase.from("activity_items").select("id,activity_id,item_type,prompt,context,position").in("activity_id",activityIds).order("position"),
@@ -120,12 +133,14 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
       <div><span className="section-heading__eyebrow">BUDDY CLASS · ÁREA DO ALUNO</span><h1>Olá, {fullName.split(/\s+/)[0]}.</h1><p>Suas preparações, atividades e devolutivas.</p></div>
       <div className="student-learning__actions"><NotificationCenter onSelect={openNotifiedFeedback}/><button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div>
     </header>
-    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<EmptyState icon="fa-user-clock" title="Nenhuma turma ativa" description="Seu acesso está ativo, mas ainda não há uma turma vinculada à sua conta. Fale com o professor."/>:visibleActivities.length===0?<EmptyState icon="fa-book-open" title="Nenhuma atividade liberada" description="Quando o professor liberar uma unidade para sua turma, as preparações e atividades aparecerão aqui."/>:
+    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<EmptyState icon="fa-user-clock" title="Nenhuma turma ativa" description="Seu acesso está ativo, mas ainda não há uma turma vinculada à sua conta. Fale com o professor."/>:visibleActivities.length===0?<EmptyState icon="fa-list-check" title="Nenhuma atividade disponível" description="Quando o professor cadastrar uma atividade para sua turma, ela aparecerá aqui."/>:
       <section className="student-activity-list">
-        <div className="student-learning__section-title"><div><span className="section-heading__eyebrow">SEU CONTEÚDO</span><h2>Preparações e atividades</h2></div><span className="page-count">{visibleActivities.length}</span></div>
+        <div className="student-learning__section-title"><div><span className="section-heading__eyebrow">SEU CONTEÚDO</span><h2>Atividades</h2></div><span className="page-count">{visibleActivities.length}</span></div>
         {visibleActivities.flatMap(activity=>
           data.enrollments
-            .filter(enrollment=>data.releases.some(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&release.class_id===enrollment.class_id))
+            .filter(enrollment=>activity.class_id
+              ? activity.class_id===enrollment.class_id
+              : data.releases.some(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&release.class_id===enrollment.class_id))
             .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
         )}
       </section>}

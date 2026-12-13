@@ -1098,3 +1098,30 @@
 .activity-response-row .student-row__copy :is(strong, small) {
   text-align: left;
 }
+
+
+/* Open-ended English answers in standalone activities. */
+.activity-items-heading > div { display:grid; gap:4px; min-width:0; }
+.activity-item-editor textarea,
+.student-question textarea {
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.student-question textarea {
+  min-height:96px;
+  padding:12px 13px;
+  border:1px solid var(--line-strong);
+  border-radius:12px;
+  background:#fbfdff;
+  color:var(--ink);
+  font:500 16px/1.5 "DM Sans",Inter,system-ui,sans-serif;
+  resize:vertical;
+}
+.student-question textarea:focus {
+  border-color:var(--primary);
+  background:#fff;
+  box-shadow:0 0 0 3px rgba(36,114,206,.12);
+  outline:none;
+}

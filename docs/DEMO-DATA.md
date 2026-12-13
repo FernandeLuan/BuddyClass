@@ -7,12 +7,12 @@ A migration `202612130016_demo_dataset.sql` popula o projeto para testar as tela
 - 10 contas fictícias: 7 ativas, 1 convidada e 2 inativas.
 - 4 turmas, 3 cursos, 5 módulos e 10 unidades com seções de preparação e aula.
 - 9 encontros de agenda, com datas passadas e futuras e estados diferentes.
-- 6 atividades, 18 itens e gabaritos privados.
+- 6 atividades independentes da Biblioteca, 18 perguntas abertas e gabaritos de referência privados.
 - 7 respostas individuais: pendentes e avaliadas, com feedback publicado.
 - Perfis e recorrências financeiras, 8 cobranças em diferentes estados e histórico de pagamentos.
 - Notificações de demonstração para professor e alunos.
 
-Os objetos pedagógicos/comerciais usam o prefixo `[DEMO]`. Os e-mails usam o domínio reservado `.invalid`; não representam caixas postais reais nem recebem mensagens externas.
+As atividades de demonstração são atribuídas diretamente às turmas, sem depender de cursos, módulos ou unidades da Biblioteca. Os objetos pedagógicos/comerciais usam o prefixo `[DEMO]`. Os e-mails usam o domínio reservado `.invalid`; não representam caixas postais reais nem recebem mensagens externas.
 
 ## Acesso à área do aluno
 
