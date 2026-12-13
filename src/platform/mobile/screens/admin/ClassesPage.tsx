@@ -9,45 +9,13 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-
-type ClassRow = { id: string; name: string; description: string | null; status: string; meet_url: string | null };
-type ModuleRow = { id: string; title: string; position: number; course_id: string; archived_at: string | null };
-type CourseRow = { id: string; name: string; language_code: string };
-type ClassCatalog = { classes: ClassRow[]; courses: CourseRow[]; modules: ModuleRow[] };
-type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
-type AvailableStudent = { profile_id: string; full_name: string };
-type ClassDetail = {
-  students: { student_id: string; full_name: string; status: string; enrolled_at: string }[];
-  availableStudents: AvailableStudent[];
-  modules: { module_id: string; position: number }[];
-};
-
-function enrollmentLabel(status: string) {
-  if (status === "active") return "Ativo";
-  if (status === "completed") return "Concluído";
-  if (status === "withdrawn") return "Desistente";
-  return "Inativo";
-}
+import { getClassCatalog, getClassDetail, type ClassCatalog, type ClassRow, type ClassDetail, type ModuleRow } from "../../../../features/classes/data";
+import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 
 export function ClassesPage() {
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
-    async () => {
-      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const [classesQuery, coursesQuery, modulesQuery] = await Promise.all([
-        supabase.from("classes").select("id,name,description,status,meet_url").order("created_at", { ascending: false }),
-        supabase.from("courses").select("id,name,language_code").order("name"),
-        supabase.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
-      ]);
-      if (classesQuery.error) throw classesQuery.error;
-      if (coursesQuery.error) throw coursesQuery.error;
-      if (modulesQuery.error) throw modulesQuery.error;
-      return {
-        classes: (classesQuery.data ?? []) as ClassRow[],
-        courses: (coursesQuery.data ?? []) as CourseRow[],
-        modules: (modulesQuery.data ?? []) as ModuleRow[],
-      };
-    },
+    getClassCatalog,
     60_000,
   );
 
@@ -83,49 +51,7 @@ export function ClassesPage() {
     refetch: refetchDetail,
   } = useCachedQuery<ClassDetail>(
     "classes:detail:" + (selectedClassId ?? "none"),
-    async () => {
-      if (!supabase || !selectedClassId) return { students: [], availableStudents: [], modules: [] };
-      const [enrollmentsQuery, modulesQuery, activeStudentsQuery] = await Promise.all([
-        supabase.from("enrollments")
-          .select("student_id,status,enrolled_at")
-          .eq("class_id", selectedClassId)
-          .order("enrolled_at", { ascending: false }),
-        supabase.from("class_modules")
-          .select("module_id,position")
-          .eq("class_id", selectedClassId)
-          .order("position"),
-        supabase.from("student_profiles")
-          .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
-          .eq("account_status", "active")
-          .eq("profile.role", "student")
-          .order("entry_date", { ascending: false }),
-      ]);
-      if (enrollmentsQuery.error) throw enrollmentsQuery.error;
-      if (modulesQuery.error) throw modulesQuery.error;
-      if (activeStudentsQuery.error) throw activeStudentsQuery.error;
-      const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentRow[];
-      const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
-      const profilesQuery = studentIds.length
-        ? await supabase.from("profiles").select("id,full_name").in("id", studentIds)
-        : { data: [], error: null };
-      if (profilesQuery.error) throw profilesQuery.error;
-      const names = new Map((profilesQuery.data ?? []).map((profile) => [profile.id, profile.full_name]));
-      const activeEnrolledIds = new Set(enrollments.filter((row) => row.status === "active").map((row) => row.student_id));
-      const availableStudents = (activeStudentsQuery.data ?? [])
-        .filter((row) => !activeEnrolledIds.has(row.profile_id))
-        .map((row) => {
-          const profile = Array.isArray(row.profile) ? row.profile[0] : row.profile;
-          return { profile_id: row.profile_id, full_name: profile?.full_name ?? "Nome não informado" };
-        }) as AvailableStudent[];
-      return {
-        students: enrollments.map((row) => ({
-          ...row,
-          full_name: names.get(row.student_id) ?? "Nome não localizado",
-        })),
-        availableStudents,
-        modules: (modulesQuery.data ?? []) as ClassDetail["modules"],
-      };
-    },
+    () => getClassDetail(selectedClassId),
     30_000,
   );
 
@@ -454,7 +380,7 @@ export function ClassesPage() {
                       <div className="class-roster-row" key={student.student_id}>
                         <span className="class-roster-row__avatar">{student.full_name.slice(0, 1).toUpperCase()}</span>
                         <strong>{student.full_name}</strong>
-                        <span className={"status-pill " + (student.status === "active" ? "status-pill--active" : "")}>{enrollmentLabel(student.status)}</span>
+                        <span className={"status-pill " + (student.status === "active" ? "status-pill--active" : "")}>{enrollmentStatusLabel(student.status)}</span>
                       </div>
                     ))}
                   </div>
