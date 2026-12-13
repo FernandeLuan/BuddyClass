@@ -1,3 +1,4 @@
+import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
@@ -40,8 +41,8 @@ export function AgendaPage() {
       setClasses(nextClasses);
       setSessions((sessionResult.data ?? []) as ClassSession[]);
       if (!classId && nextClasses[0]) setClassId(nextClasses[0].id);
-    } catch {
-      setError("Não foi possível carregar a agenda. Verifique sua conexão e as permissões da conta.");
+    } catch (cause) {
+      setError(describeSupabaseError("Carregamento da agenda", cause));
     } finally {
       setLoading(false);
     }
@@ -67,8 +68,8 @@ export function AgendaPage() {
       setStartsAt("");
       setMeetUrl("");
       await load();
-    } catch {
-      setError("Não foi possível agendar. Confira se sua conta tem permissão de administrador e se a turma está cadastrada.");
+    } catch (cause) {
+      setError(describeSupabaseError("Agendamento da aula", cause));
     } finally {
       setSaving(false);
     }
