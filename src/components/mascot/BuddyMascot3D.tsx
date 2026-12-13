@@ -12,9 +12,10 @@ type BuddyMascot3DProps = {
   className?: string;
 };
 
-function RobotScene({ mode }: { mode: BuddyMood }) {
+function RobotScene({ mode, isWaving }: { mode: BuddyMood; isWaving: boolean }) {
   const root = useRef<Group>(null);
   const head = useRef<Group>(null);
+  const rightArm = useRef<Group>(null);
   const leftEye = useRef<Mesh>(null);
   const rightEye = useRef<Mesh>(null);
   const { pointer } = useThree();
@@ -87,7 +88,7 @@ function RobotScene({ mode }: { mode: BuddyMood }) {
         <boxGeometry args={[0.045, 0.19, 0.01]} />
         <meshBasicMaterial color="#ffffff" />
       </mesh>
-      <mesh position={[0.18, 0.12, 0.369]}>
+      <mesh position={[0.18, 0.12, 0.363]} rotation={[0, 0, 0.59]}>\n        <boxGeometry args={[0.34, 0.035, 0.008]} />\n        <meshBasicMaterial color="#ffffff" />\n      </mesh>\n      <mesh position={[0.18, 0.12, 0.364]} rotation={[0, 0, -0.59]}>\n        <boxGeometry args={[0.34, 0.035, 0.008]} />\n        <meshBasicMaterial color="#ffffff" />\n      </mesh>\n      <mesh position={[0.18, 0.12, 0.369]}>
         <boxGeometry args={[0.28, 0.018, 0.008]} />
         <meshBasicMaterial color="#e34a58" />
       </mesh>
@@ -189,7 +190,7 @@ export function BuddyMascot3D({
   interactive = true,
   className = "",
 }: BuddyMascot3DProps) {
-  const [speechOpen, setSpeechOpen] = useState(false);
+  const [speechOpen, setSpeechOpen] = useState(false);\n  const [isWaving, setIsWaving] = useState(false);
 
   return (
     <div className={`buddy-mascot buddy-mascot--${size} ${className}`.trim()}>
@@ -199,7 +200,7 @@ export function BuddyMascot3D({
         disabled={!interactive}
         aria-label={interactive ? "Interagir com o Buddy, tutor de inglês" : "Buddy, tutor de inglês"}
         aria-pressed={interactive ? speechOpen : undefined}
-        onClick={() => setSpeechOpen((open) => !open)}
+        onClick={() => {\n          setSpeechOpen((open) => !open);\n          setIsWaving(true);\n          window.setTimeout(() => setIsWaving(false), 1500);\n        }}
       >
         <Canvas
           dpr={[1, 1.5]}
@@ -207,7 +208,7 @@ export function BuddyMascot3D({
           gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
           fallback={<img className="buddy-mascot__fallback" src="/buddy-mascot.webp" alt="Buddy, robô tutor de inglês" />}
         >
-          <RobotScene mode={mode} />
+          <RobotScene mode={mode} isWaving={isWaving} />
         </Canvas>
       </button>
       {interactive && speechOpen ? (
