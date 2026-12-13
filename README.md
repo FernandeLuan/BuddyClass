@@ -40,7 +40,7 @@ O produto está sendo desenvolvido primeiro para celular. A aplicação mobile a
 Estrutura principal:
 
 - \`src/app\`: tipos e metadados de navegação.
-- \`src/components\`: componentes globais, skeletons, feedback e mascote 3D.
+- \`src/components\`: componentes globais, skeletons, feedback e mascote.
 - \`src/platform/mobile\`: telas e navegação da primeira plataforma.
 - \`src/platform/web\`: shell e estilos Web, reservados para a segunda fase.
 - \`src/lib\`: cliente Supabase.
@@ -50,17 +50,14 @@ O mobile usa scroll do documento, safe areas e navegação inferior. A composiç
 
 ## Buddy
 
-O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mascot.webp`, compartilhada entre cabeçalho, páginas e carregamento. O componente mantém dimensões proporcionais e texto alternativo configurável. Não usa Canvas, WebGL ou animações, reduzindo peso e complexidade.
+O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mascot.webp`, compartilhada entre cabeçalho, telas e carregamento. Não usa Canvas, WebGL, Three.js ou animações.
 
-## Banco de dados
+## Banco de dados e deploy
 
-Migrations versionadas em \`supabase/migrations\`:
+As migrations ficam em `supabase/migrations/` e são aplicadas automaticamente pelo workflow `Apply Supabase migrations`. O pipeline também publica a Edge Function `suggest-evaluation` quando há alterações em `supabase/functions/**`.
 
-1. \`202612120001_initial_schema.sql\`
-2. \`202612120002_student_access_hardening.sql\`
-3. \`202612120003_secure_student_mutations.sql\`
+A sequência atual contém as migrations `202612120001`–`202612120003` e `202612130001`–`202612130004`, `202612130006`–`202612130012`. O número 005 não existe no histórico versionado. A migration mais recente, `202612130012_activity_phase_default.sql`, foi aplicada ao projeto Supabase remoto; a Edge Function também foi publicada pelo workflow com o código atualizado.
 
-As seis migrations versionadas estão aplicadas ao projeto Supabase remoto. A migration `202612130003_dashboard_query_indexes.sql` adicionou índices de apoio e foi aplicada automaticamente pelo workflow Apply Supabase migrations (run 49057338722). Novas migrations na branch main são aplicadas automaticamente pelo GitHub Actions.
 
 ## Primeiro acesso do professor
 
@@ -80,12 +77,20 @@ Manter custo recorrente adicional em R$0. Não ativar serviços pagos, upgrades 
 
 ## Estado atual
 
-O aplicativo mobile contém os fluxos pedagógicos de biblioteca, preparação, atividades, envio item a item, fila de correção, sugestão de IA no servidor, publicação pelo professor e notificação interna ao aluno. A experiência do aluno mostra apenas atividades liberadas para suas matrículas ativas e mantém o histórico das tentativas pedagógicas.
+O mobile já tem os fluxos pedagógicos principais:
+- Biblioteca para organizar curso, módulo, unidade e liberar conteúdo a turmas existentes.
+- Atividades com etapa pedagógica separada do formato e itens individuais de vocabulário, frases ou resposta livre.
+- Gabarito e critérios de correção em tabela separada, com acesso restrito ao professor.
+- Área de aprendizagem do aluno, vinculada às matrículas ativas existentes, com respostas por item, até três tentativas e histórico pedagógico.
+- Preparação pré-aula marcada como concluída quando o aluno envia a atividade.
+- Fila do professor com pendentes, correções enviadas e preparações recebidas para consulta antes/durante a aula.
+- Sugestão de correção com Gemini no servidor; o professor revisa e publica.
+- Notificação criada automaticamente quando o professor publica a correção e exibida no sino da conta do aluno.
 
-O cadastro e a ficha administrativa do aluno não são recriados nesta entrega. O fluxo usa as identidades, perfis e matrículas existentes; a área de aprendizagem é separada do histórico administrativo.
+O fluxo não recria cadastro, ficha administrativa ou histórico cadastral de alunos. Ele reutiliza identidade e matrículas já existentes no BuddyClass.
 
-A IA usa Gemini pela Edge Function do Supabase. Configure GEMINI_API_KEY nos secrets do projeto antes de utilizar a sugestão de correção. Sem essa chave, a correção manual continua disponível e a função responde com erro de configuração.
+A Edge Function usa `gemini-3.8-flash`. Para habilitar a assistência por IA, configure `GEMINI_API_KEY` nos secrets do Supabase. A correção manual continua disponível sem essa chave. A chamada de IA não publica o feedback e não notifica o aluno: somente o envio confirmado pelo professor faz isso.
 
-Ainda exigem validação do ambiente: deploy da função e do frontend, teste ponta a ponta com professor e aluno reais, testes RLS positivos/negativos e inspeção em Safari/iPhone. O financeiro completo e as telas específicas Web continuam como etapas futuras.
+O CI de produção (TypeScript + Vite) e o workflow de migrations/deploy da Edge Function passaram no commit atual. Ainda faltam teste ponta a ponta com duas contas reais, verificação de RLS positiva/negativa, confirmação visual do deploy Cloudflare e inspeção em Safari/iPhone. Financeiro completo e telas Web específicas continuam pendentes.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.

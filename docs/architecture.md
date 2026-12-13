@@ -1,136 +1,98 @@
-# Arquitetura do Buddy Class
+# Arquitetura do BuddyClass
 
 ## Decisão de produto
 
-O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do celular; a plataforma Web será construída em uma segunda fase, com pasta, layout, estilos e telas próprios. Não transformar a interface mobile em uma versão desktop apenas aumentando a largura.
+O desenvolvimento ativo é mobile-first. A plataforma Web permanece isolada e será uma fase própria; não se deve transformar as telas móveis em páginas desktop apenas esticando sua largura.
 
 ## Princípios
 
-1. Aplicação privada para professor e alunos convidados.
-2. React, Vite e TypeScript no frontend; Supabase Auth/PostgreSQL/RLS no backend.
-3. Tipos, acesso a dados, segurança e regras de domínio não dependem do layout.
-4. Mobile e Web ficam em diretórios separados. Reutilizar somente componentes e regras realmente comuns.
-5. Mobile usa rolagem do documento, navegação inferior fixa e safe areas; não criar rolagem vertical dupla.
-6. Carregamentos locais usam skeletons; o Buddy estático aparece apenas nos estados globais de autenticação/carregamento.
-7. Acessibilidade: foco visível, feedback semântico, aria-live/aria-busy, alvos de toque confortáveis e prefers-reduced-motion.
-8. Manter custo recorrente adicional em R$0; nenhum plano, add-on ou serviço pago sem aprovação explícita.
-9. Nunca expor service_role, segredo, senha ou dados reais de alunos no frontend ou no Git.
+1. Plataforma privada para professor e alunos.
+2. React, Vite e TypeScript no frontend; Supabase Auth, PostgreSQL e RLS no backend.
+3. Identidade e matrículas são dados existentes e devem ser reutilizados. Não duplicar cadastro, ficha administrativa ou histórico cadastral dentro do módulo pedagógico.
+4. Respostas, tentativas, preparação, correção e progresso são registros pedagógicos vinculados às matrículas.
+5. O gabarito não pode ser enviado ao navegador do aluno.
+6. A IA apenas sugere; a publicação final é sempre do professor.
+7. Segredos de provedores ficam nos secrets das Edge Functions, nunca no frontend ou Git.
+8. Manter custos adicionais recorrentes em R$0 salvo autorização explícita.
 
-## Estrutura atual
+## Estrutura principal
 
-    src/
-      app/
-        navigation.ts       # tipos de navegação, destinos e metadados
-        types.ts            # tipos usados pelas telas e pelo app
-      components/
-        ui/                  # Button, EmptyState e Skeletons
-        feedback/            # MascotLoading
-        mascot/              # BuddyMascot (WebP estático)
-      platform/
-        mobile/
-          screens/
-            auth/            # Login e recuperação de senha
-            admin/           # Início, alunos, agenda, turmas, biblioteca e atividades
-            student/         # atividades liberadas, submissões e feedback
-          layouts/            # shell e bottom navigation
-          styles/             # estilos exclusivos da experiência mobile
-        web/
-          screens/            # reservadas para a segunda fase
-          layouts/            # shell desktop inicial, isolado do mobile
-          styles/             # estilos exclusivos da Web
-      lib/
-        supabase.ts           # cliente Supabase
-      styles/
-        tokens.css            # design tokens
-        base.css              # reset e acessibilidade
-        components.css        # componentes compartilhados
-        layouts.css           # layouts das páginas comuns
-        responsive.css        # movimento e regras transversais
-        index.css             # ponto único de estilos globais
+- `src/app`: tipos e navegação.
+- `src/components/ui`: botões, estados vazios e skeletons.
+- `src/components/notifications`: central de notificações com contador e atualização Realtime.
+- `src/components/mascot`: Buddy estático em WebP.
+- `src/platform/mobile/layouts`: shell móvel e navegação.
+- `src/platform/mobile/screens/admin`: dashboard, agenda, alunos, turmas, biblioteca e atividades.
+- `src/platform/mobile/screens/student`: conteúdo liberado, respostas, tentativas e feedback.
+- `src/platform/web`: shell desktop inicial; telas específicas ainda não entregues.
+- `src/lib`: cliente Supabase, cache compartilhado e diagnóstico de erros.
+- `supabase/migrations`: schema, segurança e RPCs versionados.
+- `supabase/functions/suggest-evaluation`: assistência Gemini protegida por Auth.
 
-## Plataforma Mobile — fase ativa
+## Fluxo pedagógico
 
-- Esta é a composição usada atualmente, inclusive enquanto a versão Web completa não é construída.
-- Telas e fluxos ficam em \`src/platform/mobile/screens\`.
-- Navegação inferior, safe areas, login e breakpoints ficam em \`src/platform/mobile/styles/mobile.css\`.
-- Shell com cabeçalho compacto, bottom navigation e rolagem do documento.
-- Formulários em coluna e campos adequados para teclado de celular.
-- Priorizar testes em 320, 375, 390 e 430 px.
+1. O professor organiza curso, módulo e unidade na Biblioteca.
+2. A unidade é liberada para uma turma já cadastrada.
+3. O professor cria uma atividade e define a etapa (preparação, durante a aula, avaliação ou revisão) e o formato (vocabulário, tradução, frases, perguntas e respostas, listening, conversação etc.).
+4. Cada item tem enunciado/contexto e gabarito privado separado em `activity_item_keys`.
+5. O aluno visualiza atividades liberadas para uma matrícula ativa, responde cada item e envia uma tentativa.
+6. O RPC `submit_student_response` valida usuário, matrícula, liberação e sequência de até três tentativas. Uma nova tentativa exige a publicação da avaliação anterior pelo professor.
+7. A submissão de uma atividade na etapa `preparation` atualiza `student_preparations`.
+8. O professor consulta pendentes, preparações e correções enviadas. Pode solicitar uma sugestão Gemini, editar e publicar.
+9. A Edge Function devolve sugestão estruturada sem persistir ou publicar. A publicação é feita pelo professor.
+10. O trigger cria uma notificação ao aluno quando o feedback do professor passa a publicado; o sino usa destinatário autenticado e Realtime.
 
-## Plataforma Web — segunda fase
+O detalhe dos fluxos está em [pedagogical-workflow.md](pedagogical-workflow.md).
 
-- Estrutura isolada em \`src/platform/web\`.
-- Existe um shell desktop inicial com sidebar/topbar e CSS próprio.
-- As telas específicas para Web ainda não foram implementadas. O shell não deve ser confundido com uma versão desktop completa.
-- Após estabilizar os fluxos móveis, implementar páginas Web independentes e responsivas, sem alterar a composição mobile.
+## Segurança e acesso
 
-## Componentes globais
+- Auth fornece a identidade; `profiles` determina o papel e RLS protege linhas.
+- Novas contas recebem papel student por padrão; a conta de professor é promovida por procedimento administrativo seguro.
+- O aluno não escreve diretamente em `student_responses` nem `student_preparations`; usa RPCs que validam a matrícula.
+- `activity_item_keys` tem política RLS exclusiva do professor.
+- Notificações são filtradas por `recipient_id` no cliente e por RLS no servidor.
+- A função Gemini exige JWT válido e papel admin; a chave fica em `GEMINI_API_KEY`.
+- O modelo atual no código é `gemini-3.8-flash`; erros transitórios 429/5xx recebem até três tentativas com espera progressiva.
 
-- Button: variantes e estado de carregamento padronizados.
-- EmptyState: estados sem conteúdo.
-- Skeleton, DashboardSkeleton, ListSkeleton e FormSkeleton: placeholders com aria-busy.
-- MascotLoading: carregamento global de autenticação e perfil.
-- BuddyMascot: imagem WebP estática compartilhada entre as telas, cabeçalho e carregamento.
+## Migrations atuais
 
-## Buddy
+A sequência versionada contém:
+- `202612120001_initial_schema.sql`
+- `202612120002_student_access_hardening.sql`
+- `202612120003_secure_student_mutations.sql`
+- `202612130001_profiles_select_grant.sql`
+- `202612130002_admin_operational_table_grants.sql`
+- `202612130003_dashboard_query_indexes.sql`
+- `202612130004_pedagogy_notifications.sql`
+- `202612130006_pedagogical_workflow.sql`
+- `202612130007_harden_feedback_and_submission_privileges.sql`
+- `202612130008_activity_type_compatibility.sql`
+- `202612130009_preparation_completion_and_notification_realtime.sql`
+- `202612130010_recurrence_rule_grants.sql`
+- `202612130011_activity_phase_and_attempt_lock.sql`
+- `202612130012_activity_phase_default.sql`
 
-O mascote usa uma única imagem WebP estática em `public/images/buddy-mascot.webp`. O componente `BuddyMascot` é compartilhado entre cabeçalho, telas, login e loading; mantém a proporção nativa da arte e permite uso decorativo sem duplicar anúncios a leitores de tela. Não há Canvas, WebGL, Three.js ou animações.
+O número 005 não está presente no histórico do diretório. A migration 012 foi aplicada ao projeto remoto pelo GitHub Actions; migrations anteriores também foram entregues pela mesma esteira.
 
-## Autenticação e primeiro professor
+## O que está implementado
 
-- Cadastro público desabilitado.
-- Novas identidades criadas em Supabase Auth recebem perfil \`student\` por padrão via trigger \`handle_new_user()\`.
-- Para o professor proprietário, criar a identidade em Authentication → Users e promover a conta em SQL Editor usando \`supabase/operations/01-promote-initial-admin.sql\`.
-- O login mostra erros mais específicos, oferece solicitação de redefinição de senha e tem uma tela para definir a nova senha após o link.
-- Uma conta que autentica como aluno agora informa explicitamente que entrou com papel student; ela não recebe acesso ao painel de professor automaticamente.
+- Dashboard do professor com métricas, próximas aulas e atalhos. Foi removido o banner de saudação sem conteúdo e os cards vazios.
+- Agenda com sessões, recorrência semanal, remarcação e cancelamento individual.
+- Biblioteca e liberação de unidade para turma.
+- Atividades item a item, gabarito privado e fila de correção.
+- Área do aluno com atividades liberadas, tentativas e feedback.
+- Sugestão de IA no servidor e notificação automática após publicação.
+- Cadastro administrativo do aluno não foi reconstruído nesta entrega.
 
-## Segurança e banco de dados
+## Limites ainda conhecidos
 
-- Supabase Auth é a fonte de identidade.
-- O frontend usa somente a chave publicável com RLS.
-- Chave service_role e tokens administrativos ficam fora do navegador.
-- O perfil indica o papel; RLS e funções controladas permanecem a autoridade.
-- Esta entrega não recria cadastro, ficha administrativa ou histórico do aluno. O fluxo pedagógico consome os perfis e as matrículas já existentes.
-- A chave do provedor de IA fica somente nos secrets de Edge Functions, nunca no navegador.
-- Migrations versionadas:
-  1. \`202612120001_initial_schema.sql\`
-  2. \`202612120002_student_access_hardening.sql\`
-  3. \`202612120003_secure_student_mutations.sql\`
-
-As seis migrations estão aplicadas ao projeto Supabase remoto. A última migration de índices foi aplicada pelo workflow GitHub Actions (run 49057338722, success). Ainda faltam testes funcionais positivos e negativos de Auth/RLS com identidades separadas.
-
-## Fluxo pedagógico implementado
-
-- Biblioteca: professor organiza curso, módulo e unidade; uma unidade nova recebe sua primeira versão.
-- Liberação: um RPC valida o papel de administrador, vincula o módulo à turma e publica a unidade para matrículas ativas.
-- Preparação e atividades: professor cria atividades com itens individuais de vocabulário, frases ou respostas livres. O gabarito fica em tabela separada, visível somente ao professor.
-- Submissão: o aluno vê apenas as atividades liberadas, responde cada item e envia pelo RPC validado, com limite de três tentativas sequenciais.
-- Preparação: a submissão de uma atividade do tipo preparation marca a conclusão em student_preparations automaticamente.
-- Correção: o professor vê as respostas e pode solicitar uma sugestão à IA. A IA não publica nem notifica; o professor revisa e confirma.
-- Feedback: publicar uma avaliação do professor grava published_at e o trigger cria uma notificação idempotente para o aluno dono da matrícula.
-- Notificações: o sino consulta somente o destinatário autenticado; eventos novos são atualizados por Supabase Realtime.
-- Configuração de IA em docs/pedagogical-workflow.md.
-
-## Infraestrutura e custo
-
-- GitHub privado para código e CI.
-- Cloudflare Workers Static Assets para o frontend.
-- Supabase para Auth e PostgreSQL.
-- Google Meet e materiais pedagógicos são referenciados por links externos.
-- Sem custos recorrentes adicionais sem aprovação.
-
-## Próximas entregas
-
-1. Validar o fluxo pedagógico completo com duas contas reais e distintas.
-2. Configurar a chave Gemini nos secrets de Supabase e confirmar deploy da Edge Function.
-3. Verificar Realtime e notificações em Safari/iPhone.
-4. Completar materiais e recursos ricos dentro das unidades.
-5. Evoluir agenda para recorrência, cancelamentos e histórico de encontros.
-6. Completar financeiro individual.
-7. Automatizar testes de interface, integração, Auth/RLS, acessibilidade e tentativas.
-8. PWA, testes físicos, observabilidade e hardening.
-9. Criar as telas específicas Web depois de estabilizar a experiência mobile.
+- A sugestão Gemini só funciona depois de definir `GEMINI_API_KEY` nos secrets do Supabase.
+- O fluxo ainda precisa de testes reais com uma conta de professor e uma de aluno, inclusive negações RLS e bloqueio do gabarito.
+- A central mostra as 20 notificações mais recentes; pode ser expandida com paginação.
+- O histórico/lista de respostas do professor carrega as 150 submissões mais recentes; precisa de paginação para um volume maior.
+- Materiais avançados dentro das unidades, financeiro completo, testes E2E, PWA e telas Web específicas continuam como etapas futuras.
+- CI verde confirma TypeScript/Vite; não substitui teste visual em Safari/iPhone ou confirmação do deploy Cloudflare.
 
 ## Critério de conclusão
 
-O produto só pode ser declarado pronto quando os fluxos de professor e aluno estiverem completos, dados persistirem no Supabase, RLS passar por testes positivos e negativos e a versão atualizada estiver publicada e verificada nos dispositivos alvo.
+O produto só deve ser considerado pronto depois de validar os fluxos de professor e aluno com contas distintas, confirmar RLS em testes positivos/negativos, configurar a IA, verificar notificações em tempo real e conferir a aplicação publicada nos dispositivos-alvo.

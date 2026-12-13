@@ -1,98 +1,70 @@
-# Auditoria técnica — Buddy Class
+# Auditoria técnica — BuddyClass
 
-Atualização: 2026-12-13
+Atualização: 13/12/2026
 
-## Estado confirmado no repositório
+## Escopo desta revisão
 
-- React 19 + Vite 8 + TypeScript; mascote estático em WebP, sem renderização WebGL.
-- Login Supabase Auth, recuperação de sessão, mensagens de erro específicas, solicitação de redefinição e tela para salvar nova senha após o link.
-- A leitura de perfil distingue erro de RLS, perfil ausente e autenticação concluída.
-- Novas contas recebem papel student por padrão. Existe script SQL separado para promover o primeiro professor depois de criar a identidade no Supabase Auth.
-- As seis migrations estão aplicadas no Supabase. 202612130003_dashboard_query_indexes.sql foi aplicada automaticamente pelo GitHub Actions (run 49057338722, success).
-- Professor: listagem de alunos, criação/listagem de turmas e criação/listagem de encontros.
-- Estrutura mobile-first separada em src/platform/mobile e pasta Web isolada em src/platform/web.
-- Mobile é a experiência atualmente ativa. Web tem shell desktop inicial, mas as telas específicas ainda não estão implementadas.
-- Componentes globais: Button, EmptyState, skeletons de dashboard/lista/formulário e MascotLoading.
-- Buddy usa uma única imagem WebP de alta qualidade partilhada entre cabeçalho, telas e loading; a arte não depende de Three.js/WebGL.
-- CI GitHub Actions executa npm run build (TypeScript e Vite).
+O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplicar cadastro, ficha administrativa ou histórico cadastral de alunos. O módulo de aprendizagem utiliza a identidade, os perfis e as matrículas existentes.
 
-## Estado da revisão técnica — 13/12/2026
+## Funcionalidades confirmadas no código
 
-- Cache em memória compartilhado entre as páginas, com isolamento por usuário, deduplicação de consultas e invalidação segura de requisições em andamento.
-- Refresh do token de autenticação não limpa o perfil do mesmo usuário nem deve reabrir o loading global.
-- Painel usa contagens exatas no banco e busca o nome das turmas na própria consulta de próximos encontros.
-- Índices de apoio adicionados por migration versionada em `supabase/migrations/202612130003_dashboard_query_indexes.sql`.
-- Títulos das telas padronizados, sem breadcrumbs e descrições repetidas; formulário de data/hora limita a largura e usa fonte de 16 px no mobile.
-- O build automatizado confirma compilação TypeScript/Vite; ainda são necessários testes E2E reais de Auth/RLS e inspeção em iPhone/Safari.
+- Autenticação Supabase e leitura do perfil com distinção entre erro, ausência de perfil e sessão válida.
+- Dashboard de administração com métricas, próximas aulas e atalhos. O banner fixo de saudação e os cards vazios de preparações/alunos foram removidos.
+- Agenda com criação de encontros, recorrência semanal, remarcação e cancelamento individual.
+- Lista administrativa dos alunos, sem reconstruir o cadastro.
+- Criação e listagem de turmas.
+- Biblioteca para organizar cursos, módulos e unidades, gerar a primeira versão de uma unidade e liberar conteúdo para uma turma.
+- Atividades com etapa pedagógica separada do formato e itens individuais de vocabulário, frase ou resposta livre.
+- Gabaritos em tabela privada, protegida por RLS para o professor.
+- Área do aluno vinculada à matrícula ativa, com atividades liberadas, respostas por item e até três tentativas.
+- Uma nova tentativa depende da avaliação anterior publicada pelo professor.
+- Submissão de preparação atualiza o registro pedagógico `student_preparations`.
+- Fila do professor separa pendentes, correções enviadas e preparações recebidas para consulta antes/durante a aula.
+- Assistência Gemini via Supabase Edge Function, apenas como sugestão. O professor continua responsável por editar e publicar.
+- Trigger do banco cria notificação ao aluno somente depois da publicação do feedback do professor.
+- Central de notificações com contador, marcação como lida, filtro por destinatário e atualização Realtime.
 
-## Referência visual/UX
+## Segurança relevante
 
-CasaDoOleiro foi consultado como referência de experiência, sem reutilizar autenticação, backend, banco ou regras:
-- navegação inferior específica para celular;
-- scroll do documento sem rolagem dupla;
-- shell mobile distinto da estrutura Web;
-- skeletons reutilizáveis com aria-busy/shimmer;
-- estados de carregamento locais e globais;
-- preferência por reduced motion e transições com fallback imediato.
+- O aluno não recebe os gabaritos; `activity_item_keys` tem RLS de professor.
+- O aluno envia respostas por RPC validado; não tem permissão para inserir diretamente em `student_responses`.
+- O RPC valida matrícula ativa, unidade liberada e limite/sequência de tentativas.
+- A notificação é gerada no banco e vinculada ao aluno da matrícula da resposta.
+- O cliente consulta e altera somente notificações com `recipient_id` da sessão atual.
+- A Edge Function valida JWT e papel admin. A chave Gemini fica em secret do Supabase.
+- Sugestão da IA não publica feedback e não dispara notificação.
 
-## Pendências externas e bloqueios
+## Migrations e deploy
 
-- Primeiro professor: criar a identidade em Supabase Authentication → Users e executar o script \`supabase/operations/01-promote-initial-admin.sql\` com o e-mail correspondente.
-- O trigger do banco cria novos perfis como student. Uma conta sem promoção admin autentica como aluno e não acessa a gestão.
-- Variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY ainda precisam ser confirmadas no ambiente de build/publicação.
-- O build React/Vite da revisão funcional passou no GitHub Actions (run 49057741981, success). O Worker/Cloudflare e a renderização ainda precisam de verificação visual em Safari/iPhone.
-- Nenhum teste ponta a ponta foi executado com contas reais distintas contra Auth/RLS.
-- Web ainda não recebeu suas próprias telas; é uma segunda fase.
+As migrations estão em `supabase/migrations/` com sequência versionada até `202612130012_activity_phase_default.sql`. A numeração 005 está ausente no diretório; não deve ser tratada como migration aplicada.
 
-## Correções e otimizações incorporadas ao main
+- A migration `202612130012_activity_phase_default.sql` foi aplicada pelo workflow GitHub Actions.
+- A Edge Function `suggest-evaluation` foi empacotada e publicada pela mesma esteira.
+- O CI de produção executou `tsc -b && vite build` com sucesso no commit desta revisão.
+- O workflow não confirma, por si só, que o frontend Cloudflare já está Ready/Active.
 
-- Migração de grants SQL para student_profiles, classes, class_sessions, student_responses e evaluation_attempts, mantendo RLS ativa.
-- Atualização do nome de exibição do perfil administrador para Luan.
-- Mensagens de erro das páginas administrativas passam a mostrar código, mensagem, detalhes e hint retornados pelo Supabase.
-- Dashboard carrega aulas de hoje, alunos ativos, respostas pendentes e próximos encontros.
-- Navegação inferior mobile compacta ao rolar para baixo e expande ao rolar para cima.
-- Campos de data e horário separados, limitados à largura disponível e com fonte de 16 px para evitar zoom automático no Safari/iOS.
-- Cache compartilhado por usuário, com atualização em segundo plano e proteção contra respostas antigas após invalidação.
-- Refresh de token da mesma conta não limpa o perfil nem reinicia o carregamento global.
-- Dashboard com contagens exatas no PostgreSQL e consultas reduzidas; índices de apoio aplicados.
-- Componente Buddy consolidado em uma única imagem WebP estática; dependências Three.js removidas.
+## Dependências para ativar a IA
 
-## Funcionalidades pedagógicas incluídas nesta entrega
+Definir nos secrets do Supabase:
 
-- Biblioteca para criar curso, módulo e unidade e liberar conteúdo para turmas existentes.
-- Atividades com itens individuais e gabaritos privados por item.
-- Área de aprendizagem do aluno vinculada às matrículas ativas já existentes; sem novo cadastro ou ficha administrativa.
-- Respostas por item e até três tentativas sequenciais, controladas pelo RPC do banco.
-- Preparação pré-aula marca student_preparations quando submetida.
-- Fila de correção individual, sugestão Gemini no servidor, revisão e publicação pelo professor.
-- Trigger gera notificação somente após feedback do professor ser publicado.
-- Central de notificações filtrada pelo destinatário, com atualização Realtime.
-- Dashboard administrativo sem saudação genérica nem cards vazios de preparação/alunos.
+```sh
+supabase secrets set GEMINI_API_KEY=SUA_CHAVE --project-ref SEU_PROJECT_ID
+```
 
-## Pendências e validação externa
+Opcional: definir `APP_ORIGIN` para restringir CORS ao domínio publicado do BuddyClass. A chave não deve ser colocada no frontend nem no Git. O código usa `gemini-3.8-flash`, porque `gemini-2.5-flash` foi retirado em 20/10/2026. A função tem até três tentativas com espera progressiva para falhas temporárias 429/5xx.
 
-1. Configurar GEMINI_API_KEY em Supabase Functions Secrets; não há chave no repositório e a IA não funciona até essa configuração.
-2. Confirmar deploy de suggest-evaluation e do frontend Cloudflare.
-3. Executar testes ponta a ponta com contas reais distintas: aluno matriculado, professor, envio, bloqueio do gabarito, correção, publicação e notificação.
-4. Testar RLS positiva e negativa, Realtime e comportamento em Safari/iPhone.
-5. Completar materiais avançados das unidades, histórico pedagógico por aula e navegação direta da notificação para a devolutiva.
-6. Agenda com recorrência, cancelamento e histórico de encontros.
-7. Financeiro individual.
-8. Testes automatizados, acessibilidade, desempenho, PWA e telas específicas Web.
+## Limitações e validações ainda necessárias
 
-## Segurança e custo
+1. Não foi possível executar um fluxo ponta a ponta com credenciais reais e duas contas distintas nesta revisão.
+2. Testar o bloqueio de gabarito com conta aluno e a permissão de consulta/correção com conta professor.
+3. Testar envio da preparação, limite de tentativas, feedback publicado e notificação gerada.
+4. Confirmar o secret `GEMINI_API_KEY` no Supabase e gerar uma avaliação controlada em ambiente real.
+5. Confirmar a publicação do frontend no Cloudflare.
+6. Testar Realtime, responsividade e acessibilidade em Safari/iPhone.
+7. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
+8. A central de notificações exibe as 20 notificações mais recentes; implementar paginação conforme necessidade.
+9. Conteúdos/materiais mais ricos da biblioteca, financeiro completo, testes E2E e telas Web específicas permanecem etapas futuras.
 
-- Não habilitar cadastro público.
-- Nunca colocar service_role/secret key no navegador ou Git.
-- Não cadastrar alunos reais até testar RLS com contas distintas.
-- Manter custo adicional recorrente em R$0; não ativar planos ou serviços pagos sem aprovação.
-- Build verde não comprova integração real nem conclusão do produto.
+## Observação
 
-## Critério de conclusão
-
-O Buddy Class só poderá ser declarado pronto quando os fluxos do professor e aluno estiverem completos, os dados persistirem no Supabase, RLS passar por testes, a versão atualizada estiver publicada e os fluxos principais forem verificados em celulares e navegadores desktop.
-
-
-## Deploy
-
-O workflow GitHub manual redundante foi removido. Cloudflare Workers Builds permanece conectado à branch main e é a rota oficial de build/deploy; confirmar Ready/Active no painel do Cloudflare após os commits recentes.
+Build e deploy automatizados passaram, mas isso não é prova de funcionamento ponta a ponta. O BuddyClass só deve ser chamado de pronto depois das validações de autorização, fluxo real de envio/correção e dispositivos-alvo.
