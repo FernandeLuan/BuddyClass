@@ -1,4 +1,3 @@
-import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import type { AdminPage } from "../../../../app/types";
 import { supabase } from "../../../../lib/supabase";
@@ -108,24 +107,9 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const error = queryError
     ? describeSupabaseError("Carregamento do painel", queryError)
     : "";
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  const firstName = displayName.trim().split(/\s+/)[0] || "professor";
 
   return (
     <div className="page-stack">
-      <section className="welcome-hero">
-        <div className="welcome-hero__copy">
-          <span className="welcome-hero__eyebrow">SEU PAINEL DE ENSINO</span>
-          <h1>{greeting}, {firstName}.</h1>
-          <p>Vamos deixar suas aulas de inglês organizadas e seus alunos avançando um passo de cada vez.</p>
-          <button className="welcome-hero__action" type="button" onClick={() => onNavigate("Agenda")}>
-            Ver agenda <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-          </button>
-        </div>
-        <BuddyMascot size="large" decorative />
-      </section>
-
       <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading || undefined}>
         <article className="metric-card">
           <span className="metric-card__icon metric-card__icon--blue"><i className="fa-solid fa-calendar-check" /></span>

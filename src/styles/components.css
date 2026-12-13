@@ -78,7 +78,7 @@
 .page-heading { margin: 2px 0 0; }
 .page-heading h1 { margin: 2px 0 5px; color: var(--ink); font: 800 27px/1.15 var(--font-heading); letter-spacing: -.7px; }
 .page-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
-.section-heading__eyebrow, .auth-eyebrow, .welcome-hero__eyebrow, .desktop-topbar__eyebrow, .desktop-sidebar__eyebrow {
+.section-heading__eyebrow, .auth-eyebrow, .desktop-topbar__eyebrow, .desktop-sidebar__eyebrow {
   display: block;
   color: var(--muted);
   font-size: 9px;
@@ -368,54 +368,6 @@
 .access-card p { margin: 0; color: var(--muted-strong); font-size: 13px; line-height: 1.55; }
 
 /* Dashboard and quick actions */
-.welcome-hero {
-  position: relative;
-  isolation: isolate;
-  min-height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 26px 30px;
-  overflow: hidden;
-  border: 1px solid rgba(78, 160, 225, .28);
-  border-radius: 25px;
-  background: linear-gradient(112deg, #155aa9 0%, #247bd0 56%, #21a4d0 100%);
-  color: #fff;
-  box-shadow: 0 12px 28px rgba(31, 108, 183, .16);
-}
-.welcome-hero::after {
-  position: absolute;
-  z-index: -1;
-  content: "";
-  width: 360px;
-  height: 360px;
-  right: 35px;
-  bottom: -255px;
-  border-radius: 50%;
-  background: rgba(255,255,255,.11);
-}
-.welcome-hero__copy { position: relative; z-index: 1; max-width: 610px; }
-.welcome-hero__eyebrow { color: rgba(255,255,255,.72); }
-.welcome-hero h1 { margin: 8px 0 10px; color: #fff; font: 800 clamp(28px,3.2vw,39px)/1.1 var(--font-heading); letter-spacing: -1px; }
-.welcome-hero p { max-width: 540px; margin: 0; color: rgba(255,255,255,.9); font-size: 13px; line-height: 1.6; }
-.welcome-hero__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 40px;
-  margin-top: 18px;
-  padding: 0 14px;
-  border: 1px solid rgba(255,255,255,.4);
-  border-radius: 11px;
-  background: rgba(255,255,255,.13);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.welcome-hero__action:hover { background: rgba(255,255,255,.22); }
-.welcome-hero .buddy-mascot { width: 206px; height: 205px; flex: 0 0 206px; margin: 3px 10px -15px 0; }
 .dashboard-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
 .metric-card { min-height: 112px; display: grid; align-content: space-between; justify-items: start; gap: 9px; padding: 15px; border: 1px solid var(--line); border-radius: 17px; background: #fff; box-shadow: var(--shadow-soft); }
 .metric-card > strong { color: var(--ink); font: 800 25px var(--font-heading); line-height: 1; }
