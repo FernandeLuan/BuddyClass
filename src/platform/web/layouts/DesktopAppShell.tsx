@@ -1,3 +1,4 @@
+import "../styles/web.css";
 import type { ReactNode } from "react";
 import { desktopNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
