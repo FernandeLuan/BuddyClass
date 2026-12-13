@@ -16,3 +16,6 @@ supabase secrets set GEMINI_API_KEY=SUA_CHAVE --project-ref SEU_PROJECT_ID
 A função valida a sessão e o perfil de administrador, busca a resposta e o gabarito privado no banco e retorna apenas uma sugestão. Ela não publica avaliações nem cria notificações. A publicação depende da confirmação explícita do professor.
 
 O uso do provedor deve permanecer dentro da quota gratuita disponível; limites e condições do plano gratuito podem mudar.
+
+
+Deployment is automated by the Supabase migration workflow whenever this function directory changes. The deploy command runs with explicit confirmation enabled for non-interactive CI.
