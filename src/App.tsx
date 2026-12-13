@@ -11,6 +11,7 @@ import { AgendaPage } from "./platform/mobile/screens/admin/AgendaPage";
 import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
 import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { PlaceholderPage } from "./platform/mobile/screens/admin/PlaceholderPage";
+import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
 import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
 import { LibraryPage } from "./platform/mobile/screens/admin/LibraryPage";
 import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePage";
@@ -42,7 +43,7 @@ function AdminPageContent({
     case "Biblioteca":
       return <LibraryPage />;
     case "Financeiro":
-      return <PlaceholderPage page={page} />;
+      return <FinancePage />;
     default:
       return null;
   }

@@ -45,6 +45,7 @@ export function StudentsPage() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
+  const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
 
   const loadError = queryError
     ? describeSupabaseError("Carregamento dos alunos", queryError)
@@ -94,6 +95,45 @@ export function StudentsPage() {
     }
   }
 
+  async function changeStudentStatus(row: StudentRow) {
+    if (!supabase || updatingStudentId) return;
+
+    const nextStatus = row.account_status === "inactive" ? "active" : "inactive";
+    const actionLabel = row.account_status === "active"
+      ? "inativar este aluno"
+      : row.account_status === "invited"
+        ? "cancelar este convite"
+        : "reativar o acesso deste aluno";
+
+    if (!window.confirm(`Confirma ${actionLabel}?`)) return;
+
+    setUpdatingStudentId(row.profile_id);
+    setNotice("");
+    setNoticeIsError(false);
+    try {
+      const { error } = await supabase
+        .from("student_profiles")
+        .update({ account_status: nextStatus })
+        .eq("profile_id", row.profile_id);
+      if (error) throw error;
+
+      invalidateCachedQueries("students:list");
+      await refetch();
+      setNotice(
+        nextStatus === "active"
+          ? "Acesso do aluno reativado."
+          : row.account_status === "invited"
+            ? "Convite cancelado. O acesso permanece bloqueado."
+            : "Acesso do aluno inativado.",
+      );
+    } catch (cause) {
+      setNotice(describeSupabaseError("Atualização do acesso do aluno", cause));
+      setNoticeIsError(true);
+    } finally {
+      setUpdatingStudentId(null);
+    }
+  }
+
   return (
     <section className="feature-page">
       <PageTitle title="Alunos" count={rows.length} countLabel="alunos" />
@@ -126,13 +166,24 @@ export function StudentsPage() {
             {rows.map((row) => (
               <article className="student-row" key={row.profile_id}>
                 <span className="student-row__avatar">{(row.profile?.full_name ?? "A").slice(0, 1).toUpperCase()}</span>
-                <span className="student-row__copy">
+                <div className="student-row__copy">
                   <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
                   <small>{row.profile?.email ?? "Sem e-mail"} · {row.profile?.phone ? row.profile.phone + " · " : ""}Desde {new Date(row.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</small>
-                </span>
-                <span className={row.account_status === "active" ? "status-pill status-pill--active" : "status-pill"}>
-                  {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
-                </span>
+                  <div className="student-row__footer">
+                    <span className={`status-pill status-pill--${row.account_status}`}>
+                      {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
+                    </span>
+                    <button
+                      className={row.account_status === "inactive" ? "text-button student-row__action" : "text-button text-button--danger student-row__action"}
+                      type="button"
+                      onClick={() => void changeStudentStatus(row)}
+                      disabled={updatingStudentId !== null}
+                      aria-label={row.account_status === "active" ? "Inativar acesso de " + (row.profile?.full_name ?? "aluno") : row.account_status === "invited" ? "Cancelar convite de " + (row.profile?.full_name ?? "aluno") : "Reativar acesso de " + (row.profile?.full_name ?? "aluno")}
+                    >
+                      {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "active" ? "Inativar acesso" : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                    </button>
+                  </div>
+                </div>
               </article>
             ))}
           </div>}

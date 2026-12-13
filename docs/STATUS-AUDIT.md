@@ -11,7 +11,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 - Autenticação Supabase e leitura do perfil com distinção entre erro, ausência de perfil e sessão válida.
 - Dashboard de administração com métricas, próximas aulas e atalhos. O banner fixo de saudação e os cards vazios de preparações/alunos foram removidos.
 - Agenda com criação de encontros, recorrência semanal, remarcação e cancelamento individual.
-- Lista administrativa dos alunos, sem reconstruir o cadastro.
+- Lista administrativa dos alunos, com criação por convite e ações para inativar, cancelar convite e reativar acesso.
 - Criação e listagem de turmas.
 - Biblioteca para organizar cursos, módulos e unidades, gerar a primeira versão de uma unidade e liberar conteúdo para uma turma.
 - Atividades com etapa pedagógica separada do formato e itens individuais de vocabulário, frase ou resposta livre.
@@ -23,6 +23,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 - Assistência Gemini via Supabase Edge Function, apenas como sugestão. O professor continua responsável por editar e publicar.
 - Trigger do banco cria notificação ao aluno somente depois da publicação do feedback do professor.
 - Central de notificações com contador, marcação como lida, filtro por destinatário e atualização Realtime.
+- Financeiro com lançamento manual de cobranças por aluno, acompanhamento de pendências, confirmação de pagamento e cancelamento; pagamentos registrados em `payment_records` por operação transacional.
 
 ## Segurança relevante
 
@@ -63,7 +64,7 @@ Opcional: definir `APP_ORIGIN` para restringir CORS ao domínio publicado do Bud
 6. Testar Realtime, responsividade e acessibilidade em Safari/iPhone.
 7. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
 8. A central de notificações exibe as 20 notificações mais recentes; implementar paginação conforme necessidade.
-9. Conteúdos/materiais mais ricos da biblioteca, financeiro completo, testes E2E e telas Web específicas permanecem etapas futuras.
+9. Configuração de planos/recorrências por aluno (`billing_profiles` e `billing_schedules`), geração automática de cobranças, testes E2E e telas Web específicas permanecem etapas futuras.
 
 ## Observação
 

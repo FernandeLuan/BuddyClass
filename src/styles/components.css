@@ -850,3 +850,123 @@
   .auth-google__spinner { animation-duration: 1.8s; }
 }
 
+
+
+/* Shared form controls: one visual contract across every admin feature form. */
+.feature-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background-color: #fbfdff;
+  color: var(--ink);
+  font: 500 15px/1.35 "DM Sans", Inter, system-ui, sans-serif;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.feature-panel select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-strong) 50%),
+    linear-gradient(135deg, var(--muted-strong) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.feature-panel textarea { min-height: 96px; resize: vertical; }
+.feature-panel :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), select, textarea):focus {
+  border-color: var(--primary);
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(36,114,206,.12);
+}
+.feature-panel :is(input, textarea)::placeholder { color: #9aa9b6; opacity: 1; }
+.feature-panel label {
+  display: block;
+  margin: 4px 0 -2px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.ui-button:disabled {
+  border-color: #e3eaf0;
+  background: #e9eff4;
+  color: #8797a5;
+  box-shadow: none;
+  opacity: 1;
+}
+.ui-button--secondary:disabled {
+  border-color: #e3eaf0;
+  background: #f5f8fa;
+  color: #9aa8b4;
+}
+
+/* Student access controls stay visually subordinate to the student's identity. */
+.student-row__copy { align-content: center; }
+.student-row__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 3px; }
+.student-row__action { min-height: 30px; padding: 5px 8px; font-size: 10px; }
+.status-pill--invited { border-color: #f0dfb8; background: var(--warning-soft); color: var(--warning); }
+.status-pill--inactive { border-color: #e2e8ed; background: #f1f4f6; color: #738392; }
+
+/* Finance: concise summary, charge form and readable transaction rows. */
+.page-intro { margin: -10px 0 0; color: var(--muted-strong); font-size: 12px; line-height: 1.5; }
+.finance-summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.finance-summary__card {
+  display: grid; gap: 7px; min-width: 0; padding: 13px;
+  border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: var(--shadow-soft);
+}
+.finance-summary__card small { color: var(--muted); font-size: 10px; font-weight: 700; }
+.finance-summary__card strong { color: var(--ink); font: 800 15px/1.2 var(--font-heading); overflow-wrap: anywhere; }
+.finance-summary__card--pending strong { color: var(--warning); }
+.finance-summary__card--paid strong { color: var(--success); }
+.finance-layout { display: grid; grid-template-columns: minmax(260px,.78fr) minmax(0,1.22fr); gap: 14px; align-items: start; }
+.finance-form, .finance-charges { display: grid; gap: 11px; min-width: 0; }
+.finance-form__heading, .finance-section__heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.finance-form__heading > div:first-child, .finance-section__heading > div:first-child { min-width: 0; }
+.finance-form__heading h2, .finance-section__heading h2 { margin: 0; color: var(--ink); font: 800 16px/1.25 var(--font-heading); }
+.finance-form__heading p { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.finance-form__icon { width: 40px; height: 40px; flex: 0 0 40px; display: grid; place-items: center; border-radius: 13px; background: var(--primary-soft); color: var(--primary); }
+.finance-amount-field { position: relative; }
+.finance-amount-field > span { position: absolute; top: 50%; left: 13px; transform: translateY(-50%); color: var(--muted-strong); font-size: 13px; font-weight: 700; pointer-events: none; }
+.finance-amount-field input { padding-left: 42px !important; }
+.finance-form .ui-button { width: 100%; margin-top: 5px; }
+.finance-filters { display: flex; gap: 6px; overflow-x: auto; padding: 3px; border-radius: 12px; background: #f1f5f8; }
+.finance-filters button {
+  min-height: 34px; flex: 1 0 auto; padding: 6px 10px; border: 0; border-radius: 9px;
+  background: transparent; color: var(--muted-strong); font-size: 10px; font-weight: 800; cursor: pointer;
+}
+.finance-filters button[aria-pressed="true"] { background: #fff; color: var(--primary-dark); box-shadow: 0 1px 4px rgba(20,40,60,.09); }
+.charge-list { display: grid; }
+.charge-row { display: grid; gap: 8px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.charge-row:last-child { border-bottom: 0; }
+.charge-row__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.charge-row__identity { display: grid; gap: 3px; min-width: 0; }
+.charge-row__identity strong { color: var(--ink); font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
+.charge-row__identity small { color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.charge-row__amount { flex: 0 0 auto; color: var(--ink); font: 800 14px/1.25 var(--font-heading); text-align: right; }
+.charge-row__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--muted-strong); font-size: 10px; }
+.status-pill--pending { border-color: #f0dfb8; background: var(--warning-soft); color: var(--warning); }
+.status-pill--paid { border-color: #d4eddf; background: var(--success-soft); color: var(--success); }
+.status-pill--canceled { border-color: #e2e8ed; background: #f1f4f6; color: #738392; }
+.charge-row__actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.charge-row__actions .text-button { min-height: 31px; font-size: 10px; }
+.finance-empty { padding: 12px 0; }
+.finance-empty .empty-state { min-height: 130px; }
+.finance-empty .empty-state__icon { width: 46px; height: 46px; }
+@media (max-width: 760px) {
+  .finance-layout { grid-template-columns: minmax(0,1fr); }
+  .finance-summary { gap: 7px; }
+  .finance-summary__card { padding: 10px 9px; }
+  .finance-summary__card strong { font-size: 12px; }
+  .finance-summary__card small { font-size: 9px; }
+}
+@media (max-width: 380px) {
+  .student-row__footer { align-items: flex-start; flex-direction: column; }
+  .finance-summary__card strong { font-size: 11px; }
+}
