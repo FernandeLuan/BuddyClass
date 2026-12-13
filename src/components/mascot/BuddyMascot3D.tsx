@@ -253,7 +253,7 @@ export function BuddyMascot3D({
   }
 
   return (
-    <div className={\`buddy-mascot buddy-mascot--\${size} \${className}\`.trim()}>
+    <div className={`buddy-mascot buddy-mascot--\${size} \${className}`.trim()}>
       <button
         className="buddy-mascot__canvas-button"
         type="button"
