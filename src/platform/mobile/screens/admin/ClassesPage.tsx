@@ -11,7 +11,7 @@ import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
 type ClassRow = { id: string; name: string; description: string | null; status: string; meet_url: string | null };
-type ModuleRow = { id: string; title: string; position: number; course_id: string };
+type ModuleRow = { id: string; title: string; position: number; course_id: string; archived_at: string | null };
 type CourseRow = { id: string; name: string; language_code: string };
 type ClassCatalog = { classes: ClassRow[]; courses: CourseRow[]; modules: ModuleRow[] };
 type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
@@ -37,7 +37,7 @@ export function ClassesPage() {
       const [classesQuery, coursesQuery, modulesQuery] = await Promise.all([
         supabase.from("classes").select("id,name,description,status,meet_url").order("created_at", { ascending: false }),
         supabase.from("courses").select("id,name,language_code").order("name"),
-        supabase.from("modules").select("id,title,position,course_id").is("archived_at", null).order("course_id").order("position"),
+        supabase.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
       ]);
       if (classesQuery.error) throw classesQuery.error;
       if (coursesQuery.error) throw coursesQuery.error;
@@ -152,7 +152,7 @@ export function ClassesPage() {
     () => new Set((detail?.modules ?? []).map((item) => item.module_id)),
     [detail?.modules],
   );
-  const availableModules = modules.filter((item) => !linkedModuleIds.has(item.id));
+  const availableModules = modules.filter((item) => !item.archived_at && !linkedModuleIds.has(item.id));
   const availableStudents = (detail?.availableStudents ?? []).filter((student) =>
     student.full_name.toLocaleLowerCase("pt-BR").includes(studentSearch.trim().toLocaleLowerCase("pt-BR")),
   );
@@ -443,7 +443,7 @@ export function ClassesPage() {
                     return <span className="class-module-chip" key={linked.module_id}>
                       <strong>{module ? String(module.position).padStart(2,"0") : "—"}</strong>
                       <span>{module ? (defaultTitle ? "Módulo" : module.title) : "Não localizado"}</span>
-                      {course ? <small>{course.name}</small> : null}
+                      {course ? <small>{course.name}{module?.archived_at ? " · Arquivado" : ""}</small> : module?.archived_at ? <small>Arquivado</small> : null}
                     </span>;
                   })}
                 </div>

@@ -733,3 +733,28 @@
     font-size:19px;
   }
 }
+
+
+/* Fit the course selector and its add/edit/archive actions on mobile widths. */
+.mobile-shell--admin .activity-module-course-row {
+  grid-template-columns:minmax(0,1fr) auto;
+}
+.mobile-shell--admin .activity-course-actions {
+  display:grid;
+  grid-template-columns:repeat(3,38px);
+  gap:4px;
+  align-items:end;
+}
+.mobile-shell--admin .activity-course-actions .ui-button {
+  width:38px;
+  min-width:38px;
+  height:44px;
+  min-height:44px;
+  padding:0 !important;
+}
+.mobile-shell--admin .activity-course-actions .activity-module-create__course-button {
+  width:42px;
+  min-width:42px;
+  height:48px;
+  min-height:48px;
+}
