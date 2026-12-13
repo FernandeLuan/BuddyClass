@@ -48,4 +48,4 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           set -euo pipefail
-          supabase functions deploy suggest-evaluation --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy suggest-evaluation --project-ref "$SUPABASE_PROJECT_REF" --yes
