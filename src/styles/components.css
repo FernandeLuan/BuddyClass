@@ -550,3 +550,36 @@
   line-height: 1.5;
 }
 .student-welcome__notice strong { color: var(--ink); font-size: 12px; }
+
+
+/* Buddy activity reactions: the message bubble follows the current learning state. */
+.buddy-mascot[data-mood="success"] .buddy-mascot__speech,
+.buddy-mascot[data-mood="celebrating"] .buddy-mascot__speech {
+  border-color: #bfe9d7;
+  background: #f5fff9;
+}
+.buddy-mascot[data-mood="incorrect"] .buddy-mascot__speech {
+  border-color: #f1d9b2;
+  background: #fffaf1;
+}
+.buddy-mascot[data-mood="thinking"] .buddy-mascot__speech,
+.buddy-mascot[data-mood="listening"] .buddy-mascot__speech {
+  border-color: #cfe2f5;
+  background: #f7fbff;
+}
+.buddy-fallback--success .buddy-fallback__visor i,
+.buddy-fallback--celebrating .buddy-fallback__visor i {
+  background: #a9ffdd;
+  box-shadow: 0 0 8px #a9ffdd;
+}
+.buddy-fallback--incorrect .buddy-fallback__visor i {
+  background: #ffd28a;
+  box-shadow: 0 0 8px #ffd28a;
+}
+.buddy-fallback--celebrating {
+  animation: buddy-fallback-celebrate .52s ease-in-out infinite alternate;
+}
+@keyframes buddy-fallback-celebrate {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-5px) rotate(2deg); }
+}
