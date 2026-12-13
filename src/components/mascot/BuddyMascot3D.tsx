@@ -95,17 +95,17 @@ function BuddyModel({
     const blink = !reducedMotion && Math.sin(time * 0.68) > 0.994 ? 0.12 : 1;
     const eyeMood = success ? 0.72 : mode === "thinking" || mode === "listening" ? 0.88 : 1;
     if (leftEye.current) {
-      leftEye.current.scale.y = MathUtils.damp(leftEye.current.scale.y, blink * eyeMood, 18, delta);
+      leftEye.current.scale.y = MathUtils.damp(leftEye.current.scale.y, 0.15 * blink * eyeMood, 18, delta);
     }
     if (rightEye.current) {
-      rightEye.current.scale.y = MathUtils.damp(rightEye.current.scale.y, blink * eyeMood, 18, delta);
+      rightEye.current.scale.y = MathUtils.damp(rightEye.current.scale.y, 0.15 * blink * eyeMood, 18, delta);
     }
 
     if (mouth.current) {
       const talking = mode === "speaking" && !reducedMotion;
       const mouthTarget = talking ? 0.8 + Math.abs(Math.sin(time * 10)) * 1.2 : success ? 1.45 : 1;
-      mouth.current.scale.y = MathUtils.damp(mouth.current.scale.y, mouthTarget, 12, delta);
-      mouth.current.scale.x = MathUtils.damp(mouth.current.scale.x, success ? 1.25 : 1, 10, delta);
+      mouth.current.scale.y = MathUtils.damp(mouth.current.scale.y, 0.028 * mouthTarget, 12, delta);
+      mouth.current.scale.x = MathUtils.damp(mouth.current.scale.x, 0.09 * (success ? 1.25 : 1), 10, delta);
     }
 
     if (rightArm.current) {
