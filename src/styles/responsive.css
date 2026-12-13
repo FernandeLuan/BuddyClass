@@ -88,3 +88,29 @@
   }
   .skeleton-block { animation: none !important; }
 }
+
+
+/* Native page transitions with an immediate fallback in unsupported browsers. */
+@supports (view-transition-name: root) {
+  ::view-transition-group(root) { animation-duration: 240ms; }
+  ::view-transition-old(root) {
+    animation: buddy-page-out 100ms ease both;
+  }
+  ::view-transition-new(root) {
+    animation: buddy-page-in 220ms cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes buddy-page-out {
+    to { opacity: 0; transform: scale(.997); }
+  }
+  @keyframes buddy-page-in {
+    from { opacity: 0; transform: scale(.997); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
