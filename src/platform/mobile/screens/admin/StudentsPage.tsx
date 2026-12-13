@@ -5,8 +5,8 @@ import type { StudentRow } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
-import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
+import { Modal } from "../../../../components/ui/Modal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
@@ -44,6 +44,8 @@ export function StudentsPage() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [classId, setClassId] = useState("");
+  const [search, setSearch] = useState("");
+  const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
   const { confirm, notify } = useFeedback();
@@ -51,10 +53,30 @@ export function StudentsPage() {
   const loadError = queryError
     ? describeSupabaseError("Carregamento dos alunos", queryError)
     : "";
+  const activeCount = rows.filter((row) => row.account_status === "active").length;
+  const invitedCount = rows.filter((row) => row.account_status === "invited").length;
+  const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
+  const visibleRows = rows.filter((row) => {
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    if (!term) return true;
+    return [
+      row.profile?.full_name ?? "",
+      row.profile?.email ?? "",
+      row.profile?.phone ?? "",
+    ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
+  });
+
+  function openCreateModal() {
+    setFullName("");
+    setEmail("");
+    setPhone("");
+    setClassId("");
+    setCreateOpen(true);
+  }
 
   async function createStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) return;
+    if (!supabase || saving) return;
     setSaving(true);
     try {
       const { data: result, error } = await supabase.functions.invoke("invite-student", {
@@ -78,6 +100,7 @@ export function StudentsPage() {
         throw new Error(message);
       }
       if (result?.error) throw new Error(String(result.error));
+      setCreateOpen(false);
       setFullName("");
       setEmail("");
       setPhone("");
@@ -95,7 +118,6 @@ export function StudentsPage() {
 
   async function changeStudentStatus(row: StudentRow) {
     if (!supabase || updatingStudentId) return;
-
     const nextStatus = row.account_status === "inactive" ? "active" : "inactive";
     const studentName = row.profile?.full_name ?? "este aluno";
     const isActive = row.account_status === "active";
@@ -103,24 +125,21 @@ export function StudentsPage() {
     const confirmed = await confirm({
       title: isActive ? "Inativar acesso do aluno?" : isInvited ? "Cancelar convite?" : "Reativar acesso do aluno?",
       description: isActive
-        ? `${studentName} perderá o acesso às áreas de aluno. O histórico e os registros serão preservados.`
+        ? \`\${studentName} perderá o acesso às áreas de aluno. O histórico e os registros serão preservados.\`
         : isInvited
-          ? `O convite de ${studentName} será marcado como inativo. O cadastro permanecerá no histórico.`
-          : `${studentName} voltará a acessar o Buddy Class com o cadastro e o histórico existentes.`,
+          ? \`O convite de \${studentName} será marcado como inativo. O cadastro permanecerá no histórico.\`
+          : \`\${studentName} voltará a acessar o Buddy Class com o cadastro e o histórico existentes.\`,
       confirmLabel: isActive ? "Inativar acesso" : isInvited ? "Cancelar convite" : "Reativar acesso",
       tone: isActive || isInvited ? "danger" : "primary",
       icon: isActive ? "fa-user-lock" : isInvited ? "fa-envelope-circle-xmark" : "fa-user-check",
     });
     if (!confirmed) return;
-
     setUpdatingStudentId(row.profile_id);
     try {
-      const { error } = await supabase
-        .from("student_profiles")
+      const { error } = await supabase.from("student_profiles")
         .update({ account_status: nextStatus })
         .eq("profile_id", row.profile_id);
       if (error) throw error;
-
       invalidateCachedQueries("students:list");
       await refetch();
       notify(
@@ -139,62 +158,125 @@ export function StudentsPage() {
   }
 
   return (
-    <section className="feature-page">
-      <PageTitle title="Alunos" count={rows.length} countLabel="alunos" />
-      <form className="feature-panel form-panel" onSubmit={createStudent}>
-        <div className="form-panel__heading">
-          <span className="form-panel__icon"><i className="fa-solid fa-user-plus" /></span>
-          <div><h2>Novo aluno</h2><small>O aluno receberá um convite por e-mail para ativar o acesso.</small></div>
+    <section className="feature-page directory-page">
+      <header className="directory-heading">
+        <div>
+          <span className="section-heading__eyebrow">GESTÃO DE ESTUDANTES</span>
+          <h2>Alunos cadastrados</h2>
+          <p>{rows.length} cadastro(s) · {activeCount} com acesso ativo</p>
         </div>
-        <FormField label="Nome completo" htmlFor="student-full-name">
-          <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno" />
-        </FormField>
-        <FormField label="E-mail de acesso" htmlFor="student-email">
-          <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com" />
-        </FormField>
-        <FormField label="Telefone" htmlFor="student-phone" optional>
-          <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000" />
-        </FormField>
-        <FormField label="Vincular a uma turma" htmlFor="student-class" optional>
-          <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
-            <option value="">Sem turma por enquanto</option>
-            {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </FormField>
-        {loadError && rows.length === 0 ? <p className="inline-error" role="alert">{loadError}</p> : null}
-        <Button type="submit" isLoading={saving} loadingLabel="Enviando convite...">Cadastrar aluno e enviar convite</Button>
-      </form>
-      <div className="feature-panel">
+        <Button type="button" onClick={openCreateModal} aria-label="Cadastrar novo aluno">
+          <i className="fa-solid fa-plus" aria-hidden="true" />
+          Novo
+        </Button>
+      </header>
+
+      <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo dos alunos">
+        <article className="overview-stat overview-stat--green">
+          <span className="overview-stat__icon"><i className="fa-solid fa-user-check" /></span>
+          <span className="overview-stat__copy"><strong>{activeCount}</strong><small>Ativos</small></span>
+          <span className="overview-stat__track"><i style={{ width: rows.length ? \`\${activeCount / rows.length * 100}%\` : "0%" }} /></span>
+        </article>
+        <article className="overview-stat overview-stat--amber">
+          <span className="overview-stat__icon"><i className="fa-solid fa-envelope" /></span>
+          <span className="overview-stat__copy"><strong>{invitedCount}</strong><small>Convites</small></span>
+          <span className="overview-stat__track"><i style={{ width: rows.length ? \`\${invitedCount / rows.length * 100}%\` : "0%" }} /></span>
+        </article>
+        <article className="overview-stat overview-stat--slate">
+          <span className="overview-stat__icon"><i className="fa-solid fa-user-lock" /></span>
+          <span className="overview-stat__copy"><strong>{inactiveCount}</strong><small>Inativos</small></span>
+          <span className="overview-stat__track"><i style={{ width: rows.length ? \`\${inactiveCount / rows.length * 100}%\` : "0%" }} /></span>
+        </article>
+      </div>
+
+      <section className="feature-panel directory-list-panel">
+        <div className="directory-list-heading">
+          <div>
+            <strong>Todos os alunos</strong>
+            <small>Consulte cadastros e gerencie os acessos.</small>
+          </div>
+          <span className="page-count">{rows.length}</span>
+        </div>
+        <label className="directory-search">
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nome, e-mail ou telefone" aria-label="Buscar alunos" />
+        </label>
         {loadError && rows.length > 0 ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {loadError}</p> : null}
         {isLoading ? <ListSkeleton rows={4} /> :
           !data && queryError ? <p className="inline-error" role="alert">{loadError}</p> :
-          rows.length === 0 ? <EmptyState icon="fa-users" title="Nenhum aluno cadastrado" description="Cadastre o primeiro aluno pelo formulário acima. Ele receberá um convite para ativar o acesso." /> :
-          <div className="student-list">
-            {rows.map((row) => (
-              <article className="student-row" key={row.profile_id}>
-                <span className="student-row__avatar">{(row.profile?.full_name ?? "A").slice(0, 1).toUpperCase()}</span>
-                <div className="student-row__copy">
-                  <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
-                  <small>{row.profile?.email ?? "Sem e-mail"} · {row.profile?.phone ? row.profile.phone + " · " : ""}Desde {new Date(row.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</small>
-                  <div className="student-row__footer">
-                    <span className={`status-pill status-pill--${row.account_status}`}>
-                      {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
-                    </span>
-                    <button
-                      className={row.account_status === "inactive" ? "text-button student-row__action" : "text-button text-button--danger student-row__action"}
-                      type="button"
-                      onClick={() => void changeStudentStatus(row)}
-                      disabled={updatingStudentId !== null}
-                      aria-label={row.account_status === "active" ? "Inativar acesso de " + (row.profile?.full_name ?? "aluno") : row.account_status === "invited" ? "Cancelar convite de " + (row.profile?.full_name ?? "aluno") : "Reativar acesso de " + (row.profile?.full_name ?? "aluno")}
-                    >
-                      {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "active" ? "Inativar acesso" : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
-                    </button>
+          visibleRows.length === 0 ? (
+            <EmptyState
+              icon={search ? "fa-magnifying-glass" : "fa-users"}
+              title={search ? "Nenhum resultado" : "Nenhum aluno cadastrado"}
+              description={search ? "Tente buscar por outro nome, e-mail ou telefone." : "Cadastre o primeiro aluno pelo botão Novo. Ele receberá um convite para ativar o acesso."}
+            />
+          ) : (
+            <div className="student-list">
+              {visibleRows.map((row) => (
+                <article className="student-row directory-student-row" key={row.profile_id}>
+                  <span className={\`student-row__avatar student-row__avatar--\${row.account_status}\`}>
+                    {(row.profile?.full_name ?? "A").slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="student-row__copy">
+                    <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
+                    <small>{row.profile?.email ?? "Sem e-mail"}{row.profile?.phone ? " · " + row.profile.phone : ""}</small>
+                    <div className="student-row__footer">
+                      <span className={\`status-pill status-pill--\${row.account_status}\`}>
+                        {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
+                      </span>
+                      <button
+                        className={row.account_status === "inactive" ? "text-button student-row__action" : "text-button text-button--danger student-row__action"}
+                        type="button"
+                        onClick={() => void changeStudentStatus(row)}
+                        disabled={updatingStudentId !== null}
+                        aria-label={row.account_status === "active" ? "Inativar acesso de " + (row.profile?.full_name ?? "aluno") : row.account_status === "invited" ? "Cancelar convite de " + (row.profile?.full_name ?? "aluno") : "Reativar acesso de " + (row.profile?.full_name ?? "aluno")}
+                      >
+                        {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "active" ? "Inativar acesso" : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>}
-      </div>
+                  <small className="directory-student-row__date">Desde {new Date(row.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</small>
+                </article>
+              ))}
+            </div>
+          )}
+      </section>
+
+      {createOpen ? (
+        <Modal
+          title="Novo aluno"
+          description="O aluno receberá um convite por e-mail para ativar o acesso."
+          eyebrow="ALUNOS"
+          icon="fa-user-plus"
+          className="directory-create-modal"
+          onClose={() => { if (!saving) setCreateOpen(false); }}
+          closeOnBackdrop={!saving}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
+              <Button type="submit" form="create-student-form" isLoading={saving} loadingLabel="Enviando convite...">Cadastrar aluno</Button>
+            </>
+          }
+        >
+          <form id="create-student-form" className="modal-form" onSubmit={createStudent}>
+            <FormField label="Nome completo" htmlFor="student-full-name">
+              <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno" />
+            </FormField>
+            <FormField label="E-mail de acesso" htmlFor="student-email">
+              <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com" />
+            </FormField>
+            <FormField label="Telefone" htmlFor="student-phone" optional>
+              <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000" />
+            </FormField>
+            <FormField label="Vincular a uma turma" htmlFor="student-class" optional>
+              <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
+                <option value="">Sem turma por enquanto</option>
+                {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </FormField>
+          </form>
+        </Modal>
+      ) : null}
     </section>
   );
 }
