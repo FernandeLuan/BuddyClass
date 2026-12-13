@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile } from "./app/types";
@@ -45,6 +45,45 @@ function AdminPageContent({
       return <PlaceholderPage page={page} />;
     default:
       return null;
+  }
+}
+
+class AdminPageErrorBoundary extends Component<{
+  children: ReactNode;
+  onNavigate: (page: AdminPage) => void;
+}, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("Falha ao renderizar a área administrativa:", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <section className="feature-page">
+          <div className="feature-panel" role="alert">
+            <span className="section-heading__eyebrow">ERRO AO ABRIR A ÁREA</span>
+            <h1>Não foi possível carregar esta tela</h1>
+            <p>O restante do Buddy Class continua disponível. Tente abrir a área novamente ou volte ao início.</p>
+            <p className="inline-error"><strong>Detalhe técnico:</strong> {this.state.error.message || "Erro de renderização sem mensagem."}</p>
+            <div className="form-actions">
+              <button type="button" className="button button--primary" onClick={() => this.setState({ error: null })}>
+                Tentar novamente
+              </button>
+              <button type="button" className="button button--secondary" onClick={() => this.props.onNavigate("Início")}>
+                Voltar ao início
+              </button>
+            </div>
+          </div>
+        </section>
+      );
+    }
+    return this.props.children;
   }
 }
 
@@ -212,7 +251,9 @@ export default function App() {
 
   const displayName = profile.full_name || session.user.email || "Professor";
   const content = (
-    <AdminPageContent page={page} onNavigate={navigate} />
+    <AdminPageErrorBoundary key={page} onNavigate={navigate}>
+      <AdminPageContent page={page} onNavigate={navigate} />
+    </AdminPageErrorBoundary>
   );
 
   return (
