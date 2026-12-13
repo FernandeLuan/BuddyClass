@@ -6,6 +6,7 @@ import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
+import { Modal } from "../../../../components/ui/Modal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type ChargeStatus = "pending" | "paid" | "canceled";
@@ -28,7 +29,7 @@ type ChargeFilter = "all" | ChargeStatus;
 
 function localDateValue() {
   const today = new Date();
-  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
 }
 
 function formatMoney(amount: number, currency: string) {
@@ -36,20 +37,13 @@ function formatMoney(amount: number, currency: string) {
   try {
     return new Intl.NumberFormat("pt-BR", { style: "currency", currency: code }).format(amount);
   } catch {
-    return `${amount.toFixed(2)} ${code}`;
+    return amount.toFixed(2) + " " + code;
   }
 }
 
 function formatDate(value: string) {
   return new Date(value + "T12:00:00").toLocaleDateString("pt-BR");
 }
-
-const filterOptions: { value: ChargeFilter; label: string }[] = [
-  { value: "all", label: "Todas" },
-  { value: "pending", label: "Em aberto" },
-  { value: "paid", label: "Pagas" },
-  { value: "canceled", label: "Canceladas" },
-];
 
 export function FinancePage() {
   const { data, isLoading, error, refetch } = useCachedQuery<FinanceData>(
@@ -80,6 +74,9 @@ export function FinancePage() {
   const [amount, setAmount] = useState("");
   const [dueDate, setDueDate] = useState(localDateValue);
   const [filter, setFilter] = useState<ChargeFilter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyChargeId, setBusyChargeId] = useState<string | null>(null);
   const { confirm, notify } = useFeedback();
@@ -101,9 +98,36 @@ export function FinancePage() {
     { pending: 0, paid: 0, canceled: 0, counts: { pending: 0, paid: 0, canceled: 0 } },
   ), [charges]);
 
-  const visibleCharges = filter === "all" ? charges : charges.filter((charge) => charge.status === filter);
+  const totalValue = totals.pending + totals.paid + totals.canceled;
+  const percent = (value: number) => totalValue > 0 ? (value / totalValue * 100) + "%" : "0%";
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
   const studentEmail = (id: string) => students.find((student) => student.profile_id === id)?.profile?.email ?? "";
+
+  const visibleCharges = charges.filter((charge) => {
+    const matchesStatus = filter === "all" || charge.status === filter;
+    const term = search.trim().toLocaleLowerCase("pt-BR");
+    const matchesSearch = !term || [
+      studentName(charge.student_id),
+      studentEmail(charge.student_id),
+      formatMoney(Number(charge.amount), charge.currency),
+      formatDate(charge.due_date),
+    ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
+    return matchesStatus && matchesSearch;
+  });
+
+  const filterOptions: { value: ChargeFilter; label: string; count: number }[] = [
+    { value: "all", label: "Todas", count: charges.length },
+    { value: "pending", label: "Em aberto", count: totals.counts.pending },
+    { value: "paid", label: "Pagas", count: totals.counts.paid },
+    { value: "canceled", label: "Canceladas", count: totals.counts.canceled },
+  ];
+
+  function openCreateModal() {
+    setStudentId(activeStudents[0]?.profile_id ?? "");
+    setAmount("");
+    setDueDate(localDateValue());
+    setCreateOpen(true);
+  }
 
   async function createCharge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,6 +146,7 @@ export function FinancePage() {
         due_date: dueDate,
       });
       if (insertError) throw insertError;
+      setCreateOpen(false);
       setAmount("");
       setDueDate(localDateValue());
       invalidateCachedQueries("admin:finance");
@@ -138,7 +163,7 @@ export function FinancePage() {
     if (!supabase || busyChargeId) return;
     const confirmed = await confirm({
       title: "Confirmar pagamento?",
-      description: `Registrar o recebimento de ${formatMoney(Number(charge.amount), charge.currency)} de ${studentName(charge.student_id)}?`,
+      description: "Registrar o recebimento de " + formatMoney(Number(charge.amount), charge.currency) + " de " + studentName(charge.student_id) + "?",
       confirmLabel: "Confirmar pagamento",
       tone: "primary",
       icon: "fa-circle-check",
@@ -162,7 +187,7 @@ export function FinancePage() {
     if (!supabase || busyChargeId) return;
     const confirmed = await confirm({
       title: "Cancelar cobrança?",
-      description: `A cobrança de ${formatMoney(Number(charge.amount), charge.currency)} para ${studentName(charge.student_id)} será cancelada. O registro permanecerá no histórico financeiro.`,
+      description: "A cobrança de " + formatMoney(Number(charge.amount), charge.currency) + " para " + studentName(charge.student_id) + " será cancelada. O registro permanecerá no histórico financeiro.",
       confirmLabel: "Cancelar cobrança",
       tone: "danger",
       icon: "fa-file-circle-xmark",
@@ -185,106 +210,179 @@ export function FinancePage() {
   const loadError = error ? describeSupabaseError("Financeiro", error) : "";
 
   return (
-    <section className="feature-page">
-      {isLoading ? <ListSkeleton rows={3} /> : null}
+    <section className="feature-page finance-page directory-page">
+      {isLoading ? <ListSkeleton rows={4} /> : null}
       {!isLoading && loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
       {!isLoading && !loadError ? (
         <>
-          <div className="finance-summary" aria-label="Resumo financeiro">
-            <article className="finance-summary__card finance-summary__card--pending">
-              <small>Em aberto · {totals.counts.pending}</small>
-              <strong>{formatMoney(totals.pending, "BRL")}</strong>
+          <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
+            <article className="overview-stat overview-stat--amber">
+              <span className="overview-stat__icon"><i className="fa-solid fa-clock" /></span>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.pending, "BRL")}</strong>
+                <small>Em aberto · {totals.counts.pending}</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: percent(totals.pending) }} /></span>
             </article>
-            <article className="finance-summary__card finance-summary__card--paid">
-              <small>Recebido · {totals.counts.paid}</small>
-              <strong>{formatMoney(totals.paid, "BRL")}</strong>
+            <article className="overview-stat overview-stat--green">
+              <span className="overview-stat__icon"><i className="fa-solid fa-circle-check" /></span>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.paid, "BRL")}</strong>
+                <small>Recebido · {totals.counts.paid}</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: percent(totals.paid) }} /></span>
             </article>
-            <article className="finance-summary__card">
-              <small>Cancelado · {totals.counts.canceled}</small>
-              <strong>{formatMoney(totals.canceled, "BRL")}</strong>
+            <article className="overview-stat overview-stat--slate">
+              <span className="overview-stat__icon"><i className="fa-solid fa-ban" /></span>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.canceled, "BRL")}</strong>
+                <small>Cancelado · {totals.counts.canceled}</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: percent(totals.canceled) }} /></span>
             </article>
           </div>
 
-          <div className="finance-layout">
-            <form className="feature-panel finance-form" onSubmit={createCharge}>
-              <div className="finance-form__heading">
-                <div><h2>Registrar cobrança</h2><p>Lançamento individual para um aluno ativo.</p></div>
-                <span className="finance-form__icon" aria-hidden="true"><i className="fa-solid fa-file-invoice-dollar" /></span>
-              </div>
-              <FormField label="Aluno" htmlFor="charge-student">
-                <select id="charge-student" value={studentId} onChange={(event) => setStudentId(event.target.value)} required disabled={activeStudents.length === 0}>
-                  <option value="">Selecione um aluno</option>
-                  {activeStudents.map((student) => <option key={student.profile_id} value={student.profile_id}>{student.profile?.full_name ?? "Aluno"}</option>)}
-                </select>
-              </FormField>
-              <FormField label="Valor da cobrança" htmlFor="charge-amount">
-                <div className="finance-amount-field">
-                  <span>R$</span>
-                  <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required />
-                </div>
-              </FormField>
-              <FormField label="Data de vencimento" htmlFor="charge-due-date">
-                <div className="finance-date-field">
-                  <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
-                </div>
-              </FormField>
-              {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
-              <Button type="submit" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate}>
-                Registrar cobrança
-              </Button>
-            </form>
+          <div className="finance-toolbar student-toolbar">
+            <label className="directory-search">
+              <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Buscar cobrança"
+                aria-label="Buscar por aluno, e-mail, valor ou vencimento"
+              />
+            </label>
+            <button
+              type="button"
+              className={filterOpen || filter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
+              aria-label="Filtrar cobranças"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((value) => !value)}
+            >
+              <i className="fa-solid fa-sliders" aria-hidden="true" />
+              {filter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
+            </button>
+            <button
+              type="button"
+              className="student-toolbar__add"
+              onClick={openCreateModal}
+              aria-label="Registrar cobrança"
+              title="Registrar cobrança"
+            >
+              <i className="fa-solid fa-plus" aria-hidden="true" />
+            </button>
+          </div>
 
-            <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">
-              <div className="finance-section__heading">
-                <div><h2 id="finance-charges-title">Cobranças</h2><p className="form-hint">{charges.length} lançamento(s) registrados</p></div>
+          {filterOpen ? (
+            <div className="student-filter-menu" role="group" aria-label="Filtrar cobranças por situação">
+              {filterOptions.map((option) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  className={filter === option.value ? "student-filter-menu__option is-active" : "student-filter-menu__option"}
+                  aria-pressed={filter === option.value}
+                  onClick={() => { setFilter(option.value); setFilterOpen(false); }}
+                >
+                  <span>{option.label}</span><strong>{option.count}</strong>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">
+            <div className="finance-section__heading">
+              <div>
+                <h2 id="finance-charges-title">Cobranças registradas</h2>
+                <p className="form-hint">{visibleCharges.length} de {charges.length} lançamento(s)</p>
               </div>
-              <div className="finance-filters" role="group" aria-label="Filtrar cobranças">
-                {filterOptions.map((option) => (
-                  <button key={option.value} type="button" aria-pressed={filter === option.value} onClick={() => setFilter(option.value)}>
-                    {option.label}
-                  </button>
+              <span className="page-count">{charges.length}</span>
+            </div>
+
+            {visibleCharges.length === 0 ? (
+              <div className="finance-empty">
+                <EmptyState
+                  icon={search || filter !== "all" ? "fa-filter-circle-xmark" : "fa-receipt"}
+                  title={search || filter !== "all" ? "Nenhuma cobrança encontrada" : "Nenhuma cobrança registrada"}
+                  description={search || filter !== "all" ? "Ajuste a busca ou selecione outra situação no filtro." : "Use o botão + para registrar a primeira cobrança individual."}
+                />
+              </div>
+            ) : (
+              <div className="charge-list">
+                {visibleCharges.map((charge) => (
+                  <article className="charge-row" key={charge.id}>
+                    <div className="charge-row__top">
+                      <div className="charge-row__identity">
+                        <strong>{studentName(charge.student_id)}</strong>
+                        <small>{studentEmail(charge.student_id)}</small>
+                      </div>
+                      <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
+                    </div>
+                    <div className="charge-row__meta">
+                      <span>Vencimento: {formatDate(charge.due_date)}</span>
+                      <span className={"status-pill status-pill--" + charge.status}>
+                        {charge.status === "pending" ? "Em aberto" : charge.status === "paid" ? "Pago" : "Cancelado"}
+                      </span>
+                    </div>
+                    {charge.status === "pending" ? (
+                      <div className="charge-row__actions">
+                        <button className="text-button" type="button" onClick={() => void confirmPayment(charge)} disabled={busyChargeId !== null}>
+                          <i className="fa-solid fa-check" aria-hidden="true" />
+                          {busyChargeId === charge.id ? "Processando..." : "Confirmar pagamento"}
+                        </button>
+                        <button className="text-button text-button--danger" type="button" onClick={() => void cancelCharge(charge)} disabled={busyChargeId !== null}>
+                          Cancelar cobrança
+                        </button>
+                      </div>
+                    ) : null}
+                  </article>
                 ))}
               </div>
-              {visibleCharges.length === 0 ? (
-                <div className="finance-empty">
-                  <EmptyState
-                    icon="fa-receipt"
-                    title={filter === "all" ? "Nenhuma cobrança registrada" : "Nenhuma cobrança neste filtro"}
-                    description={filter === "all" ? "Use o formulário para registrar o primeiro lançamento individual." : "Não há cobranças com este status."}
-                  />
-                </div>
-              ) : (
-                <div className="charge-list">
-                  {visibleCharges.map((charge) => (
-                    <article className="charge-row" key={charge.id}>
-                      <div className="charge-row__top">
-                        <div className="charge-row__identity">
-                          <strong>{studentName(charge.student_id)}</strong>
-                          <small>{studentEmail(charge.student_id)}</small>
-                        </div>
-                        <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
-                      </div>
-                      <div className="charge-row__meta">
-                        <span>Vencimento: {formatDate(charge.due_date)}</span>
-                        <span className={`status-pill status-pill--${charge.status}`}>{charge.status === "pending" ? "Em aberto" : charge.status === "paid" ? "Pago" : "Cancelado"}</span>
-                      </div>
-                      {charge.status === "pending" ? (
-                        <div className="charge-row__actions">
-                          <button className="text-button" type="button" onClick={() => void confirmPayment(charge)} disabled={busyChargeId !== null}>
-                            <i className="fa-solid fa-check" aria-hidden="true" />
-                            {busyChargeId === charge.id ? "Processando..." : "Confirmar pagamento"}
-                          </button>
-                          <button className="text-button text-button--danger" type="button" onClick={() => void cancelCharge(charge)} disabled={busyChargeId !== null}>Cancelar cobrança</button>
-                        </div>
-                      ) : null}
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
+            )}
+          </section>
         </>
+      ) : null}
+
+      {createOpen ? (
+        <Modal
+          title="Registrar cobrança"
+          description="Lançamento individual para um aluno ativo."
+          eyebrow="FINANCEIRO"
+          icon="fa-file-invoice-dollar"
+          className="directory-create-modal"
+          onClose={() => { if (!saving) setCreateOpen(false); }}
+          closeOnBackdrop={!saving}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
+              <Button type="submit" form="create-charge-form" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate}>
+                Registrar cobrança
+              </Button>
+            </>
+          }
+        >
+          <form id="create-charge-form" className="modal-form" onSubmit={createCharge}>
+            <FormField label="Aluno" htmlFor="charge-student">
+              <select id="charge-student" value={studentId} onChange={(event) => setStudentId(event.target.value)} required disabled={activeStudents.length === 0}>
+                <option value="">Selecione um aluno</option>
+                {activeStudents.map((student) => <option key={student.profile_id} value={student.profile_id}>{student.profile?.full_name ?? "Aluno"}</option>)}
+              </select>
+            </FormField>
+            <FormField label="Valor da cobrança" htmlFor="charge-amount">
+              <div className="finance-amount-field">
+                <span>R$</span>
+                <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required />
+              </div>
+            </FormField>
+            <FormField label="Data de vencimento" htmlFor="charge-due-date">
+              <div className="finance-date-field">
+                <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+              </div>
+            </FormField>
+            {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
+          </form>
+        </Modal>
       ) : null}
     </section>
   );
