@@ -1,4 +1,5 @@
 -- Grant authenticated users the SQL privileges required by the teacher-facing pages.
+-- This migration is applied automatically on pushes to main by GitHub Actions.
 -- Row Level Security remains enabled on all three tables and still decides which
 -- rows can be read or changed. These grants do not bypass RLS.
 
