@@ -40,6 +40,10 @@ function RobotScene({ mode, isWaving }: { mode: BuddyMood; isWaving: boolean }) 
     if (head.current && !reducedMotion) {
       head.current.rotation.x = MathUtils.damp(head.current.rotation.x, -pointer.y * 0.1, 4, delta);
     }
+    if (rightArm.current) {
+      const wave = isWaving && !reducedMotion ? Math.sin(time * 10) * 0.38 : 0;
+      rightArm.current.rotation.z = MathUtils.damp(rightArm.current.rotation.z, wave, 9, delta);
+    }
     const blink = Math.sin(time * 0.72) > 0.994 ? 0.12 : 1;
     if (leftEye.current) leftEye.current.scale.y = MathUtils.damp(leftEye.current.scale.y, reducedMotion ? 1 : blink, 18, delta);
     if (rightEye.current) rightEye.current.scale.y = MathUtils.damp(rightEye.current.scale.y, reducedMotion ? 1 : blink, 18, delta);
@@ -122,14 +126,16 @@ function RobotScene({ mode, isWaving }: { mode: BuddyMood; isWaving: boolean }) 
         <meshBasicMaterial color="#f3fbff" />
       </mesh>
 
-      <mesh position={[0.56, 0.06, 0.02]} rotation={[0, 0, 0.34]}>
-        <capsuleGeometry args={[0.11, 0.43, 4, 8]} />
-        <meshStandardMaterial color="#e7f5fb" roughness={0.34} />
-      </mesh>
-      <mesh position={[0.63, -0.15, 0.16]}>
-        <sphereGeometry args={[0.15, 24, 18]} />
-        <meshStandardMaterial color="#20bde8" metalness={0.15} roughness={0.24} />
-      </mesh>
+      <group ref={rightArm} position={[0.52, 0.06, 0.02]}>
+        <mesh position={[0.04, 0, 0]} rotation={[0, 0, 0.34]}>
+          <capsuleGeometry args={[0.11, 0.43, 4, 8]} />
+          <meshStandardMaterial color="#e7f5fb" roughness={0.34} />
+        </mesh>
+        <mesh position={[0.11, -0.21, 0.14]}>
+          <sphereGeometry args={[0.15, 24, 18]} />
+          <meshStandardMaterial color="#20bde8" metalness={0.15} roughness={0.24} />
+        </mesh>
+      </group>
 
       {/* Cabeça e visor */}
       <group ref={head} position={[0, 0.94, 0]}>
@@ -216,6 +222,7 @@ export function BuddyMascot3D({
         }}
       >
         <Canvas
+          frameloop={interactive || size === "large" || mode === "loading" ? "always" : "demand"}
           dpr={[1, 1.5]}
           camera={{ position: [0, 0.04, 4.6], fov: 34 }}
           gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
