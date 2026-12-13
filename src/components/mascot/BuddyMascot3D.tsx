@@ -125,6 +125,14 @@ function RobotScene({ mode, isWaving }: { mode: BuddyMood; isWaving: boolean }) 
         <boxGeometry args={[0.28, 0.018, 0.012]} />
         <meshBasicMaterial color="#f3fbff" />
       </mesh>
+      <mesh position={[-0.49, -0.045, 0.335]}>
+        <boxGeometry args={[0.22, 0.014, 0.012]} />
+        <meshBasicMaterial color="#79dafa" />
+      </mesh>
+      <mesh position={[-0.49, -0.195, 0.335]}>
+        <boxGeometry args={[0.19, 0.014, 0.012]} />
+        <meshBasicMaterial color="#79dafa" />
+      </mesh>
 
       <group ref={rightArm} position={[0.52, 0.06, 0.02]}>
         <mesh position={[0.04, 0, 0]} rotation={[0, 0, 0.34]}>
