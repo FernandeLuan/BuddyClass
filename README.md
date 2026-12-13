@@ -7,7 +7,7 @@ Plataforma privada de apoio às aulas de inglês, com áreas separadas para prof
 - Gestão de alunos, turmas e matrículas.
 - Agenda e links de Google Meet.
 - Biblioteca pedagógica com módulos e unidades.
-- Preparações, atividades, respostas e feedback.
+- Atividades cadastradas pelo professor, respostas dos alunos e feedback.
 - Acompanhamento de progresso.
 - Gestão financeira manual por aluno.
 - Notificações internas.
@@ -79,11 +79,10 @@ Manter custo recorrente adicional em R$0. Não ativar serviços pagos, upgrades 
 
 O mobile já tem os fluxos pedagógicos principais:
 - Biblioteca para organizar curso, módulo, unidade e liberar conteúdo a turmas existentes.
-- Atividades com etapa pedagógica separada do formato e itens individuais de vocabulário, frases ou resposta livre.
+- Atividades cadastradas pelo professor em módulos, com perguntas e respostas de referência privadas.
 - Gabarito e critérios de correção em tabela separada, com acesso restrito ao professor.
-- Área de aprendizagem do aluno, vinculada às matrículas ativas existentes, com respostas por item, até três tentativas e histórico pedagógico.
-- Preparação pré-aula marcada como concluída quando o aluno envia a atividade.
-- Fila do professor com pendentes, correções enviadas e preparações recebidas para consulta antes/durante a aula.
+- Área do aluno vinculada às matrículas ativas: exibe somente atividades liberadas pelo professor para suas turmas, permite responder às perguntas, acompanhar correções e consultar até três tentativas.
+- Fila do professor para acompanhar respostas pendentes, correções publicadas e o histórico de devolutivas.
 - Sugestão de correção com Gemini no servidor; o professor revisa e publica.
 - Notificação criada automaticamente quando o professor publica a correção e exibida no sino da conta do aluno.
 

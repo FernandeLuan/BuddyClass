@@ -9,17 +9,16 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 ## Funcionalidades confirmadas no código
 
 - Autenticação Supabase e leitura do perfil com distinção entre erro, ausência de perfil e sessão válida.
-- Dashboard de administração com métricas, próximas aulas e atalhos. O banner fixo de saudação e os cards vazios de preparações/alunos foram removidos.
+- Dashboard de administração com métricas, próximas aulas e atalhos; os três indicadores do dia ficam reunidos em um único cartão de resumo.
 - Agenda com criação de encontros, recorrência semanal, remarcação e cancelamento individual.
 - Lista administrativa dos alunos, com criação por convite e ações para inativar, cancelar convite e reativar acesso.
 - Criação e listagem de turmas.
 - Biblioteca para organizar cursos, módulos e unidades, gerar a primeira versão de uma unidade e liberar conteúdo para uma turma.
-- Atividades com etapa pedagógica separada do formato e itens individuais de vocabulário, frase ou resposta livre.
+- Atividades criadas pelo professor em módulos, com perguntas e respostas de referência privadas.
 - Gabaritos em tabela privada, protegida por RLS para o professor.
-- Área do aluno vinculada à matrícula ativa, com atividades liberadas, respostas por item e até três tentativas.
+- Área do aluno vinculada à matrícula ativa; exibe atividades liberadas para a turma e permite responder às perguntas, consultar correções e histórico de até três tentativas.
 - Uma nova tentativa depende da avaliação anterior publicada pelo professor.
-- Submissão de preparação atualiza o registro pedagógico `student_preparations`.
-- Fila do professor separa pendentes, correções enviadas e preparações recebidas para consulta antes/durante a aula.
+- Fila do professor acompanha respostas pendentes, correções publicadas e o histórico de devolutivas.
 - Assistência Gemini via Supabase Edge Function, apenas como sugestão. O professor continua responsável por editar e publicar.
 - Trigger do banco cria notificação ao aluno somente depois da publicação do feedback do professor.
 - Central de notificações com contador, marcação como lida, filtro por destinatário e atualização Realtime.
@@ -58,7 +57,7 @@ Opcional: definir `APP_ORIGIN` para restringir CORS ao domínio publicado do Bud
 
 1. Não foi possível executar um fluxo ponta a ponta com credenciais reais e duas contas distintas nesta revisão.
 2. Testar o bloqueio de gabarito com conta aluno e a permissão de consulta/correção com conta professor.
-3. Testar envio da preparação, limite de tentativas, feedback publicado e notificação gerada.
+3. Testar envio de atividade, limite de tentativas, feedback publicado e notificação gerada.
 4. Confirmar o secret `GEMINI_API_KEY` no Supabase e gerar uma avaliação controlada em ambiente real.
 5. Confirmar a publicação do frontend no Cloudflare.
 6. Testar Realtime, responsividade e acessibilidade em Safari/iPhone.

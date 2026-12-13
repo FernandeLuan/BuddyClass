@@ -11,7 +11,7 @@ import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type Related<T> = T | T[] | null;
 type Item = { id:string; activity_id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
-type ActivityDetail = {title:string;instructions:string;activity_phase:string;activity_items:Item[]};
+type ActivityDetail = {title:string;instructions:string;activity_items:Item[]};
 type ResponseRow = {
   id:string; activity_id:string; enrollment_id:string; response_text:string; attempt_number:number; submitted_at:string;
   activity:Related<ActivityDetail>;
@@ -79,7 +79,7 @@ export function ActivitiesPage(){
     const activityIds=[...new Set(base.map(r=>r.activity_id))];
     const enrollmentIds=[...new Set(base.map(r=>r.enrollment_id))];
     const [activitiesQ,enrollmentsQ,evaluationsQ,itemsQ]=await Promise.all([
-      supabase.from("activities").select("id,title,instructions,activity_phase").in("id",activityIds),
+      supabase.from("activities").select("id,title,instructions").in("id",activityIds),
       supabase.from("enrollments").select("id,student_id").in("id",enrollmentIds),
       supabase.from("evaluation_attempts").select("id,response_id,evaluator,published_at,result,feedback,created_at").in("response_id",responseIds).order("created_at",{ascending:false}),
       supabase.from("activity_items").select("id,activity_id,item_type,prompt,context,position").in("activity_id",activityIds).order("position"),

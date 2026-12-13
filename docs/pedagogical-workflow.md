@@ -1,57 +1,45 @@
-# Fluxo pedagógico do BuddyClass
+# Fluxo de atividades do Buddy Class
 
-## Limites desta entrega
+## Princípio do produto
 
-Esta área não cria cadastro paralelo, ficha administrativa nem histórico cadastral do aluno. Ela utiliza a identidade e as matrículas ativas já existentes. O histórico de tentativas descrito aqui é estritamente pedagógico e pertence às atividades.
+O Buddy Class trabalha com **atividades cadastradas previamente pelo professor e liberadas aos alunos**. Não existe uma etapa separada de preparação pré-aula, banco de palavras ou atividade de tradução como fluxo do produto.
 
 ## Fluxo do professor
 
-1. Na Biblioteca, criar curso, módulo e unidade. Ao criar a unidade, o sistema cria a primeira versão.
-2. Liberar a unidade para uma turma existente. O RPC valida o papel admin e associa o módulo à turma.
-3. Em Atividades, escolher unidade, turma, etapa pedagógica (preparação pré-aula, durante a aula, avaliação ou revisão) e formato (banco de palavras, tradução, construção de frases, perguntas e respostas, listening, conversação ou revisão escrita).
-4. Adicionar itens individuais de vocabulário, frases ou resposta livre. Cada item tem enunciado, contexto opcional e gabarito privado.
-5. A tabela `activity_item_keys` tem RLS exclusiva do professor. O aluno não recebe as respostas esperadas.
-6. A fila **Pendentes** mostra submissões aguardando correção; **Enviadas** preserva as devolutivas publicadas; **Preparações** separa o que a turma entregou antes do encontro, para consulta antes e durante a aula.
-7. O professor pode pedir uma sugestão de IA, editar resultado e feedback, ou corrigir tudo manualmente.
-8. Ao enviar feedback com `published_at`, o trigger cria uma notificação idempotente para o aluno.
+1. Organizar o conteúdo na Biblioteca, usando cursos e módulos.
+2. Em **Atividades**, cadastrar o título, as orientações e as perguntas. O professor pode adicionar respostas de referência privadas para apoiar a correção.
+3. Associar o módulo às turmas que devem receber o conteúdo.
+4. Selecionar até quatro atividades por lote. O lote começa como rascunho e só fica disponível aos alunos depois da ação **Liberar lote**.
+5. Acompanhar as respostas na fila de atividades: pendentes, enviadas/corrigidas e histórico.
+6. Corrigir manualmente ou solicitar uma sugestão da IA. A sugestão precisa ser revisada pelo professor; somente a publicação do feedback envia a devolutiva ao aluno.
 
 ## Fluxo do aluno
 
-- O aluno vê atividades de unidades liberadas para suas matrículas ativas.
-- Responde cada item separadamente e envia a preparação/atividade de uma vez.
-- O envio passa pelo RPC `submit_student_response`, que valida usuário, matrícula, liberação e sequência de até três tentativas. Uma nova tentativa só é liberada depois da publicação da correção anterior pelo professor.
-- O envio de uma atividade da etapa `preparation` marca a conclusão em `student_preparations` dentro de um trigger do banco.
-- Enquanto aguarda a correção, o aluno vê o estado de espera e não pode enviar uma nova tentativa.
-- Depois da publicação, vê o feedback do professor, o resultado e o histórico de tentativas pedagógicas.
-- O sino mostra apenas notificações cujo `recipient_id` corresponde ao usuário autenticado.
-
-## Inteligência artificial
-
-A Edge Function `supabase/functions/suggest-evaluation` consulta a resposta, a atividade e o gabarito privado no Supabase, valida a sessão e o papel de administrador e chama o modelo `gemini-3.8-flash` pela API Gemini `generateContent`. O Gemini 2.5 Flash foi retirado em 20 de outubro de 2026; este projeto usa um modelo vigente no momento desta revisão. A função repete até três vezes falhas temporárias 429/5xx com espera progressiva e envia a chave pelo cabeçalho `x-goog-api-key`, nunca pela URL.
-
-Ela devolve apenas uma sugestão estruturada; não insere `evaluation_attempts`, não publica feedback e não envia notificações. A decisão final continua com o professor.
-
-Configure o segredo no projeto Supabase:
-
-    supabase secrets set GEMINI_API_KEY=SUA_CHAVE --project-ref SEU_PROJECT_ID
-
-A função é publicada pelo workflow GitHub Actions quando o código em `supabase/functions/**` muda. O workflow usa os secrets `SUPABASE_ACCESS_TOKEN` e `SUPABASE_PROJECT_ID`. Não coloque a chave Gemini no frontend, no arquivo `.env` do Vite ou no Git.
-
-Sem `GEMINI_API_KEY`, a função retorna HTTP 503 com uma mensagem de configuração. A correção manual permanece disponível. Confirme a quota e as condições atuais no Google AI Studio antes do uso real.
+- O aluno entra com sua própria conta e precisa ter uma matrícula ativa em uma turma.
+- A área do aluno apresenta somente atividades ativas que foram liberadas para uma turma em que ele está matriculado.
+- Se ainda não estiver vinculado a uma turma, a conta permanece acessível, mas o conteúdo de atividades não é exibido. O professor precisa realizar o vínculo.
+- O aluno responde às perguntas de cada atividade e envia as respostas.
+- São permitidas até três tentativas por atividade. Uma nova tentativa depende da publicação da correção da tentativa anterior pelo professor.
+- Enquanto aguarda a correção, o aluno vê que a resposta foi recebida. Depois da publicação, vê o feedback, o resultado e o histórico de tentativas.
+- O sino exibe notificações destinadas ao usuário autenticado.
 
 ## Segurança e integridade
 
-- Itens de atividade podem ser lidos pelo aluno quando a unidade está liberada e a matrícula está ativa.
-- Gabaritos e critérios ficam em tabela separada, com RLS restrita ao professor.
-- O aluno não pode gravar diretamente em `student_responses` ou `student_preparations`. Usa RPCs que validam os vínculos.
-- A avaliação assistida por IA é sugestão, não decisão final.
-- Notificações são criadas no banco apenas na publicação da correção do professor, não quando a IA termina a análise.
-- Notificações são filtradas pelo destinatário no cliente e por RLS no banco; Supabase Realtime publica novos avisos.
+- A liberação da atividade e a matrícula ativa são verificadas antes que o conteúdo apareça ao aluno.
+- As respostas de referência ficam em tabela separada, protegida por RLS para que o aluno não tenha acesso ao gabarito.
+- O aluno envia respostas pelo RPC `submit_student_response`, que valida usuário, matrícula, liberação e sequência de tentativas.
+- Notificações são criadas quando o professor publica o feedback, não quando a IA gera uma sugestão.
 
-## O que ainda precisa ser validado no ambiente real
+## Inteligência artificial
 
-- Definir `GEMINI_API_KEY` nos secrets do Supabase; opcionalmente, definir `APP_ORIGIN` para restringir CORS ao domínio publicado.
-- Confirmar o deploy da função e do frontend no Cloudflare.
-- Testar com contas reais separadas de professor e aluno.
-- Verificar bloqueio do gabarito para aluno, limite de tentativas, marcação da preparação, publicação do feedback e notificação.
-- Verificar Realtime e experiência em Safari/iPhone.
+A Edge Function `supabase/functions/suggest-evaluation` consulta a resposta, a atividade e o gabarito privado no Supabase, valida a sessão e o papel de administrador e chama o modelo Gemini. Ela devolve apenas uma sugestão estruturada: não insere uma correção, não publica feedback e não envia notificações.
+
+A decisão final continua com o professor. Sem `GEMINI_API_KEY`, a correção manual permanece disponível.
+
+## Validação necessária
+
+- Testar o vínculo de uma conta de aluno a uma turma ativa.
+- Confirmar que rascunhos não aparecem ao aluno e que lotes liberados aparecem somente para alunos matriculados na turma correspondente.
+- Testar envio de respostas, limite de tentativas e bloqueio de nova tentativa enquanto a correção anterior não foi publicada.
+- Confirmar que o gabarito permanece restrito ao professor.
+- Testar publicação do feedback, notificação e experiência em Safari/iPhone.

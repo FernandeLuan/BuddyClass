@@ -147,10 +147,10 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
   }
   return <main className="student-learning">
     <header className="student-learning__header">
-      <div><span className="section-heading__eyebrow">BUDDY CLASS · ÁREA DO ALUNO</span><h1>Olá, {fullName.split(/\s+/)[0]}.</h1><p>Suas preparações, atividades e devolutivas.</p></div>
+      <div><span className="section-heading__eyebrow">BUDDY CLASS · ÁREA DO ALUNO</span><h1>Olá, {fullName.split(/\s+/)[0]}.</h1><p>Atividades liberadas pelo professor e suas devolutivas.</p></div>
       <div className="student-learning__actions"><NotificationCenter onSelect={openNotifiedFeedback}/><button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div>
     </header>
-    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<EmptyState icon="fa-user-clock" title="Nenhuma turma ativa" description="Seu acesso está ativo, mas ainda não há uma turma vinculada à sua conta. Fale com o professor."/>:visibleActivities.length===0?<EmptyState icon="fa-list-check" title="Nenhuma atividade disponível" description="Quando o professor cadastrar uma atividade para sua turma, ela aparecerá aqui."/>:
+    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<div className="student-empty-panel"><EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="Seu acesso está ativo. O professor precisa vincular sua conta a uma turma; quando liberar atividades, elas aparecerão aqui."/></div>:visibleActivities.length===0?<div className="student-empty-panel"><EmptyState icon="fa-list-check" title="Nenhuma atividade liberada" description="Não há atividades disponibilizadas para suas turmas no momento. Quando o professor liberar uma atividade, ela aparecerá aqui."/></div>:
       <section className="student-activity-list">
         <div className="student-learning__section-title"><div><span className="section-heading__eyebrow">SEU CONTEÚDO</span><h2>Atividades</h2></div><span className="page-count">{visibleActivities.length}</span></div>
         {visibleActivities.flatMap(activity=>
