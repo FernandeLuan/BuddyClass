@@ -89,40 +89,49 @@ export function StudentHomePage({fullName,userId,section,focusEvaluationId}:Stud
     const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
     if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],moduleReleases:[]};
 
-    const [activitiesQuery,batchItemsQuery]=await Promise.all([
-      supabase.from("activities").select("id,title,instructions,due_at,module_id").eq("active",true).order("position"),
-      supabase.from("activity_release_batch_items")
-        .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)"),
-    ]);
-    if(activitiesQuery.error)throw activitiesQuery.error;
+    // Filter release batches in PostgREST before downloading rows. Previously the
+    // student client fetched the entire activity and release-item catalogs.
+    const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
+    const batchItemsQuery=await supabase.from("activity_release_batch_items")
+      .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)")
+      .in("batch.class_id",enrolledClassIds)
+      .eq("batch.status","released");
     if(batchItemsQuery.error)throw batchItemsQuery.error;
 
-    const enrolledClassIds=new Set(activeEnrollments.map(enrollment=>enrollment.class_id));
     const moduleReleases=(batchItemsQuery.data??[]).flatMap(row=>{
       const batch=relationOne(row.batch as {class_id:string;module_id:string;status:string}|Array<{class_id:string;module_id:string;status:string}>|null);
-      return batch&&batch.status==="released"&&enrolledClassIds.has(batch.class_id)
+      return batch
         ? [{activity_id:row.activity_id,class_id:batch.class_id,module_id:batch.module_id}]
         : [];
     });
-    const activityRows=(activitiesQuery.data??[]) as Activity[];
-    const eligibleActivities=activityRows.filter(activity=>
-      moduleReleases.some(release=>release.activity_id===activity.id),
-    );
-    const activityIds=eligibleActivities.map(activity=>activity.id);
+    const activityIds=[...new Set(moduleReleases.map(release=>release.activity_id))];
+    if(!activityIds.length){
+      return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
+    }
+
+    const activitiesQuery=await supabase.from("activities")
+      .select("id,title,instructions,due_at,module_id")
+      .in("id",activityIds).eq("active",true).order("position");
+    if(activitiesQuery.error)throw activitiesQuery.error;
+    const eligibleActivities=(activitiesQuery.data??[]) as Activity[];
+    const eligibleActivityIds=eligibleActivities.map(activity=>activity.id);
+    if(!eligibleActivityIds.length){
+      return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
+    }
+
+    const releaseKeys=new Set(moduleReleases.map(release=>release.activity_id+":"+release.class_id));
     const eligibleEnrollments=activeEnrollments.filter(enrollment=>
-      eligibleActivities.some(activity=>
-        moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id),
-      ),
+      eligibleActivityIds.some(activityId=>releaseKeys.has(activityId+":"+enrollment.class_id)),
     );
     const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
-    if(!activityIds.length||!enrollmentIds.length){
+    if(!enrollmentIds.length){
       return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
     }
 
     const [items,responses]=await Promise.all([
-      supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",activityIds).order("position"),
+      supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",eligibleActivityIds).order("position"),
       supabase.from("student_responses").select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
-        .in("activity_id",activityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
+        .in("activity_id",eligibleActivityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
     ]);
     if(items.error)throw items.error;
     if(responses.error)throw responses.error;
