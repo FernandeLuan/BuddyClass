@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
-type NotificationRow = { id:string; title:string; body:string; notification_type:string; is_read:boolean; created_at:string };
+type NotificationRow = { id:string; title:string; body:string; notification_type:string; related_entity_type:string|null; related_entity_id:string|null; is_read:boolean; created_at:string };\ntype NotificationCenterProps = { onSelect?: (notification: NotificationRow) => void };
 
-export function NotificationCenter(){
+export function NotificationCenter({onSelect}: NotificationCenterProps){
   const [items,setItems]=useState<NotificationRow[]>([]);
   const [userId,setUserId]=useState<string|null>(null);
   const [open,setOpen]=useState(false);
@@ -25,7 +25,7 @@ export function NotificationCenter(){
     setLoading(true);setLoadError("");
     try{
       const {data,error}=await supabase.from("notifications")
-        .select("id,title,body,notification_type,is_read,created_at")
+        .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
         .eq("recipient_id",userId)
         .order("created_at",{ascending:false}).limit(20);
       if(error)throw error;
@@ -49,6 +49,12 @@ export function NotificationCenter(){
     const {error}=await supabase.from("notifications").update({is_read:true}).eq("id",item.id).eq("recipient_id",userId);
     if(!error)setItems(old=>old.map(n=>n.id===item.id?{...n,is_read:true}:n));
   }
+  async function selectNotification(item: NotificationRow) {
+    await markRead(item);
+    onSelect?.(item);
+    setOpen(false);
+  }
+
   async function markAllRead(){
     if(!supabase||!userId)return;
     const {error}=await supabase.from("notifications").update({is_read:true}).eq("recipient_id",userId).eq("is_read",false);
@@ -62,7 +68,7 @@ export function NotificationCenter(){
     {open?<section className="notification-popover" aria-label="Notificações">
       <div className="notification-popover__heading"><strong>Notificações</strong>{unread>0?<button type="button" onClick={()=>void markAllRead()}>Marcar todas como lidas</button>:null}</div>
       {loading&&!items.length?<p className="notification-empty">Carregando...</p>:loadError?<p className="notification-empty" role="alert">{loadError}</p>:!items.length?<p className="notification-empty">Você não tem notificações.</p>:
-        <div className="notification-list">{items.map(item=><button type="button" key={item.id} className={item.is_read?"notification-item":"notification-item is-unread"} onClick={()=>void markRead(item)}>
+        <div className="notification-list">{items.map(item=><button type="button" key={item.id} className={item.is_read?"notification-item":"notification-item is-unread"} onClick={()=>void selectNotification(item)}>
           <span className="notification-item__dot"/><span><strong>{item.title}</strong><small>{item.body}</small><time>{new Date(item.created_at).toLocaleString("pt-BR")}</time></span>
         </button>)}</div>}
       <button type="button" className="notification-refresh" onClick={()=>void load()}>Atualizar</button>

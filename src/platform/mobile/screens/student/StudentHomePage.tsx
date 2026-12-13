@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { NotificationCenter } from "../../../../components/notifications/NotificationCenter";
+import { NotificationCenter, type NotificationRow } from "../../../../components/notifications/NotificationCenter";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
@@ -50,7 +50,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       setAnswers({});invalidateCachedQueries("home:dashboard:");onSubmitted();
     }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}finally{setSending(false)}
   }
-  return <article className="student-activity-card">
+  return <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
     <div className="student-activity-card__heading">
       <div><span className="section-heading__eyebrow">{activity.activity_phase.replaceAll("_"," ")+" · "+activity.activity_type.replaceAll("_"," ")}</span><h3>{activity.title}</h3></div>
       {lastEvaluation?<span className="status-pill status-pill--active">{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
@@ -106,10 +106,19 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     return {enrollments:activeEnrollments,activities:eligibleActivities,items:(items.data??[]) as Item[],responses:responseRows,evaluations:(evaluationsQuery.data??[]) as Evaluation[],releases};
   },30000);
   const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
+  function openNotifiedFeedback(notification: NotificationRow) {
+    if (!data || notification.related_entity_type !== "evaluation_attempt" || !notification.related_entity_id) return;
+    const evaluation = data.evaluations.find(item => item.id === notification.related_entity_id);
+    const response = evaluation ? data.responses.find(item => item.id === evaluation.response_id) : undefined;
+    if (!response) return;
+    const target = document.getElementById(`student-activity-${response.activity_id}-${response.enrollment_id}`);
+    target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    target?.focus({ preventScroll: true });
+  }
   return <main className="student-learning">
     <header className="student-learning__header">
       <div><span className="section-heading__eyebrow">BUDDY CLASS · ÁREA DO ALUNO</span><h1>Olá, {fullName.split(/\s+/)[0]}.</h1><p>Suas preparações, atividades e devolutivas.</p></div>
-      <div className="student-learning__actions"><NotificationCenter/><button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div>
+      <div className="student-learning__actions"><NotificationCenter onSelect={openNotifiedFeedback}/><button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div>
     </header>
     {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<EmptyState icon="fa-user-clock" title="Nenhuma turma ativa" description="Seu acesso está ativo, mas ainda não há uma turma vinculada à sua conta. Fale com o professor."/>:visibleActivities.length===0?<EmptyState icon="fa-book-open" title="Nenhuma atividade liberada" description="Quando o professor liberar uma unidade para sua turma, as preparações e atividades aparecerão aqui."/>:
       <section className="student-activity-list">
