@@ -81,6 +81,6 @@ Manter custo recorrente adicional em R$0. Não ativar serviços pagos, upgrades 
 
 ## Estado atual
 
-Login, sessão, leitura do perfil, recuperação de senha, listagem de alunos, criação/listagem de turmas e agendamento/listagem de encontros já têm implementação no repositório. Ainda faltam convites seguros, matrículas, biblioteca, atividades/correções, financeiro, notificações, área completa do aluno, testes reais de Auth/RLS e deploy atualizado no Cloudflare.
+Login, sessão, leitura do perfil, recuperação de senha, listagem de alunos, criação/listagem de turmas e agendamento/listagem de encontros já têm implementação no repositório. Ainda faltam convites seguros, matrículas, biblioteca, atividades/correções, financeiro, notificações e área completa do aluno, além de testes reais de Auth/RLS. O deploy manual no Cloudflare está preparado em `.github/workflows/deploy-cloudflare.yml`, mas depende dos secrets da hospedagem e ainda precisa ser executado.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.
