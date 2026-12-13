@@ -14,13 +14,23 @@ type ClassRow = { id: string; name: string; description: string | null; status: 
 type ModuleRow = { id: string; title: string; position: number; course_id: string };
 type CourseRow = { id: string; name: string; language_code: string };
 type ClassCatalog = { classes: ClassRow[]; courses: CourseRow[]; modules: ModuleRow[] };
-type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
+type EnrollmentProfile = { full_name: string };
+type EnrollmentStudentProfile = { profile: EnrollmentProfile | EnrollmentProfile[] | null };
+type EnrollmentRow = {
+  student_id: string;
+  status: string;
+  enrolled_at: string;
+  student: EnrollmentStudentProfile | EnrollmentStudentProfile[] | null;
+};
 type AvailableStudent = { profile_id: string; full_name: string };
 type ClassDetail = {
   students: { student_id: string; full_name: string; status: string; enrolled_at: string }[];
-  availableStudents: AvailableStudent[];
   modules: { module_id: string; position: number }[];
 };
+
+function firstRelation<T>(value: T | T[] | null | undefined): T | undefined {
+  return Array.isArray(value) ? value[0] : value ?? undefined;
+}
 
 function enrollmentLabel(status: string) {
   if (status === "active") return "Ativo";
@@ -83,47 +93,62 @@ export function ClassesPage() {
   } = useCachedQuery<ClassDetail>(
     "classes:detail:" + (selectedClassId ?? "none"),
     async () => {
-      if (!supabase || !selectedClassId) return { students: [], availableStudents: [], modules: [] };
-      const [enrollmentsQuery, modulesQuery, activeStudentsQuery] = await Promise.all([
+      if (!supabase || !selectedClassId) return { students: [], modules: [] };
+      const [enrollmentsQuery, modulesQuery] = await Promise.all([
         supabase.from("enrollments")
-          .select("student_id,status,enrolled_at")
+          .select("student_id,status,enrolled_at,student:student_profiles!enrollments_student_id_fkey(profile:profiles!student_profiles_profile_id_fkey(full_name))")
           .eq("class_id", selectedClassId)
           .order("enrolled_at", { ascending: false }),
         supabase.from("class_modules")
           .select("module_id,position")
           .eq("class_id", selectedClassId)
           .order("position"),
-        supabase.from("student_profiles")
-          .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
-          .eq("account_status", "active")
-          .eq("profile.role", "student")
-          .order("entry_date", { ascending: false }),
       ]);
       if (enrollmentsQuery.error) throw enrollmentsQuery.error;
       if (modulesQuery.error) throw modulesQuery.error;
-      if (activeStudentsQuery.error) throw activeStudentsQuery.error;
-      const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentRow[];
-      const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
-      const profilesQuery = studentIds.length
-        ? await supabase.from("profiles").select("id,full_name").in("id", studentIds)
-        : { data: [], error: null };
-      if (profilesQuery.error) throw profilesQuery.error;
-      const names = new Map((profilesQuery.data ?? []).map((profile) => [profile.id, profile.full_name]));
-      const activeEnrolledIds = new Set(enrollments.filter((row) => row.status === "active").map((row) => row.student_id));
-      const availableStudents = (activeStudentsQuery.data ?? [])
-        .filter((row) => !activeEnrolledIds.has(row.profile_id))
-        .map((row) => {
-          const profile = Array.isArray(row.profile) ? row.profile[0] : row.profile;
-          return { profile_id: row.profile_id, full_name: profile?.full_name ?? "Nome não informado" };
-        }) as AvailableStudent[];
+      const enrollments = (enrollmentsQuery.data ?? []) as unknown as EnrollmentRow[];
       return {
-        students: enrollments.map((row) => ({
-          ...row,
-          full_name: names.get(row.student_id) ?? "Nome não localizado",
-        })),
-        availableStudents,
+        students: enrollments.map((row) => {
+          const studentProfile = firstRelation(row.student);
+          const profile = firstRelation(studentProfile?.profile);
+          return {
+            student_id: row.student_id,
+            status: row.status,
+            enrolled_at: row.enrolled_at,
+            full_name: profile?.full_name ?? "Nome não localizado",
+          };
+        }),
         modules: (modulesQuery.data ?? []) as ClassDetail["modules"],
       };
+    },
+    30_000,
+  );
+
+  const activeEnrolledIds = useMemo(
+    () => new Set((detail?.students ?? []).filter((student) => student.status === "active").map((student) => student.student_id)),
+    [detail?.students],
+  );
+  const activeEnrolledKey = [...activeEnrolledIds].sort().join(",");
+  const {
+    data: availableStudentRows = [],
+    isLoading: availableStudentsLoading,
+    error: availableStudentsError,
+  } = useCachedQuery<AvailableStudent[]>(
+    "classes:available-students:" + (selectedClassId ?? "none") + ":" + (addStudentsOpen ? "open" : "closed") + ":" + (detailLoading ? "loading" : "ready") + ":" + activeEnrolledKey,
+    async () => {
+      if (!supabase || !selectedClassId || !addStudentsOpen || detailLoading) return [];
+      const { data: rows, error } = await supabase.from("student_profiles")
+        .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
+        .eq("account_status", "active")
+        .eq("profile.role", "student")
+        .order("entry_date", { ascending: false });
+      if (error) throw error;
+      return (rows ?? [])
+        .filter((row) => !activeEnrolledIds.has(row.profile_id))
+        .map((row) => {
+          const profile = firstRelation(row.profile as { full_name: string } | Array<{ full_name: string }> | null);
+          return { profile_id: row.profile_id, full_name: profile?.full_name ?? "Nome não informado" };
+        });
     },
     30_000,
   );
@@ -153,7 +178,7 @@ export function ClassesPage() {
     [detail?.modules],
   );
   const availableModules = modules.filter((item) => !linkedModuleIds.has(item.id));
-  const availableStudents = (detail?.availableStudents ?? []).filter((student) =>
+  const availableStudents = availableStudentRows.filter((student) =>
     student.full_name.toLocaleLowerCase("pt-BR").includes(studentSearch.trim().toLocaleLowerCase("pt-BR")),
   );
 
@@ -535,8 +560,8 @@ export function ClassesPage() {
               <i className="fa-solid fa-magnifying-glass" aria-hidden="true"/>
               <input type="search" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar aluno ativo"/>
             </label>
-            {detailLoading ? <ListSkeleton rows={3}/> :
-              detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
+            {detailLoading || availableStudentsLoading ? <ListSkeleton rows={3}/> :
+              availableStudentsError ? <p className="inline-error" role="alert">{describeSupabaseError("Carregamento dos alunos disponíveis", availableStudentsError)}</p> :
               availableStudents.length ? (
                 <div className="class-student-picker__list">
                   {availableStudents.map((student) => (
