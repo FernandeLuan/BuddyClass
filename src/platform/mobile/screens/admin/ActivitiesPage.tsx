@@ -5,7 +5,6 @@ import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { Modal } from "../../../../components/ui/Modal";
 import { EmptyState } from "../../../../components/ui/EmptyState";
-import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
@@ -170,7 +169,23 @@ export function ActivitiesPage(){
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
   return <section className="feature-page">
-    <PageTitle title="Atividades" count={pending.length} countLabel="para corrigir"/>
+    <div className="overview-stat-grid overview-stat-grid--3 activity-overview" aria-label="Resumo das atividades">
+      <article className="overview-stat overview-stat--violet">
+        <span className="overview-stat__icon"><i className="fa-solid fa-file-pen"/></span>
+        <span className="overview-stat__copy"><strong>{pending.length}</strong><small>Para corrigir</small></span>
+        <span className="overview-stat__track"><i style={{width:(pending.length+reviewed.length)?(pending.length/(pending.length+reviewed.length)*100)+"%":"0%"}}/></span>
+      </article>
+      <article className="overview-stat overview-stat--green">
+        <span className="overview-stat__icon"><i className="fa-solid fa-circle-check"/></span>
+        <span className="overview-stat__copy"><strong>{reviewed.length}</strong><small>Corrigidas</small></span>
+        <span className="overview-stat__track"><i style={{width:(pending.length+reviewed.length)?(reviewed.length/(pending.length+reviewed.length)*100)+"%":"0%"}}/></span>
+      </article>
+      <article className="overview-stat overview-stat--blue">
+        <span className="overview-stat__icon"><i className="fa-solid fa-list-check"/></span>
+        <span className="overview-stat__copy"><strong>{builderData?.activities.length??0}</strong><small>Cadastradas</small></span>
+        <span className="overview-stat__track"><i style={{width:(builderData?.activities.length??0)>0?"100%":"0%"}}/></span>
+      </article>
+    </div>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activities-layout">
       <form className="feature-panel activity-builder" onSubmit={createActivity}>

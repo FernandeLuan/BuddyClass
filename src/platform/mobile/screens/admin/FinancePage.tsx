@@ -5,7 +5,6 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
-import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
@@ -187,8 +186,6 @@ export function FinancePage() {
 
   return (
     <section className="feature-page">
-      <PageTitle title="Financeiro" />
-      <p className="page-intro">Registre cobranças por aluno e acompanhe o que está em aberto, pago ou cancelado.</p>
       {isLoading ? <ListSkeleton rows={3} /> : null}
       {!isLoading && loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
