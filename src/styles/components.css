@@ -2084,3 +2084,53 @@
   .student-class-notice strong { font-size:11px; }
   .student-class-notice p { font-size:10px; }
 }
+
+
+/* Add/re-activate active students directly from the selected class. */
+.class-detail-section__heading--action { align-items:center; }
+.class-detail-section__tools { display:flex; align-items:center; gap:8px; }
+.class-detail-section__tools .ui-button { min-height:34px; padding:0 10px; font-size:10px; }
+.class-students-modal { width:min(520px,100%); max-width:520px; }
+.class-student-picker { display:grid; gap:12px; }
+.class-student-picker .directory-search { min-width:0; }
+.class-student-picker__list { display:grid; gap:7px; max-height:min(48vh,360px); overflow:auto; }
+.class-student-option {
+  min-height:55px;
+  display:grid;
+  grid-template-columns:20px 34px minmax(0,1fr);
+  align-items:center;
+  gap:10px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:#fff;
+  cursor:pointer;
+}
+.class-student-option input { width:18px; height:18px; min-height:18px; margin:0; accent-color:var(--primary); }
+.class-student-option__avatar {
+  width:34px; height:34px; display:grid; place-items:center;
+  border-radius:50%; background:var(--primary-soft); color:var(--primary);
+  font-size:12px; font-weight:800;
+}
+.class-student-option__name { min-width:0; color:var(--ink); font-size:12px; font-weight:700; overflow-wrap:anywhere; }
+.class-student-option:has(input:checked) { border-color:#a9cbed; background:#f4f9ff; }
+.finance-payment-settings { display:grid; gap:12px; }
+.finance-payment-settings__summary { display:flex; align-items:center; gap:8px; margin:0; color:var(--success); font-size:11px; font-weight:700; line-height:1.45; overflow-wrap:anywhere; }
+.finance-payment-form { display:grid; gap:12px; padding-top:12px; border-top:1px solid var(--line); }
+.finance-payment-form__grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px; }
+.finance-payment-form__actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.student-payment-details { display:grid; gap:12px; }
+.student-payment-details__icon { width:34px; height:34px; display:grid; place-items:center; border-radius:11px; background:var(--primary-soft); color:var(--primary); }
+.student-payment-details__content { display:grid; gap:11px; }
+.student-payment-method { display:grid; gap:8px; padding:12px; border:1px solid var(--line); border-radius:13px; background:#fbfdff; }
+.student-payment-method > strong,.student-payment-method__heading strong { display:flex; align-items:center; gap:7px; color:var(--ink); font-size:12px; }
+.student-payment-method__heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.student-payment-method__heading > span { color:var(--muted); font-size:10px; }
+.student-payment-method__value { padding:10px 11px; border-radius:10px; background:#eef5ff; color:var(--ink); font-size:13px; font-weight:800; overflow-wrap:anywhere; user-select:all; }
+.student-payment-details__line { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; color:var(--muted-strong); font-size:11px; }
+.student-payment-details__line strong { max-width:65%; color:var(--ink); font-size:11px; text-align:right; overflow-wrap:anywhere; }
+@media(max-width:520px) {
+  .finance-payment-form__grid { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .class-detail-section__tools { gap:6px; }
+  .class-detail-section__tools .ui-button { padding:0 8px; font-size:9px; }
+}

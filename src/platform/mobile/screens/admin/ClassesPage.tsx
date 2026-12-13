@@ -14,8 +14,10 @@ type ClassRow = { id: string; name: string; description: string | null; status: 
 type ModuleRow = { id: string; title: string; position: number; course_id: string };
 type ClassCatalog = { classes: ClassRow[]; modules: ModuleRow[] };
 type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
+type AvailableStudent = { profile_id: string; full_name: string };
 type ClassDetail = {
   students: { student_id: string; full_name: string; status: string; enrolled_at: string }[];
+  availableStudents: AvailableStudent[];
   modules: { module_id: string; position: number }[];
 };
 
@@ -49,6 +51,10 @@ export function ClassesPage() {
   const modules = data?.modules ?? [];
   const [saving, setSaving] = useState(false);
   const [linkingModule, setLinkingModule] = useState(false);
+  const [linkingStudents, setLinkingStudents] = useState(false);
+  const [addStudentsOpen, setAddStudentsOpen] = useState(false);
+  const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
+  const [studentSearch, setStudentSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
   const { notify } = useFeedback();
@@ -71,8 +77,8 @@ export function ClassesPage() {
   } = useCachedQuery<ClassDetail>(
     "classes:detail:" + (selectedClassId ?? "none"),
     async () => {
-      if (!supabase || !selectedClassId) return { students: [], modules: [] };
-      const [enrollmentsQuery, modulesQuery] = await Promise.all([
+      if (!supabase || !selectedClassId) return { students: [], availableStudents: [], modules: [] };
+      const [enrollmentsQuery, modulesQuery, activeStudentsQuery] = await Promise.all([
         supabase.from("enrollments")
           .select("student_id,status,enrolled_at")
           .eq("class_id", selectedClassId)
@@ -81,9 +87,15 @@ export function ClassesPage() {
           .select("module_id,position")
           .eq("class_id", selectedClassId)
           .order("position"),
+        supabase.from("student_profiles")
+          .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
+          .eq("account_status", "active")
+          .eq("profile.role", "student")
+          .order("entry_date", { ascending: false }),
       ]);
       if (enrollmentsQuery.error) throw enrollmentsQuery.error;
       if (modulesQuery.error) throw modulesQuery.error;
+      if (activeStudentsQuery.error) throw activeStudentsQuery.error;
       const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentRow[];
       const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
       const profilesQuery = studentIds.length
@@ -91,11 +103,19 @@ export function ClassesPage() {
         : { data: [], error: null };
       if (profilesQuery.error) throw profilesQuery.error;
       const names = new Map((profilesQuery.data ?? []).map((profile) => [profile.id, profile.full_name]));
+      const activeEnrolledIds = new Set(enrollments.filter((row) => row.status === "active").map((row) => row.student_id));
+      const availableStudents = (activeStudentsQuery.data ?? [])
+        .filter((row) => !activeEnrolledIds.has(row.profile_id))
+        .map((row) => {
+          const profile = Array.isArray(row.profile) ? row.profile[0] : row.profile;
+          return { profile_id: row.profile_id, full_name: profile?.full_name ?? "Nome não informado" };
+        }) as AvailableStudent[];
       return {
         students: enrollments.map((row) => ({
           ...row,
           full_name: names.get(row.student_id) ?? "Nome não localizado",
         })),
+        availableStudents,
         modules: (modulesQuery.data ?? []) as ClassDetail["modules"],
       };
     },
@@ -127,6 +147,9 @@ export function ClassesPage() {
     [detail?.modules],
   );
   const availableModules = modules.filter((item) => !linkedModuleIds.has(item.id));
+  const availableStudents = (detail?.availableStudents ?? []).filter((student) =>
+    student.full_name.toLocaleLowerCase("pt-BR").includes(studentSearch.trim().toLocaleLowerCase("pt-BR")),
+  );
 
   function openFilters() {
     setDraftStatusFilter(statusFilter);
@@ -180,6 +203,39 @@ export function ClassesPage() {
       notify(describeSupabaseError("Criação da turma", cause), "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openAddStudents() {
+    setSelectedStudentIds([]);
+    setStudentSearch("");
+    setAddStudentsOpen(true);
+  }
+
+  async function addStudentsToClass() {
+    if (!supabase || !selectedClass || !selectedStudentIds.length || linkingStudents) return;
+    setLinkingStudents(true);
+    try {
+      const rows = selectedStudentIds.map((studentId) => ({
+        class_id: selectedClass.id,
+        student_id: studentId,
+        status: "active",
+        ended_at: null,
+      }));
+      const { error: insertError } = await supabase.from("enrollments")
+        .upsert(rows, { onConflict: "class_id,student_id" });
+      if (insertError) throw insertError;
+      setAddStudentsOpen(false);
+      setSelectedStudentIds([]);
+      invalidateCachedQueries("classes:detail:" + selectedClass.id);
+      invalidateCachedQueries("students:list");
+      invalidateCachedQueries("home:dashboard:");
+      await refetchDetail();
+      notify(selectedStudentIds.length === 1 ? "Aluno vinculado à turma." : selectedStudentIds.length + " alunos vinculados à turma.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Vínculo dos alunos", cause), "error");
+    } finally {
+      setLinkingStudents(false);
     }
   }
 
@@ -325,14 +381,19 @@ export function ClassesPage() {
         >
           <div className="class-detail-sections">
             <section className="class-detail-section">
-              <div className="class-detail-section__heading">
+              <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>Alunos da turma</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} ativos · {detail?.students.length ?? 0} matrícula(s)</small></div>
-                <span className="page-count">{detail?.students.length ?? 0}</span>
+                <div className="class-detail-section__tools">
+                  <span className="page-count">{detail?.students.length ?? 0}</span>
+                  <Button type="button" size="small" onClick={openAddStudents}>
+                    <i className="fa-solid fa-user-plus" aria-hidden="true"/> Adicionar aluno
+                  </Button>
+                </div>
               </div>
               {detailLoading ? <ListSkeleton rows={3} /> :
                 detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
                 !detail?.students.length ? (
-                  <EmptyState icon="fa-users" title="Nenhum aluno matriculado" description="Vincule alunos a esta turma pela área Alunos." />
+                  <EmptyState icon="fa-users" title="Nenhum aluno matriculado" description="Use Adicionar aluno para escolher entre os cadastros ativos." />
                 ) : (
                   <div className="class-roster-list">
                     {detail.students.map((student) => (
@@ -376,6 +437,57 @@ export function ClassesPage() {
           </div>
           <div className="class-detail-footer">
             <Button type="button" variant="secondary" onClick={() => setSelectedClass(null)}>Fechar</Button>
+          </div>
+        </Modal>
+      ) : null}
+
+      {addStudentsOpen && selectedClass ? (
+        <Modal
+          title="Adicionar alunos"
+          description={"Selecione os alunos ativos que devem participar de " + selectedClass.name + "."}
+          eyebrow="TURMAS"
+          icon="fa-user-plus"
+          className="class-students-modal"
+          onClose={() => { if (!linkingStudents) setAddStudentsOpen(false); }}
+          closeOnBackdrop={!linkingStudents}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setAddStudentsOpen(false)} disabled={linkingStudents}>Cancelar</Button>
+              <Button type="button" onClick={() => void addStudentsToClass()} isLoading={linkingStudents} loadingLabel="Vinculando..." disabled={!selectedStudentIds.length}>
+                Vincular {selectedStudentIds.length ? "(" + selectedStudentIds.length + ")" : "alunos"}
+              </Button>
+            </>
+          }
+        >
+          <div className="class-student-picker">
+            <label className="directory-search">
+              <i className="fa-solid fa-magnifying-glass" aria-hidden="true"/>
+              <input type="search" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar aluno ativo"/>
+            </label>
+            {detailLoading ? <ListSkeleton rows={3}/> :
+              detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
+              availableStudents.length ? (
+                <div className="class-student-picker__list">
+                  {availableStudents.map((student) => (
+                    <label className="class-student-option" key={student.profile_id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedStudentIds.includes(student.profile_id)}
+                        onChange={(event) => setSelectedStudentIds((current) =>
+                          event.target.checked
+                            ? [...current, student.profile_id]
+                            : current.filter((id) => id !== student.profile_id)
+                        )}
+                      />
+                      <span className="class-student-option__avatar">{student.full_name.slice(0,1).toLocaleUpperCase("pt-BR")}</span>
+                      <span className="class-student-option__name">{student.full_name}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState icon="fa-users" title="Nenhum aluno disponível" description="Todos os alunos ativos já estão vinculados a esta turma ou ainda não há cadastros ativos."/>
+              )
+            }
           </div>
         </Modal>
       ) : null}

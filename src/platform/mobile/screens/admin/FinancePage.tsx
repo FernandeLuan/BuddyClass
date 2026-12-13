@@ -25,7 +25,39 @@ type FinanceStudent = {
   account_status: "invited" | "active" | "inactive";
   profile: { full_name: string; role: string } | null;
 };
-type FinanceData = { charges: Charge[]; students: FinanceStudent[] };
+type PaymentSettings = {
+  id: number;
+  recipient_name: string | null;
+  recipient_document: string | null;
+  pix_key: string | null;
+  pix_key_type: string | null;
+  bank_name: string | null;
+  bank_code: string | null;
+  bank_branch: string | null;
+  bank_account: string | null;
+  bank_account_digit: string | null;
+  bank_account_type: string | null;
+  payment_instructions: string | null;
+};
+type PaymentSettingsDraft = {
+  recipient_name: string;
+  recipient_document: string;
+  pix_key: string;
+  pix_key_type: string;
+  bank_name: string;
+  bank_code: string;
+  bank_branch: string;
+  bank_account: string;
+  bank_account_digit: string;
+  bank_account_type: string;
+  payment_instructions: string;
+};
+type FinanceData = { charges: Charge[]; students: FinanceStudent[]; paymentSettings: PaymentSettings | null; paymentSettingsUnavailable: boolean };
+const emptyPaymentDraft: PaymentSettingsDraft = {
+  recipient_name: "", recipient_document: "", pix_key: "", pix_key_type: "",
+  bank_name: "", bank_code: "", bank_branch: "", bank_account: "",
+  bank_account_digit: "", bank_account_type: "", payment_instructions: "",
+};
 type ChargeFilter = "all" | "overdue" | "pending" | "paid" | "canceled";
 
 function localDateValue() {
@@ -51,18 +83,29 @@ export function FinancePage() {
     "admin:finance",
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const [chargesQuery, studentsQuery] = await Promise.all([
+      const [chargesQuery, studentsQuery, paymentSettingsQuery] = await Promise.all([
         supabase.from("charges").select("id,student_id,amount,currency,due_date,status,created_at").order("due_date", { ascending: true }),
         supabase.from("student_profiles")
           .select("profile_id,account_status,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
           .eq("profile.role", "student")
           .order("entry_date", { ascending: false }),
+        supabase.from("payment_settings")
+          .select("id,recipient_name,recipient_document,pix_key,pix_key_type,bank_name,bank_code,bank_branch,bank_account,bank_account_digit,bank_account_type,payment_instructions")
+          .eq("id", 1)
+          .maybeSingle(),
       ]);
       if (chargesQuery.error) throw chargesQuery.error;
       if (studentsQuery.error) throw studentsQuery.error;
+      const paymentSettingsCode = (paymentSettingsQuery.error as { code?: string } | null)?.code;
+      const paymentSettingsUnavailable = Boolean(
+        paymentSettingsQuery.error && paymentSettingsCode !== "PGRST205" && paymentSettingsCode !== "42P01"
+      );
+      if (paymentSettingsUnavailable) throw paymentSettingsQuery.error;
       return {
         charges: (chargesQuery.data ?? []) as Charge[],
         students: (studentsQuery.data ?? []) as unknown as FinanceStudent[],
+        paymentSettings: (paymentSettingsQuery.data ?? null) as PaymentSettings | null,
+        paymentSettingsUnavailable: Boolean(paymentSettingsQuery.error),
       };
     },
     30_000,
@@ -82,6 +125,9 @@ export function FinancePage() {
   const [saving, setSaving] = useState(false);
   const [busyChargeId, setBusyChargeId] = useState<string | null>(null);
   const [expandedChargeId, setExpandedChargeId] = useState<string | null>(null);
+  const [paymentSettingsOpen, setPaymentSettingsOpen] = useState(false);
+  const [savingPaymentSettings, setSavingPaymentSettings] = useState(false);
+  const [paymentDraft, setPaymentDraft] = useState<PaymentSettingsDraft>(emptyPaymentDraft);
   const { confirm, notify } = useFeedback();
 
   useEffect(() => {
@@ -90,6 +136,24 @@ export function FinancePage() {
       setStudentId(activeStudents[0]?.profile_id ?? "");
     }
   }, [activeStudents, studentId]);
+
+  useEffect(() => {
+    const settings = data?.paymentSettings;
+    if (!settings) return;
+    setPaymentDraft({
+      recipient_name: settings.recipient_name ?? "",
+      recipient_document: settings.recipient_document ?? "",
+      pix_key: settings.pix_key ?? "",
+      pix_key_type: settings.pix_key_type ?? "",
+      bank_name: settings.bank_name ?? "",
+      bank_code: settings.bank_code ?? "",
+      bank_branch: settings.bank_branch ?? "",
+      bank_account: settings.bank_account ?? "",
+      bank_account_digit: settings.bank_account_digit ?? "",
+      bank_account_type: settings.bank_account_type ?? "",
+      payment_instructions: settings.payment_instructions ?? "",
+    });
+  }, [data?.paymentSettings]);
 
   const totals = useMemo(() => charges.reduce(
     (result, charge) => {
@@ -183,6 +247,46 @@ export function FinancePage() {
     }
   }
 
+  function updatePaymentDraft(field: keyof PaymentSettingsDraft, value: string) {
+    setPaymentDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  async function savePaymentSettings(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || savingPaymentSettings) return;
+    if (Object.values(paymentDraft).some((value) => value.trim()) && !paymentDraft.recipient_name.trim()) {
+      notify("Informe o nome do titular para identificar os dados de recebimento.", "warning");
+      return;
+    }
+    setSavingPaymentSettings(true);
+    try {
+      const { error: saveError } = await supabase.from("payment_settings").upsert({
+        id: 1,
+        recipient_name: paymentDraft.recipient_name.trim() || null,
+        recipient_document: paymentDraft.recipient_document.trim() || null,
+        pix_key: paymentDraft.pix_key.trim() || null,
+        pix_key_type: paymentDraft.pix_key_type || null,
+        bank_name: paymentDraft.bank_name.trim() || null,
+        bank_code: paymentDraft.bank_code.trim() || null,
+        bank_branch: paymentDraft.bank_branch.trim() || null,
+        bank_account: paymentDraft.bank_account.trim() || null,
+        bank_account_digit: paymentDraft.bank_account_digit.trim() || null,
+        bank_account_type: paymentDraft.bank_account_type || null,
+        payment_instructions: paymentDraft.payment_instructions.trim() || null,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "id" });
+      if (saveError) throw saveError;
+      invalidateCachedQueries("admin:finance");
+      await refetch();
+      setPaymentSettingsOpen(false);
+      notify("Dados para recebimento atualizados. Os alunos ativos já podem consultá-los.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Dados para recebimento", cause), "error");
+    } finally {
+      setSavingPaymentSettings(false);
+    }
+  }
+
   async function confirmPayment(charge: Charge) {
     if (!supabase || busyChargeId) return;
     const confirmed = await confirm({
@@ -265,6 +369,86 @@ export function FinancePage() {
               <span className="overview-stat__track"><i style={{ width: percent(totals.canceled) }} /></span>
             </article>
           </div>
+
+          <section className="feature-panel finance-payment-settings">
+            <div className="finance-section__heading">
+              <div>
+                <h2>Dados para recebimento</h2>
+                <p className="form-hint">As informações cadastradas aqui aparecem em Meu financeiro para os alunos ativos.</p>
+              </div>
+              <Button type="button" variant="secondary" size="small" onClick={() => setPaymentSettingsOpen((open) => !open)}>
+                <i className={"fa-solid " + (paymentSettingsOpen ? "fa-chevron-up" : "fa-pen")} aria-hidden="true"/>
+                {paymentSettingsOpen ? "Fechar" : data?.paymentSettings ? "Editar" : "Configurar"}
+              </Button>
+            </div>
+            {data?.paymentSettingsUnavailable ? (
+              <p className="inline-error" role="alert">A estrutura dos dados de recebimento ainda não foi criada no Supabase. Aplique a migration 202612130025_payment_settings.sql para habilitar esse cadastro.</p>
+            ) : data?.paymentSettings?.pix_key || data?.paymentSettings?.bank_name ? (
+              <p className="finance-payment-settings__summary">
+                <i className="fa-solid fa-circle-check" aria-hidden="true"/>
+                {data.paymentSettings.pix_key ? "Chave Pix cadastrada" : "Pix não informado"}
+                {data.paymentSettings.bank_name ? " · " + data.paymentSettings.bank_name : ""}
+                {data.paymentSettings.recipient_name ? " · Titular: " + data.paymentSettings.recipient_name : ""}
+              </p>
+            ) : (
+              <p className="form-hint">Nenhum dado de recebimento cadastrado. Adicione uma chave Pix ou os dados bancários para que o aluno possa pagar sem depender de mensagens externas.</p>
+            )}
+            {paymentSettingsOpen ? (
+              <form className="finance-payment-form" onSubmit={savePaymentSettings}>
+                <div className="finance-payment-form__grid">
+                  <FormField label="Nome do titular" htmlFor="payment-recipient-name">
+                    <input id="payment-recipient-name" value={paymentDraft.recipient_name} onChange={(event) => updatePaymentDraft("recipient_name", event.target.value)} maxLength={160} placeholder="Nome ou razão social"/>
+                  </FormField>
+                  <FormField label="CPF/CNPJ do titular" htmlFor="payment-recipient-document" optional>
+                    <input id="payment-recipient-document" value={paymentDraft.recipient_document} onChange={(event) => updatePaymentDraft("recipient_document", event.target.value)} maxLength={30} placeholder="Documento do titular"/>
+                  </FormField>
+                  <FormField label="Chave Pix" htmlFor="payment-pix-key" optional>
+                    <input id="payment-pix-key" value={paymentDraft.pix_key} onChange={(event) => updatePaymentDraft("pix_key", event.target.value)} maxLength={180} placeholder="Chave Pix para recebimento"/>
+                  </FormField>
+                  <FormField label="Tipo da chave Pix" htmlFor="payment-pix-type" optional>
+                    <select id="payment-pix-type" value={paymentDraft.pix_key_type} onChange={(event) => updatePaymentDraft("pix_key_type", event.target.value)}>
+                      <option value="">Selecione</option>
+                      <option value="cpf">CPF</option>
+                      <option value="cnpj">CNPJ</option>
+                      <option value="email">E-mail</option>
+                      <option value="phone">Telefone</option>
+                      <option value="random">Aleatória</option>
+                    </select>
+                  </FormField>
+                  <FormField label="Banco" htmlFor="payment-bank-name" optional>
+                    <input id="payment-bank-name" value={paymentDraft.bank_name} onChange={(event) => updatePaymentDraft("bank_name", event.target.value)} maxLength={100} placeholder="Nome do banco"/>
+                  </FormField>
+                  <FormField label="Código do banco" htmlFor="payment-bank-code" optional>
+                    <input id="payment-bank-code" value={paymentDraft.bank_code} onChange={(event) => updatePaymentDraft("bank_code", event.target.value)} maxLength={12} placeholder="Código bancário"/>
+                  </FormField>
+                  <FormField label="Agência" htmlFor="payment-bank-branch" optional>
+                    <input id="payment-bank-branch" value={paymentDraft.bank_branch} onChange={(event) => updatePaymentDraft("bank_branch", event.target.value)} maxLength={30} placeholder="Número da agência"/>
+                  </FormField>
+                  <FormField label="Conta" htmlFor="payment-bank-account" optional>
+                    <input id="payment-bank-account" value={paymentDraft.bank_account} onChange={(event) => updatePaymentDraft("bank_account", event.target.value)} maxLength={40} placeholder="Número da conta"/>
+                  </FormField>
+                  <FormField label="Dígito" htmlFor="payment-bank-account-digit" optional>
+                    <input id="payment-bank-account-digit" value={paymentDraft.bank_account_digit} onChange={(event) => updatePaymentDraft("bank_account_digit", event.target.value)} maxLength={8} placeholder="Dígito"/>
+                  </FormField>
+                  <FormField label="Tipo de conta" htmlFor="payment-bank-account-type" optional>
+                    <select id="payment-bank-account-type" value={paymentDraft.bank_account_type} onChange={(event) => updatePaymentDraft("bank_account_type", event.target.value)}>
+                      <option value="">Selecione</option>
+                      <option value="checking">Corrente</option>
+                      <option value="savings">Poupança</option>
+                      <option value="payment">Pagamento</option>
+                    </select>
+                  </FormField>
+                </div>
+                <FormField label="Orientações para pagamento" htmlFor="payment-instructions" optional>
+                  <textarea id="payment-instructions" value={paymentDraft.payment_instructions} onChange={(event) => updatePaymentDraft("payment_instructions", event.target.value)} rows={3} maxLength={1200} placeholder="Informe detalhes como identificação do pagamento ou prazo para envio do comprovante."/>
+                </FormField>
+                <div className="finance-payment-form__actions">
+                  <Button type="button" variant="secondary" onClick={() => setPaymentSettingsOpen(false)} disabled={savingPaymentSettings}>Cancelar</Button>
+                  <Button type="submit" isLoading={savingPaymentSettings} loadingLabel="Salvando...">Salvar dados de recebimento</Button>
+                </div>
+              </form>
+            ) : null}
+          </section>
 
           <div className="finance-toolbar student-toolbar">
             <label className="directory-search">

@@ -36,11 +36,25 @@ type BillingSchedule = {
   custom_interval_days: number | null;
   next_due_date: string;
 };
+type StudentPaymentSettings = {
+  recipient_name: string | null;
+  recipient_document: string | null;
+  pix_key: string | null;
+  pix_key_type: string | null;
+  bank_name: string | null;
+  bank_code: string | null;
+  bank_branch: string | null;
+  bank_account: string | null;
+  bank_account_digit: string | null;
+  bank_account_type: string | null;
+  payment_instructions: string | null;
+};
 type StudentFinanceData = {
   profile: BillingProfile | null;
   schedules: BillingSchedule[];
   charges: StudentCharge[];
   payments: PaymentRecord[];
+  paymentSettings: StudentPaymentSettings | null;
 };
 
 function formatMoney(value: number, currency: string) {
@@ -96,7 +110,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
 
-      const [profileQuery, schedulesQuery, chargesQuery] = await Promise.all([
+      const [profileQuery, schedulesQuery, chargesQuery, paymentSettingsQuery] = await Promise.all([
         supabase.from("billing_profiles")
           .select("amount,currency,due_day,payment_instructions,active")
           .eq("student_id", userId)
@@ -110,11 +124,19 @@ export function StudentFinancePage({ userId }: { userId: string }) {
           .select("id,amount,currency,due_date,status,created_at")
           .eq("student_id", userId)
           .order("due_date", { ascending: false }),
+        supabase.from("payment_settings")
+          .select("recipient_name,recipient_document,pix_key,pix_key_type,bank_name,bank_code,bank_branch,bank_account,bank_account_digit,bank_account_type,payment_instructions")
+          .eq("id", 1)
+          .maybeSingle(),
       ]);
 
       if (profileQuery.error) throw profileQuery.error;
       if (schedulesQuery.error) throw schedulesQuery.error;
       if (chargesQuery.error) throw chargesQuery.error;
+      const paymentSettingsCode = (paymentSettingsQuery.error as { code?: string } | null)?.code;
+      if (paymentSettingsQuery.error && paymentSettingsCode !== "PGRST205" && paymentSettingsCode !== "42P01") {
+        throw paymentSettingsQuery.error;
+      }
 
       const charges = (chargesQuery.data ?? []) as StudentCharge[];
       const chargeIds = charges.map(charge => charge.id);
@@ -132,6 +154,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
         schedules: (schedulesQuery.data ?? []) as BillingSchedule[],
         charges,
         payments: (paymentsQuery.data ?? []) as PaymentRecord[],
+        paymentSettings: (paymentSettingsQuery.data ?? null) as StudentPaymentSettings | null,
       };
     },
     30_000,
@@ -156,8 +179,12 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     { open: 0, paid: 0, overdue: 0 },
   ), [charges, today]);
 
+  const paymentSettings = data?.paymentSettings;
+  const hasPaymentSettings = Boolean(paymentSettings && (
+    paymentSettings.pix_key || paymentSettings.bank_name || paymentSettings.payment_instructions
+  ));
   const hasFinanceData = Boolean(
-    data && (data.profile?.active || data.schedules.length || data.charges.length),
+    data && (data.profile?.active || data.schedules.length || data.charges.length || hasPaymentSettings),
   );
   const loadError = error ? describeSupabaseError("Meu financeiro", error) : "";
 
@@ -183,13 +210,58 @@ export function StudentFinancePage({ userId }: { userId: string }) {
           <EmptyState
             icon="fa-wallet"
             title="Nenhuma informação financeira"
-            description="Ainda não há plano ou cobrança vinculados à sua conta. Quando o professor cadastrar essas informações, elas aparecerão aqui."
+            description="Ainda não há plano, cobrança ou dados para pagamento disponíveis. O professor poderá cadastrar essas informações para consulta nesta área."
           />
         </div>
       ) : null}
 
       {!isLoading && !loadError && data && hasFinanceData ? (
         <>
+          <section className="feature-panel student-payment-details">
+            <div className="finance-section__heading">
+              <div>
+                <h2>Dados para pagamento</h2>
+                <p className="form-hint">Informações disponibilizadas pelo professor.</p>
+              </div>
+              <span className="student-payment-details__icon"><i className="fa-solid fa-building-columns" aria-hidden="true"/></span>
+            </div>
+            {hasPaymentSettings ? (
+              <div className="student-payment-details__content">
+                {paymentSettings?.pix_key ? (
+                  <div className="student-payment-method">
+                    <div className="student-payment-method__heading">
+                      <strong><i className="fa-brands fa-pix" aria-hidden="true"/> Pix</strong>
+                      {paymentSettings.pix_key_type ? <span>{({cpf:"CPF",cnpj:"CNPJ",email:"E-mail",phone:"Telefone",random:"Aleatória"} as Record<string,string>)[paymentSettings.pix_key_type] ?? "Chave Pix"}</span> : null}
+                    </div>
+                    <div className="student-payment-method__value">{paymentSettings.pix_key}</div>
+                  </div>
+                ) : null}
+                {paymentSettings?.bank_name || paymentSettings?.bank_branch || paymentSettings?.bank_account ? (
+                  <div className="student-payment-method">
+                    <strong><i className="fa-solid fa-building-columns" aria-hidden="true"/> Transferência bancária</strong>
+                    {paymentSettings.bank_name ? <div className="student-payment-details__line"><span>Banco</span><strong>{paymentSettings.bank_name}{paymentSettings.bank_code ? " · " + paymentSettings.bank_code : ""}</strong></div> : null}
+                    {paymentSettings.bank_branch ? <div className="student-payment-details__line"><span>Agência</span><strong>{paymentSettings.bank_branch}</strong></div> : null}
+                    {paymentSettings.bank_account ? <div className="student-payment-details__line"><span>Conta</span><strong>{paymentSettings.bank_account}{paymentSettings.bank_account_digit ? "-" + paymentSettings.bank_account_digit : ""}{paymentSettings.bank_account_type ? " · " + ({checking:"Corrente",savings:"Poupança",payment:"Pagamento"} as Record<string,string>)[paymentSettings.bank_account_type] : ""}</strong></div> : null}
+                  </div>
+                ) : null}
+                {paymentSettings?.recipient_name ? (
+                  <div className="student-payment-details__line"><span>Titular</span><strong>{paymentSettings.recipient_name}</strong></div>
+                ) : null}
+                {paymentSettings?.recipient_document ? (
+                  <div className="student-payment-details__line"><span>CPF/CNPJ</span><strong>{paymentSettings.recipient_document}</strong></div>
+                ) : null}
+                {paymentSettings?.payment_instructions ? (
+                  <div className="student-finance-instructions">
+                    <strong>Orientações</strong>
+                    <p>{paymentSettings.payment_instructions}</p>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="form-hint">O professor ainda não cadastrou os dados para pagamento. Quando disponibilizar, eles aparecerão automaticamente aqui.</p>
+            )}
+          </section>
+
           <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
             <article className="overview-stat overview-stat--amber">
               <span className="overview-stat__copy">

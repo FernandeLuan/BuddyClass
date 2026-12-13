@@ -70,8 +70,10 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
           .gte("starts_at", todayStart.toISOString())
           .lt("starts_at", tomorrowStart.toISOString())
           .neq("status", "canceled"),
-        supabase.from("student_profiles").select("profile_id", { count: "exact", head: true })
-          .eq("account_status", "active"),
+        supabase.from("student_profiles")
+          .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(role)", { count: "exact", head: true })
+          .eq("account_status", "active")
+          .eq("profile.role", "student"),
         supabase.from("student_responses")
           .select("id,evaluation_attempts!left(id)", { count: "exact", head: true })
           .is("evaluation_attempts.id", null),
