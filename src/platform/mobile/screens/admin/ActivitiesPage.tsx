@@ -19,8 +19,8 @@ type ResponseRow = {
   evaluation_attempts:{id:string;evaluator:string;published_at:string|null;result:string;feedback:string;created_at:string}[]|null;
 };
 type DraftItem = { prompt:string; expected_answer:string };
-type CourseRow = {id:string;name:string;language_code:string};
-type ModuleRow = {id:string;title:string;position:number;course_id:string};
+type CourseRow = {id:string;name:string;language_code:string;archived_at:string|null};
+type ModuleRow = {id:string;title:string;position:number;course_id:string;archived_at:string|null};
 type ClassModuleRow = {class_id:string;module_id:string;position:number};
 type ActivityRow = {id:string;title:string;module_id:string;active:boolean};
 type BatchRow = {id:string;class_id:string;module_id:string;batch_number:number;status:"draft"|"released";released_at:string|null};
@@ -53,8 +53,8 @@ export function ActivitiesPage(){
     if(!supabase)throw new Error("Supabase não configurado.");
     const [classes,courses,modules,activities,batches,classModules,batchItems]=await Promise.all([
       supabase.from("classes").select("id,name").eq("status","active").order("name"),
-      supabase.from("courses").select("id,name,language_code").order("name"),
-      supabase.from("modules").select("id,title,position,course_id").is("archived_at",null).order("course_id").order("position"),
+      supabase.from("courses").select("id,name,language_code,archived_at").order("name"),
+      supabase.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
       supabase.from("activities").select("id,title,module_id,active").order("position"),
       supabase.from("activity_release_batches").select("id,class_id,module_id,batch_number,status,released_at").order("batch_number"),
       supabase.from("class_modules").select("class_id,module_id,position").order("position"),
@@ -131,8 +131,11 @@ export function ActivitiesPage(){
   const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
   const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [courseLanguage,setCourseLanguage]=useState("en"); const [creatingCourse,setCreatingCourse]=useState(false);
+  const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [courseEditLanguage,setCourseEditLanguage]=useState("en"); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
+  const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
+  const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
   const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false);
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
   const reviewed=(data?.responses??[]).filter(r=>r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
@@ -141,12 +144,18 @@ export function ActivitiesPage(){
   const studentName=(r:ResponseRow)=>students.get(relationOne(r.enrollment)?.student_id??"")??"Aluno";
   const selectedActivity=selected?relationOne(selected.activity):undefined;
   const selectedEvaluation=selected?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
-  const selectedModuleCourseId=moduleCourseId||builderData?.courses[0]?.id||"";
-  const selectedModuleCourse=builderData?.courses.find(course=>course.id===selectedModuleCourseId);
-  const selectedCourseModules=(builderData?.modules??[])
+  const activeCourses=(builderData?.courses??[]).filter(course=>!course.archived_at);
+  const archivedCourses=(builderData?.courses??[]).filter(course=>Boolean(course.archived_at));
+  const archivedCourseIds=new Set(archivedCourses.map(course=>course.id));
+  const activeModules=(builderData?.modules??[]).filter(module=>!module.archived_at&&!archivedCourseIds.has(module.course_id));
+  const archivedModules=(builderData?.modules??[]).filter(module=>Boolean(module.archived_at)&&!archivedCourseIds.has(module.course_id));
+  const selectedModuleCourseId=moduleCourseId||activeCourses[0]?.id||"";
+  const selectedModuleCourse=activeCourses.find(course=>course.id===selectedModuleCourseId);
+  const selectedCourseModules=activeModules
     .filter(module=>module.course_id===selectedModuleCourseId)
     .sort((a,b)=>a.position-b.position);
-  const nextModulePosition=Math.max(0,...selectedCourseModules.map(module=>module.position))+1;
+  // Archived module positions remain reserved by the database unique constraint.
+  const nextModulePosition=Math.max(0,...(builderData?.modules??[]).filter(module=>module.course_id===selectedModuleCourseId).map(module=>module.position))+1;
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   async function createCourse(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!supabase||creatingCourse||!courseName.trim())return;
@@ -168,6 +177,132 @@ export function ActivitiesPage(){
     }catch(cause){
       notify(describeSupabaseError("Criação do curso",cause),"error");
     }finally{setCreatingCourse(false)}
+  }
+  function openEditCourse(course:CourseRow){
+    setEditingCourse(course);
+    setCourseEditName(course.name);
+    setCourseEditLanguage(course.language_code);
+  }
+  async function saveCourseEdit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!supabase||!editingCourse||savingCourseEdit||!courseEditName.trim())return;
+    const normalized=courseEditName.trim().toLocaleLowerCase("pt-BR");
+    if(activeCourses.some(course=>course.id!==editingCourse.id&&course.name.trim().toLocaleLowerCase("pt-BR")===normalized)){
+      notify("Já existe um curso ativo com esse nome.","warning");return;
+    }
+    setSavingCourseEdit(true);
+    try{
+      const {error:updateError}=await supabase.from("courses")
+        .update({name:courseEditName.trim(),language_code:courseEditLanguage})
+        .eq("id",editingCourse.id);
+      if(updateError)throw updateError;
+      setEditingCourse(null);
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:list");
+      await refetchBuilder();
+      notify("Curso atualizado.","success");
+    }catch(cause){notify(describeSupabaseError("Edição do curso",cause),"error")}
+    finally{setSavingCourseEdit(false)}
+  }
+  function openEditModule(module:ModuleRow){
+    setEditingModule(module);
+    setModuleEditTitle(moduleTopic(module.title));
+  }
+  async function saveModuleEdit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!supabase||!editingModule||savingModuleEdit)return;
+    const title=moduleEditTitle.trim()||"Módulo "+editingModule.position;
+    setSavingModuleEdit(true);
+    try{
+      const {error:updateError}=await supabase.from("modules")
+        .update({title}).eq("id",editingModule.id).is("archived_at",null);
+      if(updateError)throw updateError;
+      setEditingModule(null);
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:list");
+      invalidateCachedQueries("classes:detail:");
+      await refetchBuilder();
+      notify("Módulo atualizado.","success");
+    }catch(cause){notify(describeSupabaseError("Edição do módulo",cause),"error")}
+    finally{setSavingModuleEdit(false)}
+  }
+  async function archiveCourse(course:CourseRow){
+    if(!supabase||archivingId)return;
+    const accepted=await confirm({
+      title:"Arquivar curso?",
+      description:"“"+course.name+"” e seus módulos sairão da biblioteca ativa. Atividades, lotes liberados, respostas e devolutivas dos alunos serão preservados. Você poderá restaurar o curso depois.",
+      confirmLabel:"Arquivar curso",
+      tone:"warning",
+      icon:"fa-box-archive",
+    });
+    if(!accepted)return;
+    setArchivingId(course.id);
+    try{
+      const {error:archiveError}=await supabase.rpc("archive_course",{p_course_id:course.id});
+      if(archiveError)throw archiveError;
+      if(moduleCourseId===course.id){setModuleCourseId("");setModuleId("");}
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:list");
+      invalidateCachedQueries("classes:detail:");
+      const refreshed=await refetchBuilder();
+      if(moduleCourseId===course.id)setModuleCourseId(refreshed.courses.find(item=>!item.archived_at)?.id??"");
+      notify("Curso arquivado. O histórico dos alunos foi preservado.","success");
+    }catch(cause){notify(describeSupabaseError("Arquivamento do curso",cause),"error")}
+    finally{setArchivingId(null)}
+  }
+  async function restoreCourse(course:CourseRow){
+    if(!supabase||archivingId)return;
+    setArchivingId(course.id);
+    try{
+      const {error:restoreError}=await supabase.rpc("restore_course",{p_course_id:course.id});
+      if(restoreError)throw restoreError;
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:list");
+      await refetchBuilder();
+      setModuleCourseId(course.id);
+      setShowArchived(false);
+      notify("Curso e módulos restaurados.","success");
+    }catch(cause){notify(describeSupabaseError("Restauração do curso",cause),"error")}
+    finally{setArchivingId(null)}
+  }
+  async function archiveModule(module:ModuleRow){
+    if(!supabase||archivingId)return;
+    const accepted=await confirm({
+      title:"Arquivar módulo?",
+      description:"“"+(moduleTopic(module.title)||"Módulo "+module.position)+"” deixará de aparecer para novas atividades e vínculos. Atividades, lotes já liberados e histórico dos alunos serão preservados.",
+      confirmLabel:"Arquivar módulo",
+      tone:"warning",
+      icon:"fa-box-archive",
+    });
+    if(!accepted)return;
+    setArchivingId(module.id);
+    try{
+      const {error:archiveError}=await supabase.from("modules")
+        .update({archived_at:new Date().toISOString()}).eq("id",module.id).is("archived_at",null);
+      if(archiveError)throw archiveError;
+      if(moduleId===module.id)setModuleId("");
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:list");
+      invalidateCachedQueries("classes:detail:");
+      await refetchBuilder();
+      notify("Módulo arquivado. O histórico dos alunos foi preservado.","success");
+    }catch(cause){notify(describeSupabaseError("Arquivamento do módulo",cause),"error")}
+    finally{setArchivingId(null)}
+  }
+  async function restoreModule(module:ModuleRow){
+    if(!supabase||archivingId)return;
+    setArchivingId(module.id);
+    try{
+      const {error:restoreError}=await supabase.from("modules")
+        .update({archived_at:null}).eq("id",module.id);
+      if(restoreError)throw restoreError;
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:list");
+      invalidateCachedQueries("classes:detail:");
+      await refetchBuilder();
+      notify("Módulo restaurado.","success");
+    }catch(cause){notify(describeSupabaseError("Restauração do módulo",cause),"error")}
+    finally{setArchivingId(null)}
   }
   async function createModule(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!supabase||creatingModule)return;
@@ -213,6 +348,9 @@ export function ActivitiesPage(){
   }
   async function createModuleBatch(classId:string,moduleId:string,selectionKey:string){
     if(!supabase||creatingBatchKey)return;
+    if(builderData?.modules.find(module=>module.id===moduleId)?.archived_at){
+      notify("Restaure o módulo antes de montar novos lotes.","warning");return;
+    }
     const activityIds=batchSelection[selectionKey]??[];
     if(!activityIds.length||activityIds.length>4)return;
     setCreatingBatchKey(selectionKey);
@@ -233,6 +371,10 @@ export function ActivitiesPage(){
   }
   async function releaseBatch(batchId:string){
     if(!supabase)return;
+    const targetBatch=builderData?.batches.find(batch=>batch.id===batchId);
+    if(targetBatch&&builderData?.modules.find(module=>module.id===targetBatch.module_id)?.archived_at){
+      notify("Restaure o módulo antes de liberar este lote.","warning");return;
+    }
     setReleasingBatchId(batchId);
     try{
       const {data:released,error:releaseError}=await supabase.rpc("release_activity_batch",{p_batch_id:batchId});
@@ -312,12 +454,20 @@ export function ActivitiesPage(){
                 <FormField label="Curso" htmlFor="module-course">
                   <select id="module-course" value={selectedModuleCourseId} onChange={event=>{setModuleCourseId(event.target.value);setModuleId("");setModuleTitle("");}} required>
                     <option value="">Selecione um curso</option>
-                    {(builderData?.courses??[]).map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
+                    {activeCourses.map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </FormField>
-                <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)} aria-label="Criar novo curso" title="Criar novo curso">
-                  <i className="fa-solid fa-plus" aria-hidden="true"/>
-                </Button>
+                <div className="activity-course-actions">
+                  <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)} aria-label="Criar novo curso" title="Criar novo curso">
+                    <i className="fa-solid fa-plus" aria-hidden="true"/>
+                  </Button>
+                  <Button type="button" variant="ghost" className="activity-course-action" onClick={()=>selectedModuleCourse&&openEditCourse(selectedModuleCourse)} disabled={!selectedModuleCourse} aria-label="Editar curso" title="Editar curso">
+                    <i className="fa-solid fa-pen" aria-hidden="true"/>
+                  </Button>
+                  <Button type="button" variant="ghost" className="activity-course-action activity-course-action--archive" onClick={()=>selectedModuleCourse&&void archiveCourse(selectedModuleCourse)} disabled={!selectedModuleCourse||archivingId!==null} aria-label="Arquivar curso" title="Arquivar curso">
+                    <i className="fa-solid fa-box-archive" aria-hidden="true"/>
+                  </Button>
+                </div>
               </div>
               <FormField label="Tema do módulo" htmlFor="module-title" optional hint="Opcional. Sem um tema, o Buddy Class mantém apenas a numeração.">
                 <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} placeholder="Ex.: Apresentações pessoais"/>
@@ -344,17 +494,56 @@ export function ActivitiesPage(){
                   {selectedCourseModules.map(module=>{
                     const count=builderData?.activities.filter(activity=>activity.module_id===module.id).length??0;
                     const topic=moduleTopic(module.title);
-                    return <button type="button" className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id} onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}}>
-                      <span className="activity-module-catalog__number">{moduleNumber(module.position)}</span>
-                      <span className="activity-module-catalog__copy"><strong>{topic||"Módulo"}</strong><small>{count} atividade(s) cadastrada(s)</small></span>
-                      <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
-                    </button>;
+                    return <div className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id}>
+                      <button type="button" className="activity-module-catalog__select" onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}} aria-label={"Selecionar módulo "+moduleNumber(module.position)}>
+                        <span className="activity-module-catalog__number">{moduleNumber(module.position)}</span>
+                        <span className="activity-module-catalog__copy"><strong>{topic||"Módulo"}</strong><small>{count} atividade(s) cadastrada(s)</small></span>
+                        <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
+                      </button>
+                      <div className="activity-module-catalog__actions">
+                        <Button type="button" variant="ghost" className="activity-module-action" onClick={()=>openEditModule(module)} aria-label="Editar módulo" title="Editar módulo">
+                          <i className="fa-solid fa-pen" aria-hidden="true"/>
+                        </Button>
+                        <Button type="button" variant="ghost" className="activity-module-action activity-module-action--archive" onClick={()=>void archiveModule(module)} disabled={archivingId!==null} aria-label="Arquivar módulo" title="Arquivar módulo">
+                          <i className="fa-solid fa-box-archive" aria-hidden="true"/>
+                        </Button>
+                      </div>
+                    </div>;
                   })}
                 </div>
               ) : (
                 <p className="form-hint">Nenhum módulo cadastrado neste curso. Adicione o primeiro acima.</p>
               )
             }
+            <Button type="button" variant="secondary" className="activity-archive-toggle" onClick={()=>setShowArchived(value=>!value)}>
+              <i className={"fa-solid "+(showArchived?"fa-chevron-up":"fa-box-archive")} aria-hidden="true"/>
+              {showArchived?"Ocultar arquivados":"Ver itens arquivados"}
+              <span>{archivedCourses.length+archivedModules.length}</span>
+            </Button>
+            {showArchived ? (
+              <div className="activity-archived-list">
+                {archivedCourses.map(course=>(
+                  <article className="activity-archived-item" key={course.id}>
+                    <span className="activity-archived-item__icon"><i className="fa-solid fa-book" aria-hidden="true"/></span>
+                    <span className="activity-archived-item__copy"><strong>{course.name}</strong><small>Curso arquivado · {(builderData?.modules??[]).filter(module=>module.course_id===course.id).length} módulo(s) preservado(s)</small></span>
+                    <Button type="button" variant="secondary" className="activity-restore-button" onClick={()=>void restoreCourse(course)} disabled={archivingId!==null}>
+                      <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
+                    </Button>
+                  </article>
+                ))}
+                {archivedModules.map(module=>{
+                  const course=builderData?.courses.find(item=>item.id===module.course_id);
+                  return <article className="activity-archived-item" key={module.id}>
+                    <span className="activity-archived-item__icon"><i className="fa-solid fa-layer-group" aria-hidden="true"/></span>
+                    <span className="activity-archived-item__copy"><strong>{moduleTopic(module.title)||"Módulo "+moduleNumber(module.position)}</strong><small>{course?.name??"Curso"} · módulo arquivado</small></span>
+                    <Button type="button" variant="secondary" className="activity-restore-button" onClick={()=>void restoreModule(module)} disabled={archivingId!==null}>
+                      <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
+                    </Button>
+                  </article>;
+                })}
+                {!archivedCourses.length&&!archivedModules.length?<p className="form-hint">Nenhum curso ou módulo arquivado.</p>:null}
+              </div>
+            ) : null}
           </div>
         </div>
       </details>
@@ -377,8 +566,8 @@ export function ActivitiesPage(){
         <FormField label="Módulo" htmlFor="activity-module">
           <select id="activity-module" value={moduleId} onChange={e=>setModuleId(e.target.value)} required>
             <option value="">Selecione o módulo</option>
-            {(builderData?.modules??[]).map(module=>{
-              const course=builderData?.courses.find(item=>item.id===module.course_id);
+            {activeModules.map(module=>{
+              const course=activeCourses.find(item=>item.id===module.course_id);
               const topic=moduleTopic(module.title);
               return <option key={module.id} value={module.id}>{course?.name??"Curso"} · {moduleNumber(module.position)}{topic?" — "+topic:""}</option>;
             })}
@@ -455,8 +644,9 @@ export function ActivitiesPage(){
                   const assignedActivityIds=new Set(
                     builderData.batchItems.filter((item)=>pairBatchIds.has(item.batch_id)).map((item)=>item.activity_id)
                   );
+                  const moduleArchived=Boolean(moduleRow.archived_at);
                   const moduleActivities=builderData.activities.filter((activity)=>activity.module_id===moduleRow.id);
-                  const availableActivities=moduleActivities.filter((activity)=>!assignedActivityIds.has(activity.id));
+                  const availableActivities=moduleArchived?[]:moduleActivities.filter((activity)=>!assignedActivityIds.has(activity.id));
                   const selectedIds=batchSelection[selectionKey]??[];
                   return (
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
@@ -487,8 +677,8 @@ export function ActivitiesPage(){
                                   </div>)}
                                 </div>
                                 {batch.status==="draft" ? (
-                                  <button type="button" className="activity-batch-release" onClick={()=>void releaseBatch(batch.id)} disabled={!isNextDraft||!batchActivities.length||releasingBatchId!==null}>
-                                    {releasingBatchId===batch.id?"Liberando...":isNextDraft?"Liberar lote para a turma":"Libere o lote anterior primeiro"}
+                                  <button type="button" className="activity-batch-release" onClick={()=>void releaseBatch(batch.id)} disabled={!isNextDraft||!batchActivities.length||releasingBatchId!==null||moduleArchived}>
+                                    {moduleArchived?"Restaure o módulo para liberar":releasingBatchId===batch.id?"Liberando...":isNextDraft?"Liberar lote para a turma":"Libere o lote anterior primeiro"}
                                   </button>
                                 ) : <small className="activity-batch-released-at">Disponível aos alunos{batch.released_at?" desde "+new Date(batch.released_at).toLocaleDateString("pt-BR"):""}.</small>}
                               </article>
@@ -513,7 +703,7 @@ export function ActivitiesPage(){
                             {creatingBatchKey===selectionKey?"Montando lote...":"Montar lote ("+selectedIds.length+"/4)"}
                           </button>
                         </div>
-                      ) : <p className="activity-batch-empty">Todas as atividades deste módulo já foram incluídas em lotes para esta turma.</p>}
+                      ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Os lotes já liberados e o histórico permanecem preservados. Restaure o módulo para liberar novo conteúdo.":"Todas as atividades deste módulo já foram incluídas em lotes para esta turma."}</p>}
                     </section>
                   );
                 })}
@@ -546,6 +736,54 @@ export function ActivitiesPage(){
             <option value="es">Espanhol</option>
             <option value="pt">Português</option>
           </select>
+        </FormField>
+      </form>
+    </Modal>:null}
+    {editingCourse?<Modal
+      title="Editar curso"
+      description="Atualize o nome ou o idioma sem alterar os módulos e o histórico já criado."
+      eyebrow="BIBLIOTECA"
+      icon="fa-book-open"
+      className="activity-course-modal"
+      onClose={()=>{if(!savingCourseEdit)setEditingCourse(null)}}
+      closeOnBackdrop={!savingCourseEdit}
+      footer={<>
+        <Button type="button" variant="secondary" disabled={savingCourseEdit} onClick={()=>setEditingCourse(null)}>Cancelar</Button>
+        <Button type="submit" form="activity-edit-course-form" isLoading={savingCourseEdit} loadingLabel="Salvando...">Salvar alterações</Button>
+      </>}
+    >
+      <form id="activity-edit-course-form" className="activity-course-form" onSubmit={saveCourseEdit}>
+        <FormField label="Nome do curso" htmlFor="course-edit-name">
+          <input id="course-edit-name" value={courseEditName} onChange={event=>setCourseEditName(event.target.value)} maxLength={120} required/>
+        </FormField>
+        <FormField label="Idioma" htmlFor="course-edit-language">
+          <select id="course-edit-language" value={courseEditLanguage} onChange={event=>setCourseEditLanguage(event.target.value)}>
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+            <option value="pt">Português</option>
+          </select>
+        </FormField>
+      </form>
+    </Modal>:null}
+    {editingModule?<Modal
+      title="Editar módulo"
+      description={"Altere o tema do módulo "+moduleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
+      eyebrow="BIBLIOTECA"
+      icon="fa-layer-group"
+      className="activity-course-modal"
+      onClose={()=>{if(!savingModuleEdit)setEditingModule(null)}}
+      closeOnBackdrop={!savingModuleEdit}
+      footer={<>
+        <Button type="button" variant="secondary" disabled={savingModuleEdit} onClick={()=>setEditingModule(null)}>Cancelar</Button>
+        <Button type="submit" form="activity-edit-module-form" isLoading={savingModuleEdit} loadingLabel="Salvando...">Salvar alterações</Button>
+      </>}
+    >
+      <form id="activity-edit-module-form" className="activity-course-form" onSubmit={saveModuleEdit}>
+        <FormField label="Curso" htmlFor="module-edit-course">
+          <input id="module-edit-course" value={builderData?.courses.find(course=>course.id===editingModule.course_id)?.name??"Curso"} disabled/>
+        </FormField>
+        <FormField label="Tema do módulo" htmlFor="module-edit-title" optional hint="O número do módulo é controlado automaticamente.">
+          <input id="module-edit-title" value={moduleEditTitle} onChange={event=>setModuleEditTitle(event.target.value)} maxLength={120} placeholder={"Módulo "+editingModule.position}/>
         </FormField>
       </form>
     </Modal>:null}
