@@ -40,7 +40,7 @@ export function Modal({
     document.body.style.overflow = "hidden";
 
     const frame = window.requestAnimationFrame(() => {
-      const firstAction = dialog?.querySelector<HTMLElement>("" .modal__footer button"");
+      const firstAction = dialog?.querySelector<HTMLElement>(".modal__footer button");
       const firstControl = dialog?.querySelector<HTMLElement>(focusableSelector);
       (firstAction ?? firstControl ?? dialog)?.focus();
     });
