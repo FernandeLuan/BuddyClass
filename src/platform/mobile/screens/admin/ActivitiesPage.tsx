@@ -38,7 +38,7 @@ export function ActivitiesPage(){
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<Pick<Data,"versions"|"classes"|"activities">>("admin:activities:builder",async()=>{
     if(!supabase)throw new Error("Supabase não configurado.");
     const [versions,classes,activities]=await Promise.all([
-      supabase.from("unit_versions").select("id,unit_id,version_number,unit:units(title)").order("published_at",{ascending:false}),
+      supabase.from("unit_versions").select("id,unit_id,version_number,unit:units!unit_versions_unit_id_fkey(title)").order("published_at",{ascending:false}),
       supabase.from("classes").select("id,name").order("name"),
       supabase.from("activities").select("id,title,activity_type,activity_phase").order("position"),
     ]);
