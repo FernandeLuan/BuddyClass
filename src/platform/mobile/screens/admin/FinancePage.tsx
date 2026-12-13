@@ -388,7 +388,7 @@ export function FinancePage() {
               <p className="finance-payment-settings__summary">
                 <i className="fa-solid fa-circle-check" aria-hidden="true"/>
                 {data.paymentSettings.pix_key ? "Chave Pix cadastrada" : "Pix não informado"}
-                {data.paymentSettings.bank_name ? " · " + data.paymentSettings.bank_name.replace(/\\s*-\\s*Instituição de Pagamento\\s*$/i, "").trim() + (data.paymentSettings.bank_code ? " · " + data.paymentSettings.bank_code : "") : ""}
+                {data.paymentSettings.bank_name ? " · " + data.paymentSettings.bank_name.replace(/\s*-\s*Instituição de Pagamento\s*$/i, "").trim() + (data.paymentSettings.bank_code ? " · " + data.paymentSettings.bank_code : "") : ""}
                 {data.paymentSettings.recipient_name ? " · Titular: " + data.paymentSettings.recipient_name : ""}
               </p>
             ) : (
