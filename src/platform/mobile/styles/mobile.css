@@ -87,7 +87,7 @@
   .welcome-hero .buddy-mascot { width: 136px; height: 146px; flex: 0 0 136px; margin: 0 -12px -10px -8px; }
   .dashboard-metrics { gap: 7px; }
   .metric-card { min-height: 90px; gap: 6px; padding: 10px 9px; border-radius: 14px; }
-  .metric-card > strong { font-size: 21px; }
+  .metric-card__top > strong { font-size: 21px; }
   .metric-card > span:last-child { font-size: 9px; }
   .metric-card__icon { width: 31px; height: 31px; font-size: 13px; }
   .page-stack, .feature-page { gap: 17px; }
