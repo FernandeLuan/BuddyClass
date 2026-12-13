@@ -1,3 +1,4 @@
+import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
@@ -30,8 +31,8 @@ export function ClassesPage() {
         .order("created_at", { ascending: false });
       if (loadError) throw loadError;
       setClasses((data ?? []) as ClassRow[]);
-    } catch {
-      setError("Não foi possível carregar as turmas. Verifique a conexão e as permissões da conta.");
+    } catch (cause) {
+      setError(describeSupabaseError("Carregamento das turmas", cause));
     } finally {
       setLoading(false);
     }
@@ -57,8 +58,8 @@ export function ClassesPage() {
       setMeetUrl("");
       setStatus("planned");
       await load();
-    } catch {
-      setError("Não foi possível salvar a turma. Verifique se sua conta tem permissão de administrador.");
+    } catch (cause) {
+      setError(describeSupabaseError("Criação da turma", cause));
     } finally {
       setSaving(false);
     }
