@@ -3,6 +3,7 @@ import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { NotificationCenter, type NotificationRow } from "../../../../components/notifications/NotificationCenter";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
+import { StudentFinancePage } from "./StudentFinancePage";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -210,7 +211,9 @@ export function StudentHomePage({fullName,userId,section,onNavigate}:StudentHome
         </div>
       </section>
 
-      {section==="Início" ? (
+      {section==="Financeiro" ? (
+        <StudentFinancePage userId={userId}/>
+      ) : section==="Início" ? (
         <section className="dashboard-section">
           <div className="section-heading">
             <div><span className="section-heading__eyebrow">SEU ESPAÇO DE INGLÊS</span><h2>Continue aprendendo</h2></div>

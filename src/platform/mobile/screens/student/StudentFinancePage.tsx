@@ -1,0 +1,312 @@
+import { useMemo } from "react";
+import { supabase } from "../../../../lib/supabase";
+import { describeSupabaseError } from "../../../../lib/supabaseError";
+import { useCachedQuery } from "../../../../lib/queryCache";
+import { EmptyState } from "../../../../components/ui/EmptyState";
+import { ListSkeleton } from "../../../../components/ui/Skeletons";
+
+type ChargeStatus = "pending" | "paid" | "canceled";
+type StudentCharge = {
+  id: string;
+  amount: number;
+  currency: string;
+  due_date: string;
+  status: ChargeStatus;
+  created_at: string;
+};
+type PaymentRecord = {
+  id: string;
+  charge_id: string;
+  amount: number;
+  paid_at: string;
+  note: string | null;
+};
+type BillingProfile = {
+  amount: number;
+  currency: string;
+  due_day: number | null;
+  payment_instructions: string | null;
+  active: boolean;
+};
+type BillingSchedule = {
+  id: string;
+  amount: number;
+  currency: string;
+  frequency: "weekly" | "biweekly" | "monthly" | "custom";
+  custom_interval_days: number | null;
+  next_due_date: string;
+};
+type StudentFinanceData = {
+  profile: BillingProfile | null;
+  schedules: BillingSchedule[];
+  charges: StudentCharge[];
+  payments: PaymentRecord[];
+};
+
+function formatMoney(value: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: currency.trim() || "BRL",
+    }).format(Number(value) || 0);
+  } catch {
+    return (Number(value) || 0).toFixed(2) + " " + currency;
+  }
+}
+
+function formatDate(value: string) {
+  return new Date(value + "T12:00:00").toLocaleDateString("pt-BR");
+}
+
+function localToday() {
+  const date = new Date();
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function frequencyLabel(schedule: BillingSchedule) {
+  switch (schedule.frequency) {
+    case "weekly": return "Semanal";
+    case "biweekly": return "A cada 15 dias";
+    case "monthly": return "Mensal";
+    case "custom": return schedule.custom_interval_days
+      ? "A cada " + schedule.custom_interval_days + " dias"
+      : "Personalizada";
+  }
+}
+
+function chargeState(charge: StudentCharge, today: string) {
+  if (charge.status === "pending" && charge.due_date < today) return "overdue";
+  return charge.status;
+}
+
+function statusLabel(status: string) {
+  if (status === "overdue") return "Em atraso";
+  if (status === "pending") return "Em aberto";
+  if (status === "paid") return "Pago";
+  return "Cancelado";
+}
+
+export function StudentFinancePage({ userId }: { userId: string }) {
+  const { data, isLoading, error } = useCachedQuery<StudentFinanceData>(
+    "student:finance:" + userId,
+    async () => {
+      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+
+      const [profileQuery, schedulesQuery, chargesQuery] = await Promise.all([
+        supabase.from("billing_profiles")
+          .select("amount,currency,due_day,payment_instructions,active")
+          .eq("student_id", userId)
+          .maybeSingle(),
+        supabase.from("billing_schedules")
+          .select("id,amount,currency,frequency,custom_interval_days,next_due_date")
+          .eq("student_id", userId)
+          .eq("active", true)
+          .order("next_due_date", { ascending: true }),
+        supabase.from("charges")
+          .select("id,amount,currency,due_date,status,created_at")
+          .eq("student_id", userId)
+          .order("due_date", { ascending: false }),
+      ]);
+
+      if (profileQuery.error) throw profileQuery.error;
+      if (schedulesQuery.error) throw schedulesQuery.error;
+      if (chargesQuery.error) throw chargesQuery.error;
+
+      const charges = (chargesQuery.data ?? []) as StudentCharge[];
+      const chargeIds = charges.map(charge => charge.id);
+      const paymentsQuery = chargeIds.length
+        ? await supabase.from("payment_records")
+            .select("id,charge_id,amount,paid_at,note")
+            .in("charge_id", chargeIds)
+            .order("paid_at", { ascending: false })
+        : { data: [], error: null };
+
+      if (paymentsQuery.error) throw paymentsQuery.error;
+
+      return {
+        profile: (profileQuery.data ?? null) as BillingProfile | null,
+        schedules: (schedulesQuery.data ?? []) as BillingSchedule[],
+        charges,
+        payments: (paymentsQuery.data ?? []) as PaymentRecord[],
+      };
+    },
+    30_000,
+  );
+
+  const today = localToday();
+  const charges = data?.charges ?? [];
+  const paymentsByCharge = useMemo(() => {
+    const map = new Map<string, PaymentRecord>();
+    for (const payment of data?.payments ?? []) map.set(payment.charge_id, payment);
+    return map;
+  }, [data?.payments]);
+
+  const totals = useMemo(() => charges.reduce(
+    (result, charge) => {
+      const amount = Number(charge.amount) || 0;
+      if (charge.status === "pending") result.open += amount;
+      if (charge.status === "paid") result.paid += amount;
+      if (charge.status === "pending" && charge.due_date < today) result.overdue += 1;
+      return result;
+    },
+    { open: 0, paid: 0, overdue: 0 },
+  ), [charges, today]);
+
+  const hasFinanceData = Boolean(
+    data && (data.profile?.active || data.schedules.length || data.charges.length),
+  );
+  const loadError = error ? describeSupabaseError("Meu financeiro", error) : "";
+
+  return (
+    <section className="feature-page directory-page student-finance-page">
+      <header className="page-heading">
+        <div>
+          <span className="section-heading__eyebrow">FINANCEIRO</span>
+          <h2>Meu financeiro</h2>
+          <p>Consulte suas cobranças, vencimentos e pagamentos.</p>
+        </div>
+      </header>
+
+      {isLoading ? <ListSkeleton rows={4}/> : null}
+      {!isLoading && loadError ? (
+        <div className="feature-panel">
+          <p className="inline-error" role="alert">{loadError}</p>
+        </div>
+      ) : null}
+
+      {!isLoading && !loadError && data && !hasFinanceData ? (
+        <div className="feature-panel finance-empty">
+          <EmptyState
+            icon="fa-wallet"
+            title="Nenhuma informação financeira"
+            description="Ainda não há plano ou cobrança vinculados à sua conta. Quando o professor cadastrar essas informações, elas aparecerão aqui."
+          />
+        </div>
+      ) : null}
+
+      {!isLoading && !loadError && data && hasFinanceData ? (
+        <>
+          <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
+            <article className="overview-stat overview-stat--amber">
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.open, "BRL")}</strong>
+                <small>Em aberto</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
+            </article>
+            <article className="overview-stat overview-stat--violet">
+              <span className="overview-stat__copy">
+                <strong>{totals.overdue}</strong>
+                <small>Cobrança(s) em atraso</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.overdue > 0 ? "100" : "0") + "%" }}/></span>
+            </article>
+            <article className="overview-stat overview-stat--green">
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.paid, "BRL")}</strong>
+                <small>Já pago</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.paid > 0 ? "100" : "0") + "%" }}/></span>
+            </article>
+          </div>
+
+          {data.profile?.active ? (
+            <section className="feature-panel student-finance-plan">
+              <div className="finance-section__heading">
+                <div>
+                  <h2>Plano atual</h2>
+                  <p className="form-hint">Valor e vencimento cadastrados pelo professor.</p>
+                </div>
+                <span className="status-pill status-pill--active">Ativo</span>
+              </div>
+              <div className="student-finance-plan__detail">
+                <strong>{formatMoney(Number(data.profile.amount), data.profile.currency)}</strong>
+                {data.profile.due_day ? <span>Vencimento todo dia {data.profile.due_day}</span> : null}
+              </div>
+              {data.profile.payment_instructions ? (
+                <div className="student-finance-instructions">
+                  <strong>Orientações de pagamento</strong>
+                  <p>{data.profile.payment_instructions}</p>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {data.schedules.length ? (
+            <section className="feature-panel student-finance-schedules">
+              <div className="finance-section__heading">
+                <div>
+                  <h2>Próximos vencimentos</h2>
+                  <p className="form-hint">Previsão do plano cadastrado.</p>
+                </div>
+              </div>
+              {data.schedules.map(schedule => (
+                <article className="student-finance-schedule" key={schedule.id}>
+                  <div>
+                    <strong>{formatMoney(Number(schedule.amount), schedule.currency)}</strong>
+                    <small>{frequencyLabel(schedule)}</small>
+                  </div>
+                  <span>Próximo: {formatDate(schedule.next_due_date)}</span>
+                </article>
+              ))}
+            </section>
+          ) : null}
+
+          <section className="feature-panel student-finance-charges">
+            <div className="finance-section__heading">
+              <div>
+                <h2>Minhas cobranças</h2>
+                <p className="form-hint">{charges.length} lançamento(s)</p>
+              </div>
+              <span className="page-count">{charges.length}</span>
+            </div>
+            {charges.length ? (
+              <div className="charge-list">
+                {charges.map(charge => {
+                  const state = chargeState(charge, today);
+                  const payment = paymentsByCharge.get(charge.id);
+                  return (
+                    <article className="charge-row" key={charge.id}>
+                      <div className="charge-row__top">
+                        <div className="charge-row__identity">
+                          <strong>Cobrança</strong>
+                          <small>Registrada em {formatDate(charge.created_at.slice(0, 10))}</small>
+                        </div>
+                        <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
+                      </div>
+                      <div className="charge-row__meta">
+                        <span>Vencimento: {formatDate(charge.due_date)}</span>
+                        <span className={"status-pill status-pill--" + (state === "overdue" ? "pending" : state)}>
+                          {statusLabel(state)}
+                        </span>
+                      </div>
+                      {payment ? (
+                        <div className="student-finance-payment">
+                          <strong>Pagamento registrado</strong>
+                          <span>{formatDate(payment.paid_at.slice(0, 10))} · {formatMoney(Number(payment.amount), charge.currency)}</span>
+                          {payment.note ? <small>{payment.note}</small> : null}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="finance-empty">
+                <EmptyState
+                  icon="fa-receipt"
+                  title="Nenhuma cobrança registrada"
+                  description="Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui."
+                />
+              </div>
+            )}
+          </section>
+        </>
+      ) : null}
+    </section>
+  );
+}
