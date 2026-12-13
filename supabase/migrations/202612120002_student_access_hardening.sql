@@ -4,6 +4,7 @@
 -- Library visibility is scoped to modules assigned to an actively enrolled class
 -- and units released to that class. Admin retains full access.
 drop policy if exists "courses_read_authenticated" on public.courses;
+drop policy if exists "courses_read_assigned" on public.courses;
 create policy "courses_read_assigned" on public.courses
 for select to authenticated
 using (
@@ -25,6 +26,7 @@ using (
 );
 
 drop policy if exists "modules_read_authenticated" on public.modules;
+drop policy if exists "modules_read_released" on public.modules;
 create policy "modules_read_released" on public.modules
 for select to authenticated
 using (
@@ -42,6 +44,7 @@ using (
 );
 
 drop policy if exists "units_read_authenticated" on public.units;
+drop policy if exists "units_read_released" on public.units;
 create policy "units_read_released" on public.units
 for select to authenticated
 using (
@@ -59,6 +62,7 @@ using (
 );
 
 drop policy if exists "unit_versions_read_authenticated" on public.unit_versions;
+drop policy if exists "unit_versions_read_released" on public.unit_versions;
 create policy "unit_versions_read_released" on public.unit_versions
 for select to authenticated
 using (
@@ -76,6 +80,7 @@ using (
 );
 
 drop policy if exists "unit_sections_read_authenticated" on public.unit_sections;
+drop policy if exists "unit_sections_read_released" on public.unit_sections;
 create policy "unit_sections_read_released" on public.unit_sections
 for select to authenticated
 using (
@@ -94,6 +99,7 @@ using (
 );
 
 drop policy if exists "learning_materials_read_authenticated" on public.learning_materials;
+drop policy if exists "learning_materials_read_released" on public.learning_materials;
 create policy "learning_materials_read_released" on public.learning_materials
 for select to authenticated
 using (
@@ -113,6 +119,7 @@ using (
 );
 
 drop policy if exists "activities_read_authenticated" on public.activities;
+drop policy if exists "activities_read_released" on public.activities;
 create policy "activities_read_released" on public.activities
 for select to authenticated
 using (
@@ -132,6 +139,7 @@ using (
 
 -- Students can submit responses only for activities belonging to released units
 -- in one of their active class enrollments.
+drop policy if exists "student_responses_insert_own_released" on public.student_responses;
 create policy "student_responses_insert_own_released" on public.student_responses
 for insert to authenticated
 with check (
@@ -151,6 +159,7 @@ with check (
 );
 
 -- Students can mark only their own preparation as completed for released units.
+drop policy if exists "student_preparations_insert_own_released" on public.student_preparations;
 create policy "student_preparations_insert_own_released" on public.student_preparations
 for insert to authenticated
 with check (
@@ -167,6 +176,7 @@ with check (
   )
 );
 
+drop policy if exists "student_preparations_update_own_released" on public.student_preparations;
 create policy "student_preparations_update_own_released" on public.student_preparations
 for update to authenticated
 using (
@@ -192,6 +202,7 @@ with check (
 );
 
 -- Students may ask the teacher for help only within their active enrollment.
+drop policy if exists "help_requests_insert_own" on public.help_requests;
 create policy "help_requests_insert_own" on public.help_requests
 for insert to authenticated
 with check (
