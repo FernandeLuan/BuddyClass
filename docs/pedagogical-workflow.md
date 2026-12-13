@@ -15,7 +15,7 @@ Esta área não cria cadastro paralelo, ficha administrativa nem histórico cada
 7. O professor pode pedir uma sugestão de IA, editar resultado e feedback, ou corrigir tudo manualmente.
 8. Ao enviar feedback com published_at, o trigger cria uma notificação idempotente para o aluno.
 
-## Fluxo do aluno
+Na fila do professor, as abas **Pendentes**, **Enviadas** e **Preparações** permitem distinguir respostas aguardando correção, devolutivas publicadas e preparações submetidas para consulta antes/durante o encontro.\n\n## Fluxo do aluno
 
 - O aluno vê atividades de unidades liberadas para suas matrículas ativas.
 - Responde cada item separadamente e envia a preparação/atividade de uma vez.
@@ -27,7 +27,7 @@ Esta área não cria cadastro paralelo, ficha administrativa nem histórico cada
 
 ## Inteligência artificial
 
-A Edge Function supabase/functions/suggest-evaluation consulta a resposta, a atividade e o gabarito privado no Supabase, valida a sessão e o papel admin e chama Gemini 2.5 Flash. Ela devolve uma sugestão estruturada; não insere evaluation_attempts, não publica feedback e não envia notificações.
+A Edge Function supabase/functions/suggest-evaluation consulta a resposta, a atividade e o gabarito privado no Supabase, valida a sessão e o papel admin e chama Gemini 3.8 Flash. Ela devolve uma sugestão estruturada; não insere evaluation_attempts, não publica feedback e não envia notificações.
 
 Configure o segredo no projeto Supabase:
 

@@ -10,7 +10,7 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 type Item = { id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:{expected_answer:string;notes:string|null}[]|null };
 type ResponseRow = {
   id:string; activity_id:string; response_text:string; attempt_number:number; submitted_at:string;
-  activity:{title:string;instructions:string;activity_items:Item[]}[]|null;
+  activity:{title:string;instructions:string;activity_phase:string;activity_items:Item[]}[]|null;
   enrollment:{student_id:string}[]|null;
   evaluation_attempts:{id:string;evaluator:string;published_at:string|null;result:string;feedback:string;created_at:string}[]|null;
 };
@@ -34,7 +34,7 @@ export function ActivitiesPage(){
       supabase.from("unit_versions").select("id,unit_id,version_number,unit:units(title)").order("published_at",{ascending:false}),
       supabase.from("classes").select("id,name").order("name"),
       supabase.from("activities").select("id,title,activity_type,activity_phase").order("position"),
-      supabase.from("student_responses").select("id,activity_id,response_text,attempt_number,submitted_at,activity:activities(title,instructions,activity_items(id,item_type,prompt,context,position,answer_key:activity_item_keys(expected_answer,notes))),enrollment:enrollments(student_id),evaluation_attempts(id,evaluator,published_at,result,feedback,created_at)").order("submitted_at",{ascending:false}).limit(150),
+      supabase.from("student_responses").select("id,activity_id,response_text,attempt_number,submitted_at,activity:activities(title,instructions,activity_phase,activity_items(id,item_type,prompt,context,position,answer_key:activity_item_keys(expected_answer,notes))),enrollment:enrollments(student_id),evaluation_attempts(id,evaluator,published_at,result,feedback,created_at)").order("submitted_at",{ascending:false}).limit(150),
     ]);
     for(const q of [versions,classes,activities,responses])if(q.error)throw q.error;
     const studentIds=[...new Set((responses.data??[]).flatMap((r:any)=>(r.enrollment??[]).map((e:any)=>e.student_id)))];
@@ -110,12 +110,12 @@ export function ActivitiesPage(){
         {!isLoading&&(!data?.versions.length||!data?.classes.length)?<p className="form-hint">Cadastre ao menos uma unidade e uma turma antes de criar atividades.</p>:null}
       </form>
       <section className="feature-panel">
-        <div className="panel-heading"><div><span className="section-heading__eyebrow">RESPOSTAS INDIVIDUAIS</span><h2>{queueTab==="pending"?"Para corrigir":"Correções enviadas"}</h2></div><span className="page-count">{queueRows.length}</span></div>
+        <div className="panel-heading"><div><span className="section-heading__eyebrow">RESPOSTAS INDIVIDUAIS</span><h2>{queueTab==="pending"?"Para corrigir":queueTab==="reviewed"?"Correções enviadas":"Preparações recebidas"}</h2></div><span className="page-count">{queueRows.length}</span></div>
         <div className="activity-queue-tabs" role="group" aria-label="Filtrar respostas">
           <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>Pendentes ({pending.length})</button>
-          <button type="button" className={queueTab==="reviewed"?"is-active":""} aria-pressed={queueTab==="reviewed"} onClick={()=>{setQueueTab("reviewed");setSelected(null)}}>Enviadas ({reviewed.length})</button>
+          <button type="button" className={queueTab==="reviewed"?"is-active":""} aria-pressed={queueTab==="reviewed"} onClick={()=>{setQueueTab("reviewed");setSelected(null)}}>Enviadas ({reviewed.length})</button>\n          <button type="button" className={queueTab==="preparations"?"is-active":""} aria-pressed={queueTab==="preparations"} onClick={()=>{setQueueTab("preparations");setSelected(null)}}>Preparações ({preparations.length})</button>
         </div>
-        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-check-circle":"fa-inbox"} title={queueTab==="pending"?"Nenhuma resposta pendente":"Nenhuma correção enviada"} description={queueTab==="pending"?"As respostas recebidas dos alunos aparecerão aqui.":"As devolutivas publicadas ficam disponíveis aqui para consulta durante e depois das aulas."}/>:
+        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-check-circle":"fa-inbox"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="reviewed"?"Nenhuma correção enviada":"Nenhuma preparação recebida"} description={queueTab==="pending"?"As respostas recebidas dos alunos aparecerão aqui.":queueTab==="reviewed"?"As devolutivas publicadas ficam disponíveis aqui para consulta durante e depois das aulas.":"As preparações enviadas pela turma aparecerão aqui para consulta antes e durante a aula."}/>:
         <div className="student-list">{queueRows.map(r=>{
           const published=r.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at));
           return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback(published?.feedback??"");setNotice("");setResult(published?.result??"review")}}>
