@@ -78,3 +78,29 @@ O workflow \`.github/workflows/supabase-migrations.yml\` executa \`supabase db p
 - Testar com contas distintas de professor e aluno, especialmente bloqueio de acesso sem convite e proteção do gabarito.
 - A fila de correção (150) e notificações (20) ainda precisam de paginação para volumes maiores.
 - A fase Web não começou; o shell existente é apenas estrutura reservada e não deve receber fluxos agora.
+
+
+## Revisão arquitetural — 13/12/2026
+
+### Ajustes concluídos nesta etapa
+
+- A folha de estilos de componentes e a folha de layouts foram movidas para `src/platform/mobile/styles`; estilos globais ficaram em `src/styles`.
+- O carregamento de CSS preserva a ordem anterior de cascata, com um único ponto de entrada mobile.
+- A tela que coordena Início, Atividades e Financeiro do aluno foi renomeada de `StudentHomePage` para `StudentAreaPage`, refletindo sua responsabilidade real.
+- Foram removidos os exports não utilizados `DashboardSkeleton` e `FormSkeleton`, seus estilos exclusivos e estilos do antigo botão textual de vínculo de módulos.
+- Foram consolidadas regras mobile que já eram integralmente substituídas pelo conjunto canônico dos cards triplos e pelo dimensionamento atual dos botões.
+
+### Achados que permanecem como dívida técnica
+
+1. **Camada de dados acoplada às telas:** as páginas de Atividades, Turmas, Financeiro e área do Aluno executam consultas e mutações Supabase diretamente. O destino recomendado é extrair, por domínio, consultas e comandos para `features/*/data` e manter a tela focada em estado de interação e apresentação.
+2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. A extração deve ocorrer por fluxo (catálogo, publicação, correção, cobrança), não por fragmentos visuais genéricos.
+3. **Cobertura automatizada insuficiente:** o CI executa TypeScript e build Vite, mas não há suíte de testes unitários, integração ou E2E no repositório. Antes de extrair as mutações Supabase, criar testes para permissões de professor/aluno, matrícula, liberação por lote, respostas, correções e financeiro.
+4. **Instalação não determinística:** não há `package-lock.json` versionado, e os workflows usam `npm install`. Gerar e revisar o lockfile antes de migrar para `npm ci`.
+5. **Consultas de histórico limitadas:** a fila de correção carrega 150 respostas e as notificações 20 registros; implementar paginação quando o volume justificar.
+
+### O que foi deliberadamente preservado
+
+- Migrations Supabase históricas, pois são a trilha de evolução do banco e não código morto.
+- A pasta `src/platform/web`, que é uma fronteira de produto documentada para a fase futura, não um módulo ativo.
+- Assets em `public/images` cujo uso não foi comprovadamente obsoleto.
+- Contratos de tabelas, RPCs, policies RLS e fluxos de professor/aluno.

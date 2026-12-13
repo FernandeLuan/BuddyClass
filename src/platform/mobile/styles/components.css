@@ -253,25 +253,13 @@
   background-size: 220% 100%;
   animation: buddy-skeleton-shimmer 1.35s ease-in-out infinite;
 }
-.skeleton-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: #fff; }
-.skeleton-dashboard { display: grid; gap: 14px; }
-.skeleton-dashboard__metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-.skeleton-card--metric { min-height: 108px; align-content: space-between; }
 .skeleton-list { display: grid; }
 .skeleton-list__row { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); }
 .skeleton-list__copy { display: grid; flex: 1; min-width: 0; gap: 8px; }
-.skeleton-form { display: grid; gap: 14px; }
-.skeleton-form__field { display: grid; gap: 8px; }
-.skeleton-block--icon { width: 36px; height: 36px; border-radius: 12px; }
-.skeleton-block--value { width: 46%; height: 23px; }
-.skeleton-block--label { width: 58%; height: 10px; }
-.skeleton-block--title { width: 52%; max-width: 220px; height: 21px; }
-.skeleton-block--row { height: 48px; }
 .skeleton-block--avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 14px; }
 .skeleton-block--line { height: 11px; width: 72%; }
 .skeleton-block--line-short { width: 46%; }
 .skeleton-block--pill { width: 58px; height: 24px; border-radius: 999px; }
-.skeleton-block--input { height: 46px; border-radius: 12px; }
 @keyframes buddy-skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -120% 0; } }
 
 /* Static high-quality WebP mascot shared by every screen. */
@@ -2268,7 +2256,6 @@
   color:var(--primary) !important;
   font-size:16px !important;
 }
-.class-link-modules-button { min-height:40px; padding-inline:11px; white-space:nowrap; }
 .class-module-chip {
   display:inline-grid;
   grid-template-columns:34px minmax(0,1fr);
@@ -2342,8 +2329,7 @@
   .activity-module-create-card__footer { align-items:stretch; flex-direction:column; }
   .activity-module-create-card__footer .ui-button { width:100%; }
   .class-detail-section__heading--action { align-items:center; }
-  .class-link-modules-button { min-height:38px; padding-inline:9px; font-size:10px; }
-}
+  }
 
 
 /* Safe course/module edit and archive controls. */

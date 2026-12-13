@@ -12,7 +12,7 @@ import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
 import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
 import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
-import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePage";
+import { StudentAreaPage } from "./platform/mobile/screens/student/StudentAreaPage";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
 import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { MascotLoading } from "./components/feedback/MascotLoading";
@@ -272,7 +272,7 @@ export default function App() {
   if (profile.role === "student") {
     return (
       <StudentAppShell activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
-        <StudentHomePage
+        <StudentAreaPage
           fullName={profile.full_name}
           userId={session.user.id}
           section={studentPage}

@@ -80,7 +80,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   </article>;
 }
 
-export function StudentHomePage({fullName,userId,section,focusEvaluationId}:StudentHomePageProps){
+export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>("student:learning:"+userId,async()=>{
     if(!supabase)throw new Error("Supabase não configurado.");
     const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments")

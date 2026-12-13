@@ -1,10 +1,16 @@
-# Mobile platform (prioridade de produto)
+# Mobile platform
 
-Este é o primeiro alvo de UX e implementação do Buddy Class.
+Esta é a plataforma ativa do Buddy Class. A implementação é mobile-first.
 
-- Telas mobile-first ficam em \`screens/\`.
-- Layout e navegação móvel ficam em \`layouts/\`.
-- CSS de navegação, login, safe areas e breakpoints mobile ficam em \`styles/\`.
-- O mobile usa rolagem do documento, bottom navigation e formulários em coluna.
-- Regras de domínio, tipos, cliente Supabase e primitives globais ficam em \`src/app\`, \`src/lib\` e \`src/components\`; não duplicar regras de negócio dentro da camada visual.
-- Validar primeiro em larguras de 320, 375, 390 e 430 px.
+- `screens/admin/`: telas do professor.
+- `screens/student/`: área e fluxos do aluno.
+- `screens/auth/`: autenticação e recuperação de senha.
+- `layouts/`: shells e navegação inferior de cada perfil.
+- `styles/`: estilos de componentes, layouts e regras específicas do mobile.
+- `src/styles/`: tokens, base e preferências globais realmente compartilháveis.
+- `src/components/`: componentes React reutilizáveis; não colocar aqui estilos exclusivos do shell mobile.
+- `src/lib/`: cliente Supabase, cache e utilitários de infraestrutura.
+
+O ponto de entrada de estilos desta plataforma é `styles/index.css`. Ele mantém os estilos de componentes e layouts separados da base global, preservando a ordem de cascata.
+
+Validar primeiro em larguras de 320, 375, 390 e 430 px. A plataforma Web permanece reservada e deve possuir shell, telas e estilos próprios.
