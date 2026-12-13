@@ -12,11 +12,10 @@ export type NotificationRow = {
   is_read: boolean;
   created_at: string;
 };
-type NotificationCenterProps = { onSelect?: (notification: NotificationRow) => void };
+type NotificationCenterProps = { userId: string; onSelect?: (notification: NotificationRow) => void };
 
-export function NotificationCenter({ onSelect }: NotificationCenterProps) {
+export function NotificationCenter({ userId, onSelect }: NotificationCenterProps) {
   const [items, setItems] = useState<NotificationRow[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
@@ -26,15 +25,6 @@ export function NotificationCenter({ onSelect }: NotificationCenterProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const unread = items.filter((item) => !item.is_read).length;
-
-  useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    void supabase.auth.getUser().then(({ data, error }) => {
-      if (active && !error) setUserId(data.user?.id ?? null);
-    });
-    return () => { active = false; };
-  }, []);
 
   async function load() {
     if (!supabase || !userId) return;

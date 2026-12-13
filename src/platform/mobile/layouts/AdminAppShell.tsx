@@ -6,6 +6,7 @@ import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHea
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
 
 type AdminAppShellProps = {
+  userId: string;
   activePage: AdminPage;
   onNavigate: (page: AdminPage) => void;
   onSignOut: () => void;
@@ -13,6 +14,7 @@ type AdminAppShellProps = {
 };
 
 export function AdminAppShell({
+  userId,
   activePage,
   onNavigate,
   onSignOut,
@@ -26,7 +28,7 @@ export function AdminAppShell({
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}
-        actions={<NotificationCenter />}
+        actions={<NotificationCenter userId={userId} />}
       />
       <main className="mobile-shell__content" id="main-content">
         {children}

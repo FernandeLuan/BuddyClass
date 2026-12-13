@@ -6,6 +6,7 @@ import { MobileBottomNavigation } from "../../../components/navigation/MobileBot
 import { NotificationCenter, type NotificationRow } from "../../../components/notifications/NotificationCenter";
 
 type StudentAppShellProps = {
+  userId: string;
   activePage: StudentPage;
   onNavigate: (page: StudentPage) => void;
   onSignOut: () => void;
@@ -14,6 +15,7 @@ type StudentAppShellProps = {
 };
 
 export function StudentAppShell({
+  userId,
   activePage,
   onNavigate,
   onSignOut,
@@ -25,7 +27,7 @@ export function StudentAppShell({
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}
-        actions={<NotificationCenter onSelect={onNotificationSelect}/>}
+        actions={<NotificationCenter userId={userId} onSelect={onNotificationSelect}/>}
       />
       <main className="mobile-shell__content" id="main-content">
         {children}
