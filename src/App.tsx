@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
 import { LoginPage } from "./platform/mobile/screens/auth/LoginPage";
+import { PasswordRecoveryPage } from "./platform/mobile/screens/auth/PasswordRecoveryPage";
 import { HomePage } from "./platform/mobile/screens/admin/HomePage";
 import { StudentsPage } from "./platform/mobile/screens/admin/StudentsPage";
 import { AgendaPage } from "./platform/mobile/screens/admin/AgendaPage";
@@ -78,6 +79,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [page, setPage] = useState<AdminPage>("Início");
   const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
 
@@ -102,11 +104,13 @@ export default function App() {
         }
       });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setProfile(null);
       setProfileError("");
       setProfileLoading(Boolean(nextSession));
+      if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
+      if (event === "SIGNED_OUT") setPasswordRecovery(false);
       if (!nextSession) setPage("Início");
     });
 
@@ -170,6 +174,15 @@ export default function App() {
 
   if (!session) {
     return <LoginPage onSignedIn={() => navigate("Início")} />;
+  }
+
+  if (passwordRecovery) {
+    return (
+      <PasswordRecoveryPage
+        onComplete={() => setPasswordRecovery(false)}
+        onCancel={() => signOut()}
+      />
+    );
   }
 
   if (profileError) {
