@@ -1,3 +1,4 @@
+import "../../styles/mobile.css";
 import { useState, type FormEvent } from "react";
 import { isSupabaseConfigured, supabase } from "../../../../lib/supabase";
 import { BuddyMascot3D } from "../../../../components/mascot/BuddyMascot3D";
