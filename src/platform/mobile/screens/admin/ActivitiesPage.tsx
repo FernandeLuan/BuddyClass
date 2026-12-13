@@ -408,23 +408,6 @@ export function ActivitiesPage(){
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
   return <section className="feature-page">
-    <div className="overview-stat-grid overview-stat-grid--3 activity-overview" aria-label="Resumo das atividades">
-      <article className="overview-stat overview-stat--violet">
-        <span className="overview-stat__icon"><i className="fa-solid fa-file-pen"/></span>
-        <span className="overview-stat__copy"><strong>{pending.length}</strong><small>Para corrigir</small></span>
-        <span className="overview-stat__track"><i style={{width:(pending.length+reviewed.length)?(pending.length/(pending.length+reviewed.length)*100)+"%":"0%"}}/></span>
-      </article>
-      <article className="overview-stat overview-stat--green">
-        <span className="overview-stat__icon"><i className="fa-solid fa-circle-check"/></span>
-        <span className="overview-stat__copy"><strong>{reviewed.length}</strong><small>Corrigidas</small></span>
-        <span className="overview-stat__track"><i style={{width:(pending.length+reviewed.length)?(reviewed.length/(pending.length+reviewed.length)*100)+"%":"0%"}}/></span>
-      </article>
-      <article className="overview-stat overview-stat--blue">
-        <span className="overview-stat__icon"><i className="fa-solid fa-list-check"/></span>
-        <span className="overview-stat__copy"><strong>{builderData?.activities.length??0}</strong><small>Cadastradas</small></span>
-        <span className="overview-stat__track"><i style={{width:(builderData?.activities.length??0)>0?"100%":"0%"}}/></span>
-      </article>
-    </div>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activity-accordion-list">
       <details className="activity-accordion activity-module-manager" open>
