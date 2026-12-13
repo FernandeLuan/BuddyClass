@@ -3,7 +3,7 @@ import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { StudentFinancePage } from "./StudentFinancePage";
-import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
+import { MonthCalendar, localDateKey } from "../../../../components/ui/MonthCalendar";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -167,7 +167,6 @@ export function StudentHomePage({fullName,userId,section,focusEvaluationId}:Stud
     return new Date(now.getFullYear(),now.getMonth(),1);
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
-  const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const {
     data:calendarSessions=[],
     isLoading:calendarLoading,
