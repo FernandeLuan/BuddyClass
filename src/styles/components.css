@@ -691,3 +691,13 @@
   .student-learning__header h1 { font-size:21px; }
   .student-activity-card { padding:14px; }
 }
+
+.agenda-repeat-toggle { display:flex; align-items:center; gap:9px; padding:10px 0; color:var(--ink-soft); font-size:12px; font-weight:700; }
+.agenda-repeat-toggle input { width:18px; height:18px; }
+.session-row--manage { flex-wrap:wrap; }
+.session-row__actions { display:flex; gap:6px; margin-left:auto; }
+.text-button--danger { color:#b33d4a; }
+.session-reschedule { width:100%; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; border:1px solid var(--line); border-radius:12px; background:#f8fbfe; }
+.session-reschedule label { display:grid; gap:5px; color:var(--ink-soft); font-size:11px; font-weight:700; }
+.session-reschedule .ui-button { justify-self:start; }
+@media(max-width:380px){.session-reschedule{grid-template-columns:1fr;}}
