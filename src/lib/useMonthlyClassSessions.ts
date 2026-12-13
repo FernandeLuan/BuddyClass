@@ -1,0 +1,47 @@
+import { useCachedQuery } from "./queryCache";
+import { supabase } from "./supabase";
+import type { CalendarSession } from "../components/ui/MonthCalendar";
+
+export function useMonthlyClassSessions(month: Date) {
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const monthKey = year + "-" + String(monthIndex + 1).padStart(2, "0");
+  const start = new Date(year, monthIndex, 1);
+  const end = new Date(year, monthIndex + 1, 1);
+
+  return useCachedQuery<CalendarSession[]>(
+    "calendar:month:" + monthKey,
+    async () => {
+      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+      const { data, error } = await supabase.from("class_sessions")
+        .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
+        .gte("starts_at", start.toISOString())
+        .lt("starts_at", end.toISOString())
+        .neq("status", "canceled")
+        .order("starts_at")
+        .limit(500);
+      if (error) throw error;
+
+      const rows = (data ?? []) as Array<{
+        id: string;
+        class_id: string;
+        starts_at: string;
+        duration_minutes: number;
+        meet_url: string | null;
+        status: string;
+        class: Array<{ name: string }> | null;
+      }>;
+
+      return rows.map((row) => ({
+        id: row.id,
+        class_id: row.class_id,
+        starts_at: row.starts_at,
+        duration_minutes: row.duration_minutes,
+        meet_url: row.meet_url,
+        status: row.status,
+        class_name: row.class?.[0]?.name ?? "Turma",
+      }));
+    },
+    60_000,
+  );
+}

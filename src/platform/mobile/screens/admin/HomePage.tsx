@@ -1,5 +1,7 @@
-import { EmptyState } from "../../../../components/ui/EmptyState";
+import { useState } from "react";
 import type { AdminPage } from "../../../../app/types";
+import { MonthCalendar, localDateKey } from "../../../../components/ui/MonthCalendar";
+import { useMonthlyClassSessions } from "../../../../lib/useMonthlyClassSessions";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useCachedQuery } from "../../../../lib/queryCache";
@@ -8,14 +10,6 @@ type DashboardData = {
   lessonsToday: number;
   pendingCorrections: number;
   activeStudents: number;
-  upcoming: Array<{
-    id: string;
-    class_id: string;
-    starts_at: string;
-    duration_minutes: number;
-    meet_url: string | null;
-    class_name: string;
-  }>;
 };
 
 type HomePageProps = {
@@ -26,120 +20,94 @@ const initialDashboard: DashboardData = {
   lessonsToday: 0,
   pendingCorrections: 0,
   activeStudents: 0,
-  upcoming: [],
 };
+
+function firstOfMonth(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), 1);
+}
 
 export function HomePage({ onNavigate }: HomePageProps) {
   const currentDate = new Date();
-  const dayKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+  const dayKey = localDateKey(currentDate);
+  const [calendarMonth, setCalendarMonth] = useState(() => firstOfMonth(new Date()));
+  const [selectedDate, setSelectedDate] = useState(dayKey);
+
   const { data, isLoading: loading, error: queryError } = useCachedQuery<DashboardData>(
-    `home:dashboard:${dayKey}`,
+    "home:dashboard:" + dayKey,
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
 
-      const now = new Date();
-      const todayStart = new Date(now);
+      const todayStart = new Date(currentDate);
       todayStart.setHours(0, 0, 0, 0);
       const tomorrowStart = new Date(todayStart);
       tomorrowStart.setDate(tomorrowStart.getDate() + 1);
 
-      const [
-        todayResult,
-        studentsResult,
-        pendingCorrectionsResult,
-        upcomingResult,
-      ] = await Promise.all([
+      const [todayResult, studentsResult, pendingCorrectionsResult] = await Promise.all([
         supabase.from("class_sessions").select("id", { count: "exact", head: true })
           .gte("starts_at", todayStart.toISOString())
           .lt("starts_at", tomorrowStart.toISOString())
           .neq("status", "canceled"),
         supabase.from("student_profiles").select("profile_id", { count: "exact", head: true })
           .eq("account_status", "active"),
-        // Count responses without evaluations on the server, not two truncated lists.
         supabase.from("student_responses")
           .select("id,evaluation_attempts!left(id)", { count: "exact", head: true })
           .is("evaluation_attempts.id", null),
-        supabase.from("class_sessions")
-          .select("id,class_id,starts_at,duration_minutes,meet_url,class:classes(name)")
-          .gte("starts_at", now.toISOString())
-          .neq("status", "canceled")
-          .order("starts_at")
-          .limit(4),
       ]);
 
-      const results = [
-        todayResult,
-        studentsResult,
-        pendingCorrectionsResult,
-        upcomingResult,
-      ];
-      const failed = results.find((result) => result.error);
-      if (failed?.error) throw failed.error;
-
-      const upcomingRows = (upcomingResult.data ?? []) as Array<{
-        id: string;
-        class_id: string;
-        starts_at: string;
-        duration_minutes: number;
-        meet_url: string | null;
-        class: Array<{ name: string }> | null;
-      }>;
+      for (const result of [todayResult, studentsResult, pendingCorrectionsResult]) {
+        if (result.error) throw result.error;
+      }
 
       return {
         lessonsToday: todayResult.count ?? 0,
         pendingCorrections: pendingCorrectionsResult.count ?? 0,
         activeStudents: studentsResult.count ?? 0,
-        upcoming: upcomingRows.map((item) => ({
-          id: item.id,
-          class_id: item.class_id,
-          starts_at: item.starts_at,
-          duration_minutes: item.duration_minutes,
-          meet_url: item.meet_url,
-          class_name: item.class?.[0]?.name ?? "Turma",
-        })),
       };
     },
     60_000,
   );
 
+  const { data: calendarSessions = [], isLoading: calendarLoading, error: calendarError } =
+    useMonthlyClassSessions(calendarMonth);
   const dashboard = data ?? initialDashboard;
   const error = queryError
     ? describeSupabaseError("Carregamento do painel", queryError)
-    : "";
+    : calendarError
+      ? describeSupabaseError("Carregamento do calendário", calendarError)
+      : "";
+  const selectedSessions = calendarSessions.filter((session) =>
+    localDateKey(new Date(session.starts_at)) === selectedDate,
+  );
+  const selectedDateLabel = new Date(selectedDate + "T12:00:00").toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+
+  function changeCalendarMonth(nextMonth: Date) {
+    const first = firstOfMonth(nextMonth);
+    setCalendarMonth(first);
+    setSelectedDate(localDateKey(first));
+  }
 
   return (
     <div className="page-stack">
       <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading || undefined}>
-        <button
-          type="button"
-          className="metric-card metric-card--interactive"
-          aria-label="Abrir agenda de aulas de hoje"
-          onClick={() => onNavigate("Agenda")}
-        >
+        <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir agenda de aulas de hoje" onClick={() => onNavigate("Agenda")}>
           <span className="metric-card__top">
             <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-calendar-check" /></span>
             <strong>{loading ? "—" : dashboard.lessonsToday}</strong>
           </span>
           <span>Aulas de hoje</span>
         </button>
-        <button
-          type="button"
-          className="metric-card metric-card--interactive"
-          aria-label="Abrir atividades pendentes de correção"
-          onClick={() => onNavigate("Atividades")}
-        >
+        <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades pendentes de correção" onClick={() => onNavigate("Atividades")}>
           <span className="metric-card__top">
             <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-pen-to-square" /></span>
             <strong>{loading ? "—" : dashboard.pendingCorrections}</strong>
           </span>
           <span>Para corrigir</span>
         </button>
-        <button
-          type="button"
-          className="metric-card metric-card--interactive"
-          aria-label="Abrir gestão de alunos ativos"
-          onClick={() => onNavigate("Alunos")}
-        >
+        <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir gestão de alunos ativos" onClick={() => onNavigate("Alunos")}>
           <span className="metric-card__top">
             <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-user-group" /></span>
             <strong>{loading ? "—" : dashboard.activeStudents}</strong>
@@ -152,33 +120,39 @@ export function HomePage({ onNavigate }: HomePageProps) {
 
       <section className="dashboard-section">
         <div className="section-heading">
-          <div><span className="section-heading__eyebrow">ACOMPANHAMENTO</span><h2>Próximas aulas</h2></div>
+          <div><span className="section-heading__eyebrow">ACOMPANHAMENTO</span><h2>Visão do mês</h2></div>
           <button type="button" onClick={() => onNavigate("Agenda")}>Abrir agenda <i className="fa-solid fa-arrow-right" /></button>
         </div>
-        <div className="dashboard-card">
-          {loading ? (
-            <div className="dashboard-loading" role="status">Carregando suas próximas aulas...</div>
-          ) : dashboard.upcoming.length === 0 ? (
-            <EmptyState icon="fa-calendar-day" title="Nenhuma aula agendada" description="Cadastre uma turma e defina os encontros para visualizar sua agenda aqui." />
-          ) : (
-            <div className="session-list">
-              {dashboard.upcoming.map((item) => (
-                <article className="session-row" key={item.id}>
-                  <span className="session-row__date">
-                    <strong>{new Date(item.starts_at).toLocaleDateString("pt-BR", { day: "2-digit" })}</strong>
-                    <small>{new Date(item.starts_at).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</small>
-                  </span>
-                  <span className="session-row__copy">
-                    <strong>{item.class_name}</strong>
-                    <small>{new Date(item.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {item.duration_minutes} min</small>
-                  </span>
-                  {item.meet_url ? (
-                    <a className="status-pill status-pill--active" href={item.meet_url} target="_blank" rel="noreferrer">Abrir Meet</a>
-                  ) : <span className="status-pill">Agendada</span>}
-                </article>
-              ))}
+        <div className="dashboard-card dashboard-card--calendar">
+          <MonthCalendar
+            compact
+            month={calendarMonth}
+            sessions={calendarSessions}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            onMonthChange={changeCalendarMonth}
+            loading={calendarLoading}
+          />
+          <div className="home-calendar__day">
+            <div className="home-calendar__day-heading">
+              <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR") + selectedDateLabel.slice(1)}</strong>
+              <span>{selectedSessions.length} encontro(s)</span>
             </div>
-          )}
+            {selectedSessions.length ? (
+              <div className="home-calendar__events">
+                {selectedSessions.slice(0, 3).map((session) => (
+                  <div className="home-calendar__event" key={session.id}>
+                    <span className="home-calendar__event-time">{new Date(session.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+                    <span className="home-calendar__event-name">{session.class_name}</span>
+                    {session.meet_url ? <a href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Abrir Meet de " + session.class_name}><i className="fa-solid fa-video" /></a> : null}
+                  </div>
+                ))}
+                {selectedSessions.length > 3 ? <small>+ {selectedSessions.length - 3} encontro(s) neste dia</small> : null}
+              </div>
+            ) : (
+              <p className="home-calendar__empty">Nenhum encontro neste dia.</p>
+            )}
+          </div>
         </div>
       </section>
 
