@@ -1,59 +1,126 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
+import { NotificationCenter } from "../../../../components/notifications/NotificationCenter";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
-import { NotificationCenter } from "../../../../components/notifications/NotificationCenter";
+import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 
-type Enrollment={id:string;class_id:string;class:{name:string}[]|null};
-type Release={id:string;class_id:string;unit_id:string;unit:{id:string;title:string;current_version_id:string|null}[]|null};
-type Item={id:string;item_type:string;prompt:string;context:string|null;position:number};
-type Activity={id:string;unit_version_id:string;title:string;instructions:string;activity_type:string;due_at:string|null;activity_items:Item[]};
-type Evaluation={id:string;result:string;feedback:string;evaluator:string;published_at:string|null;created_at:string};
-type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string;evaluation_attempts:Evaluation[]|null};
-type Data={enrollments:Enrollment[];releases:Release[];activities:Activity[];responses:Response[]};
+type Item={id:string;activity_id:string;item_type:string;prompt:string;context:string|null;position:number};
+type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
+type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
+type Activity={id:string;title:string;instructions:string;activity_type:string;due_at:string|null;unit_version:{unit_id:string;unit:{id:string;title:string}[]|null}[]|null};
+type LearningData={
+  enrollments:{id:string;class_id:string}[];
+  activities:Activity[];
+  items:Item[];
+  responses:Response[];
+  evaluations:Evaluation[];
+  releases:{unit_id:string;class_id:string}[];
+};
+type StudentHomePageProps={fullName:string;userId:string;onSignOut:()=>void};
 
-export function StudentHomePage({fullName,onSignOut}:{fullName:string;onSignOut:()=>void}){
- const [data,setData]=useState<Data|null>(null);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [answers,setAnswers]=useState<Record<string,Record<string,string>>>({});const [busy,setBusy]=useState<string|null>(null);const [notice,setNotice]=useState("");
- async function load(){
-  if(!supabase){setError("Supabase não configurado.");setLoading(false);return;}setLoading(true);setError("");
-  try{
-   const {data:auth}=await supabase.auth.getUser();const user=auth.user;if(!user)throw new Error("Sessão expirada.");
-   const {data:enrollRaw,error:enrollError}=await supabase.from("enrollments").select("id,class_id,class:classes(name)").eq("student_id",user.id).eq("status","active");
-   if(enrollError)throw enrollError;const enrollments=(enrollRaw??[]) as unknown as Enrollment[];const classIds=enrollments.map(e=>e.class_id);const enrollmentIds=enrollments.map(e=>e.id);
-   if(!classIds.length){setData({enrollments,releases:[],activities:[],responses:[]});return;}
-   const {data:releaseRaw,error:releaseError}=await supabase.from("unit_releases").select("id,class_id,unit_id,unit:units(id,title,current_version_id)").in("class_id",classIds);
-   if(releaseError)throw releaseError;const releases=(releaseRaw??[]) as unknown as Release[];
-   const versionIds=[...new Set(releases.flatMap(r=>r.unit?.[0]?.current_version_id?[r.unit[0].current_version_id]:[]))];
-   const [a,r]=await Promise.all([
-    versionIds.length?supabase.from("activities").select("id,unit_version_id,title,instructions,activity_type,due_at,activity_items(id,item_type,prompt,context,position)").in("unit_version_id",versionIds).eq("active",true).order("position") : Promise.resolve({data:[],error:null}),
-    enrollmentIds.length?supabase.from("student_responses").select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at,evaluation_attempts(id,result,feedback,evaluator,published_at,created_at)").in("enrollment_id",enrollmentIds).order("submitted_at",{ascending:false}):Promise.resolve({data:[],error:null})
-   ]);
-   if(a.error)throw a.error;if(r.error)throw r.error;
-   setData({enrollments,releases,activities:(a.data??[]) as unknown as Activity[],responses:(r.data??[]) as unknown as Response[]});
-  }catch(e){setError(describeSupabaseError("Área do aluno",e));}finally{setLoading(false);}
- }
- useEffect(()=>{void load();},[]);
- const enrollmentMap=useMemo(()=>new Map((data?.enrollments??[]).map(e=>[e.class_id,e])),[data]);
- const latest=(activityId:string,enrollmentId:string)=>(data?.responses??[]).filter(r=>r.activity_id===activityId&&r.enrollment_id===enrollmentId).sort((a,b)=>b.attempt_number-a.attempt_number)[0];
- const tasks=(data?.releases??[]).flatMap(release=>{const unit=release.unit?.[0];const enrollment=enrollmentMap.get(release.class_id);if(!unit?.current_version_id||!enrollment)return[];return(data?.activities??[]).filter(a=>a.unit_version_id===unit.current_version_id).map(activity=>({unit,enrollment,activity}));});
- async function submit(activity:Activity,enrollmentId:string){
-  if(!supabase)return;const prev=latest(activity.id,enrollmentId);const published=prev?.evaluation_attempts?.some(e=>e.published_at);
-  if(prev&&!published){setNotice("Sua resposta está aguardando a correção do professor.");return;}
-  const items=activity.activity_items??[];const response=items.length?JSON.stringify(items.map(item=>({item_id:item.id,prompt:item.prompt,answer:answers[activity.id]?.[item.id]??""}))):"";
-  if(!items.length||items.some(i=>!(answers[activity.id]?.[i.id]??"").trim())){setNotice("Preencha todos os itens antes de enviar.");return;}
-  setBusy(activity.id);setNotice("");
-  try{const {error}=await supabase.rpc("submit_student_response",{p_enrollment_id:enrollmentId,p_activity_id:activity.id,p_response_text:response});if(error)throw error;setAnswers(old=>({...old,[activity.id]:{}}));setNotice("Resposta enviada. Você receberá uma notificação após a correção.");await load();}
-  catch(e){setNotice(describeSupabaseError("Envio da atividade",e));}finally{setBusy(null);}
- }
- return <main className="student-learning"><header className="student-learning__header"><div><span className="section-heading__eyebrow">BUDDY CLASS</span><h1>Olá, {fullName.split(/\s+/)[0]}!</h1><p>Sua área de aprendizagem</p></div><div className="student-learning__actions"><NotificationCenter/><button type="button" className="icon-button" onClick={onSignOut} aria-label="Sair"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div></header>
-  {notice?<p className="inline-error" role="status">{notice}</p>:null}{error?<p className="inline-error" role="alert">{error}</p>:null}
-  {loading?<ListSkeleton rows={4}/>:!tasks.length?<section className="feature-panel"><EmptyState icon="fa-book-open" title="Nenhuma atividade liberada" description="Quando o professor liberar uma unidade para sua turma, suas preparações aparecerão aqui."/></section>:
-   <div className="student-learning__list">{tasks.map(({unit,enrollment,activity})=>{const prev=latest(activity.id,enrollment.id);const evaluation=prev?.evaluation_attempts?.find(e=>e.published_at);const waiting=Boolean(prev&&!evaluation);return <article className="feature-panel student-task" key={activity.id}><div className="student-task__heading"><div><span className="section-heading__eyebrow">{unit.title}</span><h2>{activity.title}</h2></div><span className="status-pill">{evaluation?"Corrigida":waiting?"Aguardando":"Pendente"}</span></div><p>{activity.instructions}</p>
-    {(activity.activity_items??[]).map(item=><label className="student-task__item" key={item.id}><span>{item.prompt}</span>{item.context?<small>{item.context}</small>:null}<input value={answers[activity.id]?.[item.id]??""} disabled={waiting} onChange={e=>setAnswers(old=>({...old,[activity.id]:{...old[activity.id],[item.id]:e.target.value}}))} placeholder="Digite sua resposta"/></label>)}
-    {evaluation?<div className="student-feedback"><strong>Feedback do professor</strong><span>{evaluation.result==="correct"?"Correto":evaluation.result==="almost"?"Quase lá":"Vamos revisar"}</span><p>{evaluation.feedback}</p></div>:null}
-    {waiting?<p className="student-task__waiting">Sua resposta foi enviada e está aguardando correção.</p>:<Button type="button" isLoading={busy===activity.id} loadingLabel="Enviando..." onClick={()=>void submit(activity,enrollment.id)}>{prev?"Enviar nova tentativa":"Enviar preparação"}</Button>}
-   </article>})}</div>}
- </main>;
+function parseAnswers(value:string):Record<string,string>{
+  try{const parsed=JSON.parse(value) as unknown;if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy submission */}
+  return {};
+}
+function resultLabel(result:string){return result==="correct"?"Correto":result==="almost"?"Quase lá":"Precisa revisar"}
+
+function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSubmitted}:{
+  activity:Activity;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
+}){
+  const attempts=responses.filter(r=>r.activity_id===activity.id&&r.enrollment_id===enrollmentId).sort((a,b)=>a.attempt_number-b.attempt_number);
+  const last=attempts[attempts.length-1];
+  const lastEvaluation=last?evaluations.find(e=>e.response_id===last.id):undefined;
+  const currentAttempt=last?last.attempt_number+1:1;
+  const canSubmit=!last||Boolean(lastEvaluation);
+  const [answers,setAnswers]=useState<Record<string,string>>({});
+  const [sending,setSending]=useState(false);
+  const [error,setError]=useState("");
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||!items.length)return;
+    if(items.some(item=>!answers[item.id]?.trim())){setError("Responda todos os itens antes de enviar.");return}
+    const responseText=JSON.stringify(answers);
+    if(responseText.length>12000){setError("As respostas ultrapassaram o limite permitido.");return}
+    setSending(true);setError("");
+    try{
+      const {error:submitError}=await supabase.rpc("submit_student_response",{p_enrollment_id:enrollmentId,p_activity_id:activity.id,p_response_text:responseText});
+      if(submitError)throw submitError;
+      setAnswers({});invalidateCachedQueries("home:dashboard:");onSubmitted();
+    }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}finally{setSending(false)}
+  }
+  return <article className="student-activity-card">
+    <div className="student-activity-card__heading">
+      <div><span className="section-heading__eyebrow">{activity.activity_type.replaceAll("_"," ")}</span><h3>{activity.title}</h3></div>
+      {lastEvaluation?<span className="status-pill status-pill--active">{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
+    </div>
+    <p>{activity.instructions}</p>
+    {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
+    {lastEvaluation?<div className="student-feedback"><strong>Feedback do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:last?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
+    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswers(last.response_text)).map(([key,value])=>value).join(" · ")||last.response_text}</p></div>:null}
+    {attempts.length>=3&&lastEvaluation?<p className="student-waiting">Você já utilizou as três tentativas desta atividade.</p>:null}
+    {canSubmit&&attempts.length<3?<form className="student-activity-form" onSubmit={submit}>
+      <div className="student-attempt-label">Tentativa {currentAttempt} de 3</div>
+      {items.map((item,index)=><div className="student-question" key={item.id}>
+        <label htmlFor={`answer-${activity.id}-${item.id}`}><span> {index+1}. </span>{item.prompt}</label>
+        {item.context?<small>{item.context}</small>:null}
+        <input id={`answer-${activity.id}-${item.id}`} value={answers[item.id]??""} onChange={e=>setAnswers(old=>({...old,[item.id]:e.target.value}))} maxLength={4000} required placeholder={item.item_type==="vocabulary"?"Digite a tradução":"Escreva sua resposta"}/>
+      </div>)}
+      {error?<p className="inline-error" role="alert">{error}</p>:null}
+      <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!items.length}>Enviar atividade</Button>
+    </form>:null}
+    {attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
+  </article>;
+}
+
+export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps){
+  const {data,isLoading,error,refetch}=useCachedQuery<LearningData>("student:learning:"+userId,async()=>{
+    if(!supabase)throw new Error("Supabase não configurado.");
+    const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments").select("id,class_id").eq("student_id",userId).eq("status","active");
+    if(enrollmentError)throw enrollmentError;
+    const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
+    if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],releases:[]};
+    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,activity_type,due_at,unit_version:unit_versions(unit_id,unit:units(id,title))").eq("active",true).order("position");
+    if(activityError)throw activityError;
+    const activityRows=(activities??[]) as unknown as Activity[];
+    const unitIds=[...new Set(activityRows.map(a=>a.unit_version?.[0]?.unit_id).filter((v):v is string=>Boolean(v)))];
+    const releasesQuery=unitIds.length?await supabase.from("unit_releases").select("unit_id,class_id").in("unit_id",unitIds):{data:[],error:null};
+    if(releasesQuery.error)throw releasesQuery.error;
+    const enrolledClassIds=new Set(activeEnrollments.map(e=>e.class_id));
+    const releases=(releasesQuery.data??[]).filter(r=>enrolledClassIds.has(r.class_id)) as LearningData["releases"];
+    const eligibleUnitIds=new Set(releases.map(r=>r.unit_id));
+    const eligibleActivities=activityRows.filter(a=>eligibleUnitIds.has(a.unit_version?.[0]?.unit_id??""));
+    const activityIds=eligibleActivities.map(a=>a.id);
+    const enrollmentIds=activeEnrollments.filter(e=>releases.some(r=>r.class_id===e.class_id)).map(e=>e.id);
+    if(!activityIds.length||!enrollmentIds.length)return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],releases};
+    const [items,responses]=await Promise.all([
+      supabase.from("activity_items").select("id,activity_id,item_type,prompt,context,position").in("activity_id",activityIds).order("position"),
+      supabase.from("student_responses").select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at").in("activity_id",activityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
+    ]);
+    if(items.error)throw items.error;if(responses.error)throw responses.error;
+    const responseRows=(responses.data??[]) as Response[];
+    const responseIds=responseRows.map(r=>r.id);
+    const evaluationsQuery=responseIds.length?await supabase.from("evaluation_attempts").select("id,response_id,result,feedback,published_at,created_at").in("response_id",responseIds).not("published_at","is",null).order("created_at",{ascending:false}):{data:[],error:null};
+    if(evaluationsQuery.error)throw evaluationsQuery.error;
+    return {enrollments:activeEnrollments,activities:eligibleActivities,items:(items.data??[]) as Item[],responses:responseRows,evaluations:(evaluationsQuery.data??[]) as Evaluation[],releases};
+  },30000);
+  const classForActivity=(activity:Activity)=>data?.releases.find(release=>release.unit_id===activity.unit_version?.[0]?.unit_id&&data.enrollments.some(e=>e.class_id===release.class_id));
+  const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
+  return <main className="student-learning">
+    <header className="student-learning__header">
+      <div><span className="section-heading__eyebrow">BUDDY CLASS · ÁREA DO ALUNO</span><h1>Olá, {fullName.split(/\s+/)[0]}.</h1><p>Suas preparações, atividades e devolutivas.</p></div>
+      <div className="student-learning__actions"><NotificationCenter/><button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta"><i className="fa-solid fa-arrow-right-from-bracket"/></button></div>
+    </header>
+    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Área do aluno",error)}</p>:!data?.enrollments.length?<EmptyState icon="fa-user-clock" title="Nenhuma turma ativa" description="Seu acesso está ativo, mas ainda não há uma turma vinculada à sua conta. Fale com o professor."/>:visibleActivities.length===0?<EmptyState icon="fa-book-open" title="Nenhuma atividade liberada" description="Quando o professor liberar uma unidade para sua turma, as preparações e atividades aparecerão aqui."/>:
+      <section className="student-activity-list">
+        <div className="student-learning__section-title"><div><span className="section-heading__eyebrow">SEU CONTEÚDO</span><h2>Preparações e atividades</h2></div><span className="page-count">{visibleActivities.length}</span></div>
+        {visibleActivities.map(activity=>{
+          const release=classForActivity(activity);
+          const enrollment=data.enrollments.find(e=>e.class_id===release?.class_id);
+          if(!enrollment)return null;
+          return <StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>;
+        })}
+      </section>}
+  </main>;
 }
