@@ -351,21 +351,21 @@ export function FinancePage() {
             <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.pending, "BRL")}</strong>
-                <small>Em aberto · {totals.counts.pending}</small>
+                <small>Em aberto</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.pending) }} /></span>
             </button>
             <button type="button" className={"overview-stat overview-stat--violet overview-stat--interactive" + (filter==="overdue" ? " is-selected" : "")} aria-pressed={filter==="overdue"} onClick={()=>{setFilter(current=>current==="overdue"?"all":"overdue");setDraftFilter(current=>current==="overdue"?"all":"overdue");}}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.overdue, "BRL")}</strong>
-                <small>Em atraso · {totals.counts.overdue}</small>
+                <small>Em atraso</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.overdue) }} /></span>
             </button>
             <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
-                <small>Já pago · {totals.counts.paid}</small>
+                <small>Já pago</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: percent(totals.paid) }} /></span>
             </button>

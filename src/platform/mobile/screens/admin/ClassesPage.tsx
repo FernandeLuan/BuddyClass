@@ -339,8 +339,8 @@ export function ClassesPage() {
         </article>
         <article className="overview-stat overview-stat--slate">
           <span className="overview-stat__icon"><i className="fa-solid fa-pause-circle" /></span>
-          <span className="overview-stat__copy"><strong>{pausedCount + endedCount}</strong><small>Pausadas / encerradas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${(pausedCount + endedCount) / classes.length * 100}%` : "0%" }} /></span>
+          <span className="overview-stat__copy"><strong>{pausedCount}</strong><small>Pausadas</small></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? `${pausedCount / classes.length * 100}%` : "0%" }} /></span>
         </article>
       </div>
 

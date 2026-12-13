@@ -766,3 +766,113 @@
   height:100%;
   place-items:center;
 }
+
+
+/* Canonical sizing for three-card summary rows across mobile screens. */
+@media (max-width:760px) {
+  .mobile-shell--admin .dashboard-metrics,
+  .mobile-shell--student .dashboard-metrics,
+  .mobile-shell--admin .overview-stat-grid--3,
+  .mobile-shell--student .overview-stat-grid--3 {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    align-items:stretch;
+    gap:8px;
+  }
+
+  .mobile-shell--admin .dashboard-metrics > .metric-card,
+  .mobile-shell--student .dashboard-metrics > .metric-card,
+  .mobile-shell--admin .overview-stat-grid--3 > .overview-stat,
+  .mobile-shell--student .overview-stat-grid--3 > .overview-stat {
+    box-sizing:border-box;
+    width:100%;
+    min-width:0;
+    min-height:96px;
+    height:96px;
+    padding:10px 9px !important;
+    gap:7px;
+    border-radius:15px;
+  }
+
+  .mobile-shell--admin .metric-card__top > strong,
+  .mobile-shell--student .metric-card__top > strong,
+  .mobile-shell--admin .overview-stat__copy strong,
+  .mobile-shell--student .overview-stat__copy strong {
+    font-size:18px !important;
+    line-height:1.05;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .mobile-shell--admin .metric-card > span:last-child,
+  .mobile-shell--student .metric-card > span:last-child,
+  .mobile-shell--admin .overview-stat__copy small,
+  .mobile-shell--student .overview-stat__copy small {
+    display:block;
+    width:100%;
+    min-width:0;
+    margin:0;
+    font-size:12px !important;
+    font-weight:700;
+    line-height:1.2 !important;
+    white-space:normal;
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+
+  .mobile-shell--admin .metric-card__icon,
+  .mobile-shell--student .metric-card__icon,
+  .mobile-shell--admin .overview-stat__icon,
+  .mobile-shell--student .overview-stat__icon {
+    box-sizing:border-box;
+    width:32px;
+    height:32px;
+    min-width:32px;
+    min-height:32px;
+    flex:0 0 32px;
+    border-radius:10px;
+    font-size:13px;
+  }
+
+  .mobile-shell--admin .overview-stat,
+  .mobile-shell--student .overview-stat {
+    grid-template-columns:32px minmax(0,1fr);
+    align-content:space-between;
+  }
+
+  .mobile-shell--admin .finance-overview .overview-stat,
+  .mobile-shell--student .finance-overview .overview-stat {
+    grid-template-columns:minmax(0,1fr);
+  }
+
+  .mobile-shell--admin .finance-overview .overview-stat__copy strong,
+  .mobile-shell--student .finance-overview .overview-stat__copy strong {
+    font-size:17px !important;
+    white-space:nowrap;
+    letter-spacing:-.2px;
+  }
+
+  .mobile-shell--admin .overview-stat__track,
+  .mobile-shell--student .overview-stat__track {
+    grid-column:1 / -1;
+    width:100%;
+    height:4px;
+    margin-top:auto;
+  }
+}
+@media (max-width:390px) {
+  .mobile-shell--admin .dashboard-metrics,
+  .mobile-shell--student .dashboard-metrics,
+  .mobile-shell--admin .overview-stat-grid--3,
+  .mobile-shell--student .overview-stat-grid--3 {
+    gap:6px;
+  }
+
+  .mobile-shell--admin .dashboard-metrics > .metric-card,
+  .mobile-shell--student .dashboard-metrics > .metric-card,
+  .mobile-shell--admin .overview-stat-grid--3 > .overview-stat,
+  .mobile-shell--student .overview-stat-grid--3 > .overview-stat {
+    min-height:94px;
+    height:94px;
+    padding:9px 7px !important;
+  }
+}
