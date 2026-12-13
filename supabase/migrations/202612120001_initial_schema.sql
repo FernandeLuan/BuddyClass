@@ -35,7 +35,7 @@ exception
   when duplicate_object then null;
 end $enum_guard$;
 
-create table public.profiles (
+create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   full_name text not null check (char_length(full_name) between 1 and 160),
   email text not null,
@@ -46,13 +46,13 @@ create table public.profiles (
   updated_at timestamptz not null default now()
 );
 
-create table public.student_profiles (
+create table if not exists public.student_profiles (
   profile_id uuid primary key references public.profiles(id) on delete cascade,
   account_status text not null default 'active' check (account_status in ('invited','active','inactive')),
   entry_date date not null default current_date
 );
 
-create table public.classes (
+create table if not exists public.classes (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 1 and 120),
   description text,
@@ -63,7 +63,7 @@ create table public.classes (
   updated_at timestamptz not null default now()
 );
 
-create table public.enrollments (
+create table if not exists public.enrollments (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id),
   student_id uuid not null references public.student_profiles(profile_id),
@@ -73,14 +73,14 @@ create table public.enrollments (
   unique (class_id, student_id)
 );
 
-create table public.courses (
+create table if not exists public.courses (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   language_code text not null default 'en',
   created_at timestamptz not null default now()
 );
 
-create table public.modules (
+create table if not exists public.modules (
   id uuid primary key default gen_random_uuid(),
   course_id uuid not null references public.courses(id),
   title text not null,
@@ -89,7 +89,7 @@ create table public.modules (
   unique (course_id, position)
 );
 
-create table public.units (
+create table if not exists public.units (
   id uuid primary key default gen_random_uuid(),
   module_id uuid not null references public.modules(id),
   title text not null,
@@ -99,7 +99,7 @@ create table public.units (
   unique (module_id, position)
 );
 
-create table public.unit_versions (
+create table if not exists public.unit_versions (
   id uuid primary key default gen_random_uuid(),
   unit_id uuid not null references public.units(id),
   version_number integer not null check (version_number > 0),
@@ -109,13 +109,17 @@ create table public.unit_versions (
   unique (id, unit_id)
 );
 
-alter table public.units
-  add constraint units_current_version_fk
-  foreign key (current_version_id, id)
+do $constraint_guard$ begin
+  alter table public.units
+    add constraint units_current_version_fk
+    foreign key (current_version_id, id)
   references public.unit_versions(id, unit_id)
-  deferrable initially deferred;
+    deferrable initially deferred;
+exception
+  when duplicate_object then null;
+end $constraint_guard$;
 
-create table public.unit_sections (
+create table if not exists public.unit_sections (
   id uuid primary key default gen_random_uuid(),
   unit_version_id uuid not null references public.unit_versions(id),
   section_type text not null check (section_type in ('preparation','lesson','activity')),
@@ -125,7 +129,7 @@ create table public.unit_sections (
   unique (unit_version_id, section_type, position)
 );
 
-create table public.learning_materials (
+create table if not exists public.learning_materials (
   id uuid primary key default gen_random_uuid(),
   unit_section_id uuid not null references public.unit_sections(id) on delete cascade,
   title text not null,
@@ -134,7 +138,7 @@ create table public.learning_materials (
   position integer not null default 1
 );
 
-create table public.class_modules (
+create table if not exists public.class_modules (
   class_id uuid not null references public.classes(id),
   module_id uuid not null references public.modules(id),
   position integer not null check (position > 0),
@@ -142,7 +146,7 @@ create table public.class_modules (
   unique (class_id, position)
 );
 
-create table public.recurrence_rules (
+create table if not exists public.recurrence_rules (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id),
   weekday smallint not null check (weekday between 0 and 6),
@@ -157,7 +161,7 @@ create table public.recurrence_rules (
   check (ends_on is null or ends_on >= starts_on)
 );
 
-create table public.class_sessions (
+create table if not exists public.class_sessions (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id),
   recurrence_rule_id uuid references public.recurrence_rules(id),
@@ -170,10 +174,10 @@ create table public.class_sessions (
   created_at timestamptz not null default now()
 );
 
-create index class_sessions_class_starts_idx on public.class_sessions(class_id, starts_at);
-create index enrollments_student_status_idx on public.enrollments(student_id, status);
+create index if not exists class_sessions_class_starts_idx on public.class_sessions(class_id, starts_at);
+create index if not exists enrollments_student_status_idx on public.enrollments(student_id, status);
 
-create table public.unit_releases (
+create table if not exists public.unit_releases (
   id uuid primary key default gen_random_uuid(),
   class_id uuid not null references public.classes(id),
   unit_id uuid not null references public.units(id),
@@ -182,7 +186,7 @@ create table public.unit_releases (
   unique (class_id, unit_id)
 );
 
-create table public.student_preparations (
+create table if not exists public.student_preparations (
   id uuid primary key default gen_random_uuid(),
   enrollment_id uuid not null references public.enrollments(id),
   unit_id uuid not null references public.units(id),
@@ -191,7 +195,7 @@ create table public.student_preparations (
   unique (enrollment_id, unit_id)
 );
 
-create table public.activities (
+create table if not exists public.activities (
   id uuid primary key default gen_random_uuid(),
   unit_version_id uuid not null references public.unit_versions(id),
   title text not null,
@@ -200,7 +204,7 @@ create table public.activities (
   active boolean not null default true
 );
 
-create table public.student_responses (
+create table if not exists public.student_responses (
   id uuid primary key default gen_random_uuid(),
   enrollment_id uuid not null references public.enrollments(id),
   activity_id uuid not null references public.activities(id),
@@ -210,7 +214,7 @@ create table public.student_responses (
   unique (enrollment_id, activity_id, attempt_number)
 );
 
-create table public.evaluation_attempts (
+create table if not exists public.evaluation_attempts (
   id uuid primary key default gen_random_uuid(),
   response_id uuid not null references public.student_responses(id),
   result text not null check (result in ('correct','almost','review')),
@@ -219,7 +223,7 @@ create table public.evaluation_attempts (
   created_at timestamptz not null default now()
 );
 
-create table public.help_requests (
+create table if not exists public.help_requests (
   id uuid primary key default gen_random_uuid(),
   enrollment_id uuid not null references public.enrollments(id),
   unit_id uuid references public.units(id),
@@ -228,7 +232,7 @@ create table public.help_requests (
   resolved_at timestamptz
 );
 
-create table public.billing_profiles (
+create table if not exists public.billing_profiles (
   student_id uuid primary key references public.student_profiles(profile_id),
   amount numeric(12,2) not null check (amount >= 0),
   currency char(3) not null,
@@ -237,7 +241,7 @@ create table public.billing_profiles (
   active boolean not null default true
 );
 
-create table public.billing_schedules (
+create table if not exists public.billing_schedules (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.student_profiles(profile_id),
   amount numeric(12,2) not null check (amount >= 0),
@@ -249,7 +253,7 @@ create table public.billing_schedules (
   check ((frequency = 'custom' and custom_interval_days between 1 and 365) or (frequency <> 'custom' and custom_interval_days is null))
 );
 
-create table public.charges (
+create table if not exists public.charges (
   id uuid primary key default gen_random_uuid(),
   student_id uuid not null references public.student_profiles(profile_id),
   schedule_id uuid references public.billing_schedules(id),
@@ -260,7 +264,7 @@ create table public.charges (
   created_at timestamptz not null default now()
 );
 
-create table public.payment_records (
+create table if not exists public.payment_records (
   id uuid primary key default gen_random_uuid(),
   charge_id uuid not null unique references public.charges(id),
   amount numeric(12,2) not null check (amount >= 0),
@@ -269,7 +273,7 @@ create table public.payment_records (
   note text
 );
 
-create table public.notifications (
+create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   recipient_id uuid not null references public.profiles(id),
   title text not null,
@@ -280,9 +284,9 @@ create table public.notifications (
   created_at timestamptz not null default now()
 );
 
-create index notifications_recipient_created_idx on public.notifications(recipient_id, created_at desc);
+create index if not exists notifications_recipient_created_idx on public.notifications(recipient_id, created_at desc);
 
-create table public.audit_logs (
+create table if not exists public.audit_logs (
   id bigint generated always as identity primary key,
   actor_id uuid references public.profiles(id),
   action text not null,
@@ -313,6 +317,7 @@ begin
 end;
 $$;
 
+drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
@@ -375,9 +380,11 @@ alter table public.notifications enable row level security;
 alter table public.audit_logs enable row level security;
 
 -- Profiles: users can read/update their own basic profile; admin can manage all.
+drop policy if exists "profiles_read_self_or_admin" on public.profiles;
 create policy "profiles_read_self_or_admin" on public.profiles
 for select to authenticated
 using (id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "profiles_update_self_or_admin" on public.profiles;
 create policy "profiles_update_self_or_admin" on public.profiles
 for update to authenticated
 using (id = (select auth.uid()) or (select public.is_admin()))
@@ -385,17 +392,21 @@ with check (
   (id = (select auth.uid()) and role = 'student')
   or (select public.is_admin())
 );
+drop policy if exists "profiles_admin_insert" on public.profiles;
 create policy "profiles_admin_insert" on public.profiles
 for insert to authenticated with check ((select public.is_admin()));
 
+drop policy if exists "student_profiles_self_or_admin" on public.student_profiles;
 create policy "student_profiles_self_or_admin" on public.student_profiles
 for select to authenticated
 using (profile_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "student_profiles_admin_manage" on public.student_profiles;
 create policy "student_profiles_admin_manage" on public.student_profiles
 for all to authenticated
 using ((select public.is_admin()))
 with check ((select public.is_admin()));
 
+drop policy if exists "classes_admin_all_student_enrolled_read" on public.classes;
 create policy "classes_admin_all_student_enrolled_read" on public.classes
 for select to authenticated
 using (
@@ -407,50 +418,66 @@ using (
       and e.status = 'active'
   )
 );
+drop policy if exists "classes_admin_manage" on public.classes;
 create policy "classes_admin_manage" on public.classes
 for all to authenticated
 using ((select public.is_admin()))
 with check ((select public.is_admin()));
 
+drop policy if exists "enrollments_student_own_read" on public.enrollments;
 create policy "enrollments_student_own_read" on public.enrollments
 for select to authenticated
 using (student_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "enrollments_admin_manage" on public.enrollments;
 create policy "enrollments_admin_manage" on public.enrollments
 for all to authenticated
 using ((select public.is_admin()))
 with check ((select public.is_admin()));
 
 -- Course library is readable by active students; only admin can mutate it.
+drop policy if exists "courses_read_authenticated" on public.courses;
 create policy "courses_read_authenticated" on public.courses
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "courses_admin_manage" on public.courses;
 create policy "courses_admin_manage" on public.courses
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "modules_read_authenticated" on public.modules;
 create policy "modules_read_authenticated" on public.modules
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "modules_admin_manage" on public.modules;
 create policy "modules_admin_manage" on public.modules
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "units_read_authenticated" on public.units;
 create policy "units_read_authenticated" on public.units
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "units_admin_manage" on public.units;
 create policy "units_admin_manage" on public.units
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "unit_versions_read_authenticated" on public.unit_versions;
 create policy "unit_versions_read_authenticated" on public.unit_versions
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "unit_versions_admin_manage" on public.unit_versions;
 create policy "unit_versions_admin_manage" on public.unit_versions
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "unit_sections_read_authenticated" on public.unit_sections;
 create policy "unit_sections_read_authenticated" on public.unit_sections
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "unit_sections_admin_manage" on public.unit_sections;
 create policy "unit_sections_admin_manage" on public.unit_sections
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "learning_materials_read_authenticated" on public.learning_materials;
 create policy "learning_materials_read_authenticated" on public.learning_materials
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "learning_materials_admin_manage" on public.learning_materials;
 create policy "learning_materials_admin_manage" on public.learning_materials
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "class_modules_read_enrolled" on public.class_modules;
 create policy "class_modules_read_enrolled" on public.class_modules
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -460,12 +487,15 @@ for select to authenticated using (
       and e.status = 'active'
   )
 );
+drop policy if exists "class_modules_admin_manage" on public.class_modules;
 create policy "class_modules_admin_manage" on public.class_modules
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "recurrence_rules_admin_only" on public.recurrence_rules;
 create policy "recurrence_rules_admin_only" on public.recurrence_rules
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "class_sessions_read_enrolled" on public.class_sessions;
 create policy "class_sessions_read_enrolled" on public.class_sessions
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -475,9 +505,11 @@ for select to authenticated using (
       and e.status = 'active'
   )
 );
+drop policy if exists "class_sessions_admin_manage" on public.class_sessions;
 create policy "class_sessions_admin_manage" on public.class_sessions
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "unit_releases_read_enrolled" on public.unit_releases;
 create policy "unit_releases_read_enrolled" on public.unit_releases
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -487,9 +519,11 @@ for select to authenticated using (
       and e.status = 'active'
   )
 );
+drop policy if exists "unit_releases_admin_manage" on public.unit_releases;
 create policy "unit_releases_admin_manage" on public.unit_releases
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "student_preparations_own_or_admin" on public.student_preparations;
 create policy "student_preparations_own_or_admin" on public.student_preparations
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -497,14 +531,18 @@ for select to authenticated using (
     where e.id = student_preparations.enrollment_id and e.student_id = (select auth.uid())
   )
 );
+drop policy if exists "student_preparations_admin_manage" on public.student_preparations;
 create policy "student_preparations_admin_manage" on public.student_preparations
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "activities_read_authenticated" on public.activities;
 create policy "activities_read_authenticated" on public.activities
 for select to authenticated using ((select public.is_active_student()) or (select public.is_admin()));
+drop policy if exists "activities_admin_manage" on public.activities;
 create policy "activities_admin_manage" on public.activities
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "student_responses_own_or_admin_read" on public.student_responses;
 create policy "student_responses_own_or_admin_read" on public.student_responses
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -512,9 +550,11 @@ for select to authenticated using (
     where e.id = student_responses.enrollment_id and e.student_id = (select auth.uid())
   )
 );
+drop policy if exists "student_responses_admin_manage" on public.student_responses;
 create policy "student_responses_admin_manage" on public.student_responses
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "evaluation_attempts_own_or_admin_read" on public.evaluation_attempts;
 create policy "evaluation_attempts_own_or_admin_read" on public.evaluation_attempts
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -523,9 +563,11 @@ for select to authenticated using (
     where r.id = evaluation_attempts.response_id and e.student_id = (select auth.uid())
   )
 );
+drop policy if exists "evaluation_attempts_admin_manage" on public.evaluation_attempts;
 create policy "evaluation_attempts_admin_manage" on public.evaluation_attempts
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "help_requests_own_or_admin_read" on public.help_requests;
 create policy "help_requests_own_or_admin_read" on public.help_requests
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -533,24 +575,32 @@ for select to authenticated using (
     where e.id = help_requests.enrollment_id and e.student_id = (select auth.uid())
   )
 );
+drop policy if exists "help_requests_admin_manage" on public.help_requests;
 create policy "help_requests_admin_manage" on public.help_requests
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "billing_profiles_own_or_admin_read" on public.billing_profiles;
 create policy "billing_profiles_own_or_admin_read" on public.billing_profiles
 for select to authenticated using (student_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "billing_profiles_admin_manage" on public.billing_profiles;
 create policy "billing_profiles_admin_manage" on public.billing_profiles
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "billing_schedules_own_or_admin_read" on public.billing_schedules;
 create policy "billing_schedules_own_or_admin_read" on public.billing_schedules
 for select to authenticated using (student_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "billing_schedules_admin_manage" on public.billing_schedules;
 create policy "billing_schedules_admin_manage" on public.billing_schedules
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "charges_own_or_admin_read" on public.charges;
 create policy "charges_own_or_admin_read" on public.charges
 for select to authenticated using (student_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "charges_admin_manage" on public.charges;
 create policy "charges_admin_manage" on public.charges
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "payment_records_own_or_admin_read" on public.payment_records;
 create policy "payment_records_own_or_admin_read" on public.payment_records
 for select to authenticated using (
   (select public.is_admin()) or exists (
@@ -558,19 +608,25 @@ for select to authenticated using (
     where c.id = payment_records.charge_id and c.student_id = (select auth.uid())
   )
 );
+drop policy if exists "payment_records_admin_manage" on public.payment_records;
 create policy "payment_records_admin_manage" on public.payment_records
 for all to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
 
+drop policy if exists "notifications_own_or_admin_read" on public.notifications;
 create policy "notifications_own_or_admin_read" on public.notifications
 for select to authenticated using (recipient_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "notifications_own_update" on public.notifications;
 create policy "notifications_own_update" on public.notifications
 for update to authenticated using (recipient_id = (select auth.uid()) or (select public.is_admin()))
 with check (recipient_id = (select auth.uid()) or (select public.is_admin()));
+drop policy if exists "notifications_admin_insert" on public.notifications;
 create policy "notifications_admin_insert" on public.notifications
 for insert to authenticated with check ((select public.is_admin()));
 
+drop policy if exists "audit_logs_admin_read" on public.audit_logs;
 create policy "audit_logs_admin_read" on public.audit_logs
 for select to authenticated using ((select public.is_admin()));
+drop policy if exists "audit_logs_admin_insert" on public.audit_logs;
 create policy "audit_logs_admin_insert" on public.audit_logs
 for insert to authenticated with check ((select public.is_admin()));
 
