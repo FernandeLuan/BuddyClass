@@ -19,7 +19,7 @@ type ResponseRow = {
   evaluation_attempts:{id:string;evaluator:string;published_at:string|null;result:string;feedback:string;created_at:string}[]|null;
 };
 type DraftItem = { prompt:string; expected_answer:string };
-type CourseRow = {id:string;name:string;language_code:string;archived_at:string|null};
+type CourseRow = {id:string;name:string;archived_at:string|null};
 type ModuleRow = {id:string;title:string;position:number;course_id:string;archived_at:string|null};
 type ClassModuleRow = {class_id:string;module_id:string;position:number};
 type ActivityRow = {id:string;title:string;module_id:string;active:boolean};
@@ -53,7 +53,7 @@ export function ActivitiesPage(){
     if(!supabase)throw new Error("Supabase não configurado.");
     const [classes,courses,modules,activities,batches,classModules,batchItems]=await Promise.all([
       supabase.from("classes").select("id,name").eq("status","active").order("name"),
-      supabase.from("courses").select("id,name,language_code,archived_at").order("name"),
+      supabase.from("courses").select("id,name,archived_at").order("name"),
       supabase.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
       supabase.from("activities").select("id,title,module_id,active").order("position"),
       supabase.from("activity_release_batches").select("id,class_id,module_id,batch_number,status,released_at").order("batch_number"),
@@ -130,8 +130,8 @@ export function ActivitiesPage(){
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
   const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
-  const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [courseLanguage,setCourseLanguage]=useState("en"); const [creatingCourse,setCreatingCourse]=useState(false);
-  const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [courseEditLanguage,setCourseEditLanguage]=useState("en"); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
+  const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [creatingCourse,setCreatingCourse]=useState(false);
+  const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
   const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
   const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
   const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false);
@@ -166,11 +166,11 @@ export function ActivitiesPage(){
     setCreatingCourse(true);
     try{
       const {data:createdCourse,error:courseError}=await supabase.from("courses")
-        .insert({name:courseName.trim(),language_code:courseLanguage})
-        .select("id,name,language_code").single();
+        .insert({name:courseName.trim()})
+        .select("id,name,archived_at").single();
       if(courseError)throw courseError;
       setModuleCourseId(createdCourse.id);
-      setCourseName("");setCourseLanguage("en");setCreateCourseOpen(false);
+      setCourseName("");setCreateCourseOpen(false);
       invalidateCachedQueries("admin:activities:builder");
       await refetchBuilder();
       notify("Curso criado. Agora você pode cadastrar módulos nele.","success");
@@ -181,7 +181,6 @@ export function ActivitiesPage(){
   function openEditCourse(course:CourseRow){
     setEditingCourse(course);
     setCourseEditName(course.name);
-    setCourseEditLanguage(course.language_code);
   }
   async function saveCourseEdit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -193,7 +192,7 @@ export function ActivitiesPage(){
     setSavingCourseEdit(true);
     try{
       const {error:updateError}=await supabase.from("courses")
-        .update({name:courseEditName.trim(),language_code:courseEditLanguage})
+        .update({name:courseEditName.trim()})
         .eq("id",editingCourse.id);
       if(updateError)throw updateError;
       setEditingCourse(null);
@@ -515,13 +514,22 @@ export function ActivitiesPage(){
                 <p className="form-hint">Nenhum módulo cadastrado neste curso. Adicione o primeiro acima.</p>
               )
             }
-            <Button type="button" variant="secondary" className="activity-archive-toggle" onClick={()=>setShowArchived(value=>!value)}>
+            <Button
+              type="button"
+              variant="secondary"
+              className="activity-archive-toggle"
+              onClick={()=>setShowArchived(value=>!value)}
+              aria-expanded={showArchived}
+              aria-controls="activity-archived-items"
+            >
               <i className={"fa-solid "+(showArchived?"fa-chevron-up":"fa-box-archive")} aria-hidden="true"/>
-              {showArchived?"Ocultar arquivados":"Ver itens arquivados"}
-              <span>{archivedCourses.length+archivedModules.length}</span>
+              <span className="activity-archive-toggle__content">
+                <span>{showArchived?"Ocultar arquivados":"Ver itens arquivados"}</span>
+                <span className="activity-archive-toggle__count">{archivedCourses.length+archivedModules.length}</span>
+              </span>
             </Button>
             {showArchived ? (
-              <div className="activity-archived-list">
+              <div className="activity-archived-list" id="activity-archived-items">
                 {archivedCourses.map(course=>(
                   <article className="activity-archived-item" key={course.id}>
                     <span className="activity-archived-item__icon"><i className="fa-solid fa-book" aria-hidden="true"/></span>
@@ -730,18 +738,11 @@ export function ActivitiesPage(){
         <FormField label="Nome do curso" htmlFor="course-name">
           <input id="course-name" value={courseName} onChange={event=>setCourseName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês geral"/>
         </FormField>
-        <FormField label="Idioma" htmlFor="course-language">
-          <select id="course-language" value={courseLanguage} onChange={event=>setCourseLanguage(event.target.value)}>
-            <option value="en">Inglês</option>
-            <option value="es">Espanhol</option>
-            <option value="pt">Português</option>
-          </select>
-        </FormField>
       </form>
     </Modal>:null}
     {editingCourse?<Modal
       title="Editar curso"
-      description="Atualize o nome ou o idioma sem alterar os módulos e o histórico já criado."
+      description="Atualize o nome do curso sem alterar os módulos e o histórico já criado."
       eyebrow="BIBLIOTECA"
       icon="fa-book-open"
       className="activity-course-modal"
@@ -755,13 +756,6 @@ export function ActivitiesPage(){
       <form id="activity-edit-course-form" className="activity-course-form" onSubmit={saveCourseEdit}>
         <FormField label="Nome do curso" htmlFor="course-edit-name">
           <input id="course-edit-name" value={courseEditName} onChange={event=>setCourseEditName(event.target.value)} maxLength={120} required/>
-        </FormField>
-        <FormField label="Idioma" htmlFor="course-edit-language">
-          <select id="course-edit-language" value={courseEditLanguage} onChange={event=>setCourseEditLanguage(event.target.value)}>
-            <option value="en">Inglês</option>
-            <option value="es">Espanhol</option>
-            <option value="pt">Português</option>
-          </select>
         </FormField>
       </form>
     </Modal>:null}

@@ -742,3 +742,27 @@
   height:48px;
   min-height:48px;
 }
+
+
+/* Keep course create/edit/archive controls exactly the same size on phones. */
+.mobile-shell--admin .activity-course-actions {
+  grid-template-columns:repeat(3,40px);
+  gap:4px;
+}
+.mobile-shell--admin .activity-course-actions > .ui-button,
+.mobile-shell--admin .activity-course-actions .activity-module-create__course-button {
+  box-sizing:border-box;
+  width:40px !important;
+  min-width:40px !important;
+  max-width:40px !important;
+  height:44px !important;
+  min-height:44px !important;
+  max-height:44px !important;
+  padding:0 !important;
+}
+.mobile-shell--admin .activity-course-actions > .ui-button > span {
+  display:grid;
+  width:100%;
+  height:100%;
+  place-items:center;
+}
