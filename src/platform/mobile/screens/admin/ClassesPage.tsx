@@ -56,6 +56,7 @@ export function ClassesPage() {
   const modules = data?.modules ?? [];
   const [saving, setSaving] = useState(false);
   const [linkingModules, setLinkingModules] = useState(false);
+  const [unlinkingModuleId, setUnlinkingModuleId] = useState<string | null>(null);
   const [linkModulesOpen, setLinkModulesOpen] = useState(false);
   const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>([]);
   const [linkingStudents, setLinkingStudents] = useState(false);
@@ -64,7 +65,7 @@ export function ClassesPage() {
   const [studentSearch, setStudentSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
-  const { notify } = useFeedback();
+  const { notify, confirm } = useFeedback();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [meetUrl, setMeetUrl] = useState("");
@@ -286,6 +287,39 @@ export function ClassesPage() {
     }
   }
 
+  async function removeModuleFromClass(moduleId: string) {
+    if (!supabase || !selectedClass || unlinkingModuleId) return;
+    const module = modules.find((item) => item.id === moduleId);
+    const isDefaultTitle = module ? /^m[oó]dulo\s+\d+$/i.test(module.title.trim()) : false;
+    const moduleLabel = module
+      ? (isDefaultTitle ? "Módulo " + String(module.position).padStart(2, "0") : module.title)
+      : "este módulo";
+    const accepted = await confirm({
+      title: "Remover módulo da turma?",
+      description: moduleLabel + " deixará de fazer parte de " + selectedClass.name + ". Rascunhos serão removidos. Se já houver atividades liberadas ou respostas de alunos, a remoção será bloqueada para preservar o histórico.",
+      confirmLabel: "Remover módulo",
+      tone: "warning",
+      icon: "fa-link-slash",
+    });
+    if (!accepted) return;
+    setUnlinkingModuleId(moduleId);
+    try {
+      const { error: unlinkError } = await supabase.rpc("unlink_class_module", {
+        p_class_id: selectedClass.id,
+        p_module_id: moduleId,
+      });
+      if (unlinkError) throw unlinkError;
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:detail:" + selectedClass.id);
+      await refetchDetail();
+      notify("Módulo removido da turma.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Remoção do módulo", cause), "error");
+    } finally {
+      setUnlinkingModuleId(null);
+    }
+  }
+
   const detailLoadError = detailError
     ? describeSupabaseError("Carregamento dos alunos da turma", detailError)
     : "";
@@ -430,8 +464,16 @@ export function ClassesPage() {
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>Módulos vinculados</strong><small>Escolha os módulos do curso que esta turma vai trabalhar.</small></div>
-                <Button type="button" variant="secondary" className="class-link-modules-button" onClick={openLinkModules} disabled={!availableModules.length}>
-                  <i className="fa-solid fa-link" aria-hidden="true"/> Vincular módulos
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="class-add-student-icon"
+                  onClick={openLinkModules}
+                  disabled={!availableModules.length}
+                  aria-label="Vincular módulos"
+                  title="Vincular módulos"
+                >
+                  <i className="fa-solid fa-link" aria-hidden="true"/>
                 </Button>
               </div>
               {detail?.modules.length ? (
@@ -442,8 +484,22 @@ export function ClassesPage() {
                     const defaultTitle = module ? /^m[oó]dulo\s+\d+$/i.test(module.title.trim()) : false;
                     return <span className="class-module-chip" key={linked.module_id}>
                       <strong>{module ? String(module.position).padStart(2,"0") : "—"}</strong>
-                      <span>{module ? (defaultTitle ? "Módulo" : module.title) : "Não localizado"}</span>
-                      {course ? <small>{course.name}{module?.archived_at ? " · Arquivado" : ""}</small> : module?.archived_at ? <small>Arquivado</small> : null}
+                      <span className="class-module-chip__details">
+                        <span>{module ? (defaultTitle ? "Módulo" : module.title) : "Não localizado"}</span>
+                        {course ? <small>{course.name}{module?.archived_at ? " · Arquivado" : ""}</small> : module?.archived_at ? <small>Arquivado</small> : null}
+                      </span>
+                      <button
+                        type="button"
+                        className="class-module-chip__remove"
+                        onClick={() => void removeModuleFromClass(linked.module_id)}
+                        disabled={unlinkingModuleId !== null}
+                        aria-label={"Remover " + (module ? (defaultTitle ? "Módulo " + String(module.position).padStart(2,"0") : module.title) : "módulo") + " da turma"}
+                        title="Remover módulo da turma"
+                      >
+                        {unlinkingModuleId === linked.module_id
+                          ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
+                          : <i className="fa-solid fa-xmark" aria-hidden="true"/>}
+                      </button>
                     </span>;
                   })}
                 </div>
