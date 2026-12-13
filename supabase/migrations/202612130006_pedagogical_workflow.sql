@@ -1,10 +1,13 @@
 -- Complete the pedagogical workflow without duplicating student identity/profile data.
 -- Activity prompts are student-visible; answer keys stay teacher-only.
 
+alter table public.activities drop constraint if exists activities_activity_type_check;
 alter table public.activities
-  add column if not exists activity_type text not null default 'practice'
-    check (activity_type in ('preparation', 'practice', 'assessment')),
+  add column if not exists activity_type text not null default 'practice',
   add column if not exists due_at timestamptz;
+alter table public.activities
+  add constraint activities_activity_type_check
+  check (activity_type in ('preparation', 'practice', 'assessment'));
 
 create table if not exists public.activity_items (
   id uuid primary key default gen_random_uuid(),
