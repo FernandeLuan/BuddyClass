@@ -109,3 +109,8 @@
   .dashboard-metrics { gap: 5px; }
   .metric-card { padding: 8px 7px; }
 }
+
+
+@media (min-width: 1024px) {
+  .mobile-shell { display: none !important; }
+}
