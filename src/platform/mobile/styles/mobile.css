@@ -230,3 +230,81 @@
   .more-account-panel { align-items:flex-start; flex-direction:column; }
   .more-signout-button { width:100%; }
 }
+
+/* Home overview: a single highlighted panel for the greeting and daily metrics. */
+.dashboard-overview {
+  display:grid;
+  gap:15px;
+  min-width:0;
+  padding:17px;
+  border:1px solid #dce7f3;
+  border-radius:22px;
+  background:linear-gradient(145deg,#fff 0%,#f4f8ff 100%);
+  box-shadow:var(--shadow-card);
+}
+.dashboard-overview .dashboard-welcome {
+  align-items:center;
+  padding:0;
+}
+.dashboard-overview .dashboard-welcome h1 {
+  margin:0 0 6px;
+  font-size:27px;
+}
+.dashboard-overview .dashboard-welcome p {
+  max-width:310px;
+  font-size:13px;
+  line-height:1.45;
+}
+.dashboard-overview .dashboard-welcome .buddy-mascot--small {
+  width:66px;
+  height:70px;
+  flex:0 0 66px;
+}
+.dashboard-overview .dashboard-metrics {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:9px;
+}
+.dashboard-overview .metric-card {
+  min-width:0;
+  min-height:88px;
+  gap:8px;
+  padding:10px 9px;
+  border-radius:15px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 3px 12px rgba(21,54,86,.055),inset 0 1px 0 rgba(255,255,255,.95);
+}
+.dashboard-overview .metric-card__top {
+  gap:7px;
+}
+.dashboard-overview .metric-card__top > strong {
+  font-size:22px;
+}
+.dashboard-overview .metric-card__icon {
+  width:32px;
+  height:32px;
+  flex:0 0 32px;
+  border-radius:11px;
+  font-size:13px;
+}
+.dashboard-overview .metric-card > span:last-child {
+  font-size:10px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+@media (max-width:390px) {
+  .dashboard-overview { padding:14px; gap:13px; border-radius:20px; }
+  .dashboard-overview .dashboard-welcome h1 { font-size:24px; }
+  .dashboard-overview .dashboard-welcome .buddy-mascot--small { width:56px; height:60px; flex-basis:56px; }
+  .dashboard-overview .dashboard-metrics { gap:7px; }
+  .dashboard-overview .metric-card { min-height:84px; padding:9px 7px; }
+  .dashboard-overview .metric-card__top { gap:6px; }
+  .dashboard-overview .metric-card__top > strong { font-size:20px; }
+  .dashboard-overview .metric-card__icon { width:29px; height:29px; flex-basis:29px; font-size:12px; }
+  .dashboard-overview .metric-card > span:last-child { font-size:9px; }
+}
+@media (max-width:360px) {
+  .dashboard-overview { padding:12px; }
+  .dashboard-overview .dashboard-metrics { gap:5px; }
+  .dashboard-overview .metric-card { padding:8px 6px; }
+}
