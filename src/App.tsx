@@ -197,7 +197,7 @@ export default function App() {
             "Sua conta Google foi autenticada, mas este e-mail não possui cadastro no Buddy Class. " +
             "Peça ao administrador para cadastrar seu acesso.",
           );
-        } else if (data.role === "student" && data.student_profiles?.account_status !== "active") {
+        } else if (data.role === "student" && data.student_profiles?.[0]?.account_status !== "active") {
           const accountStatus = data.student_profiles?.[0]?.account_status;
           setProfileError(
             accountStatus === "invited"

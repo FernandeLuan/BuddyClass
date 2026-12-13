@@ -1,4 +1,4 @@
-import type { AdminPage, NavigationItem } from "./types";
+import type { NavigationItem } from "./types";
 
 export const mobileNavigation: NavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
