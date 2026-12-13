@@ -1,78 +1,203 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { supabase } from "../../lib/supabase";
 
-export type NotificationRow = { id:string; title:string; body:string; notification_type:string; related_entity_type:string|null; related_entity_id:string|null; is_read:boolean; created_at:string };
+export type NotificationRow = {
+  id: string;
+  title: string;
+  body: string;
+  notification_type: string;
+  related_entity_type: string | null;
+  related_entity_id: string | null;
+  is_read: boolean;
+  created_at: string;
+};
 type NotificationCenterProps = { onSelect?: (notification: NotificationRow) => void };
 
-export function NotificationCenter({onSelect}: NotificationCenterProps){
-  const [items,setItems]=useState<NotificationRow[]>([]);
-  const [userId,setUserId]=useState<string|null>(null);
-  const [open,setOpen]=useState(false);
-  const [loading,setLoading]=useState(false);
-  const [loadError,setLoadError]=useState("");
-  const unread=items.filter(item=>!item.is_read).length;
+export function NotificationCenter({ onSelect }: NotificationCenterProps) {
+  const [items, setItems] = useState<NotificationRow[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const titleId = useId();
+  const panelId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const unread = items.filter((item) => !item.is_read).length;
 
-  useEffect(()=>{
-    if(!supabase)return;
-    let active=true;
-    void supabase.auth.getUser().then(({data,error})=>{
-      if(active&&!error)setUserId(data.user?.id??null);
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    void supabase.auth.getUser().then(({ data, error }) => {
+      if (active && !error) setUserId(data.user?.id ?? null);
     });
-    return ()=>{active=false};
-  },[]);
+    return () => { active = false; };
+  }, []);
 
-  async function load(){
-    if(!supabase||!userId)return;
-    setLoading(true);setLoadError("");
-    try{
-      const {data,error}=await supabase.from("notifications")
+  async function load() {
+    if (!supabase || !userId) return;
+    setLoading(true);
+    setLoadError("");
+    try {
+      const { data, error } = await supabase.from("notifications")
         .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
-        .eq("recipient_id",userId)
-        .order("created_at",{ascending:false}).limit(20);
-      if(error)throw error;
-      setItems((data??[]) as NotificationRow[]);
-    }catch{setLoadError("Não foi possível carregar as notificações.")}finally{setLoading(false)}
+        .eq("recipient_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      setItems((data ?? []) as NotificationRow[]);
+    } catch {
+      setLoadError("Não foi possível carregar as notificações.");
+    } finally {
+      setLoading(false);
+    }
   }
 
-  useEffect(()=>{
-    if(!supabase||!userId)return;
+  useEffect(() => {
+    if (!supabase || !userId) return;
     void load();
-    const channel=supabase.channel("notifications:"+userId)
-      .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+userId},()=>{void load()})
+    const channel = supabase.channel("notifications:" + userId)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "notifications",
+        filter: "recipient_id=eq." + userId,
+      }, () => { void load(); })
       .subscribe();
-    const onFocus=()=>{void load()};
-    window.addEventListener("focus",onFocus);
-    return ()=>{window.removeEventListener("focus",onFocus);void supabase?.removeChannel(channel)};
-  },[userId]);
+    const onFocus = () => { void load(); };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      void supabase?.removeChannel(channel);
+    };
+  }, [userId]);
 
-  async function markRead(item:NotificationRow){
-    if(!supabase||!userId||item.is_read)return;
-    const {error}=await supabase.from("notifications").update({is_read:true}).eq("id",item.id).eq("recipient_id",userId);
-    if(!error)setItems(old=>old.map(n=>n.id===item.id?{...n,is_read:true}:n));
+  useEffect(() => {
+    if (!open) return;
+    const frame = window.requestAnimationFrame(() => closeRef.current?.focus());
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  async function markRead(item: NotificationRow) {
+    if (!supabase || !userId || item.is_read) return;
+    const { error } = await supabase.from("notifications")
+      .update({ is_read: true })
+      .eq("id", item.id)
+      .eq("recipient_id", userId);
+    if (error) {
+      setLoadError("Não foi possível atualizar esta notificação.");
+      return;
+    }
+    setItems((old) => old.map((notification) =>
+      notification.id === item.id ? { ...notification, is_read: true } : notification,
+    ));
   }
+
   async function selectNotification(item: NotificationRow) {
     await markRead(item);
     onSelect?.(item);
     setOpen(false);
+    triggerRef.current?.focus();
   }
 
-  async function markAllRead(){
-    if(!supabase||!userId)return;
-    const {error}=await supabase.from("notifications").update({is_read:true}).eq("recipient_id",userId).eq("is_read",false);
-    if(!error)setItems(old=>old.map(n=>({...n,is_read:true})));
+  async function markAllRead() {
+    if (!supabase || !userId || markingAll || unread === 0) return;
+    setMarkingAll(true);
+    try {
+      const { error } = await supabase.from("notifications")
+        .update({ is_read: true })
+        .eq("recipient_id", userId)
+        .eq("is_read", false);
+      if (error) throw error;
+      setItems((old) => old.map((item) => ({ ...item, is_read: true })));
+    } catch {
+      setLoadError("Não foi possível marcar todas como lidas.");
+    } finally {
+      setMarkingAll(false);
+    }
   }
 
-  return <div className="notification-center">
-    <button type="button" className="icon-button notification-trigger" aria-label={unread?("Notificações, "+unread+" não lidas"):"Notificações"} aria-expanded={open} onClick={()=>setOpen(value=>!value)}>
-      <i className="fa-regular fa-bell" aria-hidden="true"/>{unread>0?<span className="notification-count">{unread>99?"99+":unread}</span>:null}
-    </button>
-    {open?<section className="notification-popover" aria-label="Notificações">
-      <div className="notification-popover__heading"><strong>Notificações</strong>{unread>0?<button type="button" onClick={()=>void markAllRead()}>Marcar todas como lidas</button>:null}</div>
-      {loading&&!items.length?<p className="notification-empty">Carregando...</p>:loadError?<p className="notification-empty" role="alert">{loadError}</p>:!items.length?<p className="notification-empty">Você não tem notificações.</p>:
-        <div className="notification-list">{items.map(item=><button type="button" key={item.id} className={item.is_read?"notification-item":"notification-item is-unread"} onClick={()=>void selectNotification(item)}>
-          <span className="notification-item__dot"/><span><strong>{item.title}</strong><small>{item.body}</small><time>{new Date(item.created_at).toLocaleString("pt-BR")}</time></span>
-        </button>)}</div>}
-      <button type="button" className="notification-refresh" onClick={()=>void load()}>Atualizar</button>
-    </section>:null}
-  </div>;
+  function closePanel() {
+    setOpen(false);
+    window.requestAnimationFrame(() => triggerRef.current?.focus());
+  }
+
+  return (
+    <div className="notification-center">
+      <button
+        ref={triggerRef}
+        type="button"
+        className="icon-button notification-trigger"
+        aria-label={unread ? "Notificações, " + unread + " não lidas" : "Notificações"}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <i className="fa-regular fa-bell" aria-hidden="true" />
+        {unread > 0 ? <span className="notification-count">{unread > 99 ? "99+" : unread}</span> : null}
+      </button>
+
+      {open ? (
+        <>
+          <button type="button" className="notification-backdrop" aria-label="Fechar notificações" onClick={closePanel} />
+          <section id={panelId} className="notification-popover" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+            <div className="notification-popover__heading">
+              <div>
+                <strong id={titleId}>Notificações</strong>
+                <small>{unread ? unread + " não lida(s)" : "Tudo em dia"}</small>
+              </div>
+              <div className="notification-popover__actions">
+                {unread > 0 ? (
+                  <button type="button" onClick={() => void markAllRead()} disabled={markingAll}>
+                    {markingAll ? "Atualizando..." : "Marcar todas como lidas"}
+                  </button>
+                ) : null}
+                <button ref={closeRef} type="button" className="notification-popover__close" onClick={closePanel} aria-label="Fechar notificações">
+                  <i className="fa-solid fa-xmark" />
+                </button>
+              </div>
+            </div>
+            <div className="notification-popover__content">
+              {loading && !items.length ? <p className="notification-empty">Carregando notificações...</p> :
+                loadError ? <p className="notification-empty" role="alert">{loadError}</p> :
+                !items.length ? <p className="notification-empty">Você não tem notificações.</p> : (
+                  <div className="notification-list">
+                    {items.map((item) => (
+                      <button
+                        type="button"
+                        key={item.id}
+                        className={item.is_read ? "notification-item" : "notification-item is-unread"}
+                        onClick={() => void selectNotification(item)}
+                      >
+                        <span className="notification-item__dot" aria-hidden="true" />
+                        <span className="notification-item__copy">
+                          <strong>{item.title}</strong>
+                          <small>{item.body}</small>
+                          <time>{new Date(item.created_at).toLocaleString("pt-BR")}</time>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+            </div>
+            <button type="button" className="notification-refresh" onClick={() => void load()} disabled={loading}>
+              {loading ? "Atualizando..." : "Atualizar notificações"}
+            </button>
+          </section>
+        </>
+      ) : null}
+    </div>
+  );
 }
