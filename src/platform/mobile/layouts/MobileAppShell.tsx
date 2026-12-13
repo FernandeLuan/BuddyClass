@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mobileNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
-import { BuddyMascot3D } from "../../../components/mascot/BuddyMascot3D";
+import { BuddyMascot } from "../../../components/mascot/BuddyMascot";
 
 type MobileAppShellProps = {
   activePage: AdminPage;
@@ -48,9 +48,10 @@ export function MobileAppShell({
 
   return (
     <div className="mobile-shell">
+      <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <header className="mobile-shell__header">
         <button className="mobile-shell__brand" type="button" onClick={() => onNavigate("Início")}>
-          <BuddyMascot3D size="small" interactive={false} />
+          <BuddyMascot size="small" decorative />
           <span className="mobile-shell__brand-copy">
             <strong>Buddy Class</strong>
             <small>Seu espaço de inglês</small>

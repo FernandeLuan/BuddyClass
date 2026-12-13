@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { isSupabaseConfigured, supabase } from "../../../../lib/supabase";
-import { BuddyMascot3D } from "../../../../components/mascot/BuddyMascot3D";
+import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
 
 type LoginPageProps = { onSignedIn: () => void };
@@ -92,7 +92,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       <section className="auth-experience auth-experience--mobile">
         <div className="auth-card auth-card--mobile">
           <div className="auth-card__mascot auth-card__mascot--mobile">
-            <BuddyMascot3D size="medium" mode="idle" interactive={false} />
+            <BuddyMascot size="medium" decorative />
           </div>
 
           <div className="auth-card__intro">

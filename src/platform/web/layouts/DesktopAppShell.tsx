@@ -2,7 +2,7 @@ import "../styles/web.css";
 import type { ReactNode } from "react";
 import { desktopNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
-import { BuddyMascot3D } from "../../../components/mascot/BuddyMascot3D";
+import { BuddyMascot } from "../../../components/mascot/BuddyMascot";
 
 type DesktopAppShellProps = {
   activePage: AdminPage;
@@ -23,7 +23,7 @@ export function DesktopAppShell({
     <div className="desktop-shell">
       <aside className="desktop-sidebar" aria-label="Menu principal">
         <button className="desktop-sidebar__brand" type="button" onClick={() => onNavigate("Início")}>
-          <BuddyMascot3D size="small" interactive={false} />
+          <BuddyMascot size="small" decorative />
           <span>
             <strong>Buddy Class</strong>
             <small>English learning space</small>

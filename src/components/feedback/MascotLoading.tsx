@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BuddyMascot3D } from "../mascot/BuddyMascot3D";
+import { BuddyMascot } from "../mascot/BuddyMascot";
 
 type MascotLoadingProps = {
   label: string;
@@ -30,7 +30,7 @@ export function MascotLoading({ label, fullScreen = false }: MascotLoadingProps)
       role="status"
       aria-live="polite"
     >
-      <BuddyMascot3D size="large" />
+      <BuddyMascot size="large" decorative />
       <span className="mascot-loading__pulse" aria-hidden="true" />
       <strong>{label}</strong>
       <span className="sr-only">Aguarde enquanto o Buddy Class carrega.</span>

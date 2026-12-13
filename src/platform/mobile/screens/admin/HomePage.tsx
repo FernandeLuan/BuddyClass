@@ -1,4 +1,4 @@
-import { BuddyMascot3D } from "../../../../components/mascot/BuddyMascot3D";
+import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import type { AdminPage } from "../../../../app/types";
 import { supabase } from "../../../../lib/supabase";
@@ -123,7 +123,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
             Ver agenda <i className="fa-solid fa-arrow-right" aria-hidden="true" />
           </button>
         </div>
-        <BuddyMascot3D size="large" mode="idle" />
+        <BuddyMascot size="large" decorative />
       </section>
 
       <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading || undefined}>
