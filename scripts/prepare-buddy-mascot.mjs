@@ -6,7 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = resolve(root, "scripts/assets/buddy-mascot.webp.base64");
 const destination = resolve(root, "public/images/buddy-mascot.webp");
 
-const encoded = (await readFile(source, "utf8")).replace(/\\s+/g, "");
+const encoded = (await readFile(source, "utf8")).replace(/\s+/g, "");
 if (!encoded || encoded.length % 4 !== 0) {
   throw new Error("The Buddy WebP source is incomplete or has invalid Base64 length.");
 }
