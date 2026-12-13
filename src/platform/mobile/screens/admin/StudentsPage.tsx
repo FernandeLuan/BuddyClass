@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { supabase } from "../../../../lib/supabase";
-import type { StudentRow } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -10,32 +9,13 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-
-type StudentData = {
-  students: StudentRow[];
-  classes: { id: string; name: string }[];
-};
+import { getStudentDirectory, type StudentDirectoryData } from "../../../../features/students/data";
+import { filterStudentDirectory } from "../../../../features/shared/domain";
 
 export function StudentsPage() {
-  const { data, isLoading, error: queryError, refetch } = useCachedQuery<StudentData>(
+  const { data, isLoading, error: queryError, refetch } = useCachedQuery<StudentDirectoryData>(
     "students:list",
-    async () => {
-      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const [studentQuery, classQuery] = await Promise.all([
-        supabase
-          .from("student_profiles")
-          .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
-          .eq("profile.role", "student")
-          .order("entry_date", { ascending: false }),
-        supabase.from("classes").select("id,name").order("name"),
-      ]);
-      if (studentQuery.error) throw studentQuery.error;
-      if (classQuery.error) throw classQuery.error;
-      return {
-        students: (studentQuery.data ?? []) as unknown as StudentRow[],
-        classes: (classQuery.data ?? []) as { id: string; name: string }[],
-      };
-    },
+    getStudentDirectory,
     60_000,
   );
 
@@ -61,11 +41,12 @@ export function StudentsPage() {
   const activeCount = rows.filter((row) => row.account_status === "active").length;
   const invitedCount = rows.filter((row) => row.account_status === "invited").length;
   const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
-  const visibleRows = rows.filter((row) => {
-    const matchesStatus = statusFilter === "all" || row.account_status === statusFilter;
-    const term = search.trim().toLocaleLowerCase("pt-BR");
-    const matchesSearch = !term || (row.profile?.full_name ?? "").toLocaleLowerCase("pt-BR").includes(term);
-    return matchesStatus && matchesSearch;
+  const visibleRows = filterStudentDirectory({
+    rows,
+    search,
+    status: statusFilter,
+    getName: (row) => row.profile?.full_name ?? "",
+    getStatus: (row) => row.account_status,
   });
 
   function openFilters() {
