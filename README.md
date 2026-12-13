@@ -2,24 +2,23 @@
 
 Plataforma privada de apoio às aulas de inglês, com áreas separadas para professor e aluno.
 
-## Escopo do MVP
+## Escopo do produto
 
 - Gestão de alunos, turmas e matrículas.
-- Agenda de aulas e links do Google Meet.
-- Biblioteca pedagógica organizada em módulos e unidades.
+- Agenda e links de Google Meet.
+- Biblioteca pedagógica com módulos e unidades.
 - Preparações, atividades, respostas e feedback.
 - Acompanhamento de progresso.
 - Gestão financeira manual por aluno.
-- Notificações internas e painel de saúde do sistema.
+- Notificações internas.
 
-O Buddy Class não hospeda videochamadas nem armazena materiais pedagógicos pesados. Esses recursos serão referenciados por links externos.
+O Buddy Class não hospeda videochamadas nem armazena materiais pedagógicos pesados. Esses recursos são referenciados por links externos.
 
 ## Stack
 
 - React 19 + Vite 8 + TypeScript
-- Three.js + React Three Fiber + Drei para o mascote tridimensional
-- Componentes globais de interface, skeletons e estados de carregamento
-- Supabase (PostgreSQL, Auth e Row Level Security)
+- Three.js + React Three Fiber + Drei para o Buddy tridimensional
+- Supabase Auth + PostgreSQL + Row Level Security
 - Cloudflare Workers Static Assets
 - GitHub Actions para validação de build e TypeScript
 
@@ -27,58 +26,61 @@ O Buddy Class não hospeda videochamadas nem armazena materiais pedagógicos pes
 
 Requisitos: Node.js 22+ e npm.
 
-```bash
+\`\`\`bash
 npm install
 npm run dev
 npm run build
-```
+\`\`\`
 
-Copie `.env.example` para `.env.local` e preencha as variáveis somente quando o projeto Supabase estiver configurado. Nunca versione credenciais.
+Copie \`.env.example\` para \`.env.local\` e preencha as variáveis somente quando o projeto Supabase estiver configurado. Nunca versione credenciais.
+
+## Arquitetura mobile-first
+
+O produto está sendo desenvolvido primeiro para celular. A aplicação mobile ativa fica em \`src/platform/mobile\`, com telas, layout e estilos próprios. A plataforma Web fica isolada em \`src/platform/web\` e terá suas telas específicas em uma fase posterior.
+
+Estrutura principal:
+
+- \`src/app\`: tipos e metadados de navegação.
+- \`src/components\`: componentes globais, skeletons, feedback e mascote 3D.
+- \`src/platform/mobile\`: telas e navegação da primeira plataforma.
+- \`src/platform/web\`: shell e estilos Web, reservados para a segunda fase.
+- \`src/lib\`: cliente Supabase.
+- \`src/styles\`: tokens e estilos verdadeiramente compartilhados.
+
+O mobile usa scroll do documento, safe areas e navegação inferior. A composição Web não deve ser criada esticando os componentes de celular.
+
+## Buddy 3D
+
+O Buddy é um personagem procedural em Three.js/React Three Fiber, não uma imagem 2D com animação CSS. Possui visor, olhos luminosos, fones laterais, capelo centralizado com tassel lateral, bandeira britânica no peito e livro. Pode acompanhar o ponteiro, piscar, acenar e exibir uma fala ao toque/clique. Há fallback CSS para navegadores sem WebGL.
 
 ## Banco de dados
 
-Migrações versionadas em `supabase/migrations`:
+Migrations versionadas em \`supabase/migrations\`:
 
-1. `202612120001_initial_schema.sql` — estrutura inicial dos domínios e políticas RLS.
-2. `202612120002_student_access_hardening.sql` — restringe conteúdo pedagógico às unidades liberadas.
-3. `202612120003_secure_student_mutations.sql` — valida submissões e conclusão de preparações por funções controladas.
+1. \`202612120001_initial_schema.sql\`
+2. \`202612120002_student_access_hardening.sql\`
+3. \`202612120003_secure_student_mutations.sql\`
 
-Há somente uma migração com a versão `202612120001`; uma migração duplicada e conflitante foi removida. As três migrações foram aplicadas ao projeto Supabase remoto pelo workflow Apply Supabase migrations em 13/12/2026. Consulte docs/STATUS-AUDIT.md para limitações de validação.
+As três migrations foram aplicadas ao projeto Supabase remoto pelo workflow **Apply Supabase migrations** em 13/12/2026 UTC.
 
-Antes de aplicar em produção, concluir a revisão das políticas RLS e executar testes positivos e negativos com contas de administrador, aluno ativo e aluno inativo. Não cadastrar dados reais de alunos antes dessa validação.
+## Primeiro acesso do professor
 
-O primeiro administrador deve ser provisionado por operação confiável no banco, após criar a identidade do proprietário no Supabase Auth. O papel nunca pode ser definido por metadados controlados pelo usuário nem por cadastro público.
+O cadastro público fica desabilitado. Novos usuários são criados com papel \`student\` por segurança. Para configurar o primeiro professor:
 
-## Segurança
+1. Crie a identidade em Supabase Dashboard → Authentication → Users.
+2. Confirme o e-mail conforme a configuração do Auth.
+3. Execute no SQL Editor o script \`supabase/operations/01-promote-initial-admin.sql\`, substituindo o placeholder pelo e-mail usado no Auth.
+4. Verifique se \`profiles.role\` ficou como \`admin\`.
+5. Entre no Buddy Class com essa conta.
 
-- Autenticação via Supabase Auth.
-- Autorização no banco com RLS; esconder elementos na interface não é controle de acesso.
-- Papel de administrador protegido contra autoelevação.
-- Nunca colocar chave `service_role`, senhas ou dados reais de alunos no frontend ou no Git.
-- Dados de produção não devem ser armazenados no repositório.
+Instruções completas em [docs/supabase-setup.md](docs/supabase-setup.md). Não exponha service_role, senha do banco ou Access Token no frontend ou no Git.
 
 ## Custo
 
-O projeto deve permanecer em serviços gratuitos, sem contratar planos, habilitar add-ons pagos ou gerar custos recorrentes sem aprovação explícita. Limites e disponibilidade devem ser verificados antes da configuração de produção.
-
-## Arquitetura de interface
-
-O frontend está organizado por responsabilidade:
-- src/app: tipos e metadados de navegação.
-- src/components: componentes compartilhados, feedback, skeletons e mascote 3D.
-- src/features: páginas de autenticação, professor e aluno.
-- src/layouts: shell mobile e shell desktop independentes.
-- src/lib: cliente Supabase.
-- src/styles: tokens, base, componentes, layouts e regras responsivas.
-
-O shell mobile usa cabeçalho compacto e navegação inferior fixa. O shell desktop usa sidebar e topbar. Os dois compartilham páginas e lógica de domínio quando apropriado, mas não tentam forçar a mesma composição visual.
-
-O Buddy é uma cena 3D procedural em Three.js/React Three Fiber. Ele acompanha o ponteiro, pisca e pode acenar e exibir uma fala ao toque/clique. O WebP antigo permanece como fallback de WebGL.
+Manter custo recorrente adicional em R$0. Não ativar serviços pagos, upgrades ou add-ons sem aprovação explícita.
 
 ## Estado atual
 
-Foi implementado login Supabase Auth, recuperação de sessão, validação do perfil/role, listagem de alunos, criação/listagem de turmas e agendamento/listagem de encontros. As migrations estão aplicadas no projeto remoto, mas ainda faltam testes ponta a ponta de Auth/RLS e configuração verificada das variáveis no ambiente de publicação.
+Login, sessão, leitura do perfil, recuperação de senha, listagem de alunos, criação/listagem de turmas e agendamento/listagem de encontros já têm implementação no repositório. Ainda faltam convites seguros, matrículas, biblioteca, atividades/correções, financeiro, notificações, área completa do aluno, testes reais de Auth/RLS e deploy atualizado no Cloudflare.
 
-Ainda faltam convites seguros de alunos, matrículas, biblioteca pedagógica, liberação de unidades, atividades/correções, financeiro, notificações e experiência completa do aluno. O Worker publicado anteriormente ainda precisa receber o novo build e ser verificado. Build verde não significa que todos os fluxos de produto estejam prontos.
-
-Consulte docs/architecture.md e docs/STATUS-AUDIT.md para a arquitetura e a auditoria atualizadas.
+Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.
