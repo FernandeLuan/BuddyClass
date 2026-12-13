@@ -61,7 +61,7 @@ Migrations versionadas em \`supabase/migrations\`:
 2. \`202612120002_student_access_hardening.sql\`
 3. \`202612120003_secure_student_mutations.sql\`
 
-As três migrations iniciais foram aplicadas ao projeto Supabase remoto pelo workflow **Apply Supabase migrations** em 13/12/2026 UTC. Duas migrations corretivas posteriores aguardam a próxima execução do mesmo workflow.
+As cinco migrations estão aplicadas ao projeto Supabase remoto. A migração de permissões do painel foi aplicada automaticamente pelo workflow Apply Supabase migrations em 13/12/2026 UTC. Novas migrations na branch main são aplicadas automaticamente pelo GitHub Actions.
 
 ## Primeiro acesso do professor
 
