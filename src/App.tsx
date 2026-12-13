@@ -71,11 +71,11 @@ class AdminPageErrorBoundary extends Component<{
             <h1>Não foi possível carregar esta tela</h1>
             <p>O restante do Buddy Class continua disponível. Tente abrir a área novamente ou volte ao início.</p>
             <p className="inline-error"><strong>Detalhe técnico:</strong> {this.state.error.message || "Erro de renderização sem mensagem."}</p>
-            <div className="form-actions">
-              <button type="button" className="button button--primary" onClick={() => this.setState({ error: null })}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <button type="button" className="ui-button ui-button--primary" onClick={() => this.setState({ error: null })}>
                 Tentar novamente
               </button>
-              <button type="button" className="button button--secondary" onClick={() => this.props.onNavigate("Início")}>
+              <button type="button" className="ui-button ui-button--secondary" onClick={() => this.props.onNavigate("Início")}>
                 Voltar ao início
               </button>
             </div>
