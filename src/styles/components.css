@@ -497,3 +497,16 @@
   line-height: 1.5;
 }
 .student-welcome__notice strong { color: var(--ink); font-size: 12px; }
+
+
+/* Only show Buddy for loading states that last beyond the 500 ms threshold. */
+.mascot-loading--visible {
+  animation: mascot-loading-appear .18s ease-out both;
+}
+@keyframes mascot-loading-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-loading--visible { animation: none; }
+}
