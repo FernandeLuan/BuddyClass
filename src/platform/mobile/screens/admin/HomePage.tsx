@@ -111,16 +111,16 @@ export function HomePage({ onNavigate }: HomePageProps) {
     <div className="page-stack">
       <section className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={loading || undefined}>
         <article className="metric-card">
-          <span className="metric-card__icon metric-card__icon--blue"><i className="fa-solid fa-calendar-check" /></span>
-          <strong>{loading ? "—" : dashboard.lessonsToday}</strong><span>Aulas de hoje</span>
+          <div className="metric-card__top"><span className="metric-card__icon metric-card__icon--blue"><i className="fa-solid fa-calendar-check" /></span>
+            <strong>{loading ? "—" : dashboard.lessonsToday}</strong></div><span>Aulas de hoje</span>
         </article>
         <article className="metric-card">
-          <span className="metric-card__icon metric-card__icon--violet"><i className="fa-solid fa-pen-to-square" /></span>
-          <strong>{loading ? "—" : dashboard.pendingCorrections}</strong><span>Para corrigir</span>
+          <div className="metric-card__top"><span className="metric-card__icon metric-card__icon--violet"><i className="fa-solid fa-pen-to-square" /></span>
+            <strong>{loading ? "—" : dashboard.pendingCorrections}</strong></div><span>Para corrigir</span>
         </article>
         <article className="metric-card">
-          <span className="metric-card__icon metric-card__icon--green"><i className="fa-solid fa-user-group" /></span>
-          <strong>{loading ? "—" : dashboard.activeStudents}</strong><span>Alunos ativos</span>
+          <div className="metric-card__top"><span className="metric-card__icon metric-card__icon--green"><i className="fa-solid fa-user-group" /></span>
+            <strong>{loading ? "—" : dashboard.activeStudents}</strong></div><span>Alunos ativos</span>
         </article>
       </section>
 
