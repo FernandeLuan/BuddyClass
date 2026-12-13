@@ -1,4 +1,3 @@
-import "../styles/mobile.css";
 import type { ReactNode } from "react";
 import { mobileNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
