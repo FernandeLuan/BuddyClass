@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
+import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
@@ -64,6 +65,7 @@ export function ClassesPage() {
 
   return (
     <section className="feature-page">
+      <PageTitle title="Turmas" count={classes.length} countLabel="turmas" />
       <div className="classes-layout">
         <form className="feature-panel form-panel" onSubmit={createClass}>
           <div className="form-panel__heading">

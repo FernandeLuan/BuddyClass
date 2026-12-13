@@ -1,9 +1,11 @@
 import { moreNavigation } from "../../../../app/navigation";
 import type { AdminPage } from "../../../../app/types";
+import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export function MorePage({ onNavigate }: { onNavigate: (page: AdminPage) => void }) {
   return (
     <section className="feature-page">
+      <PageTitle title="Mais" />
       <div className="more-grid">
         {moreNavigation.map((item) => (
           <button className="more-card" type="button" key={item.page} onClick={() => onNavigate(item.page)}>

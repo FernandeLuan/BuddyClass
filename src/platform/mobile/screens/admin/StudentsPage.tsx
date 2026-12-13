@@ -2,6 +2,7 @@ import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { supabase } from "../../../../lib/supabase";
 import type { StudentRow } from "../../../../app/types";
 import { EmptyState } from "../../../../components/ui/EmptyState";
+import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery } from "../../../../lib/queryCache";
 
@@ -27,6 +28,7 @@ export function StudentsPage() {
 
   return (
     <section className="feature-page">
+      <PageTitle title="Alunos" count={rows.length} countLabel="alunos" />
       <div className="feature-panel">
         {error && data ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {error}</p> : null}
         {loading ? <ListSkeleton rows={4} /> :

@@ -1,4 +1,5 @@
 import { describeSupabaseError } from "../../../../lib/supabaseError";
+import { PageTitle } from "../../../../components/ui/PageTitle";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
@@ -85,6 +86,7 @@ export function AgendaPage() {
 
   return (
     <section className="feature-page">
+      <PageTitle title="Agenda" />
       <div className="agenda-layout">
         <form className="feature-panel form-panel" onSubmit={createSession}>
           <div className="form-panel__heading">
