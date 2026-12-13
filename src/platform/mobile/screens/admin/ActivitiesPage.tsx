@@ -10,7 +10,7 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 
 type Related<T> = T | T[] | null;
-type Item = { id:string; activity_id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
+type Item = { id:string; activity_id:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
 type ActivityDetail = {title:string;instructions:string;activity_items:Item[]};
 type ResponseRow = {
   id:string; activity_id:string; enrollment_id:string; response_text:string; attempt_number:number; submitted_at:string;
@@ -21,8 +21,8 @@ type ResponseRow = {
 type DraftItem = { prompt:string; expected_answer:string };
 type ModuleRow = {id:string;title:string;position:number;course_id:string};
 type ClassModuleRow = {class_id:string;module_id:string;position:number};
-type ActivityRow = {id:string;title:string;class_id:string|null;module_id:string|null;active:boolean;release_batch_id:string|null};
-type BatchRow = {id:string;class_id:string;module_id:string|null;batch_number:number;status:"draft"|"released";released_at:string|null};
+type ActivityRow = {id:string;title:string;module_id:string;active:boolean};
+type BatchRow = {id:string;class_id:string;module_id:string;batch_number:number;status:"draft"|"released";released_at:string|null};
 type BatchItemRow = {batch_id:string;activity_id:string;position:number};
 type Data = {
   classes:{id:string;name:string}[];
@@ -50,7 +50,7 @@ export function ActivitiesPage(){
     const [classes,modules,activities,batches,classModules,batchItems]=await Promise.all([
       supabase.from("classes").select("id,name").eq("status","active").order("name"),
       supabase.from("modules").select("id,title,position,course_id").is("archived_at",null).order("course_id").order("position"),
-      supabase.from("activities").select("id,title,class_id,module_id,active,release_batch_id").or("class_id.not.is.null,module_id.not.is.null").order("position"),
+      supabase.from("activities").select("id,title,module_id,active").order("position"),
       supabase.from("activity_release_batches").select("id,class_id,module_id,batch_number,status,released_at").order("batch_number"),
       supabase.from("class_modules").select("class_id,module_id,position").order("position"),
       supabase.from("activity_release_batch_items").select("batch_id,activity_id,position").order("position"),
@@ -82,7 +82,7 @@ export function ActivitiesPage(){
       supabase.from("activities").select("id,title,instructions").in("id",activityIds),
       supabase.from("enrollments").select("id,student_id").in("id",enrollmentIds),
       supabase.from("evaluation_attempts").select("id,response_id,evaluator,published_at,result,feedback,created_at").in("response_id",responseIds).order("created_at",{ascending:false}),
-      supabase.from("activity_items").select("id,activity_id,item_type,prompt,context,position").in("activity_id",activityIds).order("position"),
+      supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",activityIds).order("position"),
     ]);
     for(const q of [activitiesQ,enrollmentsQ,evaluationsQ,itemsQ])if(q.error)throw q.error;
     const itemRows=itemsQ.data??[];
@@ -385,30 +385,7 @@ export function ActivitiesPage(){
                     </section>
                   );
                 })}
-                {builderData.activities.some((activity)=>activity.class_id&&!activity.module_id) ? (
-                  <section className="activity-legacy-group">
-                    <strong>Atividades antigas vinculadas diretamente à turma</strong>
-                    <small>Histórico preservado; novas atividades devem ser cadastradas por módulo.</small>
-                    {builderData.classes.map((classRow)=>{
-                      const legacyActivities=builderData.activities.filter((activity)=>activity.class_id===classRow.id&&!activity.module_id);
-                      const legacyBatches=builderData.batches.filter((batch)=>batch.class_id===classRow.id&&!batch.module_id);
-                      if(!legacyActivities.length)return null;
-                      return <div className="activity-legacy-class" key={classRow.id}>
-                        <strong>{classRow.name}</strong>
-                        {legacyBatches.map((batch)=>{
-                          const batchActivities=legacyActivities.filter((activity)=>activity.release_batch_id===batch.id);
-                          return <article className="activity-batch-card" key={batch.id}>
-                            <div className="activity-batch-card__header"><strong>Lote {batch.batch_number}</strong>
-                              <span className={batch.status==="released"?"activity-batch-status is-released":"activity-batch-status is-draft"}>{batch.status==="released"?"Liberado":"Rascunho"}</span>
-                            </div>
-                            {batchActivities.map((activity)=><div className="activity-batch-item" key={activity.id}><span>{activity.title}</span><small>{activity.active?"Disponível":"Aguardando lote"}</small></div>)}
-                            {batch.status==="draft" ? <button type="button" className="activity-batch-release" onClick={()=>void releaseBatch(batch.id)} disabled={releasingBatchId!==null}>Liberar lote para a turma</button> : null}
-                          </article>;
-                        })}
-                      </div>;
-                    })}
-                  </section>
-                ) : null}
+
               </div>
             )}
         </section>
