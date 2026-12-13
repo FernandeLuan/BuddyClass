@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { supabase } from "../../../../lib/supabase";
@@ -11,25 +11,46 @@ import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
 type ClassRow = { id: string; name: string; description: string | null; status: string; meet_url: string | null };
+type ModuleRow = { id: string; title: string; position: number; course_id: string };
+type ClassCatalog = { classes: ClassRow[]; modules: ModuleRow[] };
+type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
+type ClassDetail = {
+  students: { student_id: string; full_name: string; status: string; enrolled_at: string }[];
+  modules: { module_id: string; position: number }[];
+};
+
+function enrollmentLabel(status: string) {
+  if (status === "active") return "Ativo";
+  if (status === "completed") return "Concluído";
+  if (status === "withdrawn") return "Desistente";
+  return "Inativo";
+}
 
 export function ClassesPage() {
-  const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassRow[]>(
+  const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const { data: rows, error } = await supabase
-        .from("classes")
-        .select("id,name,description,status,meet_url")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (rows ?? []) as ClassRow[];
+      const [classesQuery, modulesQuery] = await Promise.all([
+        supabase.from("classes").select("id,name,description,status,meet_url").order("created_at", { ascending: false }),
+        supabase.from("modules").select("id,title,position,course_id").is("archived_at", null).order("course_id").order("position"),
+      ]);
+      if (classesQuery.error) throw classesQuery.error;
+      if (modulesQuery.error) throw modulesQuery.error;
+      return {
+        classes: (classesQuery.data ?? []) as ClassRow[],
+        modules: (modulesQuery.data ?? []) as ModuleRow[],
+      };
     },
     60_000,
   );
 
-  const classes = data ?? [];
+  const classes = data?.classes ?? [];
+  const modules = data?.modules ?? [];
   const [saving, setSaving] = useState(false);
+  const [linkingModule, setLinkingModule] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
   const { notify } = useFeedback();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -39,6 +60,48 @@ export function ClassesPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "planned" | "paused" | "ended">("all");
   const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
+  const [moduleToLink, setModuleToLink] = useState("");
+
+  const selectedClassId = selectedClass?.id ?? null;
+  const {
+    data: detail,
+    isLoading: detailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useCachedQuery<ClassDetail>(
+    "classes:detail:" + (selectedClassId ?? "none"),
+    async () => {
+      if (!supabase || !selectedClassId) return { students: [], modules: [] };
+      const [enrollmentsQuery, modulesQuery] = await Promise.all([
+        supabase.from("enrollments")
+          .select("student_id,status,enrolled_at")
+          .eq("class_id", selectedClassId)
+          .order("enrolled_at", { ascending: false }),
+        supabase.from("class_modules")
+          .select("module_id,position")
+          .eq("class_id", selectedClassId)
+          .order("position"),
+      ]);
+      if (enrollmentsQuery.error) throw enrollmentsQuery.error;
+      if (modulesQuery.error) throw modulesQuery.error;
+      const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentRow[];
+      const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
+      const profilesQuery = studentIds.length
+        ? await supabase.from("profiles").select("id,full_name").in("id", studentIds)
+        : { data: [], error: null };
+      if (profilesQuery.error) throw profilesQuery.error;
+      const names = new Map((profilesQuery.data ?? []).map((profile) => [profile.id, profile.full_name]));
+      return {
+        students: enrollments.map((row) => ({
+          ...row,
+          full_name: names.get(row.student_id) ?? "Nome não localizado",
+        })),
+        modules: (modulesQuery.data ?? []) as ClassDetail["modules"],
+      };
+    },
+    30_000,
+  );
+
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
     : "";
@@ -59,6 +122,12 @@ export function ClassesPage() {
     { value: "ended", label: "Encerradas", count: endedCount },
   ] as const;
 
+  const linkedModuleIds = useMemo(
+    () => new Set((detail?.modules ?? []).map((item) => item.module_id)),
+    [detail?.modules],
+  );
+  const availableModules = modules.filter((item) => !linkedModuleIds.has(item.id));
+
   function openFilters() {
     setDraftStatusFilter(statusFilter);
     setFilterOpen(true);
@@ -70,6 +139,18 @@ export function ClassesPage() {
     setMeetUrl("");
     setStatus("planned");
     setCreateOpen(true);
+  }
+
+  function openClass(item: ClassRow) {
+    setModuleToLink("");
+    setSelectedClass(item);
+  }
+
+  function handleClassKey(event: KeyboardEvent<HTMLElement>, item: ClassRow) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openClass(item);
+    }
   }
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
@@ -89,6 +170,7 @@ export function ClassesPage() {
       setDescription("");
       setMeetUrl("");
       setStatus("planned");
+      invalidateCachedQueries("classes:list");
       invalidateCachedQueries("classes:select-options");
       invalidateCachedQueries("students:list");
       invalidateCachedQueries("admin:activities:builder");
@@ -101,23 +183,51 @@ export function ClassesPage() {
     }
   }
 
+  async function linkModule(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !selectedClass || !moduleToLink || linkingModule) return;
+    setLinkingModule(true);
+    try {
+      const nextPosition = Math.max(0, ...(detail?.modules ?? []).map((item) => item.position)) + 1;
+      const { error: insertError } = await supabase.from("class_modules").insert({
+        class_id: selectedClass.id,
+        module_id: moduleToLink,
+        position: nextPosition,
+      });
+      if (insertError) throw insertError;
+      setModuleToLink("");
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("classes:detail:" + selectedClass.id);
+      await refetchDetail();
+      notify("Módulo vinculado à turma.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Vínculo do módulo", cause), "error");
+    } finally {
+      setLinkingModule(false);
+    }
+  }
+
+  const detailLoadError = detailError
+    ? describeSupabaseError("Carregamento dos alunos da turma", detailError)
+    : "";
+
   return (
     <section className="feature-page directory-page">
       <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo das turmas">
         <article className="overview-stat overview-stat--blue">
           <span className="overview-stat__icon"><i className="fa-solid fa-chalkboard-user" /></span>
           <span className="overview-stat__copy"><strong>{activeCount}</strong><small>Ativas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${activeCount / classes.length * 100}%` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? \`\${activeCount / classes.length * 100}%\` : "0%" }} /></span>
         </article>
         <article className="overview-stat overview-stat--amber">
           <span className="overview-stat__icon"><i className="fa-solid fa-calendar-plus" /></span>
           <span className="overview-stat__copy"><strong>{plannedCount}</strong><small>Planejadas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${plannedCount / classes.length * 100}%` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? \`\${plannedCount / classes.length * 100}%\` : "0%" }} /></span>
         </article>
         <article className="overview-stat overview-stat--slate">
           <span className="overview-stat__icon"><i className="fa-solid fa-pause-circle" /></span>
           <span className="overview-stat__copy"><strong>{pausedCount + endedCount}</strong><small>Pausadas / encerradas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${(pausedCount + endedCount) / classes.length * 100}%` : "0%" }} /></span>
+          <span className="overview-stat__track"><i style={{ width: classes.length ? \`\${(pausedCount + endedCount) / classes.length * 100}%\` : "0%" }} /></span>
         </article>
       </div>
 
@@ -155,6 +265,7 @@ export function ClassesPage() {
         </FilterModal>
       ) : null}
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
+
       <section className="feature-panel directory-list-panel class-directory-panel" aria-label="Turmas">
         <div className="directory-list-heading">
           <div><strong>Todas as turmas</strong><small>{visibleClasses.length} de {classes.length} turma(s)</small></div>
@@ -171,27 +282,103 @@ export function ClassesPage() {
           ) : (
             <div className="class-directory-grid">
               {visibleClasses.map((item) => (
-              <article className="class-directory-card" key={item.id}>
-                <div className={`class-directory-card__icon class-directory-card__icon--${item.status}`}>
-                  <i className="fa-solid fa-chalkboard-user" />
-                </div>
-                <div className="class-directory-card__body">
-                  <div className="class-directory-card__top">
-                    <strong>{item.name}</strong>
-                    <span className={`status-pill status-pill--${item.status}`}>
-                      {item.status === "active" ? "Ativa" : item.status === "paused" ? "Pausada" : item.status === "ended" ? "Encerrada" : "Planejada"}
-                    </span>
+                <article
+                  className="class-directory-card class-directory-card--interactive"
+                  key={item.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-haspopup="dialog"
+                  aria-label={"Abrir turma " + item.name}
+                  onClick={() => openClass(item)}
+                  onKeyDown={(event) => handleClassKey(event, item)}
+                >
+                  <div className={\`class-directory-card__icon class-directory-card__icon--\${item.status}\`}>
+                    <i className="fa-solid fa-chalkboard-user" />
                   </div>
-                  <p>{item.description || "Sem descrição adicional."}</p>
-                  <div className="class-directory-card__meta">
-                    <span><i className="fa-solid fa-video" /> {item.meet_url ? "Meet configurado" : "Sem link de Meet"}</span>
+                  <div className="class-directory-card__body">
+                    <div className="class-directory-card__top">
+                      <strong>{item.name}</strong>
+                      <span className={\`status-pill status-pill--\${item.status}\`}>
+                        {item.status === "active" ? "Ativa" : item.status === "paused" ? "Pausada" : item.status === "ended" ? "Encerrada" : "Planejada"}
+                      </span>
+                    </div>
+                    <p>{item.description || "Sem descrição adicional."}</p>
+                    <div className="class-directory-card__meta">
+                      <span><i className="fa-solid fa-video" /> {item.meet_url ? "Meet configurado" : "Sem link de Meet"}</span>
+                      <span className="class-directory-card__open-label">Ver alunos <i className="fa-solid fa-chevron-right" /></span>
+                    </div>
                   </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              ))}
             </div>
           )}
       </section>
+
+      {selectedClass ? (
+        <Modal
+          title={selectedClass.name}
+          description={selectedClass.description || "Alunos matriculados e módulos desta turma."}
+          eyebrow="DETALHES DA TURMA"
+          icon="fa-chalkboard-user"
+          className="class-detail-modal"
+          onClose={() => setSelectedClass(null)}
+        >
+          <div className="class-detail-sections">
+            <section className="class-detail-section">
+              <div className="class-detail-section__heading">
+                <div><strong>Alunos da turma</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} ativos · {detail?.students.length ?? 0} matrícula(s)</small></div>
+                <span className="page-count">{detail?.students.length ?? 0}</span>
+              </div>
+              {detailLoading ? <ListSkeleton rows={3} /> :
+                detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
+                !detail?.students.length ? (
+                  <EmptyState icon="fa-users" title="Nenhum aluno matriculado" description="Vincule alunos a esta turma pela área Alunos." />
+                ) : (
+                  <div className="class-roster-list">
+                    {detail.students.map((student) => (
+                      <div className="class-roster-row" key={student.student_id}>
+                        <span className="class-roster-row__avatar">{student.full_name.slice(0, 1).toUpperCase()}</span>
+                        <strong>{student.full_name}</strong>
+                        <span className={"status-pill " + (student.status === "active" ? "status-pill--active" : "")}>{enrollmentLabel(student.status)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+            </section>
+
+            <section className="class-detail-section">
+              <div className="class-detail-section__heading">
+                <div><strong>Módulos vinculados</strong><small>O conteúdo é criado no módulo e liberado para cada turma.</small></div>
+                <span className="page-count">{detail?.modules.length ?? 0}</span>
+              </div>
+              {detail?.modules.length ? (
+                <div className="class-module-list">
+                  {detail.modules.map((linked) => {
+                    const module = modules.find((item) => item.id === linked.module_id);
+                    return <span className="class-module-chip" key={linked.module_id}>{module?.title ?? "Módulo não localizado"}</span>;
+                  })}
+                </div>
+              ) : <p className="class-detail-empty">Nenhum módulo vinculado a esta turma.</p>}
+              {availableModules.length ? (
+                <form className="class-module-link-form" onSubmit={linkModule}>
+                  <FormField label="Vincular módulo" htmlFor="class-module-link">
+                    <select id="class-module-link" value={moduleToLink} onChange={(event) => setModuleToLink(event.target.value)} required>
+                      <option value="">Selecione um módulo</option>
+                      {availableModules.map((module) => <option key={module.id} value={module.id}>{module.title}</option>)}
+                    </select>
+                  </FormField>
+                  <Button type="submit" isLoading={linkingModule} loadingLabel="Vinculando..." disabled={!moduleToLink}>Vincular módulo</Button>
+                </form>
+              ) : (
+                <p className="class-detail-empty">Todos os módulos disponíveis já estão vinculados.</p>
+              )}
+            </section>
+          </div>
+          <div className="class-detail-footer">
+            <Button type="button" variant="secondary" onClick={() => setSelectedClass(null)}>Fechar</Button>
+          </div>
+        </Modal>
+      ) : null}
 
       {createOpen ? (
         <Modal
