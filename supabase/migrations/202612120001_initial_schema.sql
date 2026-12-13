@@ -4,12 +4,36 @@
 
 create extension if not exists pgcrypto;
 
-create type public.app_role as enum ('admin', 'student');
-create type public.class_status as enum ('planned', 'active', 'paused', 'ended');
-create type public.enrollment_status as enum ('active', 'completed', 'withdrawn', 'inactive');
-create type public.session_status as enum ('scheduled', 'completed', 'canceled');
-create type public.charge_status as enum ('pending', 'paid', 'canceled');
-create type public.billing_frequency as enum ('weekly', 'biweekly', 'monthly', 'custom');
+do $ begin
+  create type public.app_role as enum ('admin', 'student');
+exception
+  when duplicate_object then null;
+end $;
+do $ begin
+  create type public.class_status as enum ('planned', 'active', 'paused', 'ended');
+exception
+  when duplicate_object then null;
+end $;
+do $ begin
+  create type public.enrollment_status as enum ('active', 'completed', 'withdrawn', 'inactive');
+exception
+  when duplicate_object then null;
+end $;
+do $ begin
+  create type public.session_status as enum ('scheduled', 'completed', 'canceled');
+exception
+  when duplicate_object then null;
+end $;
+do $ begin
+  create type public.charge_status as enum ('pending', 'paid', 'canceled');
+exception
+  when duplicate_object then null;
+end $;
+do $ begin
+  create type public.billing_frequency as enum ('weekly', 'biweekly', 'monthly', 'custom');
+exception
+  when duplicate_object then null;
+end $;
 
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
