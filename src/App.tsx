@@ -15,21 +15,6 @@ import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePa
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
 import { MobileAppShell } from "./platform/mobile/layouts/MobileAppShell";
-import { DesktopAppShell } from "./platform/web/layouts/DesktopAppShell";
-
-function useDesktopLayout() {
-  const [isDesktop, setIsDesktop] = useState(false);
-
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setIsDesktop(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return isDesktop;
-}
 
 function AdminPageContent({
   page,
@@ -73,7 +58,6 @@ function AccessDenied({ message, onSignOut }: { message: string; onSignOut: () =
 }
 
 export default function App() {
-  const isDesktop = useDesktopLayout();
   const [session, setSession] = useState<Session | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -202,16 +186,7 @@ export default function App() {
     <AdminPageContent page={page} displayName={displayName} onNavigate={navigate} />
   );
 
-  return isDesktop ? (
-    <DesktopAppShell
-      activePage={page}
-      displayName={displayName}
-      onNavigate={navigate}
-      onSignOut={signOut}
-    >
-      {content}
-    </DesktopAppShell>
-  ) : (
+  return (
     <MobileAppShell
       activePage={page}
       displayName={displayName}
