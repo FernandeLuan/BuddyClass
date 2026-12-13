@@ -195,7 +195,7 @@
 .session-row__date small { font-size: 9px; font-weight: 800; text-transform: uppercase; }
 
 /* Forms */
-.form-panel { display: grid; align-content: start; gap: 10px; }
+.form-panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; width: 100%; }
 .form-panel__heading { display: flex; align-items: center; gap: 11px; margin-bottom: 7px; }
 .form-panel__heading > div { min-width: 0; }
 .form-panel__heading h2, .panel-heading h2 { margin: 3px 0 0; color: var(--ink); font: 800 17px var(--font-heading); }
@@ -231,6 +231,18 @@
   border-color: var(--primary);
   background: #fff;
   box-shadow: 0 0 0 3px rgba(36,114,206,.12);
+}
+.form-panel input[type="date"],
+.form-panel input[type="time"] {
+  display: block;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding-right: 12px;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .form-panel .ui-button { width: 100%; margin-top: 6px; }
 
@@ -556,7 +568,60 @@
   gap: 16px;
   align-items: start;
 }
-.activity-builder { display: grid; gap: 10px; }
+.activity-builder { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; width: 100%; }
+.activity-builder input:not([type="checkbox"]),
+.activity-builder select,
+.activity-builder textarea,
+.activity-item-editor input:not([type="checkbox"]),
+.activity-item-editor select,
+.activity-item-editor textarea,
+.evaluation-form select,
+.evaluation-form textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background-color: #fbfdff;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.35;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+}
+.activity-builder select,
+.activity-item-editor select,
+.evaluation-form select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 38px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-strong) 50%),
+    linear-gradient(135deg, var(--muted-strong) 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.activity-builder textarea,
+.activity-item-editor textarea,
+.evaluation-form textarea { min-height: 84px; resize: vertical; }
+.activity-builder input:focus,
+.activity-builder select:focus,
+.activity-builder textarea:focus,
+.activity-item-editor input:focus,
+.activity-item-editor select:focus,
+.activity-item-editor textarea:focus,
+.evaluation-form select:focus,
+.evaluation-form textarea:focus {
+  border-color: var(--primary);
+  background-color: #fff;
+  box-shadow: 0 0 0 3px rgba(36,114,206,.12);
+}
 .activity-builder > label, .activity-item-editor label, .evaluation-form label, .library-form label {
   display: block;
   color: var(--ink-soft);
