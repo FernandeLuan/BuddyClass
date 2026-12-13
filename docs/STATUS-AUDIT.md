@@ -8,7 +8,7 @@ Atualização: 2026-12-13
 - Login Supabase Auth, recuperação de sessão, mensagens de erro específicas, solicitação de redefinição e tela para salvar nova senha após o link.
 - A leitura de perfil distingue erro de RLS, perfil ausente e autenticação concluída.
 - Novas contas recebem papel student por padrão. Existe script SQL separado para promover o primeiro professor depois de criar a identidade no Supabase Auth.
-- As cinco migrations estão aplicadas no Supabase. 202612130002_admin_operational_table_grants.sql foi aplicada automaticamente pelo GitHub Actions em 13/12/2026 (run 49050862096, success).
+- As seis migrations estão aplicadas no Supabase. 202612130003_dashboard_query_indexes.sql foi aplicada automaticamente pelo GitHub Actions (run 49057338722, success).
 - Professor: listagem de alunos, criação/listagem de turmas e criação/listagem de encontros.
 - Estrutura mobile-first separada em src/platform/mobile e pasta Web isolada em src/platform/web.
 - Mobile é a experiência atualmente ativa. Web tem shell desktop inicial, mas as telas específicas ainda não estão implementadas.
@@ -44,14 +44,18 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 - Nenhum teste ponta a ponta foi executado com contas reais distintas contra Auth/RLS.
 - Web ainda não recebeu suas próprias telas; é uma segunda fase.
 
-## Correções preparadas e aguardando aplicação/publicação
+## Correções e otimizações incorporadas ao main
 
 - Migração de grants SQL para student_profiles, classes, class_sessions, student_responses e evaluation_attempts, mantendo RLS ativa.
 - Atualização do nome de exibição do perfil administrador para Luan.
 - Mensagens de erro das páginas administrativas passam a mostrar código, mensagem, detalhes e hint retornados pelo Supabase.
 - Dashboard carrega aulas de hoje, alunos ativos, respostas pendentes e próximos encontros.
 - Navegação inferior mobile compacta ao rolar para baixo e expande ao rolar para cima.
-- Campo datetime-local restringido à largura disponível no Safari/iOS.
+- Campos de data e horário separados, limitados à largura disponível e com fonte de 16 px para evitar zoom automático no Safari/iOS.
+- Cache compartilhado por usuário, com atualização em segundo plano e proteção contra respostas antigas após invalidação.
+- Refresh de token da mesma conta não limpa o perfil nem reinicia o carregamento global.
+- Dashboard com contagens exatas no PostgreSQL e consultas reduzidas; índices de apoio aplicados.
+- Componente Buddy consolidado em uma única imagem WebP estática; dependências Three.js removidas.
 
 ## Funcionalidades ainda pendentes
 

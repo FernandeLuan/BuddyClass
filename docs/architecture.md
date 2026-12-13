@@ -25,7 +25,7 @@ O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do 
       components/
         ui/                  # Button, EmptyState e Skeletons
         feedback/            # MascotLoading
-        mascot/              # BuddyMascot3D
+        mascot/              # BuddyMascot (WebP estático)
       platform/
         mobile/
           screens/
@@ -96,7 +96,7 @@ O mascote usa uma única imagem WebP estática em `public/images/buddy-mascot.we
   2. \`202612120002_student_access_hardening.sql\`
   3. \`202612120003_secure_student_mutations.sql\`
 
-As três migrations foram aplicadas ao projeto Supabase remoto por GitHub Actions (execução 49044489843, success). Ainda faltam testes funcionais positivos e negativos de Auth/RLS com identidades separadas.
+As seis migrations estão aplicadas ao projeto Supabase remoto. A última migration de índices foi aplicada pelo workflow GitHub Actions (run 49057338722, success). Ainda faltam testes funcionais positivos e negativos de Auth/RLS com identidades separadas.
 
 ## Infraestrutura e custo
 
