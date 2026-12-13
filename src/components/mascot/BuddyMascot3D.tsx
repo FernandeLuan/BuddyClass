@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import { MathUtils, type Group, type Mesh } from "three";
@@ -190,12 +190,10 @@ export function BuddyMascot3D({
   className = "",
 }: BuddyMascot3DProps) {
   const [speechOpen, setSpeechOpen] = useState(false);
-  const buttonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className={`buddy-mascot buddy-mascot--${size} ${className}`.trim()}>
       <button
-        ref={buttonRef}
         className="buddy-mascot__canvas-button"
         type="button"
         disabled={!interactive}
