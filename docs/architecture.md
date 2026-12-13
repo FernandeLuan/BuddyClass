@@ -2,9 +2,9 @@
 
 ## Diretriz de plataforma
 
-O desenvolvimento ativo é **mobile-first e, nesta fase, somente mobile**. O runtime atual importa telas e shell de \`src/platform/mobile\`. A pasta \`src/platform/web\` é um scaffold reservado: tem um shell desktop inicial e documentação, mas não tem telas de produto e não é montada pelo \`App.tsx\`.
+O desenvolvimento ativo é **mobile-first e, nesta fase, somente mobile**. O runtime atual importa telas e shell exclusivamente de \`src/platform/mobile\`. A pasta \`src/platform/web\` contém apenas documentação reservada: a implementação Web ainda não começou e não existe shell, rota, tela ou CSS Web ativo.
 
-Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A fase Web começa separadamente depois de validar os fluxos móveis. Compartilhar apenas domínio, tipos, acesso a dados e componentes realmente neutros entre plataformas.
+Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A fase Web começa do zero, separadamente, depois de validar os fluxos móveis. Compartilhar apenas domínio, tipos, acesso a dados e componentes realmente neutros entre plataformas.
 
 ## Estrutura
 
@@ -15,7 +15,7 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 - \`src/platform/mobile/screens/admin\`: Início, Alunos, Turmas, Atividades, Financeiro e Mais.
 - \`src/platform/mobile/screens/student\`: área do aluno, atividades, tentativas e devolutivas.
 - \`src/platform/mobile/styles\`: estilos específicos do shell e experiência móvel.
-- \`src/platform/web\`: shell desktop e estilos reservados para a segunda fase; sem telas ativas.
+- \`src/platform/web\`: somente documentação de planejamento; implementação reservada para a segunda fase.
 - \`supabase/migrations\`: schema, políticas RLS, índices e RPCs versionados.
 - \`supabase/functions\`: convites e assistência de IA no servidor.
 

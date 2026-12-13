@@ -7,14 +7,6 @@ export const mobileNavigation: NavigationItem[] = [
   { page: "Mais", label: "Mais", icon: "fa-ellipsis" },
 ];
 
-export const desktopNavigation: NavigationItem[] = [
-  { page: "Início", label: "Visão geral", icon: "fa-house" },
-  { page: "Alunos", label: "Alunos", icon: "fa-users" },
-  { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
-  { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
-  { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
-];
-
 export const moreNavigation: NavigationItem[] = [
   { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
