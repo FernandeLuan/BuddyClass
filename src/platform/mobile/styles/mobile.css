@@ -522,22 +522,6 @@
 .student-payment-details__chevron { color:var(--muted); font-size:12px; transition:transform .18s ease; }
 .student-payment-details[open] .student-payment-details__chevron { transform:rotate(180deg); }
 .student-payment-details__body { display:grid; gap:11px; padding:0 14px 14px; }
-.student-payment-copy {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  justify-self:start;
-  gap:7px;
-  min-height:36px;
-  padding:0 11px;
-  border:1px solid #cfe0f4;
-  border-radius:10px;
-  background:#f4f8ff;
-  color:var(--primary);
-  font-size:12px;
-  font-weight:800;
-}
-.student-payment-copy:focus-visible { outline:3px solid rgba(45,123,214,.22); outline-offset:2px; }
 @media(max-width:760px) {
   .metric-card > span:last-child,
   .overview-stat__copy small,

@@ -2459,3 +2459,43 @@
   .activity-archived-item { grid-template-columns:32px minmax(0,1fr) auto; gap:6px; padding:7px; }
   .activity-restore-button { min-height:32px; padding:0 7px !important; font-size:9px; }
 }
+
+
+/* Compact one-tap Pix copy control beside the key. */
+.student-payment-key-row {
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+  min-width:0;
+}
+.student-payment-key-row .student-payment-method__value {
+  display:flex;
+  flex:1 1 auto;
+  align-items:center;
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.student-payment-copy-icon {
+  display:grid;
+  flex:0 0 44px;
+  width:44px;
+  min-width:44px;
+  min-height:44px;
+  padding:0;
+  place-items:center;
+  border:1px solid #cfe0f4;
+  border-radius:11px;
+  background:#f4f8ff;
+  color:var(--primary);
+  font-size:16px;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.student-payment-copy-icon:hover { border-color:#a9c9ea; background:#eaf3ff; }
+.student-payment-copy-icon:active { transform:scale(.96); }
+.student-payment-copy-icon:focus-visible { outline:3px solid rgba(45,123,214,.22); outline-offset:2px; }
+@media(max-width:390px) {
+  .student-payment-key-row { gap:6px; }
+  .student-payment-copy-icon { flex-basis:40px; width:40px; min-width:40px; min-height:42px; }
+}

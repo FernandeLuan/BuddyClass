@@ -260,11 +260,18 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                       <strong><i className="fa-brands fa-pix" aria-hidden="true"/> Pix</strong>
                       {paymentSettings.pix_key_type ? <span>{({cpf:"CPF",cnpj:"CNPJ",email:"E-mail",phone:"Telefone",random:"Aleatória"} as Record<string,string>)[paymentSettings.pix_key_type] ?? "Chave Pix"}</span> : null}
                     </div>
-                    <div className="student-payment-method__value">{paymentSettings.pix_key}</div>
-                    <button type="button" className="student-payment-copy" onClick={() => void copyPixKey()}>
-                      <i className={"fa-solid " + (pixCopied ? "fa-check" : "fa-copy")} aria-hidden="true"/>
-                      {pixCopied ? "Chave Pix copiada" : "Copiar chave Pix"}
-                    </button>
+                    <div className="student-payment-key-row">
+                      <div className="student-payment-method__value">{paymentSettings.pix_key}</div>
+                      <button
+                        type="button"
+                        className="student-payment-copy-icon"
+                        onClick={() => void copyPixKey()}
+                        aria-label={pixCopied ? "Chave Pix copiada" : "Copiar chave Pix"}
+                        title={pixCopied ? "Chave Pix copiada" : "Copiar chave Pix"}
+                      >
+                        <i className={"fa-solid " + (pixCopied ? "fa-check" : "fa-copy")} aria-hidden="true"/>
+                      </button>
+                    </div>
                   </div>
                 ) : null}
                 {paymentSettings?.bank_name || paymentSettings?.bank_branch || paymentSettings?.bank_account ? (
