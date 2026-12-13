@@ -8,12 +8,12 @@ Atualização: 2026-12-13
 - Login Supabase Auth, recuperação de sessão, mensagens de erro específicas, solicitação de redefinição e tela para salvar nova senha após o link.
 - A leitura de perfil distingue erro de RLS, perfil ausente e autenticação concluída.
 - Novas contas recebem papel student por padrão. Existe script SQL separado para promover o primeiro professor depois de criar a identidade no Supabase Auth.
-- As três migrations foram aplicadas no projeto Supabase remoto por GitHub Actions em 13/12/2026 UTC; execução 49044489843 terminou com success.
+- As três migrations iniciais foram aplicadas no Supabase. Duas migrations adicionais (profiles_select_grant e admin_operational_table_grants) foram criadas para corrigir privilégios e ainda precisam ser aplicadas pelo workflow manual.
 - Professor: listagem de alunos, criação/listagem de turmas e criação/listagem de encontros.
 - Estrutura mobile-first separada em src/platform/mobile e pasta Web isolada em src/platform/web.
 - Mobile é a experiência atualmente ativa. Web tem shell desktop inicial, mas as telas específicas ainda não estão implementadas.
 - Componentes globais: Button, EmptyState, skeletons de dashboard/lista/formulário e MascotLoading.
-- Buddy 3D reconstruído com formas compactas, visor, olhos ciano, fones, capelo centralizado, tassel lateral, bandeira no peito, livro e botas. Possui movimento do ponteiro, blink, aceno e fala; fallback CSS para navegadores sem WebGL.
+- Buddy 3D procedural com visor, olhos ciano, fones, capelo centralizado, tassel lateral, bandeira no peito, livro e botas. A captura mobile compartilhada ainda mostra artefatos da versão publicada anteriormente; a nova build precisa ser publicada e inspecionada.
 - CI GitHub Actions executa npm run build (TypeScript e Vite).
 
 ## Referência visual/UX
@@ -31,9 +31,18 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 - Primeiro professor: criar a identidade em Supabase Authentication → Users e executar o script \`supabase/operations/01-promote-initial-admin.sql\` com o e-mail correspondente.
 - O trigger do banco cria novos perfis como student. Uma conta sem promoção admin autentica como aluno e não acessa a gestão.
 - Variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY ainda precisam ser confirmadas no ambiente de build/publicação.
-- O Worker público ainda precisa receber o novo build e ser verificado. Foi criado o workflow manual deploy-cloudflare.yml; ele depende dos secrets VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID e ainda não foi executado.
+- O Worker público ainda precisa receber o build mais recente e ser verificado em dispositivo móvel.
 - Nenhum teste ponta a ponta foi executado com contas reais distintas contra Auth/RLS.
 - Web ainda não recebeu suas próprias telas; é uma segunda fase.
+
+## Correções preparadas e aguardando aplicação/publicação
+
+- Migração de grants SQL para student_profiles, classes, class_sessions, student_responses e evaluation_attempts, mantendo RLS ativa.
+- Atualização do nome de exibição do perfil administrador para Luan.
+- Mensagens de erro das páginas administrativas passam a mostrar código, mensagem, detalhes e hint retornados pelo Supabase.
+- Dashboard carrega aulas de hoje, alunos ativos, respostas pendentes e próximos encontros.
+- Navegação inferior mobile compacta ao rolar para baixo e expande ao rolar para cima.
+- Campo datetime-local restringido à largura disponível no Safari/iOS.
 
 ## Funcionalidades ainda pendentes
 
