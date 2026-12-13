@@ -82,3 +82,27 @@ export const pageMetadata: Record<AdminPage, PageMetadata> = {
     emptyDescription: "Escolha uma área para continuar.",
   },
 };
+
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => unknown;
+};
+
+export function navigateWithTransition(update: () => void) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const documentWithTransitions = document as ViewTransitionDocument;
+  const commit = () => {
+    update();
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  };
+
+  if (!reducedMotion && typeof documentWithTransitions.startViewTransition === "function") {
+    try {
+      documentWithTransitions.startViewTransition(commit);
+      return;
+    } catch {
+      // Older or interrupted transitions fall back to immediate navigation.
+    }
+  }
+
+  commit();
+}
