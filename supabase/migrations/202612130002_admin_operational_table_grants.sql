@@ -23,3 +23,8 @@ set full_name = 'Luan',
     updated_at = now()
 where id = '707e2f55-75f8-460a-a890-eec2a3547def'
   and lower(trim(full_name)) = 'luan.fernande2001';
+
+-- Read access for the administrator dashboard's correction queue.
+-- RLS policies on both tables restrict these rows to admins or each student's own records.
+grant select on table public.student_responses to authenticated;
+grant select on table public.evaluation_attempts to authenticated;
