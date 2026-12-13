@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { AdminPage } from "../../../../app/types";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import { useMonthlyClassSessions } from "../../../../lib/useMonthlyClassSessions";
+import { useClassOptions } from "../../../../lib/useClassOptions";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
@@ -17,7 +18,6 @@ type DashboardData = {
   pendingCorrections: number;
   activeStudents: number;
 };
-type ClassOption = { id: string; name: string; meet_url: string | null };
 type HomePageProps = { displayName: string; onNavigate: (page: AdminPage) => void };
 
 const initialDashboard: DashboardData = { lessonsToday: 0, pendingCorrections: 0, activeStudents: 0 };
@@ -92,16 +92,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
 
   const { data: calendarSessions = [], isLoading: calendarLoading, error: calendarError, refetch: refetchMonth } =
     useMonthlyClassSessions(calendarMonth);
-  const { data: classes = [], isLoading: classesLoading, error: classesError } = useCachedQuery<ClassOption[]>(
-    "classes:select-options",
-    async () => {
-      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const { data, error } = await supabase.from("classes").select("id,name,meet_url").order("name");
-      if (error) throw error;
-      return (data ?? []) as ClassOption[];
-    },
-    60_000,
-  );
+  const { data: classes = [], isLoading: classesLoading, error: classesError } = useClassOptions();
 
   const dashboard = dashboardData ?? initialDashboard;
   const error = dashboardError

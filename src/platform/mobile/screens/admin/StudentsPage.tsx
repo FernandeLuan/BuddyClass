@@ -10,10 +10,10 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { useClassOptions } from "../../../../lib/useClassOptions";
 
 type StudentData = {
   students: StudentRow[];
-  classes: { id: string; name: string }[];
 };
 
 export function StudentsPage() {
@@ -21,26 +21,19 @@ export function StudentsPage() {
     "students:list",
     async () => {
       if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const [studentQuery, classQuery] = await Promise.all([
-        supabase
-          .from("student_profiles")
-          .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
-          .eq("profile.role", "student")
-          .order("entry_date", { ascending: false }),
-        supabase.from("classes").select("id,name").order("name"),
-      ]);
-      if (studentQuery.error) throw studentQuery.error;
-      if (classQuery.error) throw classQuery.error;
-      return {
-        students: (studentQuery.data ?? []) as unknown as StudentRow[],
-        classes: (classQuery.data ?? []) as { id: string; name: string }[],
-      };
+      const { data: studentRows, error: studentError } = await supabase
+        .from("student_profiles")
+        .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
+        .eq("profile.role", "student")
+        .order("entry_date", { ascending: false });
+      if (studentError) throw studentError;
+      return { students: (studentRows ?? []) as unknown as StudentRow[] };
     },
     60_000,
   );
 
   const rows = data?.students ?? [];
-  const classes = data?.classes ?? [];
+  const { data: classes = [], error: classesError } = useClassOptions();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -57,7 +50,9 @@ export function StudentsPage() {
 
   const loadError = queryError
     ? describeSupabaseError("Carregamento dos alunos", queryError)
-    : "";
+    : classesError
+      ? describeSupabaseError("Carregamento das turmas", classesError)
+      : "";
   const activeCount = rows.filter((row) => row.account_status === "active").length;
   const invitedCount = rows.filter((row) => row.account_status === "invited").length;
   const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
