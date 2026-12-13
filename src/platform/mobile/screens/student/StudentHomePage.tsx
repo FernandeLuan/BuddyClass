@@ -10,7 +10,7 @@ import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCa
 type Item={id:string;activity_id:string;prompt:string;context:string|null;position:number};
 type Response={id:string;enrollment_id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string};
 type Evaluation={id:string;response_id:string;result:string;feedback:string;published_at:string;created_at:string};
-type Activity={id:string;title:string;instructions:string;due_at:string|null;class_id:string|null;unit_version:{unit_id:string}|Array<{unit_id:string}>|null};
+type Activity={id:string;title:string;instructions:string;due_at:string|null;class_id:string|null;module_id:string|null;unit_version:{unit_id:string}|Array<{unit_id:string}>|null};
 type LearningData={
   enrollments:{id:string;class_id:string}[];
   activities:Activity[];
@@ -18,6 +18,7 @@ type LearningData={
   responses:Response[];
   evaluations:Evaluation[];
   releases:{unit_id:string;class_id:string}[];
+  moduleReleases:{activity_id:string;class_id:string;module_id:string}[];
 };
 type StudentHomePageProps={fullName:string;userId:string;onSignOut:()=>void};
 
@@ -83,12 +84,21 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments").select("id,class_id").eq("student_id",userId).eq("status","active");
     if(enrollmentError)throw enrollmentError;
     const activeEnrollments=(enrollments??[]) as LearningData["enrollments"];
-    if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],releases:[]};
-    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,due_at,class_id,unit_version:unit_versions(unit_id)").eq("active",true).order("position");
+    if(!activeEnrollments.length)return {enrollments:[],activities:[],items:[],responses:[],evaluations:[],releases:[],moduleReleases:[]};
+    const {data:activities,error:activityError}=await supabase.from("activities").select("id,title,instructions,due_at,class_id,module_id,unit_version:unit_versions(unit_id)").eq("active",true).order("position");
     if(activityError)throw activityError;
     const activityRows=(activities??[]) as unknown as Activity[];
     const enrolledClassIds=new Set(activeEnrollments.map(e=>e.class_id));
-    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id).map(a=>relationOne(a.unit_version)?.unit_id).filter((v):v is string=>Boolean(v)))];
+    const moduleBatchItemsQuery=await supabase.from("activity_release_batch_items")
+      .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)");
+    if(moduleBatchItemsQuery.error)throw moduleBatchItemsQuery.error;
+    const moduleReleases=(moduleBatchItemsQuery.data??[]).flatMap(row=>{
+      const batch=relationOne(row.batch as {class_id:string;module_id:string|null;status:string}|Array<{class_id:string;module_id:string|null;status:string}>|null);
+      return batch&&batch.status==="released"&&batch.module_id&&enrolledClassIds.has(batch.class_id)
+        ? [{activity_id:row.activity_id,class_id:batch.class_id,module_id:batch.module_id}]
+        : [];
+    });
+    const legacyUnitIds=[...new Set(activityRows.filter(a=>!a.class_id&&!a.module_id).map(a=>relationOne(a.unit_version)?.unit_id).filter((v):v is string=>Boolean(v)))];
     const releasesQuery=legacyUnitIds.length
       ? await supabase.from("unit_releases").select("unit_id,class_id").in("unit_id",legacyUnitIds)
       : {data:[],error:null};
@@ -98,18 +108,22 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     const eligibleActivities=activityRows.filter(activity =>
       activity.class_id
         ? enrolledClassIds.has(activity.class_id)
-        : eligibleUnitIds.has(relationOne(activity.unit_version)?.unit_id??""),
+        : activity.module_id
+          ? moduleReleases.some(release=>release.activity_id===activity.id)
+          : eligibleUnitIds.has(relationOne(activity.unit_version)?.unit_id??""),
     );
     const activityIds=eligibleActivities.map(a=>a.id);
     const eligibleEnrollments=activeEnrollments.filter(enrollment =>
       eligibleActivities.some(activity =>
         activity.class_id
           ? activity.class_id===enrollment.class_id
-          : releases.some(release=>release.unit_id===relationOne(activity.unit_version)?.unit_id&&release.class_id===enrollment.class_id),
+          : activity.module_id
+            ? moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id)
+            : releases.some(release=>release.unit_id===relationOne(activity.unit_version)?.unit_id&&release.class_id===enrollment.class_id),
       ),
     );
     const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
-    if(!activityIds.length||!enrollmentIds.length)return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],releases};
+    if(!activityIds.length||!enrollmentIds.length)return {enrollments:activeEnrollments,activities:[],items:[],responses:[],evaluations:[],releases,moduleReleases};
     const [items,responses]=await Promise.all([
       supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",activityIds).order("position"),
       supabase.from("student_responses").select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at").in("activity_id",activityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
@@ -119,7 +133,7 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
     const responseIds=responseRows.map(r=>r.id);
     const evaluationsQuery=responseIds.length?await supabase.from("evaluation_attempts").select("id,response_id,result,feedback,published_at,created_at").in("response_id",responseIds).not("published_at","is",null).order("created_at",{ascending:false}):{data:[],error:null};
     if(evaluationsQuery.error)throw evaluationsQuery.error;
-    return {enrollments:activeEnrollments,activities:eligibleActivities,items:(items.data??[]) as Item[],responses:responseRows,evaluations:(evaluationsQuery.data??[]) as Evaluation[],releases};
+    return {enrollments:activeEnrollments,activities:eligibleActivities,items:(items.data??[]) as Item[],responses:responseRows,evaluations:(evaluationsQuery.data??[]) as Evaluation[],releases,moduleReleases};
   },30000);
   const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   function openNotifiedFeedback(notification: NotificationRow) {
@@ -143,7 +157,9 @@ export function StudentHomePage({fullName,userId,onSignOut}:StudentHomePageProps
           data.enrollments
             .filter(enrollment=>activity.class_id
               ? activity.class_id===enrollment.class_id
-              : data.releases.some(release=>release.unit_id===relationOne(activity.unit_version)?.unit_id&&release.class_id===enrollment.class_id))
+              : activity.module_id
+                ? data.moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id)
+                : data.releases.some(release=>release.unit_id===relationOne(activity.unit_version)?.unit_id&&release.class_id===enrollment.class_id))
             .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
         )}
       </section>}

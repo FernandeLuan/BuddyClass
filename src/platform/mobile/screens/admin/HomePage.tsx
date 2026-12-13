@@ -38,6 +38,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const [selectedDate, setSelectedDate] = useState(dayKey);
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<CalendarSession | null>(null);
+  const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
   const [sessionClassId, setSessionClassId] = useState("");
   const [sessionDate, setSessionDate] = useState(dayKey);
   const [sessionTime, setSessionTime] = useState("");
@@ -230,6 +231,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
         .eq("id", editingSession.id);
       if (saveError) throw saveError;
       setEditingSession(null);
+      setExpandedSessionId(null);
       notify("Encontro reagendado. Os outros encontros permanecem inalterados.", "success");
       await refreshSchedule();
     } catch (cause) {
@@ -255,6 +257,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
         .update({ status: "canceled" })
         .eq("id", session.id);
       if (saveError) throw saveError;
+      setExpandedSessionId(null);
       notify("Encontro cancelado.", "success");
       await refreshSchedule();
     } catch (cause) {
@@ -332,20 +335,34 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                     <article className="home-calendar__event-card" key={session.id}>
                       <div className="home-calendar__event">
                         <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
-                        <span className="home-calendar__event-name">{session.class_name}</span>
+                        <span className="home-calendar__event-title">
+                          <span className="home-calendar__event-name">{session.class_name}</span>
+                          {session.status !== "completed" ? (
+                            <button
+                              type="button"
+                              className="home-calendar__event-edit"
+                              aria-label={"Editar encontro de " + session.class_name}
+                              aria-expanded={expandedSessionId===session.id}
+                              onClick={()=>setExpandedSessionId(current=>current===session.id?null:session.id)}
+                            >
+                              <i className="fa-solid fa-pen" aria-hidden="true"/>
+                            </button>
+                          ) : null}
+                        </span>
                         <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
                         {session.meet_url ? <a href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Abrir Meet de " + session.class_name}><i className="fa-solid fa-video" /></a> : null}
                       </div>
-                      {session.status !== "completed" ? (
+                      {session.status !== "completed" && expandedSessionId===session.id ? (
                         <div className="home-calendar__event-actions">
                           <button type="button" onClick={() => {
                             setEditingSession(session);
                             setEditDate(dateForInput(session.starts_at));
                             setEditTime(formatTime(session.starts_at));
+                            setExpandedSessionId(null);
                           }}>Reagendar</button>
                           <button type="button" className="is-danger" onClick={() => void cancelSession(session)}>Cancelar</button>
                         </div>
-                      ) : <span className="home-calendar__completed">Encontro concluído</span>}
+                      ) : session.status === "completed" ? <span className="home-calendar__completed">Encontro concluído</span> : null}
                     </article>
                   ))}
                 </div>
