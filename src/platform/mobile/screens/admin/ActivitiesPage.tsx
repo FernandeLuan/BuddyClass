@@ -7,16 +7,18 @@ import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
-type Item = { id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:{expected_answer:string;notes:string|null}[]|null };
+type Related<T> = T | T[] | null;
+type Item = { id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
+type ActivityDetail = {title:string;instructions:string;activity_phase:string;activity_items:Item[]};
 type ResponseRow = {
   id:string; activity_id:string; response_text:string; attempt_number:number; submitted_at:string;
-  activity:{title:string;instructions:string;activity_phase:string;activity_items:Item[]}[]|null;
-  enrollment:{student_id:string}[]|null;
+  activity:Related<ActivityDetail>;
+  enrollment:Related<{student_id:string}>;
   evaluation_attempts:{id:string;evaluator:string;published_at:string|null;result:string;feedback:string;created_at:string}[]|null;
 };
 type DraftItem = { item_type:"vocabulary"|"sentence"|"open"; prompt:string; context:string; expected_answer:string; notes:string };
 type Data = {
-  versions:{id:string;unit_id:string;version_number:number;unit:{title:string}[]|null}[];
+  versions:{id:string;unit_id:string;version_number:number;unit:Related<{title:string}>}[];
   classes:{id:string;name:string}[];
   activities:{id:string;title:string;activity_type:string;activity_phase:string}[];
   responses:ResponseRow[];
@@ -25,6 +27,10 @@ type Data = {
 function answersFrom(text:string):Record<string,string>{
   try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
   return {answer:text};
+}
+function relationOne<T>(value:Related<T>|undefined):T|undefined{
+  if(Array.isArray(value))return value[0] as T|undefined;
+  return value as T|undefined;
 }
 
 export function ActivitiesPage(){
@@ -37,7 +43,7 @@ export function ActivitiesPage(){
       supabase.from("student_responses").select("id,activity_id,response_text,attempt_number,submitted_at,activity:activities(title,instructions,activity_phase,activity_items(id,item_type,prompt,context,position,answer_key:activity_item_keys(expected_answer,notes))),enrollment:enrollments(student_id),evaluation_attempts(id,evaluator,published_at,result,feedback,created_at)").order("submitted_at",{ascending:false}).limit(150),
     ]);
     for(const q of [versions,classes,activities,responses])if(q.error)throw q.error;
-    const studentIds=[...new Set((responses.data??[]).flatMap((r:any)=>(r.enrollment??[]).map((e:any)=>e.student_id)))];
+    const studentIds=[...new Set((responses.data??[]).flatMap((r:any)=>{const id=relationOne(r.enrollment as Related<{student_id:string}>)?.student_id;return id?[id]:[]}))];
     const profiles=studentIds.length?await supabase.from("profiles").select("id,full_name").in("id",studentIds):{data:[],error:null};
     if(profiles.error)throw profiles.error;
     return {versions:(versions.data??[]) as unknown as Data["versions"],classes:(classes.data??[]) as Data["classes"],activities:(activities.data??[]) as Data["activities"],responses:(responses.data??[]) as unknown as ResponseRow[],students:(profiles.data??[]) as Data["students"]};
@@ -48,10 +54,11 @@ export function ActivitiesPage(){
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
   const reviewed=(data?.responses??[]).filter(r=>r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
-  const preparations=(data?.responses??[]).filter(r=>r.activity?.[0]?.activity_phase==="preparation");
+  const preparations=(data?.responses??[]).filter(r=>relationOne(r.activity)?.activity_phase==="preparation");
   const [queueTab,setQueueTab]=useState<"pending"|"reviewed"|"preparations">("pending");
   const queueRows=queueTab==="pending"?pending:queueTab==="reviewed"?reviewed:preparations;
-  const studentName=(r:ResponseRow)=>students.get(r.enrollment?.[0]?.student_id??"")??"Aluno";
+  const studentName=(r:ResponseRow)=>students.get(relationOne(r.enrollment)?.student_id??"")??"Aluno";
+  const selectedActivity=selected?relationOne(selected.activity):undefined;
   const selectedEvaluation=selected?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   async function createActivity(event:FormEvent<HTMLFormElement>){
@@ -95,7 +102,7 @@ export function ActivitiesPage(){
         <label htmlFor="activity-instructions">Instruções</label><textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={6000} required placeholder="Ex.: traduza cada palavra e depois as frases."/>
         <label htmlFor="activity-phase">Etapa pedagógica</label><select id="activity-phase" value={activityPhase} onChange={e=>setActivityPhase(e.target.value)}><option value="preparation">Preparação pré-aula</option><option value="live_class">Durante a aula</option><option value="assessment">Avaliação</option><option value="review">Revisão</option></select>
         <label htmlFor="activity-type">Formato</label><select id="activity-type" value={activityType} onChange={e=>setActivityType(e.target.value)}><option value="word_bank">Banco de palavras</option><option value="translation">Tradução</option><option value="sentence_building">Construção de frases</option><option value="question_answer">Perguntas e respostas</option><option value="listening">Listening</option><option value="conversation">Conversação</option><option value="review">Revisão</option></select>
-        <label htmlFor="activity-version">Unidade</label><select id="activity-version" value={versionId} onChange={e=>setVersionId(e.target.value)} required><option value="">Selecione</option>{(data?.versions??[]).map(v=><option key={v.id} value={v.id}>{v.unit?.[0]?.title??"Unidade"} · v{v.version_number}</option>)}</select>
+        <label htmlFor="activity-version">Unidade</label><select id="activity-version" value={versionId} onChange={e=>setVersionId(e.target.value)} required><option value="">Selecione</option>{(data?.versions??[]).map(v=><option key={v.id} value={v.id}>{relationOne(v.unit)?.title??"Unidade"} · v{v.version_number}</option>)}</select>
         <label htmlFor="activity-class">Turma</label><select id="activity-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione</option>{(data?.classes??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
         <label htmlFor="activity-due">Prazo (opcional)</label><input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
         <div className="activity-items-heading"><strong>Itens e gabarito privado</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar</button></div>
@@ -121,22 +128,22 @@ export function ActivitiesPage(){
         <div className="student-list">{queueRows.map(r=>{
           const published=r.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at));
           return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback(published?.feedback??"");setNotice("");setResult(published?.result??"review")}}>
-            <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{r.activity?.[0]?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
+            <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
           </button>;
         })}</div>}
         <div className="activity-created-list"><strong>Respostas recentes</strong>
           {(data?.responses??[]).slice(0,30).map(r=><button type="button" className="activity-created-row activity-created-row--button" key={r.id} onClick={()=>{setSelected(r);setFeedback("");setNotice("");}}>
-            <span>{studentName(r)} · {r.activity?.[0]?.title??"Atividade"}</span>
+            <span>{studentName(r)} · {relationOne(r.activity)?.title??"Atividade"}</span>
             <small>{r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&e.published_at)?"Corrigida":"Aguardando"}</small>
           </button>)}
         </div>
-        <div className="activity-created-list"><strong>Atividades criadas</strong>{(data?.activities??[]).map(a=><div className="activity-created-row" key={a.id}><span>{a.title}</span><small>{a.activity_phase.replaceAll("_"," ")} · {a.activity_type.replaceAll("_"," ")}</small></div>)}</div>
+        <div className="activity-created-list"><strong>Atividades criadas</strong>{(data?.activities??[]).map(a=><div className="activity-created-row" key={a.id}><span>{a.title}</span><small>{(a.activity_phase??"preparation").replaceAll("_"," ")} · {(a.activity_type??"practice").replaceAll("_"," ")}</small></div>)}</div>
       </section>
     </div>
     {selected?<section className="feature-panel evaluation-panel">
       <div className="panel-heading"><div><span className="section-heading__eyebrow">CORREÇÃO INDIVIDUAL</span><h2>{studentName(selected)}</h2></div><button type="button" className="icon-button" onClick={()=>setSelected(null)} aria-label="Fechar"><i className="fa-solid fa-xmark"/></button></div>
-      <p><strong>{selected.activity?.[0]?.title??"Atividade"}</strong> · Tentativa {selected.attempt_number}</p><p>{selected.activity?.[0]?.instructions}</p>
-      <div className="activity-answer-review">{(selected.activity?.[0]?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>ITEM {index+1} · {item.item_type.toUpperCase()}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p><p><b>Gabarito:</b> {item.answer_key?.[0]?.expected_answer??"Não cadastrado"}</p>{item.answer_key?.[0]?.notes?<small>Critério: {item.answer_key[0].notes}</small>:null}</article>})}</div>
+      <p><strong>{selectedActivity?.title??"Atividade"}</strong> · Tentativa {selected.attempt_number}</p><p>{selectedActivity?.instructions}</p>
+      <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>ITEM {index+1} · {item.item_type.toUpperCase()}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p><p><b>Gabarito:</b> {relationOne(item.answer_key)?.expected_answer??"Não cadastrado"}</p>{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
       {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<><Button type="button" variant="secondary" isLoading={aiLoading} loadingLabel="Analisando..." onClick={suggestWithAI}>Sugerir correção com IA</Button>
       <form className="evaluation-form" onSubmit={publish}><label htmlFor="evaluation-result">Resultado</label><select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select><label htmlFor="evaluation-feedback">Feedback para o aluno</label><textarea id="evaluation-feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} required maxLength={6000}/><Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={!feedback.trim()}>Enviar correção ao aluno</Button></form></>}
     </section>:null}
