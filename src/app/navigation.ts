@@ -14,13 +14,11 @@ export const desktopNavigation: NavigationItem[] = [
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
   { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
   { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
-  { page: "Biblioteca", label: "Biblioteca", icon: "fa-book" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
 ];
 
 export const moreNavigation: NavigationItem[] = [
   { page: "Turmas", label: "Turmas", icon: "fa-chalkboard-user" },
-  { page: "Biblioteca", label: "Biblioteca", icon: "fa-book-open" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
 ];
 
@@ -30,7 +28,7 @@ export const pageMetadata: Record<AdminPage, PageMetadata> = {
     description: "Organize suas aulas de inglês e acompanhe a evolução dos alunos.",
     icon: "fa-house",
     emptyTitle: "Seu painel está pronto para começar",
-    emptyDescription: "Cadastre turmas, organize a agenda e prepare a primeira unidade.",
+    emptyDescription: "Cadastre turmas, organize a agenda e crie atividades de inglês.",
   },
   Agenda: {
     title: "Agenda de aulas",
@@ -55,17 +53,10 @@ export const pageMetadata: Record<AdminPage, PageMetadata> = {
   },
   Atividades: {
     title: "Atividades",
-    description: "Acompanhe preparações, respostas e correções.",
+    description: "Crie perguntas em inglês, organize lotes e corrija as respostas dos alunos.",
     icon: "fa-list-check",
     emptyTitle: "Nenhuma atividade por enquanto",
     emptyDescription: "As atividades aparecerão aqui quando forem criadas e liberadas.",
-  },
-  Biblioteca: {
-    title: "Biblioteca",
-    description: "Organize materiais, módulos e unidades de inglês.",
-    icon: "fa-book",
-    emptyTitle: "Sua biblioteca está vazia",
-    emptyDescription: "Os módulos e unidades serão organizados nesta área.",
   },
   Financeiro: {
     title: "Financeiro",

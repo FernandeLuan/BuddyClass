@@ -164,7 +164,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <button type="button" onClick={() => onNavigate("Turmas")}><i className="fa-solid fa-chalkboard-user" /><span>Nova turma</span></button>
           <button type="button" onClick={() => onNavigate("Agenda")}><i className="fa-solid fa-calendar-plus" /><span>Agendar aula</span></button>
           <button type="button" onClick={() => onNavigate("Alunos")}><i className="fa-solid fa-user-plus" /><span>Ver alunos</span></button>
-          <button type="button" onClick={() => onNavigate("Biblioteca")}><i className="fa-solid fa-book-open" /><span>Biblioteca</span></button>
+          <button type="button" onClick={() => onNavigate("Atividades")}><i className="fa-solid fa-list-check" /><span>Nova atividade</span></button>
         </div>
       </section>
     </div>

@@ -4,7 +4,6 @@ export type AdminPage =
   | "Alunos"
   | "Turmas"
   | "Atividades"
-  | "Biblioteca"
   | "Financeiro"
   | "Mais";
 
