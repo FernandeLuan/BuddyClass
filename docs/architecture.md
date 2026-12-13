@@ -1,108 +1,134 @@
 # Arquitetura do Buddy Class
 
+## Decisão de produto
+
+O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do celular; a plataforma Web será construída em uma segunda fase, com pasta, layout, estilos e telas próprios. Não transformar a interface mobile em uma versão desktop apenas aumentando a largura.
+
 ## Princípios
 
-1. Plataforma privada para gestão das aulas de inglês do professor.
+1. Aplicação privada para professor e alunos convidados.
 2. React, Vite e TypeScript no frontend; Supabase Auth/PostgreSQL/RLS no backend.
-3. Domínio, acesso a dados e autorização não dependem do layout.
-4. Mobile e desktop têm shells, navegação e composição próprios; páginas e serviços são compartilhados.
-5. Mobile usa rolagem do documento, navegação inferior fixa e respeito às safe areas. Não criar rolagem vertical dupla.
-6. Estados de carregamento usam skeletons proporcionais ao conteúdo e o Buddy 3D quando a espera envolve autenticação ou carregamento da aplicação.
-7. Acessibilidade: foco visível, semântica, feedback com aria-live/aria-busy, alvos de toque confortáveis e suporte a prefers-reduced-motion.
-8. Nenhum serviço pago ou custo recorrente adicional sem aprovação explícita.
-9. Nenhum segredo, chave service_role ou dado real de aluno no frontend ou Git.
+3. Tipos, acesso a dados, segurança e regras de domínio não dependem do layout.
+4. Mobile e Web ficam em diretórios separados. Reutilizar somente componentes e regras realmente comuns.
+5. Mobile usa rolagem do documento, navegação inferior fixa e safe areas; não criar rolagem vertical dupla.
+6. Carregamentos locais usam skeletons; autenticação e início de sessão usam o Buddy 3D.
+7. Acessibilidade: foco visível, feedback semântico, aria-live/aria-busy, alvos de toque confortáveis e prefers-reduced-motion.
+8. Manter custo recorrente adicional em R$0; nenhum plano, add-on ou serviço pago sem aprovação explícita.
+9. Nunca expor service_role, segredo, senha ou dados reais de alunos no frontend ou no Git.
 
-## Arquitetura do frontend
+## Estrutura atual
 
     src/
-      app/                 # metadados de navegação e tipos
+      app/
+        navigation.ts       # tipos de navegação, destinos e metadados
+        types.ts            # tipos usados pelas telas e pelo app
       components/
-        ui/                # Button, EmptyState, Skeletons
-        feedback/          # MascotLoading e feedback
-        mascot/            # BuddyMascot3D
-      features/
-        auth/              # login e identidade
-        admin/pages/       # páginas do professor
-        student/           # experiência do aluno
-      layouts/
-        MobileAppShell.tsx # cabeçalho compacto e bottom navigation
-        DesktopAppShell.tsx# sidebar, topbar e área de trabalho
-      lib/                 # cliente Supabase
+        ui/                  # Button, EmptyState e Skeletons
+        feedback/            # MascotLoading
+        mascot/              # BuddyMascot3D
+      platform/
+        mobile/
+          screens/
+            auth/            # Login e recuperação de senha
+            admin/           # Início, alunos, agenda, turmas, mais
+            student/         # entrada da área do aluno
+          layouts/            # shell e bottom navigation
+          styles/             # estilos exclusivos da experiência mobile
+        web/
+          screens/            # reservadas para a segunda fase
+          layouts/            # shell desktop inicial, isolado do mobile
+          styles/             # estilos exclusivos da Web
+      lib/
+        supabase.ts           # cliente Supabase
       styles/
-        tokens.css         # design tokens
-        base.css           # reset e acessibilidade
-        components.css     # componentes compartilhados
-        layouts.css        # shells mobile e desktop
-        responsive.css     # breakpoints e reduced motion
-        index.css          # ponto único de importação
+        tokens.css            # design tokens
+        base.css              # reset e acessibilidade
+        components.css        # componentes compartilhados
+        layouts.css           # layouts das páginas comuns
+        responsive.css        # movimento e regras transversais
+        index.css             # ponto único de estilos globais
 
-## Separação mobile/web
+## Plataforma Mobile — fase ativa
 
-- Abaixo de 1024px, o app usa o shell mobile: cabeçalho compacto, navegação inferior com cinco destinos, conteúdo em coluna, formulários de uma coluna e safe area inferior.
-- A partir de 1024px, o app usa shell desktop: sidebar persistente, topbar e área de trabalho com largura controlada.
-- A navegação compartilha metadados, mas a composição visual não é forçada a ser igual.
-- Páginas e regras de domínio são reutilizadas quando apropriado.
-- Autorização nunca depende do layout; RLS continua sendo a autoridade.
+- Esta é a composição usada atualmente, inclusive enquanto a versão Web completa não é construída.
+- Telas e fluxos ficam em \`src/platform/mobile/screens\`.
+- Navegação inferior, safe areas, login e breakpoints ficam em \`src/platform/mobile/styles/mobile.css\`.
+- Shell com cabeçalho compacto, bottom navigation e rolagem do documento.
+- Formulários em coluna e campos adequados para teclado de celular.
+- Priorizar testes em 320, 375, 390 e 430 px.
+
+## Plataforma Web — segunda fase
+
+- Estrutura isolada em \`src/platform/web\`.
+- Existe um shell desktop inicial com sidebar/topbar e CSS próprio.
+- As telas específicas para Web ainda não foram implementadas. O shell não deve ser confundido com uma versão desktop completa.
+- Após estabilizar os fluxos móveis, implementar páginas Web independentes e responsivas, sem alterar a composição mobile.
 
 ## Componentes globais
 
-- Button: variantes e estado isLoading padronizados.
-- EmptyState: estados vazios consistentes.
-- Skeleton, DashboardSkeleton, ListSkeleton e FormSkeleton: carregamento local com aria-busy.
-- MascotLoading: autenticação e carregamento da aplicação com o Buddy.
-- BuddyMascot3D: cena Three.js via React Three Fiber, com fallback para ambientes sem WebGL.
-- Design tokens: paleta azul/ciano, superfícies, sombras, tipografia, raios e breakpoints centralizados.
+- Button: variantes e estado de carregamento padronizados.
+- EmptyState: estados sem conteúdo.
+- Skeleton, DashboardSkeleton, ListSkeleton e FormSkeleton: placeholders com aria-busy.
+- MascotLoading: carregamento global de autenticação e perfil.
+- BuddyMascot3D: cena procedural Three.js via React Three Fiber; não é um PNG ou WebP animado.
 
 ## Buddy 3D
 
-O personagem é gerado proceduralmente em Three.js; não é uma imagem 2D animada. Elementos: corpo branco e azul, visor com olhos luminosos, headphones ciano, capelo, bandeira britânica estilizada e livro. Interações implementadas:
-- rastreamento suave do ponteiro;
-- piscar e flutuação;
-- aceno de braço ao tocar/clicar;
-- balão de fala acionado pelo usuário;
-- respeito a prefers-reduced-motion;
-- renderização sob demanda em usos pequenos e não interativos;
-- WebP anterior apenas como fallback se WebGL não estiver disponível.
+O Buddy foi reconstruído com proporções compactas e sem faixas/cordões atravessando o rosto. Elementos da cena: cabeça branca arredondada, visor escuro com olhos ciano, fones laterais, capelo centralizado com um único tassel lateral, corpo branco/azul, bandeira britânica no peito, livro e botas azuis.
 
-## Supabase e segurança
+Interações:
+- acompanha o ponteiro com movimento suave;
+- pisca e flutua;
+- acena ao toque/clique;
+- alterna balão de fala;
+- respeita prefers-reduced-motion;
+- cena WebGL tem fallback visual CSS, não reutiliza o mascote rasterizado antigo.
+
+O personagem ainda é procedural, construído com geometrias Three.js; não é um modelo esculpido em Blender nem possui rigging avançado.
+
+## Autenticação e primeiro professor
+
+- Cadastro público desabilitado.
+- Novas identidades criadas em Supabase Auth recebem perfil \`student\` por padrão via trigger \`handle_new_user()\`.
+- Para o professor proprietário, criar a identidade em Authentication → Users e promover a conta em SQL Editor usando \`supabase/operations/01-promote-initial-admin.sql\`.
+- O login mostra erros mais específicos, oferece solicitação de redefinição de senha e tem uma tela para definir a nova senha após o link.
+- Uma conta que autentica como aluno agora informa explicitamente que entrou com papel student; ela não recebe acesso ao painel de professor automaticamente.
+
+## Segurança e banco de dados
 
 - Supabase Auth é a fonte de identidade.
-- O frontend utiliza somente a chave publicável com RLS.
+- O frontend usa somente a chave publicável com RLS.
 - Chave service_role e tokens administrativos ficam fora do navegador.
-- O perfil determina o papel do usuário, mas a autorização real é validada por RLS e funções controladas.
-- Convites e criação de usuários precisam de operação confiável no servidor; nunca usar Auth Admin no navegador.
-- Migrations aplicadas ao projeto remoto por GitHub Actions. Mudanças novas no esquema devem ser versionadas em supabase/migrations.
+- O perfil indica o papel; RLS e funções controladas permanecem a autoridade.
+- Convites/criação de alunos futuros precisam de operação confiável no servidor; nunca usar Auth Admin no navegador.
+- Migrations versionadas:
+  1. \`202612120001_initial_schema.sql\`
+  2. \`202612120002_student_access_hardening.sql\`
+  3. \`202612120003_secure_student_mutations.sql\`
 
-## Banco de dados
-
-Migrations versionadas:
-1. 202612120001_initial_schema.sql — esquema inicial, tabelas, índices, funções, triggers e políticas RLS.
-2. 202612120002_student_access_hardening.sql — leitura de conteúdo limitada às unidades liberadas e mutações de aluno.
-3. 202612120003_secure_student_mutations.sql — RPCs controladas para submissões e conclusão de preparação.
-
-As três migrations foram aplicadas no projeto Supabase BuddyClass via GitHub Actions em 13/12/2026. O sucesso confirma a aplicação do SQL, mas não substitui testes funcionais de autenticação, RLS e fluxos reais.
+As três migrations foram aplicadas ao projeto Supabase remoto por GitHub Actions (execução 49044489843, success). Ainda faltam testes funcionais positivos e negativos de Auth/RLS com identidades separadas.
 
 ## Infraestrutura e custo
 
 - GitHub privado para código e CI.
 - Cloudflare Workers Static Assets para o frontend.
 - Supabase para Auth e PostgreSQL.
-- Serviços externos fornecem links de Google Meet e hospedagem de materiais.
-- Manter custo recorrente adicional em R$0; não ativar planos, add-ons ou serviços pagos sem autorização.
+- Google Meet e materiais pedagógicos são referenciados por links externos.
+- Sem custos recorrentes adicionais sem aprovação.
 
-## Próximos domínios a implementar
+## Próximas entregas
 
-1. Provisionamento seguro de alunos e convites.
-2. Matrículas e vínculo aluno/turma.
-3. Biblioteca de cursos, módulos, unidades, versões e materiais.
-4. Recorrência, cancelamentos, liberação de unidades e calendário.
-5. Área completa do aluno: aulas, conteúdo, preparação, atividades e progresso.
+1. Validar primeiro acesso do professor e publicar a versão mobile corrigida.
+2. Completar provisionamento/convites de alunos e matrículas.
+3. Biblioteca: cursos, módulos, unidades, versões e materiais.
+4. Agenda com recorrência, cancelamentos e liberação de unidades.
+5. Área funcional do aluno: aulas, conteúdo liberado, preparação, atividades e progresso.
 6. Correção, tentativas, feedback e histórico.
-7. Financeiro individual por aluno.
-8. Notificações e preferências.
-9. Testes de componente, fluxos, RLS positiva/negativa e acessibilidade.
-10. PWA, deploy atualizado e verificação em dispositivos reais.
+7. Financeiro individual e notificações.
+8. Testes automatizados de componente, fluxo, Auth/RLS e acessibilidade.
+9. PWA, testes físicos e observabilidade.
+10. Iniciar telas específicas da Web após estabilizar o mobile.
 
 ## Critério de conclusão
 
-O produto só pode ser declarado pronto quando os fluxos do professor e do aluno estiverem completos, dados persistirem no Supabase, RLS passar por testes positivos e negativos, a versão estiver publicada e os fluxos principais forem verificados em dispositivos móveis e desktop.
+O produto só pode ser declarado pronto quando os fluxos de professor e aluno estiverem completos, dados persistirem no Supabase, RLS passar por testes positivos e negativos e a versão atualizada estiver publicada e verificada nos dispositivos alvo.
