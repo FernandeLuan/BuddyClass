@@ -45,6 +45,8 @@ export function StudentsPage() {
   const [phone, setPhone] = useState("");
   const [classId, setClassId] = useState("");
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "invited" | "inactive">("all");
+  const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
@@ -57,13 +59,14 @@ export function StudentsPage() {
   const invitedCount = rows.filter((row) => row.account_status === "invited").length;
   const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
   const visibleRows = rows.filter((row) => {
+    const matchesStatus = statusFilter === "all" || row.account_status === statusFilter;
     const term = search.trim().toLocaleLowerCase("pt-BR");
-    if (!term) return true;
-    return [
+    const matchesSearch = !term || [
       row.profile?.full_name ?? "",
       row.profile?.email ?? "",
       row.profile?.phone ?? "",
     ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
+    return matchesStatus && matchesSearch;
   });
 
   function openCreateModal() {
@@ -165,10 +168,6 @@ export function StudentsPage() {
           <h2>Alunos cadastrados</h2>
           <p>{rows.length} cadastro(s) · {activeCount} com acesso ativo</p>
         </div>
-        <Button type="button" onClick={openCreateModal} aria-label="Cadastrar novo aluno">
-          <i className="fa-solid fa-plus" aria-hidden="true" />
-          Novo
-        </Button>
       </header>
 
       <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo dos alunos">
@@ -189,6 +188,46 @@ export function StudentsPage() {
         </article>
       </div>
 
+      <div className="student-toolbar">
+        <label className="directory-search">
+          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aluno" aria-label="Buscar alunos por nome, e-mail ou telefone" />
+        </label>
+        <button
+          type="button"
+          className={filterOpen || statusFilter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
+          aria-label="Filtrar alunos"
+          aria-expanded={filterOpen}
+          onClick={() => setFilterOpen((value) => !value)}
+        >
+          <i className="fa-solid fa-sliders" aria-hidden="true" />
+          {statusFilter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
+        </button>
+        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label="Adicionar aluno">
+          <i className="fa-solid fa-user-plus" aria-hidden="true" />
+        </button>
+      </div>
+      {filterOpen ? (
+        <div className="student-filter-menu" role="group" aria-label="Filtrar por situação">
+          {[
+            { value: "all", label: "Todos", count: rows.length },
+            { value: "active", label: "Ativos", count: activeCount },
+            { value: "invited", label: "Convites", count: invitedCount },
+            { value: "inactive", label: "Inativos", count: inactiveCount },
+          ].map((option) => (
+            <button
+              type="button"
+              key={option.value}
+              className={statusFilter === option.value ? "student-filter-menu__option is-active" : "student-filter-menu__option"}
+              aria-pressed={statusFilter === option.value}
+              onClick={() => { setStatusFilter(option.value as typeof statusFilter); setFilterOpen(false); }}
+            >
+              <span>{option.label}</span><strong>{option.count}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
       <section className="feature-panel directory-list-panel">
         <div className="directory-list-heading">
           <div>
@@ -197,18 +236,14 @@ export function StudentsPage() {
           </div>
           <span className="page-count">{rows.length}</span>
         </div>
-        <label className="directory-search">
-          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nome, e-mail ou telefone" aria-label="Buscar alunos" />
-        </label>
         {loadError && rows.length > 0 ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {loadError}</p> : null}
         {isLoading ? <ListSkeleton rows={4} /> :
           !data && queryError ? <p className="inline-error" role="alert">{loadError}</p> :
           visibleRows.length === 0 ? (
             <EmptyState
-              icon={search ? "fa-magnifying-glass" : "fa-users"}
-              title={search ? "Nenhum resultado" : "Nenhum aluno cadastrado"}
-              description={search ? "Tente buscar por outro nome, e-mail ou telefone." : "Cadastre o primeiro aluno pelo botão Novo. Ele receberá um convite para ativar o acesso."}
+              icon={search || statusFilter !== "all" ? "fa-filter-circle-xmark" : "fa-users"}
+              title={search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhum aluno cadastrado"}
+              description={search || statusFilter !== "all" ? "Ajuste a busca ou escolha outra situação no filtro." : "Cadastre o primeiro aluno pelo botão de adicionar. Ele receberá um convite para ativar o acesso."}
             />
           ) : (
             <div className="student-list">

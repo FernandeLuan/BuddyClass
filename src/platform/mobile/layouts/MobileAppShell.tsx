@@ -3,20 +3,35 @@ import { mobileNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
 import { BuddyMascot } from "../../../components/mascot/BuddyMascot";
 import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
+import { useFeedback } from "../../../components/feedback/FeedbackProvider";
 
 type MobileAppShellProps = {
   activePage: AdminPage;
   onNavigate: (page: AdminPage) => void;
+  onSignOut: () => void;
   children: ReactNode;
 };
 
 export function MobileAppShell({
   activePage,
   onNavigate,
+  onSignOut,
   children,
 }: MobileAppShellProps) {
   const [isCompact, setIsCompact] = useState(false);
   const lastScrollY = useRef(0);
+  const { confirm } = useFeedback();
+
+  async function confirmSignOut() {
+    const accepted = await confirm({
+      title: "Sair do Buddy Class?",
+      description: "Sua sessão será encerrada neste dispositivo. Você poderá entrar novamente com sua conta.",
+      confirmLabel: "Sair da conta",
+      tone: "danger",
+      icon: "fa-arrow-right-from-bracket",
+    });
+    if (accepted) onSignOut();
+  }
 
   useEffect(() => {
     lastScrollY.current = window.scrollY;
@@ -79,6 +94,14 @@ export function MobileAppShell({
             </button>
           );
         })}
+        <button
+          className="mobile-bottom-nav__item mobile-bottom-nav__item--signout"
+          type="button"
+          onClick={() => void confirmSignOut()}
+        >
+          <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
+          <span>Sair</span>
+        </button>
       </nav>
     </div>
   );

@@ -21,12 +21,10 @@ function AdminPageContent({
   page,
   onNavigate,
   displayName,
-  onSignOut,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
   displayName: string;
-  onSignOut: () => void;
 }) {
   switch (page) {
     case "Início":
@@ -36,7 +34,7 @@ function AdminPageContent({
     case "Turmas":
       return <ClassesPage />;
     case "Mais":
-      return <MorePage onNavigate={onNavigate} onSignOut={onSignOut} />;
+      return <MorePage onNavigate={onNavigate} />;
     case "Atividades":
       return <ActivitiesPage />;
     case "Financeiro":
@@ -259,12 +257,12 @@ export default function App() {
   const displayName = profile.full_name || session.user.email || "Professor";
   const content = (
     <AdminPageErrorBoundary key={page} onNavigate={navigate}>
-      <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} onSignOut={signOut} />
+      <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} />
     </AdminPageErrorBoundary>
   );
 
   return (
-    <MobileAppShell activePage={page} onNavigate={navigate}>
+    <MobileAppShell activePage={page} onNavigate={navigate} onSignOut={signOut}>
       {content}
     </MobileAppShell>
   );
