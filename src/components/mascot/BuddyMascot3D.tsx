@@ -27,7 +27,7 @@ export function BuddyMascot3D({
         src="/images/buddy-mascot.webp"
         alt="Buddy, mascote do Buddy Class"
         width={512}
-        height={640}
+        height={602}
         loading="eager"
         decoding="async"
         draggable={false}
