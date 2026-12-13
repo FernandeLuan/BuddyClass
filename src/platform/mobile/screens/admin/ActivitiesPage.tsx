@@ -122,6 +122,12 @@ export function ActivitiesPage(){
             <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{r.activity?.[0]?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
           </button>;
         })}</div>}
+        <div className="activity-created-list"><strong>Respostas recentes</strong>
+          {(data?.responses??[]).slice(0,30).map(r=><button type="button" className="activity-created-row activity-created-row--button" key={r.id} onClick={()=>{setSelected(r);setFeedback("");setNotice("");}}>
+            <span>{studentName(r)} · {r.activity?.[0]?.title??"Atividade"}</span>
+            <small>{r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&e.published_at)?"Corrigida":"Aguardando"}</small>
+          </button>)}
+        </div>
         <div className="activity-created-list"><strong>Atividades criadas</strong>{(data?.activities??[]).map(a=><div className="activity-created-row" key={a.id}><span>{a.title}</span><small>{a.activity_phase.replaceAll("_"," ")} · {a.activity_type.replaceAll("_"," ")}</small></div>)}</div>
       </section>
     </div>
