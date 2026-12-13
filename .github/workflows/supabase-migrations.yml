@@ -17,7 +17,7 @@ jobs:
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: 3
+          version: latest
 
       # Do not run "supabase link" here. Linking calls the Management API
       # and requires project_admin_read. A direct remote db push uses the
