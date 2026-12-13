@@ -19,7 +19,6 @@ type DashboardData = {
 };
 
 type HomePageProps = {
-  displayName: string;
   onNavigate: (page: AdminPage) => void;
 };
 
@@ -30,7 +29,7 @@ const initialDashboard: DashboardData = {
   upcoming: [],
 };
 
-export function HomePage({ displayName, onNavigate }: HomePageProps) {
+export function HomePage({ onNavigate }: HomePageProps) {
   const currentDate = new Date();
   const dayKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
   const { data, isLoading: loading, error: queryError } = useCachedQuery<DashboardData>(
