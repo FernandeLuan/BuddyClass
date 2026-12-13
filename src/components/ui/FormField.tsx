@@ -11,11 +11,6 @@ type FormFieldProps = {
 };
 
 export function FormField({ label, htmlFor, hint, error, optional = false, className = "", children }: FormFieldProps) {
-  const describedBy = [
-    hint ? htmlFor + "-hint" : "",
-    error ? htmlFor + "-error" : "",
-  ].filter(Boolean).join(" ") || undefined;
-
   return (
     <div className={("form-field " + className).trim()}>
       <label htmlFor={htmlFor}>

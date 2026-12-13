@@ -3,6 +3,7 @@ import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { supabase } from "../../../../lib/supabase";
 import type { StudentRow } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
@@ -145,17 +146,21 @@ export function StudentsPage() {
           <span className="form-panel__icon"><i className="fa-solid fa-user-plus" /></span>
           <div><h2>Novo aluno</h2><small>O aluno receberá um convite por e-mail para ativar o acesso.</small></div>
         </div>
-        <label htmlFor="student-full-name">Nome completo</label>
-        <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno" />
-        <label htmlFor="student-email">E-mail de acesso</label>
-        <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com" />
-        <label htmlFor="student-phone">Telefone (opcional)</label>
-        <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000" />
-        <label htmlFor="student-class">Vincular a uma turma (opcional)</label>
-        <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
-          <option value="">Sem turma por enquanto</option>
-          {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select>
+        <FormField label="Nome completo" htmlFor="student-full-name">
+          <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno" />
+        </FormField>
+        <FormField label="E-mail de acesso" htmlFor="student-email">
+          <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com" />
+        </FormField>
+        <FormField label="Telefone" htmlFor="student-phone" optional>
+          <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000" />
+        </FormField>
+        <FormField label="Vincular a uma turma" htmlFor="student-class" optional>
+          <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
+            <option value="">Sem turma por enquanto</option>
+            {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+        </FormField>
         {loadError && rows.length === 0 ? <p className="inline-error" role="alert">{loadError}</p> : null}
         <Button type="submit" isLoading={saving} loadingLabel="Enviando convite...">Cadastrar aluno e enviar convite</Button>
       </form>

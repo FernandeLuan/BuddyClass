@@ -3,6 +3,7 @@ import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
@@ -214,20 +215,23 @@ export function FinancePage() {
                 <div><h2>Registrar cobrança</h2><p>Lançamento individual para um aluno ativo.</p></div>
                 <span className="finance-form__icon" aria-hidden="true"><i className="fa-solid fa-file-invoice-dollar" /></span>
               </div>
-              <label htmlFor="charge-student">Aluno</label>
-              <select id="charge-student" value={studentId} onChange={(event) => setStudentId(event.target.value)} required disabled={activeStudents.length === 0}>
-                <option value="">Selecione um aluno</option>
-                {activeStudents.map((student) => <option key={student.profile_id} value={student.profile_id}>{student.profile?.full_name ?? "Aluno"}</option>)}
-              </select>
-              <label htmlFor="charge-amount">Valor da cobrança</label>
-              <div className="finance-amount-field">
-                <span>R$</span>
-                <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required />
-              </div>
-              <label htmlFor="charge-due-date">Data de vencimento</label>
-              <div className="finance-date-field">
-                <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
-              </div>
+              <FormField label="Aluno" htmlFor="charge-student">
+                <select id="charge-student" value={studentId} onChange={(event) => setStudentId(event.target.value)} required disabled={activeStudents.length === 0}>
+                  <option value="">Selecione um aluno</option>
+                  {activeStudents.map((student) => <option key={student.profile_id} value={student.profile_id}>{student.profile?.full_name ?? "Aluno"}</option>)}
+                </select>
+              </FormField>
+              <FormField label="Valor da cobrança" htmlFor="charge-amount">
+                <div className="finance-amount-field">
+                  <span>R$</span>
+                  <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required />
+                </div>
+              </FormField>
+              <FormField label="Data de vencimento" htmlFor="charge-due-date">
+                <div className="finance-date-field">
+                  <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
+                </div>
+              </FormField>
               {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
               <Button type="submit" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate}>
                 Registrar cobrança

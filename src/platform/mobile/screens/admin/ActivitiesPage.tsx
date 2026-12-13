@@ -2,6 +2,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
+import { Modal } from "../../../../components/ui/Modal";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
@@ -173,15 +175,27 @@ export function ActivitiesPage(){
     <div className="activities-layout">
       <form className="feature-panel activity-builder" onSubmit={createActivity}>
         <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-list-check"/></span><div><h2>Nova atividade</h2><small>Cadastre suas atividades e libere-as em lotes de até quatro para cada turma.</small></div></div>
-        <label htmlFor="activity-title">Título da atividade</label><input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required placeholder="Ex.: Talking about your weekend"/>
-        <label htmlFor="activity-instructions">Orientação geral (opcional)</label><textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={3000} placeholder="Ex.: Answer each question using complete sentences in English."/>
-        <label htmlFor="activity-class">Turma</label><select id="activity-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione a turma</option>{(builderData?.classes??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        <label htmlFor="activity-due">Prazo (opcional)</label><input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
+        <FormField label="Título da atividade" htmlFor="activity-title">
+          <input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required placeholder="Ex.: Talking about your weekend"/>
+        </FormField>
+        <FormField label="Orientação geral" htmlFor="activity-instructions" optional>
+          <textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={3000} placeholder="Ex.: Answer each question using complete sentences in English."/>
+        </FormField>
+        <FormField label="Turma" htmlFor="activity-class">
+          <select id="activity-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione a turma</option>{(builderData?.classes??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        </FormField>
+        <FormField label="Prazo" htmlFor="activity-due" optional>
+          <input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
+        </FormField>
         <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,{prompt:"",expected_answer:""}]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
         {items.map((item,index)=><article className="activity-item-editor" key={index}>
           <div className="activity-item-editor__top"><strong>Pergunta {index+1}</strong>{items.length>1?<button className="text-button text-button--danger" type="button" onClick={()=>setItems(v=>v.filter((_,i)=>i!==index))}>Remover</button>:null}</div>
-          <label htmlFor={`item-prompt-${index}`}>Pergunta em inglês</label><textarea id={`item-prompt-${index}`} rows={2} value={item.prompt} onChange={e=>updateItem(index,{prompt:e.target.value})} maxLength={2000} required placeholder="Ex.: What do you usually do after work?"/>
-          <label htmlFor={`item-answer-${index}`}>Resposta de referência (opcional · só o professor vê)</label><textarea id={`item-answer-${index}`} rows={2} value={item.expected_answer} onChange={e=>updateItem(index,{expected_answer:e.target.value})} maxLength={4000} placeholder="Ex.: I usually go to the gym or cook dinner."/>
+          <FormField label="Pergunta em inglês" htmlFor={`item-prompt-${index}`}>
+            <textarea id={`item-prompt-${index}`} rows={2} value={item.prompt} onChange={e=>updateItem(index,{prompt:e.target.value})} maxLength={2000} required placeholder="Ex.: What do you usually do after work?"/>
+          </FormField>
+          <FormField label="Resposta de referência" htmlFor={`item-answer-${index}`} optional hint="Visível apenas para o professor.">
+            <textarea id={`item-answer-${index}`} rows={2} value={item.expected_answer} onChange={e=>updateItem(index,{expected_answer:e.target.value})} maxLength={4000} placeholder="Ex.: I usually go to the gym or cook dinner."/>
+          </FormField>
         </article>)}
         <p className="form-hint">As atividades ficam em rascunho até a liberação do lote. Cada lote reúne até quatro atividades da mesma turma.</p>
         <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.classes.length||!classId||!title.trim()||items.some(item=>!item.prompt.trim())}>Salvar atividade</Button>
@@ -258,12 +272,31 @@ export function ActivitiesPage(){
           })}
         </div>}
     </section>
-    {selected?<section className="feature-panel evaluation-panel">
-      <div className="panel-heading"><div><span className="section-heading__eyebrow">CORREÇÃO INDIVIDUAL</span><h2>{studentName(selected)}</h2></div><button type="button" className="icon-button" onClick={()=>setSelected(null)} aria-label="Fechar"><i className="fa-solid fa-xmark"/></button></div>
-      <p><strong>{selectedActivity?.title??"Atividade"}</strong> · Tentativa {selected.attempt_number}</p><p>{selectedActivity?.instructions}</p>
+    {selected?<Modal
+      title={studentName(selected)}
+      description={(selectedActivity?.title??"Atividade")+" · Tentativa "+selected.attempt_number}
+      eyebrow="CORREÇÃO INDIVIDUAL"
+      icon="fa-clipboard-check"
+      onClose={()=>setSelected(null)}
+      className="evaluation-modal"
+    >
+      <p>{selectedActivity?.instructions}</p>
       <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {relationOne(item.answer_key)?.expected_answer}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
-      {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<><Button type="button" variant="secondary" isLoading={aiLoading} loadingLabel="Analisando..." onClick={suggestWithAI}>Sugerir correção com IA</Button>
-      <form className="evaluation-form" onSubmit={publish}><label htmlFor="evaluation-result">Resultado</label><select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select><label htmlFor="evaluation-feedback">Feedback para o aluno</label><textarea id="evaluation-feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} required maxLength={6000}/><Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={!feedback.trim()}>Enviar correção ao aluno</Button></form></>}
-    </section>:null}
+      {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<>
+        <Button type="button" variant="secondary" isLoading={aiLoading} loadingLabel="Analisando..." onClick={suggestWithAI}>Sugerir correção com IA</Button>
+        <form className="evaluation-form" onSubmit={publish}>
+          <FormField label="Resultado" htmlFor="evaluation-result">
+            <select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select>
+          </FormField>
+          <FormField label="Feedback para o aluno" htmlFor="evaluation-feedback">
+            <textarea id="evaluation-feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} required maxLength={6000}/>
+          </FormField>
+          <div className="modal-actions">
+            <Button type="button" variant="ghost" onClick={()=>setSelected(null)}>Fechar</Button>
+            <Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={!feedback.trim()}>Enviar correção</Button>
+          </div>
+        </form>
+      </>}
+    </Modal>:null}
   </section>;
 }

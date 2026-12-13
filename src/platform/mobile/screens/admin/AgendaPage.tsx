@@ -3,6 +3,9 @@ import { PageTitle } from "../../../../components/ui/PageTitle";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
+import { Modal } from "../../../../components/ui/Modal";
+import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
@@ -48,7 +51,7 @@ export function AgendaPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDate, setEditDate] = useState("");
   const [editTime, setEditTime] = useState("");
-  const [notice, setNotice] = useState("");
+  const { confirm, notify } = useFeedback();
   const [saving, setSaving] = useState(false);
   const [mutationError, setMutationError] = useState("");
   const error = queryError
@@ -75,7 +78,7 @@ export function AgendaPage() {
       if (!weekly) {
         const { error: saveError } = await supabase.from("class_sessions").insert({ class_id: classId, starts_at: localStartsAt(sessionDate, sessionTime), duration_minutes: Number(duration), timezone: "America/Sao_Paulo", meet_url: url });
         if (saveError) throw saveError;
-        setNotice("Aula agendada.");
+        notify("Aula agendada.", "success");
       } else {
         if (!endsOn) throw new Error("Informe a data final da recorrência.");
         const cursor = new Date(sessionDate + "T12:00:00");
@@ -93,7 +96,7 @@ export function AgendaPage() {
         const rows = occurrences.map((starts_at) => ({ class_id: classId, recurrence_rule_id: rule.id, starts_at, duration_minutes: Number(duration), timezone: "America/Sao_Paulo", meet_url: url }));
         const { error: sessionsError } = await supabase.from("class_sessions").insert(rows);
         if (sessionsError) throw sessionsError;
-        setNotice(occurrences.length + " encontros criados. Cada sessão pode ser alterada separadamente.");
+        notify(occurrences.length + " encontros criados. Cada sessão pode ser alterada separadamente.", "success");
       }
       setSessionDate(""); setSessionTime(""); setMeetUrl(""); setEndsOn(""); setWeekly(false);
       invalidateCachedQueries("home:dashboard:"); await refetch();
@@ -107,59 +110,75 @@ export function AgendaPage() {
     try {
       const { error: saveError } = await supabase.from("class_sessions").update({ starts_at: localStartsAt(editDate, editTime) }).eq("id", id);
       if (saveError) throw saveError;
-      setEditingId(null); setNotice("Somente esta sessão foi reagendada; as demais permanecem inalteradas.");
+      setEditingId(null); notify("Somente esta sessão foi reagendada; as demais permanecem inalteradas.", "success");
       invalidateCachedQueries("home:dashboard:"); await refetch();
     } catch (cause) { setMutationError(describeSupabaseError("Reagendamento", cause)); }
     finally { setSaving(false); }
   }
 
-  async function cancelSession(id: string) {
-    if (!supabase) return; setSaving(true);
+  async function cancelSession(session: ClassSession) {
+    if (!supabase || saving) return;
+    const confirmed = await confirm({
+      title: "Cancelar encontro?",
+      description: "O encontro de " + className(session.class_id) + " será cancelado. As outras sessões da recorrência permanecerão inalteradas.",
+      confirmLabel: "Cancelar encontro",
+      tone: "danger",
+      icon: "fa-calendar-xmark",
+    });
+    if (!confirmed) return;
+    setSaving(true);
     try {
-      const { error: saveError } = await supabase.from("class_sessions").update({ status: "canceled" }).eq("id", id);
+      const { error: saveError } = await supabase.from("class_sessions").update({ status: "canceled" }).eq("id", session.id);
       if (saveError) throw saveError;
-      setNotice("Sessão cancelada sem alterar as outras ocorrências."); invalidateCachedQueries("home:dashboard:"); await refetch();
-    } catch (cause) { setMutationError(describeSupabaseError("Cancelamento", cause)); }
-    finally { setSaving(false); }
+      notify("Encontro cancelado. As outras sessões permanecem inalteradas.", "success");
+      invalidateCachedQueries("home:dashboard:");
+      await refetch();
+    } catch (cause) {
+      notify(describeSupabaseError("Cancelamento", cause), "error");
+    } finally {
+      setSaving(false);
+    }
   }
   const className = (id: string) => classes.find((item) => item.id === id)?.name ?? "Turma";
 
   return (
     <section className="feature-page">
       <PageTitle title="Agenda" />
-      {notice ? <p className="inline-success" role="status">{notice}</p> : null}
       <div className="agenda-layout">
         <form className="feature-panel form-panel" onSubmit={createSession}>
           <div className="form-panel__heading">
             <span className="form-panel__icon"><i className="fa-solid fa-calendar-plus" /></span>
             <div><h2>Novo encontro</h2></div>
           </div>
-          <label htmlFor="session-class">Turma</label>
-          <select id="session-class" value={classId} onChange={(event) => setClassId(event.target.value)} required>
-            <option value="">Selecione uma turma</option>
-            {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
+          <FormField label="Turma" htmlFor="session-class">
+            <select id="session-class" value={classId} onChange={(event) => setClassId(event.target.value)} required>
+              <option value="">Selecione uma turma</option>
+              {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </FormField>
 
           <div className="form-datetime-grid">
-            <div>
-              <label htmlFor="session-date">Data</label>
+            <FormField label="Data" htmlFor="session-date">
               <input id="session-date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} required />
-            </div>
-            <div>
-              <label htmlFor="session-time">Horário</label>
+            </FormField>
+            <FormField label="Horário" htmlFor="session-time">
               <input id="session-time" type="time" value={sessionTime} onChange={(event) => setSessionTime(event.target.value)} required />
-            </div>
+            </FormField>
           </div>
 
-          <label htmlFor="session-duration">Duração</label>
-          <select id="session-duration" value={duration} onChange={(event) => setDuration(event.target.value)}>
-            <option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option>
-            <option value="90">1h30</option><option value="120">2 horas</option>
-          </select>
+          <FormField label="Duração" htmlFor="session-duration">
+            <select id="session-duration" value={duration} onChange={(event) => setDuration(event.target.value)}>
+              <option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option>
+              <option value="90">1h30</option><option value="120">2 horas</option>
+            </select>
+          </FormField>
           <label className="agenda-repeat-toggle"><input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} /> Repetir semanalmente</label>
-          {weekly ? <><label htmlFor="session-end-date">Repetir até</label><input id="session-end-date" type="date" min={sessionDate} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} required /><small className="form-hint">Até 52 encontros. Cada sessão poderá ser reagendada sem alterar as demais.</small></> : null}
-          <label htmlFor="session-meet">Link do Meet (opcional)</label>
-          <input id="session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
+          {weekly ? <FormField label="Repetir até" htmlFor="session-end-date" hint="Até 52 encontros. Cada sessão poderá ser reagendada sem alterar as demais.">
+            <input id="session-end-date" type="date" min={sessionDate} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} required />
+          </FormField> : null}
+          <FormField label="Link do Meet" htmlFor="session-meet" optional>
+            <input id="session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
+          </FormField>
           {error ? <p className="inline-error" role="alert">{error}</p> : null}
           {mutationError ? <p className="inline-error" role="alert">{mutationError}</p> : null}
           <Button type="submit" isLoading={saving} loadingLabel="Agendando..." disabled={!classes.length}>Agendar aula</Button>
@@ -183,13 +202,36 @@ export function AgendaPage() {
                     <small>{new Date(item.starts_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · {item.duration_minutes} min{item.meet_url ? " · Meet configurado" : ""}</small>
                   </span>
                   <span className="status-pill">{item.status === "canceled" ? "Cancelada" : item.status === "completed" ? "Concluída" : "Agendada"}</span>
-                  {item.status !== "canceled" && item.status !== "completed" ? <div className="session-row__actions"><button type="button" className="text-button" onClick={() => { setEditingId(item.id); setEditDate(dateForInput(item.starts_at)); setEditTime(new Date(item.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",hour12:false})); }}>Reagendar</button><button type="button" className="text-button text-button--danger" onClick={() => void cancelSession(item.id)}>Cancelar</button></div> : null}
-                  {editingId === item.id ? <form className="session-reschedule" onSubmit={(event) => { event.preventDefault(); void rescheduleSession(item.id); }}><label>Nova data<input type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} required /></label><label>Novo horário<input type="time" value={editTime} onChange={(event) => setEditTime(event.target.value)} required /></label><Button type="submit" isLoading={saving} loadingLabel="Salvando...">Salvar</Button><Button type="button" variant="ghost" onClick={() => setEditingId(null)}>Fechar</Button></form> : null}
+                  {item.status !== "canceled" && item.status !== "completed" ? <div className="session-row__actions"><button type="button" className="text-button" onClick={() => { setEditingId(item.id); setEditDate(dateForInput(item.starts_at)); setEditTime(new Date(item.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",hour12:false})); }}>Reagendar</button><button type="button" className="text-button text-button--danger" onClick={() => void cancelSession(item)}>Cancelar</button></div> : null}
                 </article>
               ))}
             </div>}
         </section>
       </div>
+      {editingId ? (
+        <Modal
+          title="Reagendar encontro"
+          description="Altere somente esta sessão. Os outros encontros da recorrência não serão modificados."
+          eyebrow="AGENDA"
+          icon="fa-calendar-pen"
+          onClose={() => setEditingId(null)}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setEditingId(null)}>Voltar</Button>
+              <Button type="submit" form="reschedule-session-form" isLoading={saving} loadingLabel="Salvando...">Salvar alteração</Button>
+            </>
+          }
+        >
+          <form id="reschedule-session-form" className="modal-form" onSubmit={(event) => { event.preventDefault(); if (editingId) void rescheduleSession(editingId); }}>
+            <FormField label="Nova data" htmlFor="reschedule-date">
+              <input id="reschedule-date" type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} required />
+            </FormField>
+            <FormField label="Novo horário" htmlFor="reschedule-time">
+              <input id="reschedule-time" type="time" value={editTime} onChange={(event) => setEditTime(event.target.value)} required />
+            </FormField>
+          </form>
+        </Modal>
+      ) : null}
     </section>
   );
 }

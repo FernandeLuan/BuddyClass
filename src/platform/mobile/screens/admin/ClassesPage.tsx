@@ -2,6 +2,7 @@ import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useState, type FormEvent } from "react";
 import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
+import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
@@ -72,16 +73,20 @@ export function ClassesPage() {
             <span className="form-panel__icon"><i className="fa-solid fa-chalkboard-user" /></span>
             <div><h2>Nova turma</h2></div>
           </div>
-          <label htmlFor="class-name">Nome da turma</label>
-          <input id="class-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês iniciante - noite" />
-          <label htmlFor="class-description">Descrição (opcional)</label>
-          <textarea id="class-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Objetivo ou observações" />
-          <label htmlFor="class-meet">Link do Google Meet (opcional)</label>
-          <input id="class-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
-          <label htmlFor="class-status">Situação</label>
-          <select id="class-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-            <option value="planned">Planejada</option><option value="active">Ativa</option><option value="paused">Pausada</option><option value="ended">Encerrada</option>
-          </select>
+          <FormField label="Nome da turma" htmlFor="class-name">
+            <input id="class-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês iniciante - noite" />
+          </FormField>
+          <FormField label="Descrição" htmlFor="class-description" optional>
+            <textarea id="class-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Objetivo ou observações" />
+          </FormField>
+          <FormField label="Link do Google Meet" htmlFor="class-meet" optional>
+            <input id="class-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
+          </FormField>
+          <FormField label="Situação" htmlFor="class-status">
+            <select id="class-status" value={status} onChange={(event) => setStatus(event.target.value)}>
+              <option value="planned">Planejada</option><option value="active">Ativa</option><option value="paused">Pausada</option><option value="ended">Encerrada</option>
+            </select>
+          </FormField>
           {error ? <p className="inline-error" role="alert">{error}</p> : null}
           {loadError && classes.length > 0 ? <p className="inline-error" role="alert">A atualização falhou; mostrando as turmas salvas anteriormente. {loadError}</p> : null}
           {loadError && classes.length === 0 ? <p className="inline-error" role="alert">{loadError}</p> : null}
