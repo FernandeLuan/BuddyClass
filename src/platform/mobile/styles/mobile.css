@@ -36,8 +36,7 @@
 .mobile-shell__brand-copy { display: grid; gap: 1px; }
 .mobile-shell__brand-copy strong { color: var(--ink); font: 800 15px var(--font-heading); letter-spacing: -.3px; }
 .mobile-shell__brand-copy small { color: var(--muted); font-size: 9px; font-weight: 600; }
-.mobile-shell__account { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.mobile-shell__account { margin-left:auto; }
+.mobile-shell__account { display: flex; align-items: center; gap: 7px; min-width: 0; margin-left: auto; }
 .icon-button { width: 40px; height: 40px; display: inline-grid; flex: 0 0 40px; place-items: center; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink-soft); box-shadow: var(--shadow-soft); cursor: pointer; }
 .icon-button:hover { border-color: #c4ddf0; color: var(--primary); }
 .mobile-shell__content { min-height: calc(100svh - 68px); padding: 17px 14px calc(var(--mobile-nav-height) + 36px + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
@@ -126,8 +125,6 @@
   .student-row__copy strong, .session-row__copy strong, .class-row__copy strong { font-size: 12px; }
   .student-row__copy small, .session-row__copy small, .class-row__copy small { font-size: 9px; }
   .status-pill { min-height: 23px; padding: 4px 7px; font-size: 9px; }
-  .skeleton-dashboard__metrics { gap: 7px; }
-  .skeleton-card--metric { min-height: 90px; padding: 10px; }
   .student-welcome { padding: 16px; }
   .student-welcome__card { padding: 25px 18px; border-radius: 22px; }
 }
@@ -136,17 +133,13 @@
   .mobile-shell__brand-copy strong { font-size: 14px; }
   .mobile-shell__brand-copy small { font-size: 8px; }
   .mobile-shell__content { padding-right: 11px; padding-left: 11px; }
-  .mobile-bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
-  .mobile-bottom-nav { left: 7px; right: 7px; width: calc(100% - 14px); padding: 5px; }
+  .mobile-bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); left:7px; right:7px; width:calc(100% - 14px); padding:5px; }
   .mobile-bottom-nav__item { min-height: 54px; font-size: 8px; }
   .mobile-bottom-nav__item i { font-size: 15px; }
-  .metric-card > span:last-child { font-size: 8px; }
   .student-row__copy small, .session-row__copy small, .class-row__copy small { max-width: 160px; }
 }
 @media (max-width: 360px) {
   .auth-card--mobile { padding-right: 15px; padding-left: 15px; }
-  .dashboard-metrics { gap: 5px; }
-  .metric-card { padding: 8px 7px; }
 }
 
 
@@ -397,12 +390,7 @@
 .student-finance-payment strong { color:var(--success); font-size:11px; }
 .student-finance-payment span { color:var(--ink-soft); font-size:11px; }
 .student-finance-payment small { color:var(--muted); font-size:10px; }
-.student-finance-page .overview-stat__copy small { font-size:9px; }
 @media(max-width:390px) {
-  .student-finance-page .overview-stat-grid { gap:6px; }
-  .student-finance-page .overview-stat { padding:8px 7px; }
-  .student-finance-page .overview-stat__copy strong { font-size:clamp(12px,3.35vw,14px); }
-  .student-finance-page .overview-stat__copy small { font-size:8px; }
   .student-finance-plan,.student-finance-schedules,.student-finance-charges { padding:12px; }
   .student-finance-schedule { align-items:flex-start; }
 }
@@ -459,30 +447,7 @@
   .mobile-bottom-nav__item { font-size:10px; }
 }
 @media (max-width:390px) {
-  .metric-card > span:last-child { font-size:10px; }
-  .student-dashboard-overview .metric-card > span:last-child { font-size:10px; }
-  .overview-stat__copy small { font-size:9px; }
-  .student-finance-page .overview-stat__copy small { font-size:9px; }
   .mobile-bottom-nav__item { font-size:9px; }
-}
-
-
-/* Dashboard indicator labels must remain readable on both account areas. */
-@media (max-width:760px) {
-  .mobile-shell--admin .dashboard-overview .metric-card > span:last-child,
-  .mobile-shell--student .student-dashboard-overview .metric-card > span:last-child {
-    font-size:12px !important;
-    font-weight:700;
-    line-height:1.3;
-    white-space:normal;
-    overflow-wrap:normal;
-  }
-}
-@media (max-width:390px) {
-  .mobile-shell--admin .dashboard-overview .metric-card > span:last-child,
-  .mobile-shell--student .student-dashboard-overview .metric-card > span:last-child {
-    font-size:11.5px !important;
-  }
 }
 
 
@@ -522,23 +487,7 @@
 .student-payment-details__chevron { color:var(--muted); font-size:12px; transition:transform .18s ease; }
 .student-payment-details[open] .student-payment-details__chevron { transform:rotate(180deg); }
 .student-payment-details__body { display:grid; gap:11px; padding:0 14px 14px; }
-@media(max-width:760px) {
-  .metric-card > span:last-child,
-  .overview-stat__copy small,
-  .finance-overview .overview-stat__copy small {
-    font-size:12px !important;
-    line-height:1.3;
-    font-weight:800;
-  }
-  .student-finance-page .overview-stat__copy small { font-size:12px !important; }
-}
 @media(max-width:390px) {
-  .metric-card > span:last-child,
-  .overview-stat__copy small,
-  .finance-overview .overview-stat__copy small,
-  .student-finance-page .overview-stat__copy small {
-    font-size:11.5px !important;
-  }
   .student-payment-details__summary { padding:12px; }
   .student-payment-details__body { padding:0 12px 12px; }
   .student-payment-details__summary-copy strong { font-size:16px; }
@@ -716,31 +665,6 @@
     flex-basis:48px;
     font-size:19px;
   }
-}
-
-
-/* Fit the course selector and its add/edit/archive actions on mobile widths. */
-.mobile-shell--admin .activity-module-course-row {
-  grid-template-columns:minmax(0,1fr) auto;
-}
-.mobile-shell--admin .activity-course-actions {
-  display:grid;
-  grid-template-columns:repeat(3,38px);
-  gap:4px;
-  align-items:end;
-}
-.mobile-shell--admin .activity-course-actions .ui-button {
-  width:38px;
-  min-width:38px;
-  height:44px;
-  min-height:44px;
-  padding:0 !important;
-}
-.mobile-shell--admin .activity-course-actions .activity-module-create__course-button {
-  width:42px;
-  min-width:42px;
-  height:48px;
-  min-height:48px;
 }
 
 
