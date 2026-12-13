@@ -15,9 +15,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.6.0
 
       # Do not run "supabase link" here. Linking calls the Management API
       # and requires project_admin_read. A direct remote db push uses the
