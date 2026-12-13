@@ -35,7 +35,7 @@ grant select on public.activity_release_batches to authenticated;
 -- Preserve access to every class activity already visible before batch releases existed.
 with numbered as (
   select id,class_id,
-    ((row_number() over(partition by class_id order by created_at,id)-1)/4+1)::integer as batch_number
+    ((row_number() over(partition by class_id order by position,id)-1)/4+1)::integer as batch_number
   from public.activities
   where class_id is not null and active=true and release_batch_id is null
 )
@@ -46,7 +46,7 @@ on conflict(class_id,batch_number) do nothing;
 
 with numbered as (
   select id,class_id,
-    ((row_number() over(partition by class_id order by created_at,id)-1)/4+1)::integer as batch_number
+    ((row_number() over(partition by class_id order by position,id)-1)/4+1)::integer as batch_number
   from public.activities
   where class_id is not null and active=true and release_batch_id is null
 )
