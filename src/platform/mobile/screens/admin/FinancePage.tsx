@@ -81,6 +81,7 @@ export function FinancePage() {
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState(false);
   const [busyChargeId, setBusyChargeId] = useState<string | null>(null);
+  const [expandedChargeId, setExpandedChargeId] = useState<string | null>(null);
   const { confirm, notify } = useFeedback();
 
   useEffect(() => {
@@ -198,6 +199,7 @@ export function FinancePage() {
       if (paymentError) throw paymentError;
       invalidateCachedQueries("admin:finance");
       await refetch();
+      setExpandedChargeId(null);
       notify("Pagamento confirmado e registrado no histórico.", "success");
     } catch (cause) {
       notify(describeSupabaseError("Confirmação do pagamento", cause), "error");
@@ -222,6 +224,7 @@ export function FinancePage() {
       if (cancelError) throw cancelError;
       invalidateCachedQueries("admin:finance");
       await refetch();
+      setExpandedChargeId(null);
       notify("Cobrança cancelada.", "success");
     } catch (cause) {
       notify(describeSupabaseError("Cancelamento da cobrança", cause), "error");
@@ -342,9 +345,22 @@ export function FinancePage() {
                       <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : charge.status)}>
                         {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Não pago" : charge.status === "paid" ? "Pago" : "Cancelado"}
                       </span>
+                      {charge.status === "pending" ? (
+                        <button
+                          className="compact-row__edit"
+                          type="button"
+                          onClick={() => setExpandedChargeId(current => current === charge.id ? null : charge.id)}
+                          disabled={busyChargeId !== null}
+                          aria-expanded={expandedChargeId === charge.id}
+                          aria-controls={"charge-actions-" + charge.id}
+                          aria-label={(expandedChargeId === charge.id ? "Ocultar ações da cobrança de " : "Mostrar ações da cobrança de ") + studentName(charge.student_id)}
+                        >
+                          <i className="fa-solid fa-pen" aria-hidden="true" />
+                        </button>
+                      ) : null}
                     </div>
-                    {charge.status === "pending" ? (
-                      <div className="charge-row__actions">
+                    {charge.status === "pending" && expandedChargeId === charge.id ? (
+                      <div className="charge-row__actions" id={"charge-actions-" + charge.id}>
                         <button className="text-button" type="button" onClick={() => void confirmPayment(charge)} disabled={busyChargeId !== null}>
                           <i className="fa-solid fa-check" aria-hidden="true" />
                           {busyChargeId === charge.id ? "Processando..." : "Confirmar pagamento"}

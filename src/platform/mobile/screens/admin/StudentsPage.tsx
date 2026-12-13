@@ -52,6 +52,7 @@ export function StudentsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
+  const [expandedStudentId, setExpandedStudentId] = useState<string | null>(null);
   const { confirm, notify } = useFeedback();
 
   const loadError = queryError
@@ -149,6 +150,7 @@ export function StudentsPage() {
       invalidateCachedQueries("students:list");
       invalidateCachedQueries("home:dashboard:");
       await refetch();
+      setExpandedStudentId(null);
       notify(
         nextStatus === "active"
           ? "Acesso do aluno reativado."
@@ -248,19 +250,33 @@ export function StudentsPage() {
                   <div className="student-row__copy">
                     <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
                     <div className="student-row__footer">
-                      <span className={`status-pill status-pill--${row.account_status}`}>
+                      <span className={"status-pill status-pill--" + row.account_status}>
                         {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
                       </span>
                       <button
-                        className={row.account_status === "inactive" ? "text-button student-row__action" : "text-button text-button--danger student-row__action"}
+                        className="compact-row__edit"
                         type="button"
-                        onClick={() => void changeStudentStatus(row)}
+                        onClick={() => setExpandedStudentId(current => current === row.profile_id ? null : row.profile_id)}
                         disabled={updatingStudentId !== null}
-                        aria-label={row.account_status === "active" ? "Inativar acesso de " + (row.profile?.full_name ?? "aluno") : row.account_status === "invited" ? "Cancelar convite de " + (row.profile?.full_name ?? "aluno") : "Reativar acesso de " + (row.profile?.full_name ?? "aluno")}
+                        aria-expanded={expandedStudentId === row.profile_id}
+                        aria-controls={"student-actions-" + row.profile_id}
+                        aria-label={(expandedStudentId === row.profile_id ? "Ocultar ações de " : "Mostrar ações de ") + (row.profile?.full_name ?? "aluno")}
                       >
-                        {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "active" ? "Inativar acesso" : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                        <i className="fa-solid fa-pen" aria-hidden="true" />
                       </button>
                     </div>
+                    {expandedStudentId === row.profile_id ? (
+                      <div className="student-row__expanded-actions" id={"student-actions-" + row.profile_id}>
+                        <button
+                          className={row.account_status === "inactive" ? "text-button student-row__action" : "text-button text-button--danger student-row__action"}
+                          type="button"
+                          onClick={() => void changeStudentStatus(row)}
+                          disabled={updatingStudentId !== null}
+                        >
+                          {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "active" ? "Inativar acesso" : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                   <small className="directory-student-row__date">Desde {new Date(row.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</small>
                 </article>

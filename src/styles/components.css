@@ -1892,3 +1892,54 @@
 .home-calendar__event-edit[aria-expanded="true"] { border-color:#b9d4ef; background:#e7f1fc; color:#236cb2; }
 .home-calendar__event-edit:focus-visible { outline:3px solid rgba(45,123,214,.2); outline-offset:2px; }
 .home-calendar__event-actions { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 0; }
+
+
+/* Compact pencil actions keep directory rows readable until an action is requested. */
+.compact-row__edit {
+  width:29px; height:29px; flex:0 0 29px;
+  display:inline-grid; place-items:center;
+  padding:0; border:1px solid #d8e6f4; border-radius:9px;
+  background:linear-gradient(145deg,#f7fbff,#edf5fd); color:#397fc2;
+  font-size:10px; cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.compact-row__edit[aria-expanded="true"] { border-color:#b9d4ef; background:#e7f1fc; color:#236cb2; }
+.compact-row__edit:disabled { opacity:.55; cursor:wait; }
+.compact-row__edit:focus-visible { outline:3px solid rgba(45,123,214,.2); outline-offset:2px; }
+.student-row__expanded-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+.directory-student-row { gap:10px; }
+.student-list:has(.directory-student-row) { gap:10px; }
+.directory-student-row {
+  padding:12px !important;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:#fff;
+}
+.directory-student-row:last-child { border-bottom:1px solid var(--line); }
+.directory-student-row .student-row__copy { display:grid; gap:7px; }
+.directory-student-row .student-row__footer { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:0; }
+
+/* The expandable response cards need breathing room in the mobile accordion too. */
+.activity-accordion__body--queue .student-list { display:grid; gap:10px; }
+.activity-accordion__body--queue .activity-response-row { border-bottom:1px solid var(--line) !important; }
+
+/* Finance charges use the same spacing and compact action affordance. */
+.charge-list { display:grid; gap:10px; }
+.charge-row {
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:#fff;
+}
+.charge-row:last-child { border-bottom:1px solid var(--line); }
+.charge-row__actions { gap:8px; padding-top:2px; }
+.charge-row__meta { gap:8px; }
+
+/* Dashboard summary labels: make the three destinations easier to scan. */
+.metric-card > span:last-child { font-size:13px; line-height:1.3; font-weight:800; }
+@media(max-width:390px) {
+  .metric-card > span:last-child { font-size:12px; }
+  .directory-student-row { padding:11px !important; }
+  .charge-row { padding:11px; }
+  .activity-accordion__body--queue .student-list { gap:9px; }
+}
