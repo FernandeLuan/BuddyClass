@@ -2134,3 +2134,35 @@
   .class-detail-section__tools { gap:6px; }
   .class-detail-section__tools .ui-button { padding:0 8px; font-size:9px; }
 }
+
+
+/* Course and module authoring inside the Activities area. */
+.activity-module-manager__body { display:grid; gap:15px; }
+.activity-module-create { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:10px; }
+.activity-module-create > .form-field:first-child { grid-column:1/-1; }
+.activity-module-create > .form-field:nth-of-type(2) { grid-column:1/-1; }
+.activity-module-create__course-button { min-height:43px; }
+.activity-module-create > .ui-button:last-child { grid-column:1/-1; justify-self:start; }
+.activity-module-catalog { display:grid; gap:10px; padding-top:13px; border-top:1px solid var(--line); }
+.activity-module-catalog__heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.activity-module-catalog__heading strong { color:var(--ink); font-size:13px; }
+.activity-module-catalog__list { display:grid; gap:7px; }
+.activity-module-catalog__item {
+  display:grid; grid-template-columns:36px minmax(0,1fr) auto; align-items:center; gap:10px;
+  width:100%; min-height:58px; padding:9px 11px; border:1px solid var(--line); border-radius:13px;
+  background:#fff; text-align:left; cursor:pointer;
+}
+.activity-module-catalog__item.is-selected { border-color:#a9cbed; background:#f3f8ff; }
+.activity-module-catalog__icon { width:36px; height:36px; display:grid; place-items:center; border-radius:11px; background:var(--primary-soft); color:var(--primary); }
+.activity-module-catalog__copy { display:grid; gap:3px; min-width:0; }
+.activity-module-catalog__copy strong { color:var(--ink); font-size:12px; line-height:1.3; overflow-wrap:anywhere; }
+.activity-module-catalog__copy small { color:var(--muted); font-size:10px; }
+.activity-module-catalog__arrow { color:var(--muted); font-size:11px; }
+.activity-course-form { display:grid; gap:13px; }
+@media(max-width:520px) {
+  .activity-module-create { grid-template-columns:minmax(0,1fr); }
+  .activity-module-create > .form-field:first-child,
+  .activity-module-create > .form-field:nth-of-type(2),
+  .activity-module-create > .ui-button:last-child { grid-column:1; }
+  .activity-module-create__course-button { justify-self:start; }
+}

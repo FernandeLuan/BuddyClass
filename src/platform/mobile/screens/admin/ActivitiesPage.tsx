@@ -19,6 +19,7 @@ type ResponseRow = {
   evaluation_attempts:{id:string;evaluator:string;published_at:string|null;result:string;feedback:string;created_at:string}[]|null;
 };
 type DraftItem = { prompt:string; expected_answer:string };
+type CourseRow = {id:string;name:string;language_code:string};
 type ModuleRow = {id:string;title:string;position:number;course_id:string};
 type ClassModuleRow = {class_id:string;module_id:string;position:number};
 type ActivityRow = {id:string;title:string;module_id:string;active:boolean};
@@ -26,6 +27,7 @@ type BatchRow = {id:string;class_id:string;module_id:string;batch_number:number;
 type BatchItemRow = {batch_id:string;activity_id:string;position:number};
 type Data = {
   classes:{id:string;name:string}[];
+  courses:CourseRow[];
   modules:ModuleRow[];
   classModules:ClassModuleRow[];
   activities:ActivityRow[];
@@ -45,19 +47,21 @@ function relationOne<T>(value:Related<T>|undefined):T|undefined{
 
 export function ActivitiesPage(){
   // Activities belong to modules; each class receives them through its own release batches.
-  const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<Pick<Data,"classes"|"modules"|"classModules"|"activities"|"batches"|"batchItems">>("admin:activities:builder",async()=>{
+  const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<Pick<Data,"classes"|"courses"|"modules"|"classModules"|"activities"|"batches"|"batchItems">>("admin:activities:builder",async()=>{
     if(!supabase)throw new Error("Supabase não configurado.");
-    const [classes,modules,activities,batches,classModules,batchItems]=await Promise.all([
+    const [classes,courses,modules,activities,batches,classModules,batchItems]=await Promise.all([
       supabase.from("classes").select("id,name").eq("status","active").order("name"),
+      supabase.from("courses").select("id,name,language_code").order("name"),
       supabase.from("modules").select("id,title,position,course_id").is("archived_at",null).order("course_id").order("position"),
       supabase.from("activities").select("id,title,module_id,active").order("position"),
       supabase.from("activity_release_batches").select("id,class_id,module_id,batch_number,status,released_at").order("batch_number"),
       supabase.from("class_modules").select("class_id,module_id,position").order("position"),
       supabase.from("activity_release_batch_items").select("batch_id,activity_id,position").order("position"),
     ]);
-    for(const query of [classes,modules,activities,batches,classModules,batchItems])if(query.error)throw query.error;
+    for(const query of [classes,courses,modules,activities,batches,classModules,batchItems])if(query.error)throw query.error;
     return {
       classes:(classes.data??[]) as Data["classes"],
+      courses:(courses.data??[]) as CourseRow[],
       modules:(modules.data??[]) as Data["modules"],
       activities:(activities.data??[]) as Data["activities"],
       batches:(batches.data??[]) as Data["batches"],
@@ -74,7 +78,7 @@ export function ActivitiesPage(){
       .order("submitted_at",{ascending:false}).limit(150);
     if(responseQuery.error)throw responseQuery.error;
     const base=responseQuery.data??[];
-    if(!base.length)return {classes:[],modules:[],classModules:[],activities:[],batches:[],batchItems:[],responses:[],students:[]};
+    if(!base.length)return {classes:[],courses:[],modules:[],classModules:[],activities:[],batches:[],batchItems:[],responses:[],students:[]};
     const responseIds=[...new Set(base.map(r=>r.id))];
     const activityIds=[...new Set(base.map(r=>r.activity_id))];
     const enrollmentIds=[...new Set(base.map(r=>r.enrollment_id))];
@@ -119,10 +123,12 @@ export function ActivitiesPage(){
       ? await supabase.from("profiles").select("id,full_name").in("id",studentIds)
       : {data:[],error:null};
     if(profiles.error)throw profiles.error;
-    return {classes:[],modules:[],classModules:[],activities:[],batches:[],batchItems:[],responses,students:(profiles.data??[]) as Data["students"]};
+    return {classes:[],courses:[],modules:[],classModules:[],activities:[],batches:[],batchItems:[],responses,students:(profiles.data??[]) as Data["students"]};
   },30000);
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
   const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
+  const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
+  const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [courseLanguage,setCourseLanguage]=useState("en"); const [creatingCourse,setCreatingCourse]=useState(false);
   const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false);
   const { notify } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
@@ -134,6 +140,47 @@ export function ActivitiesPage(){
   const selectedActivity=selected?relationOne(selected.activity):undefined;
   const selectedEvaluation=selected?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
+  async function createCourse(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||creatingCourse||!courseName.trim())return;
+    const normalized=courseName.trim().toLocaleLowerCase("pt-BR");
+    if((builderData?.courses??[]).some(course=>course.name.trim().toLocaleLowerCase("pt-BR")===normalized)){
+      notify("Já existe um curso com esse nome.","warning");return;
+    }
+    setCreatingCourse(true);
+    try{
+      const {data:createdCourse,error:courseError}=await supabase.from("courses")
+        .insert({name:courseName.trim(),language_code:courseLanguage})
+        .select("id,name,language_code").single();
+      if(courseError)throw courseError;
+      setModuleCourseId(createdCourse.id);
+      setCourseName("");setCourseLanguage("en");setCreateCourseOpen(false);
+      invalidateCachedQueries("admin:activities:builder");
+      await refetchBuilder();
+      notify("Curso criado. Agora você pode cadastrar módulos nele.","success");
+    }catch(cause){
+      notify(describeSupabaseError("Criação do curso",cause),"error");
+    }finally{setCreatingCourse(false)}
+  }
+  async function createModule(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||creatingModule||!moduleTitle.trim())return;
+    const selectedCourseId=moduleCourseId||builderData?.courses[0]?.id||"";
+    if(!selectedCourseId){notify("Crie ou selecione um curso antes de cadastrar o módulo.","warning");return;}
+    setCreatingModule(true);
+    try{
+      const position=Math.max(0,...(builderData?.modules??[]).filter(module=>module.course_id===selectedCourseId).map(module=>module.position))+1;
+      const {data:createdModule,error:moduleError}=await supabase.from("modules")
+        .insert({course_id:selectedCourseId,title:moduleTitle.trim(),position})
+        .select("id,title,position,course_id").single();
+      if(moduleError)throw moduleError;
+      setModuleId(createdModule.id);
+      setModuleTitle("");
+      invalidateCachedQueries("admin:activities:builder");
+      await refetchBuilder();
+      notify("Módulo criado. Ele já está selecionado no formulário de atividade.","success");
+    }catch(cause){
+      notify(describeSupabaseError("Criação do módulo",cause),"error");
+    }finally{setCreatingModule(false)}
+  }
   async function createActivity(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!supabase||!moduleId)return;
     if(items.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as perguntas.","warning");return;}
@@ -230,6 +277,61 @@ export function ActivitiesPage(){
     </div>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activity-accordion-list">
+      <details className="activity-accordion activity-module-manager" open>
+        <summary className="activity-accordion__summary">
+          <span className="activity-accordion__copy">
+            <span className="section-heading__eyebrow">ORGANIZAÇÃO DO CONTEÚDO</span>
+            <strong>Cursos e módulos</strong>
+            <small>Crie a estrutura onde suas atividades serão organizadas.</small>
+          </span>
+          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
+        </summary>
+        <div className="activity-accordion__body activity-module-manager__body">
+          <form className="activity-module-create" onSubmit={createModule}>
+            <FormField label="Curso" htmlFor="module-course">
+              <select id="module-course" value={moduleCourseId||builderData?.courses[0]?.id||""} onChange={event=>setModuleCourseId(event.target.value)} required>
+                <option value="">Selecione um curso</option>
+                {(builderData?.courses??[]).map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
+              </select>
+            </FormField>
+            <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)}>
+              <i className="fa-solid fa-plus" aria-hidden="true"/> Novo curso
+            </Button>
+            <FormField label="Nome do módulo" htmlFor="module-title">
+              <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} required placeholder="Ex.: Present Simple"/>
+            </FormField>
+            <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo..." disabled={!builderData?.courses.length||!moduleTitle.trim()}>
+              <i className="fa-solid fa-layer-group" aria-hidden="true"/> Criar módulo
+            </Button>
+          </form>
+          {!builderLoading&&!(builderData?.courses.length) ? (
+            <EmptyState icon="fa-book-open" title="Comece criando um curso" description="Todo módulo pertence a um curso. Cadastre o primeiro curso para começar a organizar o conteúdo."/>
+          ) : null}
+          <div className="activity-module-catalog">
+            <div className="activity-module-catalog__heading">
+              <strong>Módulos cadastrados</strong>
+              <span className="page-count">{builderData?.modules.length??0}</span>
+            </div>
+            {builderLoading?<ListSkeleton rows={2}/>:
+              builderData?.modules.length ? (
+                <div className="activity-module-catalog__list">
+                  {builderData.modules.map(module=>{
+                    const course=builderData.courses.find(item=>item.id===module.course_id);
+                    const count=builderData.activities.filter(activity=>activity.module_id===module.id).length;
+                    return <button type="button" className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id} onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}}>
+                      <span className="activity-module-catalog__icon"><i className="fa-solid fa-layer-group" aria-hidden="true"/></span>
+                      <span className="activity-module-catalog__copy"><strong>{module.title}</strong><small>{course?.name??"Curso"} · {count} atividade(s)</small></span>
+                      <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
+                    </button>;
+                  })}
+                </div>
+              ) : (
+                <p className="form-hint">Nenhum módulo cadastrado ainda.</p>
+              )
+            }
+          </div>
+        </div>
+      </details>
       <details className="activity-accordion">
         <summary className="activity-accordion__summary">
           <span className="activity-accordion__copy">
@@ -391,6 +493,32 @@ export function ActivitiesPage(){
         </section>
       </details>
     </div>
+    {createCourseOpen?<Modal
+      title="Novo curso"
+      description="Crie um curso para organizar os módulos e as atividades."
+      eyebrow="BIBLIOTECA"
+      icon="fa-book-open"
+      className="activity-course-modal"
+      onClose={()=>{if(!creatingCourse)setCreateCourseOpen(false)}}
+      closeOnBackdrop={!creatingCourse}
+      footer={<>
+        <Button type="button" variant="secondary" disabled={creatingCourse} onClick={()=>setCreateCourseOpen(false)}>Cancelar</Button>
+        <Button type="submit" form="activity-create-course-form" isLoading={creatingCourse} loadingLabel="Criando...">Criar curso</Button>
+      </>}
+    >
+      <form id="activity-create-course-form" className="activity-course-form" onSubmit={createCourse}>
+        <FormField label="Nome do curso" htmlFor="course-name">
+          <input id="course-name" value={courseName} onChange={event=>setCourseName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês geral"/>
+        </FormField>
+        <FormField label="Idioma" htmlFor="course-language">
+          <select id="course-language" value={courseLanguage} onChange={event=>setCourseLanguage(event.target.value)}>
+            <option value="en">Inglês</option>
+            <option value="es">Espanhol</option>
+            <option value="pt">Português</option>
+          </select>
+        </FormField>
+      </form>
+    </Modal>:null}
     {selected?<Modal
       title={studentName(selected)}
       description={(selectedActivity?.title??"Atividade")+" · Tentativa "+selected.attempt_number}
