@@ -44,7 +44,18 @@ As próximas alterações no banco devem ser novas migrations versionadas. Não 
 
 ## Publicação do frontend
 
-O código do repositório e o build do GitHub Actions não atualizam automaticamente o Worker. A publicação no Cloudflare ainda precisa ser executada e verificada no URL público. Depois de configurar as variáveis de ambiente, faça um novo build/deploy.
+O repositório contém o workflow manual `.github/workflows/deploy-cloudflare.yml`. Ele executa build e `wrangler deploy`, mas não publica automaticamente em cada commit.
+
+Antes de executá-lo, configure estes **GitHub Actions secrets** em Settings → Secrets and variables → Actions:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+O token Cloudflare deve ter a permissão mínima necessária para editar Workers no account que hospeda `buddyclass`. Guarde-o somente como secret; não o envie por chat nem o coloque no código. Depois, abra Actions → **Deploy Buddy Class to Cloudflare** → Run workflow. Confirme que a execução terminou com sucesso e só então valide o URL público.
+
+O workflow é manual por segurança: commits na branch main não fazem deploy automático.
 
 ## Segurança e validação
 
