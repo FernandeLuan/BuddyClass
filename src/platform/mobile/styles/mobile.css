@@ -111,6 +111,8 @@
 }
 
 
+/* While the Web platform is in phase two, keep the mobile-first experience usable on wide screens. */
 @media (min-width: 1024px) {
-  .mobile-shell { display: none !important; }
+  .mobile-shell { width: min(100%, 920px); }
+  .mobile-shell__content { padding-right: 28px; padding-left: 28px; }
 }
