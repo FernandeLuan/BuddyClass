@@ -26,6 +26,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -58,6 +59,31 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       setError("Não foi possível conectar ao Buddy Class. Verifique a internet e tente novamente.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function signInWithGoogle() {
+    if (!supabase || busy || googleBusy) return;
+    setGoogleBusy(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+
+      if (oauthError) {
+        setError("Não foi possível entrar com Google. Verifique se o provedor Google está ativado no Supabase.");
+        setGoogleBusy(false);
+      }
+    } catch {
+      setError("Não foi possível iniciar o acesso com Google. Verifique sua conexão e tente novamente.");
+      setGoogleBusy(false);
     }
   }
 
@@ -110,7 +136,32 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
               </span>
             </div>
           ) : (
-            <form className="auth-form" onSubmit={submit}>
+            <>
+              {error ? <p className="auth-error" role="alert">{error}</p> : null}
+              {notice ? <p className="auth-success" role="status">{notice}</p> : null}
+
+              <button
+                className="auth-google"
+                type="button"
+                onClick={signInWithGoogle}
+                disabled={busy || googleBusy}
+              >
+                {googleBusy ? (
+                  <span className="auth-google__spinner" aria-hidden="true" />
+                ) : (
+                  <svg className="auth-google__logo" viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z" />
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.08-.4-4.55H24v9.02h12.9c-.58 2.96-2.25 5.47-4.75 7.15l7.35 5.7c4.3-3.97 6.48-9.82 6.48-17.32Z" />
+                    <path fill="#FBBC05" d="M10.54 28.59A14.5 14.5 0 0 1 9.75 24c0-1.59.27-3.13.77-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.88.93 7.55 2.56 10.78l7.98-6.19Z" />
+                    <path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.87-6.13l-7.35-5.7c-2.04 1.37-4.65 2.17-8.52 2.17-6.26 0-11.57-4.22-13.46-9.94l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
+                  </svg>
+                )}
+                <span>{googleBusy ? "Conectando ao Google..." : "Continuar com Google"}</span>
+              </button>
+
+              <div className="auth-divider" role="separator"><span>ou entre com e-mail</span></div>
+
+              <form className="auth-form" onSubmit={submit}>
               <label htmlFor="login-email">E-mail</label>
               <input
                 id="login-email"
@@ -145,9 +196,6 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                 </button>
               </div>
 
-              {error ? <p className="auth-error" role="alert">{error}</p> : null}
-              {notice ? <p className="auth-success" role="status">{notice}</p> : null}
-
               <Button type="submit" isLoading={busy} loadingLabel="Entrando..." className="auth-submit">
                 Entrar
               </Button>
@@ -164,7 +212,8 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
               <p className="auth-form__hint">
                 O acesso é criado pelo administrador. Não há cadastro público.
               </p>
-            </form>
+              </form>
+            </>
           )}
         </div>
       </section>
