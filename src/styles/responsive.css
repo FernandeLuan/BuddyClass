@@ -1,0 +1,90 @@
+@media (max-width: 1023px) {
+  .desktop-sidebar, .desktop-shell { display: none !important; }
+  .mobile-shell { display: block; }
+}
+
+@media (min-width: 1024px) {
+  .mobile-shell { display: none !important; }
+  .desktop-shell { display: block; }
+  .desktop-shell__content > .page-stack, .desktop-shell__content > .feature-page { max-width: 1320px; margin: 0 auto; }
+  .welcome-hero { min-height: 228px; }
+  .dashboard-metrics { max-width: 910px; }
+  .dashboard-columns { align-items: start; }
+}
+
+@media (max-width: 760px) {
+  .auth-screen { display: block; padding: max(18px, env(safe-area-inset-top)) 13px max(18px, env(safe-area-inset-bottom)); }
+  .auth-experience { width: min(100%, 450px); margin: 0 auto; display: flex; flex-direction: column; gap: 0; }
+  .auth-story { display: none; }
+  .auth-card { max-width: 410px; padding: 22px 18px 20px; border-radius: 23px; }
+  .auth-card__mascot { width: 126px; height: 128px; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; }
+  .auth-card__mascot .buddy-mascot--medium { width: 128px; height: 132px; }
+  .auth-card__intro { margin-bottom: 20px; text-align: center; }
+  .auth-card__intro h2 { font-size: 22px; }
+  .auth-card__intro p { font-size: 12px; }
+  .welcome-hero { min-height: 166px; gap: 0; padding: 19px 15px; border-radius: 21px; }
+  .welcome-hero__copy { max-width: 70%; }
+  .welcome-hero h1 { font-size: 25px; letter-spacing: -.7px; }
+  .welcome-hero p { font-size: 11px; line-height: 1.45; }
+  .welcome-hero__action { min-height: 36px; margin-top: 12px; padding: 0 11px; font-size: 10px; }
+  .welcome-hero .buddy-mascot { width: 136px; height: 146px; flex: 0 0 136px; margin: 0 -12px -10px -8px; }
+  .dashboard-metrics { gap: 7px; }
+  .metric-card { min-height: 90px; gap: 6px; padding: 10px 9px; border-radius: 14px; }
+  .metric-card > strong { font-size: 21px; }
+  .metric-card > span:last-child { font-size: 9px; }
+  .metric-card__icon { width: 31px; height: 31px; font-size: 13px; }
+  .page-stack, .feature-page { gap: 17px; }
+  .section-heading h2 { font-size: 16px; }
+  .section-heading > button { font-size: 10px; }
+  .dashboard-columns { grid-template-columns: 1fr; gap: 15px; }
+  .feature-panel { padding: 14px; border-radius: 16px; }
+  .agenda-layout, .classes-layout { grid-template-columns: 1fr; gap: 14px; }
+  .form-panel { position: static; }
+  .more-grid { grid-template-columns: 1fr; gap: 9px; }
+  .more-card { min-height: 76px; padding: 12px; }
+  .page-heading h1 { font-size: 24px; }
+  .page-heading p { font-size: 11px; }
+  .student-row, .session-row, .class-row { gap: 8px; }
+  .student-row__copy strong, .session-row__copy strong, .class-row__copy strong { font-size: 12px; }
+  .student-row__copy small, .session-row__copy small, .class-row__copy small { font-size: 9px; }
+  .status-pill { min-height: 23px; padding: 4px 7px; font-size: 9px; }
+  .skeleton-dashboard__metrics { gap: 7px; }
+  .skeleton-card--metric { min-height: 90px; padding: 10px; }
+  .student-welcome { padding: 16px; }
+  .student-welcome__card { padding: 25px 18px; border-radius: 22px; }
+}
+
+@media (max-width: 390px) {
+  .mobile-shell__header { padding-right: 10px; padding-left: 10px; }
+  .mobile-shell__account > span { max-width: 78px; font-size: 9px; }
+  .mobile-shell__brand-copy strong { font-size: 14px; }
+  .mobile-shell__brand-copy small { font-size: 8px; }
+  .mobile-shell__content { padding-right: 11px; padding-left: 11px; }
+  .mobile-bottom-nav { left: 7px; right: 7px; width: calc(100% - 14px); padding: 5px; }
+  .mobile-bottom-nav__item { min-height: 54px; font-size: 8px; }
+  .mobile-bottom-nav__item i { font-size: 15px; }
+  .welcome-hero { min-height: 158px; padding: 17px 13px; }
+  .welcome-hero__copy { max-width: 72%; }
+  .welcome-hero h1 { font-size: 22px; }
+  .welcome-hero p { font-size: 10px; }
+  .welcome-hero .buddy-mascot { width: 122px; height: 136px; flex-basis: 122px; }
+  .metric-card > span:last-child { font-size: 8px; }
+  .student-row__copy small, .session-row__copy small, .class-row__copy small { max-width: 160px; }
+}
+
+@media (max-width: 360px) {
+  .mobile-shell__account > span { display: none; }
+  .auth-card { padding-right: 15px; padding-left: 15px; }
+  .dashboard-metrics { gap: 5px; }
+  .metric-card { padding: 8px 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+  .skeleton-block { animation: none !important; }
+}
