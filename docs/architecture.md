@@ -70,7 +70,7 @@ O desenvolvimento é **mobile-first**. A primeira experiência entregue é a do 
 - EmptyState: estados sem conteúdo.
 - Skeleton, DashboardSkeleton, ListSkeleton e FormSkeleton: placeholders com aria-busy.
 - MascotLoading: carregamento global de autenticação e perfil.
-- BuddyMascot3D: cena procedural Three.js via React Three Fiber; não é um PNG ou WebP animado.
+- BuddyMascot: imagem WebP estática compartilhada entre as telas, cabeçalho e carregamento.
 
 ## Buddy
 

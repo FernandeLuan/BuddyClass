@@ -40,7 +40,7 @@ CasaDoOleiro foi consultado como referência de experiência, sem reutilizar aut
 - Primeiro professor: criar a identidade em Supabase Authentication → Users e executar o script \`supabase/operations/01-promote-initial-admin.sql\` com o e-mail correspondente.
 - O trigger do banco cria novos perfis como student. Uma conta sem promoção admin autentica como aluno e não acessa a gestão.
 - Variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY ainda precisam ser confirmadas no ambiente de build/publicação.
-- O build React/Vite está verde no GitHub Actions (run 49050862073, success). O Worker/Cloudflare e o novo mascote ainda precisam de verificação visual no Safari/iPhone após o build conectado ao GitHub.
+- O build React/Vite da revisão funcional passou no GitHub Actions (run 49057741981, success). O Worker/Cloudflare e a renderização ainda precisam de verificação visual em Safari/iPhone.
 - Nenhum teste ponta a ponta foi executado com contas reais distintas contra Auth/RLS.
 - Web ainda não recebeu suas próprias telas; é uma segunda fase.
 
