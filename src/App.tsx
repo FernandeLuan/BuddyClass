@@ -276,7 +276,6 @@ export default function App() {
           fullName={profile.full_name}
           userId={session.user.id}
           section={studentPage}
-          onNavigate={navigateStudent}
           focusEvaluationId={studentFocusEvaluationId}
         />
       </StudentAppShell>

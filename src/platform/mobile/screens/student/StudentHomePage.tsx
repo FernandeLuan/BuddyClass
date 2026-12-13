@@ -22,7 +22,7 @@ type LearningData={
   evaluations:Evaluation[];
   moduleReleases:{activity_id:string;class_id:string;module_id:string}[];
 };
-type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;onNavigate:(page:StudentPage)=>void;focusEvaluationId:string|null};
+type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null};
 
 function parseAnswers(value:string):Record<string,string>{
   try{const parsed=JSON.parse(value) as unknown;if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy submission */}
@@ -80,7 +80,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   </article>;
 }
 
-export function StudentHomePage({fullName,userId,section,onNavigate,focusEvaluationId}:StudentHomePageProps){
+export function StudentHomePage({fullName,userId,section,focusEvaluationId}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>("student:learning:"+userId,async()=>{
     if(!supabase)throw new Error("Supabase não configurado.");
     const {data:enrollments,error:enrollmentError}=await supabase.from("enrollments")
