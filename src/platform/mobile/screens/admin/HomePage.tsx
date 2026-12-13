@@ -84,7 +84,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
         starts_at: string;
         duration_minutes: number;
         meet_url: string | null;
-        class: { name: string } | null;
+        class: Array<{ name: string }> | null;
       }>;
 
       return {
@@ -97,7 +97,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
           starts_at: item.starts_at,
           duration_minutes: item.duration_minutes,
           meet_url: item.meet_url,
-          class_name: item.class?.name ?? "Turma",
+          class_name: item.class?.[0]?.name ?? "Turma",
         })),
       };
     },
