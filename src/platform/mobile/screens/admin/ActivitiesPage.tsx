@@ -5,96 +5,120 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
-import { useCachedQuery } from "../../../../lib/queryCache";
+import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 
-type UnitVersion={id:string;unit_id:string;version_number:number;unit:{title:string;module_id:string}[]|null};
-type ClassOption={id:string;name:string};
-type Item={id:string;item_type:string;prompt:string;context:string|null;position:number;activity_item_keys:{expected_answer:string;alternate_answers:unknown;notes:string|null}[]|null};
-type Activity={id:string;title:string;instructions:string;activity_type:string;unit_version_id:string;due_at:string|null;activity_items:Item[]};
-type ResponseRow={id:string;activity_id:string;response_text:string;attempt_number:number;submitted_at:string;activity:{title:string;instructions:string;activity_items:Item[]}[]|null;enrollment:{student_id:string}[]|null;evaluation_attempts:{id:string;result:string;feedback:string;evaluator:string;published_at:string|null;ai_suggestion:unknown}[]|null};
-type Student={id:string;full_name:string};
+type Item = { id:string; item_type:string; prompt:string; context:string|null; position:number; answer_key:{expected_answer:string;notes:string|null}[]|null };
+type ResponseRow = {
+  id:string; activity_id:string; response_text:string; attempt_number:number; submitted_at:string;
+  activity:{title:string;instructions:string;activity_items:Item[]}[]|null;
+  enrollment:{student_id:string}[]|null;
+  evaluation_attempts:{id:string;evaluator:string;published_at:string|null}[]|null;
+};
+type DraftItem = { item_type:"vocabulary"|"sentence"|"open"; prompt:string; context:string; expected_answer:string; notes:string };
+type Data = {
+  versions:{id:string;unit_id:string;version_number:number;unit:{title:string}[]|null}[];
+  classes:{id:string;name:string}[];
+  activities:{id:string;title:string;activity_type:string}[];
+  responses:ResponseRow[];
+  students:{id:string;full_name:string}[];
+};
+function answersFrom(text:string):Record<string,string>{
+  try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
+  return {answer:text};
+}
 
 export function ActivitiesPage(){
- const {data,isLoading,error,refetch}=useCachedQuery<{versions:UnitVersion[];classes:ClassOption[];responses:ResponseRow[];students:Student[]}>("admin:pedagogical-queue",async()=>{
-  if(!supabase)throw new Error("Supabase não configurado.");
-  const [v,c,r]=await Promise.all([
-   supabase.from("unit_versions").select("id,unit_id,version_number,unit:units(title,module_id)").order("published_at",{ascending:false}),
-   supabase.from("classes").select("id,name").order("name"),
-   supabase.from("student_responses").select("id,activity_id,response_text,attempt_number,submitted_at,activity:activities(title,instructions,activity_items(id,item_type,prompt,context,position,activity_item_keys(expected_answer,alternate_answers,notes))),enrollment:enrollments(student_id),evaluation_attempts(id,result,feedback,evaluator,published_at,ai_suggestion)").order("submitted_at",{ascending:false}).limit(100)
-  ]);
-  for(const q of [v,c,r])if(q.error)throw q.error;
-  const ids=[...new Set((r.data??[]).flatMap((x:any)=>(x.enrollment??[]).map((e:any)=>e.student_id)))];
-  const p=ids.length?await supabase.from("profiles").select("id,full_name").in("id",ids):{data:[],error:null};
-  if(p.error)throw p.error;
-  return {versions:(v.data??[]) as unknown as UnitVersion[],classes:(c.data??[]) as ClassOption[],responses:(r.data??[]) as unknown as ResponseRow[],students:(p.data??[]) as Student[]};
- },30000);
- const [title,setTitle]=useState("");const [instructions,setInstructions]=useState("");const [versionId,setVersionId]=useState("");const [classId,setClassId]=useState("");const [kind,setKind]=useState("preparation");const [itemLines,setItemLines]=useState("");const [dueAt,setDueAt]=useState("");
- const [creating,setCreating]=useState(false);const [selected,setSelected]=useState<ResponseRow|null>(null);const [result,setResult]=useState("review");const [feedback,setFeedback]=useState("");const [saving,setSaving]=useState(false);const [aiLoading,setAiLoading]=useState(false);const [notice,setNotice]=useState("");
- const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data]);
- const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.published_at));
- const name=(r:ResponseRow)=>students.get(r.enrollment?.[0]?.student_id??"")??"Aluno";
- async function createActivity(e:FormEvent){
-  e.preventDefault();if(!supabase||!versionId||!classId)return;setCreating(true);setNotice("");
-  try{
-   const lines=itemLines.split("\n").map(x=>x.trim()).filter(Boolean);
-   const items=lines.map(line=>{const [prompt,...rest]=line.split("|");const answer=rest.join("|").trim();if(!prompt.trim()||!answer)throw new Error("Use uma linha por item no formato: pergunta | resposta esperada.");return {item_type:kind==="preparation"?"vocabulary":kind==="assessment"?"sentence":"open",prompt:prompt.trim(),expected_answer:answer};});
-   const {data:activityId,error:createError}=await supabase.rpc("create_activity_with_items",{p_unit_version_id:versionId,p_title:title.trim(),p_instructions:instructions.trim(),p_activity_type:kind,p_due_at:dueAt?new Date(dueAt).toISOString():null,p_items:items});
-   if(createError)throw createError;
-   const version=data?.versions.find(v=>v.id===versionId);if(!version)throw new Error("Versão da unidade não encontrada.");
-   const {error:releaseError}=await supabase.rpc("release_unit_to_class",{p_unit_id:version.unit_id,p_class_id:classId});
-   if(releaseError)throw releaseError;
-   setTitle("");setInstructions("");setItemLines("");setDueAt("");setNotice("Atividade criada e unidade liberada individualmente para os alunos matriculados na turma.");
-   await refetch();
-  }catch(e){setNotice(describeSupabaseError("Criação da atividade",e));}
-  finally{setCreating(false);}
- }
- async function suggestAI(){
-  if(!supabase||!selected)return;setAiLoading(true);setNotice("");
-  try{
-   const a=selected.activity?.[0];const items=a?.activity_items??[];
-   const expected=items.map(i=>({prompt:i.prompt,answer:i.activity_item_keys?.[0]?.expected_answer,alternatives:i.activity_item_keys?.[0]?.alternate_answers,notes:i.activity_item_keys?.[0]?.notes}));
-   const {data:s,error}=await supabase.functions.invoke("suggest-evaluation",{body:{activityTitle:a?.title??"Atividade",instructions:a?.instructions??"",expectedAnswer:expected,response:selected.response_text}});
-   if(error)throw error;if(s?.error)throw new Error(s.message??s.error);
-   setResult(s.result);setFeedback(s.feedback+"\n\nCorreção sugerida: "+s.suggestedCorrection);
-   setNotice("Sugestão gerada. Revise os critérios e o feedback antes de publicar.");
-  }catch(e){setNotice(describeSupabaseError("Assistência por IA",e));}
-  finally{setAiLoading(false);}
- }
- async function publish(e:FormEvent){
-  e.preventDefault();if(!supabase||!selected||!feedback.trim())return;setSaving(true);setNotice("");
-  try{
-   const {data:auth}=await supabase.auth.getUser();if(!auth.user)throw new Error("Sessão expirada.");
-   const {error}=await supabase.from("evaluation_attempts").insert({response_id:selected.id,result,feedback:feedback.trim(),evaluator:"teacher",created_by:auth.user.id,published_at:new Date().toISOString()});
-   if(error)throw error;
-   setSelected(null);setFeedback("");setNotice("Correção publicada. A notificação foi gerada automaticamente para o aluno.");await refetch();
-  }catch(e){setNotice(describeSupabaseError("Publicação da correção",e));}
-  finally{setSaving(false);}
- }
- return <section className="feature-page"><PageTitle title="Atividades" count={pending.length} countLabel="para corrigir"/>
-  {notice?<p className="inline-error" role="status">{notice}</p>:null}
-  <div className="classes-layout">
-   <form className="feature-panel form-panel" onSubmit={createActivity}>
-    <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-file-circle-plus"/></span><div><h2>Nova atividade</h2></div></div>
-    <label htmlFor="activity-title">Título</label><input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} required maxLength={160}/>
-    <label htmlFor="activity-instructions">Instruções</label><textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} required/>
-    <label htmlFor="activity-kind">Objetivo pedagógico</label><select id="activity-kind" value={kind} onChange={e=>setKind(e.target.value)}><option value="preparation">Preparação pré-aula</option><option value="practice">Prática</option><option value="assessment">Avaliação</option></select>
-    <label htmlFor="activity-items">Itens individuais (uma linha por item: pergunta | resposta esperada)</label><textarea id="activity-items" rows={6} value={itemLines} onChange={e=>setItemLines(e.target.value)} required placeholder={"book | livro\nwindow | janela\nI study English. | Eu estudo inglês."}/>
-    <label htmlFor="activity-version">Unidade</label><select id="activity-version" value={versionId} onChange={e=>setVersionId(e.target.value)} required><option value="">Selecione uma unidade</option>{(data?.versions??[]).map(v=><option key={v.id} value={v.id}>{v.unit?.[0]?.title??"Unidade"} · v{v.version_number}</option>)}</select>
-    <label htmlFor="activity-class">Liberar para turma</label><select id="activity-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione uma turma</option>{(data?.classes??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
-    <label htmlFor="activity-due">Prazo (opcional)</label><input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
-    <Button type="submit" isLoading={creating} loadingLabel="Criando...">Criar e liberar</Button>
-   </form>
-   <section className="feature-panel"><div className="panel-heading"><div><span className="section-heading__eyebrow">RESPOSTAS INDIVIDUAIS</span><h2>Fila de correção</h2></div><span className="page-count">{pending.length}</span></div>
-    {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:!pending.length?<EmptyState icon="fa-check-circle" title="Nenhuma resposta pendente" description="As respostas de cada aluno aparecerão aqui individualmente."/>:
-     <div className="student-list">{pending.map(r=><button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback("");setNotice("");}}><span className="student-row__avatar"><i className="fa-solid fa-file-pen"/></span><span className="student-row__copy"><strong>{name(r)}</strong><small>{r.activity?.[0]?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className="status-pill">Corrigir</span></button>)}</div>}
-   </section>
-  </div>
-  {selected?<section className="feature-panel evaluation-panel"><div className="panel-heading"><div><span className="section-heading__eyebrow">CORREÇÃO INDIVIDUAL</span><h2>{name(selected)}</h2></div><button type="button" className="icon-button" onClick={()=>setSelected(null)} aria-label="Fechar"><i className="fa-solid fa-xmark"/></button></div>
-   <p><strong>{selected.activity?.[0]?.title}</strong></p><p>{selected.activity?.[0]?.instructions}</p>
-   {(selected.activity?.[0]?.activity_items??[]).map(i=><div className="student-answer" key={i.id}><span>{i.item_type==="vocabulary"?"VOCABULÁRIO":"ITEM"} · {i.prompt}</span><p>{i.context??""}</p><small>Resposta esperada: {i.activity_item_keys?.[0]?.expected_answer??"—"}</small></div>)}
-   <div className="student-answer"><span>RESPOSTA ENVIADA</span><p>{selected.response_text}</p></div>
-   <Button type="button" variant="secondary" isLoading={aiLoading} loadingLabel="Analisando..." onClick={suggestAI}>Sugerir correção com IA</Button>
-   <form className="form-panel" onSubmit={publish}><label htmlFor="evaluation-result">Resultado</label><select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select><label htmlFor="evaluation-feedback">Feedback final</label><textarea id="evaluation-feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} required maxLength={6000}/><Button type="submit" isLoading={saving} loadingLabel="Publicando...">Publicar correção e notificar aluno</Button></form>
-  </section>:null}
- </section>;
+  const {data,isLoading,error,refetch}=useCachedQuery<Data>("admin:activities",async()=>{
+    if(!supabase)throw new Error("Supabase não configurado.");
+    const [versions,classes,activities,responses]=await Promise.all([
+      supabase.from("unit_versions").select("id,unit_id,version_number,unit:units(title)").order("published_at",{ascending:false}),
+      supabase.from("classes").select("id,name").order("name"),
+      supabase.from("activities").select("id,title,activity_type").order("position"),
+      supabase.from("student_responses").select("id,activity_id,response_text,attempt_number,submitted_at,activity:activities(title,instructions,activity_items(id,item_type,prompt,context,position,answer_key:activity_item_keys(expected_answer,notes))),enrollment:enrollments(student_id),evaluation_attempts(id,evaluator,published_at)").order("submitted_at",{ascending:false}).limit(150),
+    ]);
+    for(const q of [versions,classes,activities,responses])if(q.error)throw q.error;
+    const studentIds=[...new Set((responses.data??[]).flatMap((r:any)=>(r.enrollment??[]).map((e:any)=>e.student_id)))];
+    const profiles=studentIds.length?await supabase.from("profiles").select("id,full_name").in("id",studentIds):{data:[],error:null};
+    if(profiles.error)throw profiles.error;
+    return {versions:(versions.data??[]) as unknown as Data["versions"],classes:(classes.data??[]) as Data["classes"],activities:(activities.data??[]) as Data["activities"],responses:(responses.data??[]) as unknown as ResponseRow[],students:(profiles.data??[]) as Data["students"]};
+  },30000);
+  const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [versionId,setVersionId]=useState(""); const [classId,setClassId]=useState(""); const [activityType,setActivityType]=useState("word_bank"); const [dueAt,setDueAt]=useState("");
+  const [items,setItems]=useState<DraftItem[]>([{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]);
+  const [creating,setCreating]=useState(false); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false); const [notice,setNotice]=useState(""); const [isError,setIsError]=useState(false);
+  const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
+  const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
+  const studentName=(r:ResponseRow)=>students.get(r.enrollment?.[0]?.student_id??"")??"Aluno";
+  function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
+  async function createActivity(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||!versionId||!classId)return;
+    setCreating(true);setNotice("");setIsError(false);
+    try{
+      if(items.some(i=>!i.prompt.trim()||!i.expected_answer.trim()))throw new Error("Preencha o enunciado e o gabarito de todos os itens.");
+      const version=data?.versions.find(v=>v.id===versionId);if(!version)throw new Error("Selecione uma unidade válida.");
+      const released=await supabase.rpc("release_unit_to_class",{p_unit_id:version.unit_id,p_class_id:classId});if(released.error)throw released.error;
+      const created=await supabase.rpc("create_activity_with_items",{p_unit_version_id:versionId,p_title:title.trim(),p_instructions:instructions.trim(),p_activity_type:activityType,p_due_at:dueAt?new Date(dueAt).toISOString():null,p_items:items.map(i=>({item_type:i.item_type,prompt:i.prompt.trim(),context:i.context.trim()||null,expected_answer:i.expected_answer.trim(),notes:i.notes.trim()||null}))});
+      if(created.error)throw created.error;
+      setTitle("");setInstructions("");setDueAt("");setItems([{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]);
+      invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");await refetch();setNotice("Atividade criada e liberada para a turma.");
+    }catch(e){setNotice(describeSupabaseError("Criação da atividade",e));setIsError(true)}finally{setCreating(false)}
+  }
+  async function suggestWithAI(){
+    if(!supabase||!selected)return;setAiLoading(true);setNotice("");setIsError(false);
+    try{
+      const {data:response,error:fnError}=await supabase.functions.invoke("suggest-evaluation",{body:{response_id:selected.id}});
+      if(fnError)throw fnError;if(response?.error)throw new Error(response.message??response.error);
+      const suggestion=response?.suggestion;if(!suggestion||!["correct","almost","review"].includes(suggestion.result)||typeof suggestion.feedback!=="string")throw new Error("Resposta inválida da IA.");
+      const detail=Array.isArray(suggestion.item_feedback)?suggestion.item_feedback.map((i:{feedback?:string;suggested_answer?:string},n:number)=>`${n+1}. ${i.feedback??""}${i.suggested_answer?"\nSugestão: "+i.suggested_answer:""}`).join("\n\n"):"";
+      setResult(suggestion.result);setFeedback(suggestion.feedback+(detail?"\n\nAnálise por item:\n"+detail:""));setNotice("Sugestão gerada. Revise antes de enviar.");
+    }catch(e){setNotice(describeSupabaseError("Sugestão da IA",e));setIsError(true)}finally{setAiLoading(false)}
+  }
+  async function publish(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(!supabase||!selected||!feedback.trim())return;setSaving(true);setNotice("");setIsError(false);
+    try{
+      const {data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user)throw new Error("Sessão expirada.");
+      const {error:insertError}=await supabase.from("evaluation_attempts").insert({response_id:selected.id,result,feedback:feedback.trim(),evaluator:"teacher",created_by:auth.user.id,published_at:new Date().toISOString()});
+      if(insertError)throw insertError;setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();setNotice("Correção enviada. O aluno receberá uma notificação.");
+    }catch(e){setNotice(describeSupabaseError("Envio da correção",e));setIsError(true)}finally{setSaving(false)}
+  }
+  return <section className="feature-page">
+    <PageTitle title="Atividades" count={pending.length} countLabel="para corrigir"/>
+    {notice?<p className={isError?"inline-error":"inline-success"} role="status">{notice}</p>:null}
+    <div className="activities-layout">
+      <form className="feature-panel activity-builder" onSubmit={createActivity}>
+        <div className="form-panel__heading"><span className="form-panel__icon"><i className="fa-solid fa-file-circle-plus"/></span><div><h2>Nova atividade</h2><small>O aluno responde a cada item individualmente.</small></div></div>
+        <label htmlFor="activity-title">Título</label><input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required/>
+        <label htmlFor="activity-instructions">Instruções</label><textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={6000} required placeholder="Ex.: traduza cada palavra e depois as frases."/>
+        <label htmlFor="activity-type">Formato</label><select id="activity-type" value={activityType} onChange={e=>setActivityType(e.target.value)}><option value="word_bank">Banco de palavras</option><option value="translation">Tradução</option><option value="sentence_building">Construção de frases</option><option value="question_answer">Perguntas e respostas</option><option value="listening">Listening</option><option value="conversation">Conversação</option><option value="review">Revisão</option></select>
+        <label htmlFor="activity-version">Unidade</label><select id="activity-version" value={versionId} onChange={e=>setVersionId(e.target.value)} required><option value="">Selecione</option>{(data?.versions??[]).map(v=><option key={v.id} value={v.id}>{v.unit?.[0]?.title??"Unidade"} · v{v.version_number}</option>)}</select>
+        <label htmlFor="activity-class">Turma</label><select id="activity-class" value={classId} onChange={e=>setClassId(e.target.value)} required><option value="">Selecione</option>{(data?.classes??[]).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        <label htmlFor="activity-due">Prazo (opcional)</label><input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
+        <div className="activity-items-heading"><strong>Itens e gabarito privado</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,{item_type:"vocabulary",prompt:"",context:"",expected_answer:"",notes:""}]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar</button></div>
+        {items.map((item,index)=><article className="activity-item-editor" key={index}>
+          <div className="activity-item-editor__top"><strong>Item {index+1}</strong>{items.length>1?<button className="text-button" type="button" onClick={()=>setItems(v=>v.filter((_,i)=>i!==index))}>Remover</button>:null}</div>
+          <label htmlFor={`item-kind-${index}`}>Tipo</label><select id={`item-kind-${index}`} value={item.item_type} onChange={e=>updateItem(index,{item_type:e.target.value as DraftItem["item_type"]})}><option value="vocabulary">Palavra / vocabulário</option><option value="sentence">Frase</option><option value="open">Resposta livre</option></select>
+          <label htmlFor={`item-prompt-${index}`}>Enunciado</label><input id={`item-prompt-${index}`} value={item.prompt} onChange={e=>updateItem(index,{prompt:e.target.value})} maxLength={2000} required/>
+          <label htmlFor={`item-context-${index}`}>Contexto ou dica (opcional)</label><input id={`item-context-${index}`} value={item.context} onChange={e=>updateItem(index,{context:e.target.value})} maxLength={500}/>
+          <label htmlFor={`item-answer-${index}`}>Resposta esperada (só o professor vê)</label><textarea id={`item-answer-${index}`} rows={2} value={item.expected_answer} onChange={e=>updateItem(index,{expected_answer:e.target.value})} maxLength={4000} required/>
+          <label htmlFor={`item-notes-${index}`}>Critério de correção (opcional)</label><input id={`item-notes-${index}`} value={item.notes} onChange={e=>updateItem(index,{notes:e.target.value})} maxLength={1000}/>
+        </article>)}
+        <Button type="submit" isLoading={creating} loadingLabel="Criando..." disabled={!data?.versions.length||!data?.classes.length}>Criar e liberar atividade</Button>
+        {!isLoading&&(!data?.versions.length||!data?.classes.length)?<p className="form-hint">Cadastre ao menos uma unidade e uma turma antes de criar atividades.</p>:null}
+      </form>
+      <section className="feature-panel">
+        <div className="panel-heading"><div><span className="section-heading__eyebrow">RESPOSTAS INDIVIDUAIS</span><h2>Fila de correção</h2></div><span className="page-count">{pending.length}</span></div>
+        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:pending.length===0?<EmptyState icon="fa-check-circle" title="Nenhuma resposta pendente" description="As respostas enviadas pelos alunos aparecerão aqui."/>:
+        <div className="student-list">{pending.map(r=><button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback("");setNotice("");setResult("review")}}>
+          <span className="student-row__avatar"><i className="fa-solid fa-file-pen"/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{r.activity?.[0]?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className="status-pill">Corrigir</span>
+        </button>)}</div>}
+        <div className="activity-created-list"><strong>Atividades criadas</strong>{(data?.activities??[]).map(a=><div className="activity-created-row" key={a.id}><span>{a.title}</span><small>{a.activity_type.replaceAll("_"," ")}</small></div>)}</div>
+      </section>
+    </div>
+    {selected?<section className="feature-panel evaluation-panel">
+      <div className="panel-heading"><div><span className="section-heading__eyebrow">CORREÇÃO INDIVIDUAL</span><h2>{studentName(selected)}</h2></div><button type="button" className="icon-button" onClick={()=>setSelected(null)} aria-label="Fechar"><i className="fa-solid fa-xmark"/></button></div>
+      <p><strong>{selected.activity?.[0]?.title??"Atividade"}</strong> · Tentativa {selected.attempt_number}</p><p>{selected.activity?.[0]?.instructions}</p>
+      <div className="activity-answer-review">{(selected.activity?.[0]?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>ITEM {index+1} · {item.item_type.toUpperCase()}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p><p><b>Gabarito:</b> {item.answer_key?.[0]?.expected_answer??"Não cadastrado"}</p>{item.answer_key?.[0]?.notes?<small>Critério: {item.answer_key[0].notes}</small>:null}</article>})}</div>
+      <Button type="button" variant="secondary" isLoading={aiLoading} loadingLabel="Analisando..." onClick={suggestWithAI}>Sugerir correção com IA</Button>
+      <form className="evaluation-form" onSubmit={publish}><label htmlFor="evaluation-result">Resultado</label><select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select><label htmlFor="evaluation-feedback">Feedback para o aluno</label><textarea id="evaluation-feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} required maxLength={6000}/><Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={!feedback.trim()}>Enviar correção ao aluno</Button></form>
+    </section>:null}
+  </section>;
 }
