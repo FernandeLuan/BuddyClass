@@ -13,6 +13,9 @@ export type Profile = {
   full_name: string;
   role: "admin" | "student";
   phone: string | null;
+  student_profiles?: {
+    account_status: "invited" | "active" | "inactive";
+  } | null;
 };
 
 export type StudentRow = {
