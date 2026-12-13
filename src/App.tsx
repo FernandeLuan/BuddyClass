@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile } from "./app/types";
 import { LoginPage } from "./features/auth/LoginPage";
 import { HomePage } from "./features/admin/pages/HomePage";
