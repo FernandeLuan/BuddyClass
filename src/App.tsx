@@ -11,6 +11,7 @@ import { AgendaPage } from "./platform/mobile/screens/admin/AgendaPage";
 import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
 import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { PlaceholderPage } from "./platform/mobile/screens/admin/PlaceholderPage";
+import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
 import { StudentHomePage } from "./platform/mobile/screens/student/StudentHomePage";
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
@@ -36,6 +37,7 @@ function AdminPageContent({
     case "Mais":
       return <MorePage onNavigate={onNavigate} />;
     case "Atividades":
+      return <ActivitiesPage />;
     case "Biblioteca":
     case "Financeiro":
       return <PlaceholderPage page={page} />;

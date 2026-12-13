@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { mobileNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
 import { BuddyMascot } from "../../../components/mascot/BuddyMascot";
+import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
 
 type MobileAppShellProps = {
   activePage: AdminPage;
@@ -58,6 +59,7 @@ export function MobileAppShell({
           </span>
         </button>
         <div className="mobile-shell__account">
+          <NotificationCenter />
           <span title={displayName}>{displayName}</span>
           <button className="icon-button" type="button" onClick={onSignOut} aria-label="Sair da conta">
             <i className="fa-solid fa-arrow-right-from-bracket" />
