@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../../lib/supabase";
 
 export type NotificationRow = {
@@ -75,20 +76,45 @@ export function NotificationCenter({ onSelect }: NotificationCenterProps) {
 
   useEffect(() => {
     if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const frame = window.requestAnimationFrame(() => closeRef.current?.focus());
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
-        triggerRef.current?.focus();
+        window.requestAnimationFrame(() => triggerRef.current?.focus());
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
+        "button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])",
+      )).filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
+
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
     };
-  }, [open]);
+  }, [open, panelId]);
 
   async function markRead(item: NotificationRow) {
     if (!supabase || !userId || item.is_read) return;
@@ -149,10 +175,10 @@ export function NotificationCenter({ onSelect }: NotificationCenterProps) {
         {unread > 0 ? <span className="notification-count">{unread > 99 ? "99+" : unread}</span> : null}
       </button>
 
-      {open ? (
+      {open && typeof document !== "undefined" ? createPortal(
         <>
           <button type="button" className="notification-backdrop" aria-label="Fechar notificações" onClick={closePanel} />
-          <section id={panelId} className="notification-popover" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+          <section id={panelId} className="notification-popover" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
             <div className="notification-popover__heading">
               <div>
                 <strong id={titleId}>Notificações</strong>
@@ -196,7 +222,8 @@ export function NotificationCenter({ onSelect }: NotificationCenterProps) {
               {loading ? "Atualizando..." : "Atualizar notificações"}
             </button>
           </section>
-        </>
+        </>,
+        document.body,
       ) : null}
     </div>
   );
