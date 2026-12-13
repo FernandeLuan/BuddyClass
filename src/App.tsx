@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile } from "./app/types";
+import { navigateWithTransition } from "./app/navigation";
 import { LoginPage } from "./features/auth/LoginPage";
 import { HomePage } from "./features/admin/pages/HomePage";
 import { StudentsPage } from "./features/admin/pages/StudentsPage";
@@ -78,6 +79,7 @@ export default function App() {
   const [profileLoading, setProfileLoading] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [page, setPage] = useState<AdminPage>("Início");
+  const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
 
   useEffect(() => {
     if (!supabase) {
@@ -159,7 +161,7 @@ export default function App() {
   }
 
   if (!session) {
-    return <LoginPage onSignedIn={() => setPage("Início")} />;
+    return <LoginPage onSignedIn={() => navigate("Início")} />;
   }
 
   if (profileError) {
@@ -176,7 +178,7 @@ export default function App() {
 
   const displayName = profile.full_name || session.user.email || "Professor";
   const content = (
-    <AdminPageContent page={page} displayName={displayName} onNavigate={setPage} />
+    <AdminPageContent page={page} displayName={displayName} onNavigate={navigate} />
   );
 
   return isDesktop ? (
