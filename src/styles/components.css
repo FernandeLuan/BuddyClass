@@ -534,3 +534,23 @@
 @media (max-width: 360px) {
   .form-datetime-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Compact page title: preserve clear hierarchy without repetitive intro copy. */
+.page-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  margin: 0 0 2px;
+}
+.page-title h1 {
+  margin: 0;
+  color: var(--ink);
+  font: 800 23px/1.15 var(--font-heading);
+  letter-spacing: -.55px;
+}
+@media (max-width: 760px) {
+  .page-title h1 { font-size: 21px; }
+}

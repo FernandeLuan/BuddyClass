@@ -146,11 +146,32 @@
 /* Prevent iOS Safari from zooming when a date/time control receives focus. */
 .form-datetime-grid input[type="date"],
 .form-datetime-grid input[type="time"] {
-  font-size: 16px !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
+  font-size: 16px;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
   -webkit-appearance: none;
   appearance: none;
+}
+
+
+/* Keyboard and assistive-technology users can skip persistent navigation. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  transform: translateY(-160%);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--primary-dark);
+  box-shadow: var(--shadow-card);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.skip-link:focus {
+  transform: translateY(0);
 }
