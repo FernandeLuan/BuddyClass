@@ -37,7 +37,7 @@ type Data = {
   students:{id:string;full_name:string}[];
 };
 function moduleNumber(position:number){return String(position).padStart(2,"0")}
-function moduleTopic(title:string){return /^m[oó]dulo\\s+\\d+$/i.test(title.trim())?"":title.trim()}
+function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function answersFrom(text:string):Record<string,string>{
   try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
   return {answer:text};
@@ -461,7 +461,7 @@ export function ActivitiesPage(){
                   return (
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
                       <div className="activity-class-group__heading">
-                        <div><strong>{moduleRowTopic(moduleRow.title)||"Módulo "+moduleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {moduleNumber(moduleRow.position)}</small></div>
+                        <div><strong>{moduleTopic(moduleRow.title)||"Módulo "+moduleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {moduleNumber(moduleRow.position)}</small></div>
                         <span className="status-pill status-pill--active">{moduleActivities.length} atividade(s)</span>
                       </div>
                       {pairBatches.length ? (

@@ -439,7 +439,7 @@ export function ClassesPage() {
                   {detail.modules.map((linked) => {
                     const module = modules.find((item) => item.id === linked.module_id);
                     const course = module ? courses.find((item) => item.id === module.course_id) : undefined;
-                    const defaultTitle = module ? /^m[oó]dulo\\s+\\d+$/i.test(module.title.trim()) : false;
+                    const defaultTitle = module ? /^m[oó]dulo\s+\d+$/i.test(module.title.trim()) : false;
                     return <span className="class-module-chip" key={linked.module_id}>
                       <strong>{module ? String(module.position).padStart(2,"0") : "—"}</strong>
                       <span>{module ? (defaultTitle ? "Módulo" : module.title) : "Não localizado"}</span>
@@ -492,7 +492,7 @@ export function ClassesPage() {
                   </div>
                   <div className="class-module-picker__options">
                     {courseModules.map((module) => {
-                      const topic = /^m[oó]dulo\\s+\\d+$/i.test(module.title.trim()) ? "" : module.title;
+                      const topic = /^m[oó]dulo\s+\d+$/i.test(module.title.trim()) ? "" : module.title;
                       return (
                         <label className="class-module-picker__option" key={module.id}>
                           <input type="checkbox" checked={selectedModuleIds.includes(module.id)} onChange={() => toggleModuleSelection(module.id)}/>
