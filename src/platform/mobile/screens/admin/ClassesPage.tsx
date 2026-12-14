@@ -14,6 +14,13 @@ import { PageTitle } from "../../../../components/ui/PageTitle";
 
 type ClassesPageProps = { onBack: () => void };
 
+function classStatusLabel(status:string){
+  if(status==="active")return "Ativa";
+  if(status==="paused")return "Pausada";
+  if(status==="ended")return "Encerrada";
+  return "Planejada";
+}
+
 export function ClassesPage({ onBack }: ClassesPageProps) {
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
@@ -393,6 +400,22 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           className="class-detail-modal"
           onClose={() => setSelectedClass(null)}
         >
+          <section className="class-status-panel">
+            <div>
+              <strong>Situação da turma</strong>
+              <small>Altere o status sem precisar procurar o menu geral de ações.</small>
+            </div>
+            <div className="class-status-panel__actions">
+              <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
+              <Button type="button" variant="secondary" onClick={()=>{
+                const current=selectedClass;
+                setSelectedClass(null);
+                openEditClass(current);
+              }}>
+                <i className="fa-solid fa-pen" aria-hidden="true"/> Alterar situação
+              </Button>
+            </div>
+          </section>
           <div className="class-detail-sections">
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
