@@ -58,7 +58,7 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   published: {
     eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
     title: "Atividades cadastradas",
-    description: "Organize os lotes e libere o conteúdo para cada turma.",
+    description: "Consulte, edite e libere cada atividade para as turmas.",
   },
 };
 
@@ -633,7 +633,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
             ) : !publicationTargets.length ? (
               <EmptyState icon="fa-triangle-exclamation" title="Não encontramos vínculos válidos" description="Revise os módulos vinculados às turmas para continuar com a publicação."/>
             ) : !hasPublicationActivities ? (
-              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre a primeira atividade em Nova atividade. Depois, monte os lotes para liberar o conteúdo às turmas."/>
+              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre a primeira atividade em Nova atividade. Depois, selecione a turma e libere o conteúdo diretamente."/>
             ) : (
               <div className="activity-release-board__classes">
                 {publicationTargets.map(({classRow,moduleRow}) => {
