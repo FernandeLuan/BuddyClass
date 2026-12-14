@@ -10,7 +10,7 @@ export function MorePage({ onNavigate }: MorePageProps) {
   return (
     <section className="feature-page">
       <PageTitle title="Mais" />
-      <div className="more-grid">
+      <div className="more-grid activity-hub-grid">
         {moreNavigation.map((item) => (
           <button className="more-card" type="button" key={item.page} onClick={() => onNavigate(item.page)}>
             <span className="more-card__icon"><i className={"fa-solid " + item.icon} /></span>
