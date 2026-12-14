@@ -526,13 +526,6 @@
   font-size:12px;
   line-height:1.45;
 }
-.mobile-shell--admin .activity-module-next-number {
-  width:54px;
-  height:54px;
-  flex-basis:54px;
-  border-radius:15px;
-  font-size:21px;
-}
 .mobile-shell--admin .activity-module-create {
   gap:14px;
 }
@@ -659,37 +652,10 @@
   .mobile-shell--admin .activity-module-create-card__heading small {
     font-size:11px;
   }
-  .mobile-shell--admin .activity-module-next-number {
-    width:48px;
-    height:48px;
-    flex-basis:48px;
-    font-size:19px;
-  }
 }
 
 
 /* Keep course create/edit/archive controls exactly the same size on phones. */
-.mobile-shell--admin .activity-course-actions {
-  grid-template-columns:repeat(3,40px);
-  gap:4px;
-}
-.mobile-shell--admin .activity-course-actions > .ui-button,
-.mobile-shell--admin .activity-course-actions .activity-module-create__course-button {
-  box-sizing:border-box;
-  width:40px !important;
-  min-width:40px !important;
-  max-width:40px !important;
-  height:44px !important;
-  min-height:44px !important;
-  max-height:44px !important;
-  padding:0 !important;
-}
-.mobile-shell--admin .activity-course-actions > .ui-button > span {
-  display:grid;
-  width:100%;
-  height:100%;
-  place-items:center;
-}
 
 
 /* Canonical sizing for three-card summary rows across mobile screens. */

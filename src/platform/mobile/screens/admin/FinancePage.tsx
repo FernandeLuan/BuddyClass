@@ -115,8 +115,6 @@ export function FinancePage() {
     { pending: 0, overdue: 0, paid: 0, canceled: 0, counts: { pending: 0, overdue: 0, paid: 0, canceled: 0 } },
   ), [charges, today]);
 
-  const totalValue = totals.pending + totals.overdue + totals.paid + totals.canceled;
-  const percent = (value: number) => totalValue > 0 ? (value / totalValue * 100) + "%" : "0%";
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
   const overdueCount = totals.counts.overdue;
   const unpaidCount = totals.counts.pending;
@@ -292,27 +290,27 @@ export function FinancePage() {
 
       {!isLoading && !loadError ? (
         <>
-          <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
-            <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
-              <span className="overview-stat__copy">
+          <div className="dashboard-metrics finance-overview" aria-label="Resumo financeiro">
+            <button type="button" className={"metric-card metric-card--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
+              <span className="metric-card__top">
+                <span className="metric-card__icon metric-card__icon--amber" aria-hidden="true"><i className="fa-solid fa-clock" /></span>
                 <strong>{formatMoney(totals.pending, "BRL")}</strong>
-                <small>Em aberto</small>
               </span>
-              <span className="overview-stat__track"><i style={{ width: percent(totals.pending) }} /></span>
+              <span>Em aberto</span>
             </button>
-            <button type="button" className={"overview-stat overview-stat--violet overview-stat--interactive" + (filter==="overdue" ? " is-selected" : "")} aria-pressed={filter==="overdue"} onClick={()=>{setFilter(current=>current==="overdue"?"all":"overdue");setDraftFilter(current=>current==="overdue"?"all":"overdue");}}>
-              <span className="overview-stat__copy">
+            <button type="button" className={"metric-card metric-card--interactive" + (filter==="overdue" ? " is-selected" : "")} aria-pressed={filter==="overdue"} onClick={()=>{setFilter(current=>current==="overdue"?"all":"overdue");setDraftFilter(current=>current==="overdue"?"all":"overdue");}}>
+              <span className="metric-card__top">
+                <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-triangle-exclamation" /></span>
                 <strong>{formatMoney(totals.overdue, "BRL")}</strong>
-                <small>Em atraso</small>
               </span>
-              <span className="overview-stat__track"><i style={{ width: percent(totals.overdue) }} /></span>
+              <span>Em atraso</span>
             </button>
-            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
-              <span className="overview-stat__copy">
+            <button type="button" className={"metric-card metric-card--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
+              <span className="metric-card__top">
+                <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check" /></span>
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
-                <small>Já pago</small>
               </span>
-              <span className="overview-stat__track"><i style={{ width: percent(totals.paid) }} /></span>
+              <span>Já pago</span>
             </button>
           </div>
 

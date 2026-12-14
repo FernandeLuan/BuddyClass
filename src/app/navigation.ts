@@ -18,7 +18,8 @@ export const moreNavigation: NavigationItem[] = [
     page: "Turmas",
     label: "Turmas",
     icon: "fa-chalkboard-user",
-    description: "Grupos e encontros de aula",
+    eyebrow: "GESTÃO DE TURMAS",
+    description: "Gerencie seus grupos, alunos e encontros de aula.",
   },
   {
     page: "Cursos e módulos",

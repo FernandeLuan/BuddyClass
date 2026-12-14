@@ -375,6 +375,25 @@
 .metric-card__icon--blue { background: var(--primary-soft); color: var(--primary); }
 .metric-card__icon--violet { background: #f0ecfc; color: #8065bd; }
 .metric-card__icon--green { background: var(--success-soft); color: var(--success); }
+.metric-card__icon--amber { background: #fff3dc; color: #a87524; }
+.metric-card__icon--slate { background: #edf1f5; color: #708293; }
+.metric-card--interactive.is-selected {
+  border-color: #b9d6ee;
+  box-shadow: 0 0 0 2px rgba(45,123,214,.12), 0 7px 20px rgba(25,68,105,.08);
+}
+.finance-overview .metric-card__top { gap:6px; }
+.finance-overview .metric-card__top > strong {
+  min-width:0;
+  font-size:clamp(12px,1.5vw,18px);
+  letter-spacing:-.35px;
+  overflow-wrap:anywhere;
+}
+@media(max-width:760px) {
+  .finance-overview .metric-card__top > strong {
+    font-size:clamp(10px,3.1vw,14px);
+    line-height:1.05;
+  }
+}
 .metric-card--interactive {
   width: 100%;
   min-width: 0;
@@ -2192,18 +2211,68 @@
 .activity-module-create-card__heading > div { display:grid; gap:4px; min-width:0; }
 .activity-module-create-card__heading > div > strong { color:var(--ink); font:800 17px/1.2 var(--font-heading); }
 .activity-module-create-card__heading small { color:var(--muted); font-size:11px; line-height:1.45; }
-.activity-module-next-number {
-  width:58px;
-  height:58px;
-  flex:0 0 58px;
+/* Course actions expand upward from the plus button. */
+.activity-course-actions-menu {
+  position:relative;
+  width:46px;
+  min-width:46px;
+  align-self:end;
+}
+.activity-course-actions-menu > summary {
   display:grid;
+  width:46px;
+  min-width:46px;
+  height:48px;
+  min-height:48px;
   place-items:center;
+  list-style:none;
   border:1px solid #cfe1f6;
-  border-radius:17px;
+  border-radius:13px;
   background:#eaf3ff;
   color:var(--primary);
-  font:800 22px/1 var(--font-heading);
+  font-size:18px;
+  cursor:pointer;
 }
+.activity-course-actions-menu > summary::-webkit-details-marker { display:none; }
+.activity-course-actions-menu > summary::marker { content:""; }
+.activity-course-actions-menu[open] > summary { background:#dcecff; }
+.activity-course-actions-menu__panel {
+  position:absolute;
+  z-index:45;
+  right:0;
+  bottom:calc(100% + 8px);
+  display:grid;
+  width:156px;
+  gap:4px;
+  padding:7px;
+  border:1px solid #d9e6f2;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 12px 30px rgba(23,58,91,.18);
+}
+.activity-course-actions-menu__action {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  min-height:40px;
+  padding:0 10px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:var(--ink);
+  text-align:left;
+  font:700 12px/1.2 var(--font-body);
+  cursor:pointer;
+}
+.activity-course-actions-menu__action i { width:16px; color:var(--primary); text-align:center; }
+.activity-course-actions-menu__action:hover { background:#f1f7ff; }
+.activity-course-actions-menu__action--danger,
+.activity-course-actions-menu__action--danger i { color:#b35b56; }
+.activity-course-actions-menu__action--danger:hover { background:#fff4f3; }
+.activity-course-actions-menu__action:disabled { opacity:.45; cursor:not-allowed; }
+.classes-toolbar { grid-template-columns:minmax(0,1fr) auto; }
+
 .activity-module-create { display:grid; gap:13px; }
 .activity-module-course-row {
   display:grid;
@@ -2212,7 +2281,6 @@
   gap:9px;
 }
 .activity-module-course-row .form-field { min-width:0; }
-.activity-module-create__course-button { min-height:44px; white-space:nowrap; }
 .activity-module-create-card__footer {
   display:flex;
   align-items:center;

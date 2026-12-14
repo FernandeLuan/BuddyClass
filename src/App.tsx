@@ -34,7 +34,7 @@ function AdminPageContent({
     case "Alunos":
       return <StudentsPage />;
     case "Turmas":
-      return <ClassesPage />;
+      return <ClassesPage onBack={() => onNavigate("Mais")} />;
     case "Mais":
       return <MorePage onNavigate={onNavigate} />;
     case "Atividades":
