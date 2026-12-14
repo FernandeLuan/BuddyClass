@@ -1,5 +1,29 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { supabase } from "../../../../lib/supabase";
+import {
+  archiveActivityCourse,
+  archiveActivityModule,
+  createActivityBatch,
+  createActivityCourse,
+  createActivityModule,
+  createModuleActivity,
+  getActivityBuilderData,
+  getActivityResponsesData,
+  publishTeacherEvaluation,
+  releaseActivityBatch,
+  requestActivityEvaluationSuggestion,
+  restoreActivityCourse,
+  restoreActivityModule,
+  updateActivityCourse,
+  updateActivityModule,
+} from "../../../../features/activities/data";
+import type {
+  ActivityBuilderData,
+  ActivityResponseRow as ResponseRow,
+  ActivityResponsesData,
+  ActivityRow,
+  CourseRow,
+  ModuleRow,
+} from "../../../../features/activities/data";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
@@ -10,33 +34,7 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { formatModuleNumber, relationOne } from "../../../../features/shared/domain";
 
-type Related<T> = T | T[] | null;
-type Item = { id:string; activity_id:string; prompt:string; context:string|null; position:number; answer_key:Related<{expected_answer:string;notes:string|null}> };
-type ActivityDetail = {title:string;instructions:string;activity_items:Item[]};
-type ResponseRow = {
-  id:string; activity_id:string; enrollment_id:string; response_text:string; attempt_number:number; submitted_at:string;
-  activity:Related<ActivityDetail>;
-  enrollment:Related<{student_id:string}>;
-  evaluation_attempts:{id:string;evaluator:string;published_at:string|null;result:string;feedback:string;created_at:string}[]|null;
-};
 type DraftItem = { prompt:string; expected_answer:string };
-type CourseRow = {id:string;name:string;archived_at:string|null};
-type ModuleRow = {id:string;title:string;position:number;course_id:string;archived_at:string|null};
-type ClassModuleRow = {class_id:string;module_id:string;position:number};
-type ActivityRow = {id:string;title:string;module_id:string;active:boolean};
-type BatchRow = {id:string;class_id:string;module_id:string;batch_number:number;status:"draft"|"released";released_at:string|null};
-type BatchItemRow = {batch_id:string;activity_id:string;position:number};
-type Data = {
-  classes:{id:string;name:string}[];
-  courses:CourseRow[];
-  modules:ModuleRow[];
-  classModules:ClassModuleRow[];
-  activities:ActivityRow[];
-  batches:BatchRow[];
-  batchItems:BatchItemRow[];
-  responses:ResponseRow[];
-  students:{id:string;full_name:string}[];
-};
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function answersFrom(text:string):Record<string,string>{
   try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
@@ -45,84 +43,13 @@ function answersFrom(text:string):Record<string,string>{
 
 export function ActivitiesPage(){
   // Activities belong to modules; each class receives them through its own release batches.
-  const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<Pick<Data,"classes"|"courses"|"modules"|"classModules"|"activities"|"batches"|"batchItems">>("admin:activities:builder",async()=>{
-    if(!supabase)throw new Error("Supabase não configurado.");
-    const [classes,courses,modules,activities,batches,classModules,batchItems]=await Promise.all([
-      supabase.from("classes").select("id,name").eq("status","active").order("name"),
-      supabase.from("courses").select("id,name,archived_at").order("name"),
-      supabase.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
-      supabase.from("activities").select("id,title,module_id,active").order("position"),
-      supabase.from("activity_release_batches").select("id,class_id,module_id,batch_number,status,released_at").order("batch_number"),
-      supabase.from("class_modules").select("class_id,module_id,position").order("position"),
-      supabase.from("activity_release_batch_items").select("batch_id,activity_id,position").order("position"),
-    ]);
-    for(const query of [classes,courses,modules,activities,batches,classModules,batchItems])if(query.error)throw query.error;
-    return {
-      classes:(classes.data??[]) as Data["classes"],
-      courses:(courses.data??[]) as CourseRow[],
-      modules:(modules.data??[]) as Data["modules"],
-      activities:(activities.data??[]) as Data["activities"],
-      batches:(batches.data??[]) as Data["batches"],
-      classModules:(classModules.data??[]) as Data["classModules"],
-      batchItems:(batchItems.data??[]) as Data["batchItems"],
-    };
-  },30000);
+  const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
+    "admin:activities:builder",getActivityBuilderData,30000,
+  );
 
-  // Fetch response history in flat, bounded queries instead of one deep PostgREST join.
-  const {data,isLoading,error,refetch}=useCachedQuery<Data>("admin:activities:responses",async()=>{
-    if(!supabase)throw new Error("Supabase não configurado.");
-    const responseQuery=await supabase.from("student_responses")
-      .select("id,activity_id,enrollment_id,response_text,attempt_number,submitted_at")
-      .order("submitted_at",{ascending:false}).limit(150);
-    if(responseQuery.error)throw responseQuery.error;
-    const base=responseQuery.data??[];
-    if(!base.length)return {classes:[],courses:[],modules:[],classModules:[],activities:[],batches:[],batchItems:[],responses:[],students:[]};
-    const responseIds=[...new Set(base.map(r=>r.id))];
-    const activityIds=[...new Set(base.map(r=>r.activity_id))];
-    const enrollmentIds=[...new Set(base.map(r=>r.enrollment_id))];
-    const [activitiesQ,enrollmentsQ,evaluationsQ,itemsQ]=await Promise.all([
-      supabase.from("activities").select("id,title,instructions").in("id",activityIds),
-      supabase.from("enrollments").select("id,student_id").in("id",enrollmentIds),
-      supabase.from("evaluation_attempts").select("id,response_id,evaluator,published_at,result,feedback,created_at").in("response_id",responseIds).order("created_at",{ascending:false}),
-      supabase.from("activity_items").select("id,activity_id,prompt,context,position").in("activity_id",activityIds).order("position"),
-    ]);
-    for(const q of [activitiesQ,enrollmentsQ,evaluationsQ,itemsQ])if(q.error)throw q.error;
-    const itemRows=itemsQ.data??[];
-    const itemIds=itemRows.map(item=>item.id);
-    const keysQ=itemIds.length
-      ? await supabase.from("activity_item_keys").select("activity_item_id,expected_answer,notes").in("activity_item_id",itemIds)
-      : {data:[],error:null};
-    if(keysQ.error)throw keysQ.error;
-    const keyByItem=new Map((keysQ.data??[]).map(key=>[key.activity_item_id,{expected_answer:key.expected_answer,notes:key.notes}]));
-    const itemsByActivity=new Map<string,Item[]>();
-    for(const item of itemRows){
-      const list=itemsByActivity.get(item.activity_id)??[];
-      list.push({...item,answer_key:keyByItem.get(item.id)??null} as Item);
-      itemsByActivity.set(item.activity_id,list);
-    }
-    const activityById=new Map((activitiesQ.data??[]).map(activity=>[activity.id,{
-      ...activity,activity_items:itemsByActivity.get(activity.id)??[],
-    } as ActivityDetail]));
-    const enrollmentById=new Map((enrollmentsQ.data??[]).map(enrollment=>[enrollment.id,{student_id:enrollment.student_id}]));
-    const evaluationsByResponse=new Map<string,ResponseRow["evaluation_attempts"]>();
-    for(const evaluation of (evaluationsQ.data??[])){
-      const list=evaluationsByResponse.get(evaluation.response_id)??[];
-      list.push(evaluation);
-      evaluationsByResponse.set(evaluation.response_id,list);
-    }
-    const responses=(base??[]).map(r=>({
-      ...r,
-      activity:activityById.get(r.activity_id)??null,
-      enrollment:enrollmentById.get(r.enrollment_id)??null,
-      evaluation_attempts:evaluationsByResponse.get(r.id)??[],
-    })) as ResponseRow[];
-    const studentIds=[...new Set((enrollmentsQ.data??[]).map(enrollment=>enrollment.student_id))];
-    const profiles=studentIds.length
-      ? await supabase.from("profiles").select("id,full_name").in("id",studentIds)
-      : {data:[],error:null};
-    if(profiles.error)throw profiles.error;
-    return {classes:[],courses:[],modules:[],classModules:[],activities:[],batches:[],batchItems:[],responses,students:(profiles.data??[]) as Data["students"]};
-  },30000);
+  const {data,isLoading,error,refetch}=useCachedQuery<ActivityResponsesData>(
+    "admin:activities:responses",getActivityResponsesData,30000,
+  );
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
   const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
@@ -154,17 +81,14 @@ export function ActivitiesPage(){
   const nextModulePosition=Math.max(0,...(builderData?.modules??[]).filter(module=>module.course_id===selectedModuleCourseId).map(module=>module.position))+1;
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   async function createCourse(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||creatingCourse||!courseName.trim())return;
+    event.preventDefault();if(creatingCourse||!courseName.trim())return;
     const normalized=courseName.trim().toLocaleLowerCase("pt-BR");
     if((builderData?.courses??[]).some(course=>course.name.trim().toLocaleLowerCase("pt-BR")===normalized)){
       notify("Já existe um curso com esse nome.","warning");return;
     }
     setCreatingCourse(true);
     try{
-      const {data:createdCourse,error:courseError}=await supabase.from("courses")
-        .insert({name:courseName.trim()})
-        .select("id,name,archived_at").single();
-      if(courseError)throw courseError;
+      const createdCourse=await createActivityCourse(courseName.trim());
       setModuleCourseId(createdCourse.id);
       setCourseName("");setCreateCourseOpen(false);
       invalidateCachedQueries("admin:activities:builder");
@@ -180,17 +104,14 @@ export function ActivitiesPage(){
   }
   async function saveCourseEdit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!supabase||!editingCourse||savingCourseEdit||!courseEditName.trim())return;
+    if(!editingCourse||savingCourseEdit||!courseEditName.trim())return;
     const normalized=courseEditName.trim().toLocaleLowerCase("pt-BR");
     if(activeCourses.some(course=>course.id!==editingCourse.id&&course.name.trim().toLocaleLowerCase("pt-BR")===normalized)){
       notify("Já existe um curso ativo com esse nome.","warning");return;
     }
     setSavingCourseEdit(true);
     try{
-      const {error:updateError}=await supabase.from("courses")
-        .update({name:courseEditName.trim()})
-        .eq("id",editingCourse.id);
-      if(updateError)throw updateError;
+      await updateActivityCourse(editingCourse.id,courseEditName.trim());
       setEditingCourse(null);
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:list");
@@ -205,13 +126,11 @@ export function ActivitiesPage(){
   }
   async function saveModuleEdit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(!supabase||!editingModule||savingModuleEdit)return;
+    if(!editingModule||savingModuleEdit)return;
     const title=moduleEditTitle.trim()||"Módulo "+editingModule.position;
     setSavingModuleEdit(true);
     try{
-      const {error:updateError}=await supabase.from("modules")
-        .update({title}).eq("id",editingModule.id).is("archived_at",null);
-      if(updateError)throw updateError;
+      await updateActivityModule(editingModule.id,title);
       setEditingModule(null);
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:list");
@@ -222,7 +141,7 @@ export function ActivitiesPage(){
     finally{setSavingModuleEdit(false)}
   }
   async function archiveCourse(course:CourseRow){
-    if(!supabase||archivingId)return;
+    if(archivingId)return;
     const accepted=await confirm({
       title:"Arquivar curso?",
       description:"“"+course.name+"” e seus módulos sairão da biblioteca ativa. Atividades, lotes liberados, respostas e devolutivas dos alunos serão preservados. Você poderá restaurar o curso depois.",
@@ -233,8 +152,7 @@ export function ActivitiesPage(){
     if(!accepted)return;
     setArchivingId(course.id);
     try{
-      const {error:archiveError}=await supabase.rpc("archive_course",{p_course_id:course.id});
-      if(archiveError)throw archiveError;
+      await archiveActivityCourse(course.id);
       if(moduleCourseId===course.id){setModuleCourseId("");setModuleId("");}
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:list");
@@ -246,11 +164,10 @@ export function ActivitiesPage(){
     finally{setArchivingId(null)}
   }
   async function restoreCourse(course:CourseRow){
-    if(!supabase||archivingId)return;
+    if(archivingId)return;
     setArchivingId(course.id);
     try{
-      const {error:restoreError}=await supabase.rpc("restore_course",{p_course_id:course.id});
-      if(restoreError)throw restoreError;
+      await restoreActivityCourse(course.id);
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:list");
       await refetchBuilder();
@@ -261,7 +178,7 @@ export function ActivitiesPage(){
     finally{setArchivingId(null)}
   }
   async function archiveModule(module:ModuleRow){
-    if(!supabase||archivingId)return;
+    if(archivingId)return;
     const accepted=await confirm({
       title:"Arquivar módulo?",
       description:"“"+(moduleTopic(module.title)||"Módulo "+module.position)+"” deixará de aparecer para novas atividades e vínculos. Atividades, lotes já liberados e histórico dos alunos serão preservados.",
@@ -272,9 +189,7 @@ export function ActivitiesPage(){
     if(!accepted)return;
     setArchivingId(module.id);
     try{
-      const {error:archiveError}=await supabase.from("modules")
-        .update({archived_at:new Date().toISOString()}).eq("id",module.id).is("archived_at",null);
-      if(archiveError)throw archiveError;
+      await archiveActivityModule(module.id,new Date().toISOString());
       if(moduleId===module.id)setModuleId("");
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:list");
@@ -285,12 +200,10 @@ export function ActivitiesPage(){
     finally{setArchivingId(null)}
   }
   async function restoreModule(module:ModuleRow){
-    if(!supabase||archivingId)return;
+    if(archivingId)return;
     setArchivingId(module.id);
     try{
-      const {error:restoreError}=await supabase.from("modules")
-        .update({archived_at:null}).eq("id",module.id);
-      if(restoreError)throw restoreError;
+      await restoreActivityModule(module.id);
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:list");
       invalidateCachedQueries("classes:detail:");
@@ -300,17 +213,14 @@ export function ActivitiesPage(){
     finally{setArchivingId(null)}
   }
   async function createModule(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||creatingModule)return;
+    event.preventDefault();if(creatingModule)return;
     const selectedCourseId=selectedModuleCourseId;
     if(!selectedCourseId){notify("Crie ou selecione um curso antes de cadastrar o módulo.","warning");return;}
     setCreatingModule(true);
     try{
       const position=nextModulePosition;
       const generatedTitle=moduleTitle.trim()||"Módulo "+position;
-      const {data:createdModule,error:moduleError}=await supabase.from("modules")
-        .insert({course_id:selectedCourseId,title:generatedTitle,position})
-        .select("id,title,position,course_id").single();
-      if(moduleError)throw moduleError;
+      const createdModule=await createActivityModule(selectedCourseId,generatedTitle,position);
       setModuleId(createdModule.id);
       setModuleTitle("");
       invalidateCachedQueries("admin:activities:builder");
@@ -321,12 +231,17 @@ export function ActivitiesPage(){
     }finally{setCreatingModule(false)}
   }
   async function createActivity(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||!moduleId)return;
+    event.preventDefault();if(!moduleId)return;
     if(items.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as perguntas.","warning");return;}
     setCreating(true);
     try{
-      const created=await supabase.rpc("create_module_activity_with_questions",{p_module_id:moduleId,p_title:title.trim(),p_instructions:instructions.trim(),p_due_at:dueAt?new Date(dueAt).toISOString():null,p_questions:items.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null}))});
-      if(created.error)throw created.error;
+      await createModuleActivity({
+        moduleId,
+        title:title.trim(),
+        instructions:instructions.trim(),
+        dueAt:dueAt?new Date(dueAt).toISOString():null,
+        questions:items.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null})),
+      });
       setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([{prompt:"",expected_answer:""}]);
       invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");
       await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);
@@ -342,7 +257,7 @@ export function ActivitiesPage(){
     });
   }
   async function createModuleBatch(classId:string,moduleId:string,selectionKey:string){
-    if(!supabase||creatingBatchKey)return;
+    if(creatingBatchKey)return;
     if(builderData?.modules.find(module=>module.id===moduleId)?.archived_at){
       notify("Restaure o módulo antes de montar novos lotes.","warning");return;
     }
@@ -350,10 +265,7 @@ export function ActivitiesPage(){
     if(!activityIds.length||activityIds.length>4)return;
     setCreatingBatchKey(selectionKey);
     try{
-      const {error:batchError}=await supabase.rpc("create_module_activity_batch",{
-        p_class_id:classId,p_module_id:moduleId,p_activity_ids:activityIds,
-      });
-      if(batchError)throw batchError;
+      await createActivityBatch(classId,moduleId,activityIds);
       setBatchSelection(current=>({...current,[selectionKey]:[]}));
       invalidateCachedQueries("admin:activities:builder");
       await refetchBuilder();
@@ -365,15 +277,13 @@ export function ActivitiesPage(){
     }
   }
   async function releaseBatch(batchId:string){
-    if(!supabase)return;
     const targetBatch=builderData?.batches.find(batch=>batch.id===batchId);
     if(targetBatch&&builderData?.modules.find(module=>module.id===targetBatch.module_id)?.archived_at){
       notify("Restaure o módulo antes de liberar este lote.","warning");return;
     }
     setReleasingBatchId(batchId);
     try{
-      const {data:released,error:releaseError}=await supabase.rpc("release_activity_batch",{p_batch_id:batchId});
-      if(releaseError)throw releaseError;
+      const released=await releaseActivityBatch(batchId);
       invalidateCachedQueries("student:learning:");
       invalidateCachedQueries("home:dashboard:");
       await refetchBuilder();
@@ -386,21 +296,18 @@ export function ActivitiesPage(){
     }
   }
   async function suggestWithAI(){
-    if(!supabase||!selected)return;setAiLoading(true);
+    if(!selected)return;setAiLoading(true);
     try{
-      const {data:response,error:fnError}=await supabase.functions.invoke("suggest-evaluation",{body:{response_id:selected.id}});
-      if(fnError)throw fnError;if(response?.error)throw new Error(response.message??response.error);
-      const suggestion=response?.suggestion;if(!suggestion||!["correct","almost","review"].includes(suggestion.result)||typeof suggestion.feedback!=="string")throw new Error("Resposta inválida da IA.");
-      const detail=Array.isArray(suggestion.item_feedback)?suggestion.item_feedback.map((i:{feedback?:string;suggested_answer?:string},n:number)=>`${n+1}. ${i.feedback??""}${i.suggested_answer?"\nSugestão: "+i.suggested_answer:""}`).join("\n\n"):"";
+      const suggestion=await requestActivityEvaluationSuggestion(selected.id);
+      const detail=Array.isArray(suggestion.item_feedback)?suggestion.item_feedback.map((item,n)=>(n+1)+". "+(item.feedback??"")+(item.suggested_answer?"\nSugestão: "+item.suggested_answer:"")).join("\n\n"):"";
       setResult(suggestion.result);setFeedback(suggestion.feedback+(detail?"\n\nAnálise por item:\n"+detail:""));notify("Sugestão gerada. Revise antes de enviar.","info");
     }catch(e){notify(describeSupabaseError("Sugestão da IA",e),"error")}finally{setAiLoading(false)}
   }
   async function publish(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!supabase||!selected||!feedback.trim())return;setSaving(true);
+    event.preventDefault();if(!selected||!feedback.trim())return;setSaving(true);
     try{
-      const {data:auth,error:authError}=await supabase.auth.getUser();if(authError||!auth.user)throw new Error("Sessão expirada.");
-      const {error:insertError}=await supabase.from("evaluation_attempts").insert({response_id:selected.id,result,feedback:feedback.trim(),evaluator:"teacher",created_by:auth.user.id,published_at:new Date().toISOString()});
-      if(insertError)throw insertError;setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();notify("Correção enviada. O aluno receberá uma notificação.","success");
+      await publishTeacherEvaluation(selected.id,result,feedback.trim());
+      setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();notify("Correção enviada. O aluno receberá uma notificação.","success");
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
   return <section className="feature-page">

@@ -1,0 +1,608 @@
+create extension if not exists pgtap with schema extensions;
+
+begin;
+select extensions.no_plan();
+
+-- Deterministic, transaction-scoped fixtures. auth.users triggers create the
+-- corresponding profiles and student_profiles records.
+insert into auth.users (id, email, invited_at) values
+  ('00000000-0000-0000-0000-000000000001', 'admin@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000002', 'student-a@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000003', 'student-b@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000004', 'inactive@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000005', 'uninvited@buddy.test', null);
+
+update public.profiles
+set role = 'admin'
+where id = '00000000-0000-0000-0000-000000000001';
+
+update public.student_profiles
+set account_status = 'active'
+where profile_id in (
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003'
+);
+
+update public.student_profiles
+set account_status = 'inactive'
+where profile_id = '00000000-0000-0000-0000-000000000004';
+
+insert into public.classes (id, name, status) values
+  ('00000000-0000-0000-0000-000000001001', 'Integration Class A', 'active'),
+  ('00000000-0000-0000-0000-000000001002', 'Integration Class B', 'active');
+
+insert into public.enrollments (id, class_id, student_id, status) values
+  ('00000000-0000-0000-0000-000000004001',
+   '00000000-0000-0000-0000-000000001001',
+   '00000000-0000-0000-0000-000000000002', 'active'),
+  ('00000000-0000-0000-0000-000000004002',
+   '00000000-0000-0000-0000-000000001002',
+   '00000000-0000-0000-0000-000000000003', 'active'),
+  ('00000000-0000-0000-0000-000000004003',
+   '00000000-0000-0000-0000-000000001001',
+   '00000000-0000-0000-0000-000000000004', 'active');
+
+insert into public.courses (id, name)
+values ('00000000-0000-0000-0000-000000002001', 'Integration Course');
+
+insert into public.modules (id, course_id, title, position)
+values (
+  '00000000-0000-0000-0000-000000003001',
+  '00000000-0000-0000-0000-000000002001',
+  'Integration Module',
+  1
+);
+
+insert into public.class_modules (class_id, module_id, position) values
+  ('00000000-0000-0000-0000-000000001001',
+   '00000000-0000-0000-0000-000000003001', 1),
+  ('00000000-0000-0000-0000-000000001002',
+   '00000000-0000-0000-0000-000000003001', 1);
+
+insert into public.activities (id, module_id, title, instructions, position, active) values
+  ('00000000-0000-0000-0000-000000005001',
+   '00000000-0000-0000-0000-000000003001', 'Activity A1', 'Answer in English.', 1, false),
+  ('00000000-0000-0000-0000-000000005002',
+   '00000000-0000-0000-0000-000000003001', 'Activity A2', 'Answer in English.', 2, false),
+  ('00000000-0000-0000-0000-000000005003',
+   '00000000-0000-0000-0000-000000003001', 'Activity B1', 'Answer in English.', 3, false);
+
+insert into public.activity_items (id, activity_id, prompt, context, position) values
+  ('00000000-0000-0000-0000-000000006001',
+   '00000000-0000-0000-0000-000000005001', 'Translate: good morning', null, 1),
+  ('00000000-0000-0000-0000-000000006002',
+   '00000000-0000-0000-0000-000000005002', 'Translate: good evening', null, 1),
+  ('00000000-0000-0000-0000-000000006003',
+   '00000000-0000-0000-0000-000000005003', 'Translate: good night', null, 1);
+
+insert into public.activity_item_keys (activity_item_id, expected_answer) values
+  ('00000000-0000-0000-0000-000000006001', 'bom dia'),
+  ('00000000-0000-0000-0000-000000006002', 'boa noite'),
+  ('00000000-0000-0000-0000-000000006003', 'boa noite');
+
+insert into public.activity_release_batches
+  (id, class_id, module_id, batch_number, status) values
+  ('00000000-0000-0000-0000-000000007001',
+   '00000000-0000-0000-0000-000000001001',
+   '00000000-0000-0000-0000-000000003001', 1, 'draft'),
+  ('00000000-0000-0000-0000-000000007002',
+   '00000000-0000-0000-0000-000000001001',
+   '00000000-0000-0000-0000-000000003001', 2, 'draft'),
+  ('00000000-0000-0000-0000-000000007003',
+   '00000000-0000-0000-0000-000000001002',
+   '00000000-0000-0000-0000-000000003001', 1, 'draft');
+
+insert into public.activity_release_batch_items (batch_id, activity_id, position) values
+  ('00000000-0000-0000-0000-000000007001',
+   '00000000-0000-0000-0000-000000005001', 1),
+  ('00000000-0000-0000-0000-000000007002',
+   '00000000-0000-0000-0000-000000005002', 1),
+  ('00000000-0000-0000-0000-000000007003',
+   '00000000-0000-0000-0000-000000005003', 1);
+
+insert into public.charges (id, student_id, amount, currency, due_date, status) values
+  ('00000000-0000-0000-0000-000000008001',
+   '00000000-0000-0000-0000-000000000002', 120.00, 'BRL', '2027-01-10', 'pending'),
+  ('00000000-0000-0000-0000-000000008002',
+   '00000000-0000-0000-0000-000000000003', 150.00, 'BRL', '2027-01-10', 'pending');
+
+insert into public.payment_settings (id, recipient_name, pix_key, pix_key_type)
+values (1, 'Buddy Class Test', 'integration-test-key', 'random')
+on conflict (id) do update set
+  recipient_name = excluded.recipient_name,
+  pix_key = excluded.pix_key,
+  pix_key_type = excluded.pix_key_type;
+
+-- Administrator permissions and the teacher-side catalog.
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+
+select extensions.is(public.is_admin(), true, 'Admin identity is resolved from the authenticated profile');
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  3,
+  'Admin can read the complete module activity catalog'
+);
+select extensions.lives_ok(
+  $$select public.create_module_activity_with_questions(
+    '00000000-0000-0000-0000-000000003001',
+    'Created through the teacher RPC',
+    'Complete the questions.',
+    null,
+    '[{"prompt":"How are you?","expected_answer":"Como vai?"}]'::jsonb
+  )$$,
+  'Admin can create an activity and its answer key through the teacher RPC'
+);
+
+-- Student A is active, but must not see any activity before its batch is released.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+
+select extensions.is(public.is_admin(), false, 'A student is not treated as an administrator');
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  0,
+  'Student cannot see draft activities'
+);
+select extensions.is(
+  (select count(*)::integer from public.activity_item_keys),
+  0,
+  'Student cannot read teacher answer keys'
+);
+select extensions.throws_ok(
+  $$select public.create_module_activity_with_questions(
+    '00000000-0000-0000-0000-000000003001',
+    'Unauthorized activity',
+    'Must be rejected.',
+    null,
+    '[{"prompt":"Question","expected_answer":"Answer"}]'::jsonb
+  )$$,
+  '42501',
+  'Admin access required',
+  'Student cannot create teacher activities'
+);
+select extensions.throws_ok(
+  $$select public.create_module_activity_batch(
+    '00000000-0000-0000-0000-000000001001',
+    '00000000-0000-0000-0000-000000003001',
+    array['00000000-0000-0000-0000-000000005001'::uuid]
+  )$$,
+  '42501',
+  'Admin access required',
+  'Student cannot assemble release batches'
+);
+select extensions.throws_ok(
+  $$insert into public.enrollments (class_id, student_id, status)
+    values (
+      '00000000-0000-0000-0000-000000001002',
+      '00000000-0000-0000-0000-000000000002',
+      'active'
+    )$$,
+  '42501',
+  null,
+  'Student cannot enroll an account into another class'
+);
+
+-- The second batch cannot bypass the first. Only batch one is released.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+
+select extensions.throws_ok(
+  $$select public.release_activity_batch('00000000-0000-0000-0000-000000007002')$$,
+  '22023',
+  'Release the earlier activity batch first',
+  'A later module batch cannot be released before the earlier batch'
+);
+select extensions.lives_ok(
+  $$select public.release_activity_batch('00000000-0000-0000-0000-000000007001')$$,
+  'Admin can release the first activity batch'
+);
+
+-- Student A sees the released activity in their own class, not the other class.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  1,
+  'Student A sees exactly the activity released to Class A'
+);
+select extensions.is(
+  (select count(*)::integer from public.activities where id = '00000000-0000-0000-0000-000000005001'),
+  1,
+  'Student A can read their released activity'
+);
+select extensions.is(
+  (select count(*)::integer from public.activity_items
+   where activity_id = '00000000-0000-0000-0000-000000005001'),
+  1,
+  'Student A can read prompts belonging to a released activity'
+);
+select extensions.is(
+  (select count(*)::integer from public.activity_release_batches),
+  1,
+  'Student A can read only their released class batch'
+);
+select extensions.is(
+  (select count(*)::integer from public.activity_item_keys),
+  0,
+  'Student A still cannot read answer keys after release'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  0,
+  'Student B cannot see Class A releases'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000004', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  0,
+  'An inactive student profile cannot read released activities'
+);
+select extensions.is(
+  (select count(*)::integer from public.payment_settings),
+  0,
+  'An inactive student profile cannot read payment instructions'
+);
+
+-- An Auth identity created without an administrator invitation must not receive
+-- a Buddy Class profile or gain access to student-facing content.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000005', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000005","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.profiles where id = '00000000-0000-0000-0000-000000000005'),
+  0,
+  'An uninvited Auth identity does not receive a Buddy Class profile'
+);
+select extensions.is(
+  (select count(*)::integer from public.student_profiles where profile_id = '00000000-0000-0000-0000-000000000005'),
+  0,
+  'An uninvited Auth identity does not receive a student profile'
+);
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  0,
+  'An uninvited Auth identity cannot read student activities'
+);
+
+-- Responses: class ownership, teacher review between attempts, and a hard cap of three.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.throws_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"answer":"good morning"}'
+  )$$,
+  '42501',
+  'Activity is not available for this active enrollment',
+  'Student B cannot submit to Student A enrollment'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"answer":"good morning"}'
+  )$$,
+  'Student A can submit to their released activity'
+);
+select extensions.throws_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"answer":"another answer"}'
+  )$$,
+  '42501',
+  'The previous attempt must be evaluated by the teacher before retrying',
+  'Student cannot retry before a published teacher evaluation'
+);
+select extensions.throws_ok(
+  $$insert into public.evaluation_attempts
+    (response_id, result, feedback, evaluator, created_by, published_at)
+    select id, 'correct', 'Unauthorized', 'teacher',
+      '00000000-0000-0000-0000-000000000002', now()
+    from public.student_responses
+    where enrollment_id = '00000000-0000-0000-0000-000000004001'
+      and activity_id = '00000000-0000-0000-0000-000000005001'
+      and attempt_number = 1$$,
+  '42501',
+  null,
+  'Student cannot publish teacher evaluations'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$insert into public.evaluation_attempts
+    (response_id, result, feedback, evaluator, created_by, published_at)
+    select id, 'almost', 'Teacher feedback 1', 'teacher',
+      '00000000-0000-0000-0000-000000000001', now()
+    from public.student_responses
+    where enrollment_id = '00000000-0000-0000-0000-000000004001'
+      and activity_id = '00000000-0000-0000-0000-000000005001'
+      and attempt_number = 1$$,
+  'Teacher can publish feedback for the student response'
+);
+select extensions.is(
+  (select count(*)::integer from public.notifications
+   where recipient_id = '00000000-0000-0000-0000-000000000002'
+     and notification_type = 'activity_feedback'),
+  1,
+  'Publishing teacher feedback creates exactly one student notification'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"answer":"good morning again"}'
+  )$$,
+  'Student can retry after teacher feedback is published'
+);
+select extensions.is(
+  (select max(attempt_number)::integer from public.student_responses
+   where enrollment_id = '00000000-0000-0000-0000-000000004001'
+     and activity_id = '00000000-0000-0000-0000-000000005001'),
+  2,
+  'The retry is recorded as attempt two'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$insert into public.evaluation_attempts
+    (response_id, result, feedback, evaluator, created_by, published_at)
+    select id, 'almost', 'Teacher feedback 2', 'teacher',
+      '00000000-0000-0000-0000-000000000001', now()
+    from public.student_responses
+    where enrollment_id = '00000000-0000-0000-0000-000000004001'
+      and activity_id = '00000000-0000-0000-0000-000000005001'
+      and attempt_number = 2$$,
+  'Teacher can publish feedback for attempt two'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"answer":"third attempt"}'
+  )$$,
+  'Student can submit the third attempt after teacher feedback'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$insert into public.evaluation_attempts
+    (response_id, result, feedback, evaluator, created_by, published_at)
+    select id, 'correct', 'Teacher feedback 3', 'teacher',
+      '00000000-0000-0000-0000-000000000001', now()
+    from public.student_responses
+    where enrollment_id = '00000000-0000-0000-0000-000000004001'
+      and activity_id = '00000000-0000-0000-0000-000000005001'
+      and attempt_number = 3$$,
+  'Teacher can publish feedback for attempt three'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.throws_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"answer":"fourth attempt"}'
+  )$$,
+  '22023',
+  'Maximum of three attempts reached',
+  'The response workflow enforces a maximum of three attempts'
+);
+select extensions.is(
+  (select count(*)::integer from public.student_responses),
+  3,
+  'Only three student attempts were persisted'
+);
+
+-- Release the remaining batches and verify class-level isolation in both directions.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $$select public.release_activity_batch('00000000-0000-0000-0000-000000007002')$$,
+  'Admin can release the second Class A batch after the first'
+);
+select extensions.lives_ok(
+  $$select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$$,
+  'Admin can release the first Class B batch'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  2,
+  'Student A sees both activities released to Class A'
+);
+select extensions.is(
+  (select count(*)::integer from public.activities where id = '00000000-0000-0000-0000-000000005003'),
+  0,
+  'Student A cannot read the Class B activity'
+);
+select extensions.is(
+  (select count(*)::integer from public.evaluation_attempts),
+  3,
+  'Student A can read only their own published evaluations'
+);
+select extensions.is(
+  (select count(*)::integer from public.student_responses),
+  3,
+  'Student A can read only their own responses'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  1,
+  'Student B sees only the activity released to Class B'
+);
+select extensions.is(
+  (select count(*)::integer from public.activity_release_batches),
+  1,
+  'Student B cannot read Class A release batches'
+);
+
+-- Finance: own-record reads, active-student payment instructions and admin-only writes.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.charges),
+  1,
+  'Student A can read only their own charge'
+);
+select extensions.is(
+  (select count(*)::integer from public.payment_settings),
+  1,
+  'Active student can read the shared payment instructions'
+);
+select extensions.throws_ok(
+  $$select public.confirm_charge_payment(
+    '00000000-0000-0000-0000-000000008002',
+    'unauthorized payment'
+  )$$,
+  'P0001',
+  'Somente o administrador pode confirmar pagamentos.',
+  'Student cannot confirm a charge'
+);
+select extensions.throws_ok(
+  $$select public.cancel_charge('00000000-0000-0000-0000-000000008002')$$,
+  'P0001',
+  'Somente o administrador pode cancelar cobranças.',
+  'Student cannot cancel a charge'
+);
+select extensions.lives_ok(
+  $$update public.charges set status = 'paid'
+    where id = '00000000-0000-0000-0000-000000008002'$$,
+  'Student update against another student charge is filtered by RLS'
+);
+select extensions.lives_ok(
+  $$update public.payment_settings set pix_key = 'student-write'
+    where id = 1$$,
+  'Student update against shared payment settings is filtered by RLS'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.is(
+  (select status::text from public.charges
+   where id = '00000000-0000-0000-0000-000000008002'),
+  'pending',
+  'Student update did not change another student charge'
+);
+select extensions.is(
+  (select pix_key from public.payment_settings where id = 1),
+  'integration-test-key',
+  'Student update did not change payment settings'
+);
+select extensions.lives_ok(
+  $$select public.confirm_charge_payment(
+    '00000000-0000-0000-0000-000000008001',
+    'Confirmed by integration test'
+  )$$,
+  'Admin can confirm an open charge'
+);
+select extensions.is(
+  (select status::text from public.charges
+   where id = '00000000-0000-0000-0000-000000008001'),
+  'paid',
+  'Charge status changes to paid after confirmation'
+);
+select extensions.is(
+  (select count(*)::integer from public.payment_records
+   where charge_id = '00000000-0000-0000-0000-000000008001'),
+  1,
+  'Payment confirmation creates exactly one payment record'
+);
+select extensions.lives_ok(
+  $$select public.cancel_charge('00000000-0000-0000-0000-000000008002')$$,
+  'Admin can cancel a pending charge'
+);
+select extensions.is(
+  (select status::text from public.charges
+   where id = '00000000-0000-0000-0000-000000008002'),
+  'canceled',
+  'Canceled charge is persisted as canceled'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.payment_records),
+  1,
+  'Student A can read their own payment record'
+
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.payment_records),
+  0,
+  'Student B cannot read Student A payment records'
+);
+
+select * from extensions.finish();
+rollback;

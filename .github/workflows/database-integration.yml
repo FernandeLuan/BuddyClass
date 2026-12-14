@@ -1,0 +1,70 @@
+name: Buddy Class database integration
+
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-integration.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/database-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buddy-class-database-integration-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Supabase local integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+
+      # Supabase start applies migrations on startup. Keep only the schema
+      # prerequisite migrations visible until the local CI admin is bootstrapped.
+      - name: Start Supabase with prerequisite migrations
+        shell: bash
+        run: |
+          temp_dir="$(mktemp -d)"
+          restore_migrations() {
+            shopt -s nullglob
+            for file in "$temp_dir"/*.sql; do
+              mv "$file" supabase/migrations/
+            done
+            rmdir "$temp_dir"
+          }
+          trap restore_migrations EXIT
+
+          for file in supabase/migrations/*.sql; do
+            filename="$(basename "$file")"
+            if [[ "$filename" > "202612130015_finance_admin_actions.sql" ]]; then
+              mv "$file" "$temp_dir/"
+            fi
+          done
+
+          supabase start
+
+      - name: Bootstrap local CI administrator
+        run: supabase db query --local --file supabase/ci/bootstrap-admin.sql
+
+      - name: Apply remaining migrations
+        run: supabase migration up --local
+
+      - name: Run database and RLS integration tests
+        run: supabase test db
+
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop --no-backup
