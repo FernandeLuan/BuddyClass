@@ -428,12 +428,22 @@ select extensions.lives_ok(
   'Admin can release the first activity batch'
 );
 
--- Student A sees the released activity in their own class, not the other class.
+-- The student is notified when the batch is actually released, not while it is a draft.
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.notifications
+   where recipient_id='00000000-0000-0000-0000-000000000002'
+     and notification_type='activity_released'
+     and related_entity_type='activity'
+     and related_entity_id='00000000-0000-0000-0000-000000005001'),
+  1,
+  'Releasing a class batch creates one notification for its enrolled student'
+);
 
+-- Student A sees the released activity in their own class, not the other class.
 select extensions.is(
   (select count(*)::integer from public.activities),
   1,
@@ -536,6 +546,28 @@ select extensions.lives_ok(
   )$,
   'Student A can submit all questions in their first activity attempt'
 );
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.notifications
+   where recipient_id='00000000-0000-0000-0000-000000000001'
+     and notification_type='student_response'
+     and related_entity_type='student_response'
+     and related_entity_id=(select id from public.student_responses
+       where enrollment_id='00000000-0000-0000-0000-000000004001'
+         and activity_id='00000000-0000-0000-0000-000000005001'
+         and attempt_number=1)),
+  1,
+  'Student submission creates one actionable notification for the administrator'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.throws_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
