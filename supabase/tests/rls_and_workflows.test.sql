@@ -623,9 +623,9 @@ select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
-    '{"answer":"good morning again"}'
-  )$$,
-  'Student can retry after teacher feedback is published'
+    '{"00000000-0000-0000-0000-000000006001":"good morning again","00000000-0000-0000-0000-000000006004":"good afternoon"}'
+  )$,
+  'Student can retry all questions after a legacy correction without item-level feedback'
 );
 select extensions.is(
   (select max(attempt_number)::integer from public.student_responses
