@@ -9,12 +9,15 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "node --experimental-strip-types --test tests/domain.test.ts",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@sentry/react": "^10.78.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
@@ -22,7 +25,8 @@
     "@vitejs/plugin-react": "^6.3.1",
     "typescript": "~5.9.2",
     "vite": "^8.4.0",
-    "wrangler": "4.173.1"
+    "wrangler": "4.173.1",
+    "@playwright/test": "^1.66.0"
   },
   "packageManager": "npm@10.9.9"
 }
