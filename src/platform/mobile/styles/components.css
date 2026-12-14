@@ -385,6 +385,9 @@
 .finance-overview__value--pending { color:#a87524 !important; }
 .finance-overview__value--overdue { color:#c64e55 !important; }
 .finance-overview__value--paid { color:#21835f !important; }
+.finance-overview__value--pending { color:#a87524 !important; }
+.finance-overview__value--overdue { color:#c64e55 !important; }
+.finance-overview__value--paid { color:#21835f !important; }
 .finance-overview .metric-card__top > strong {
   min-width:0;
   font-size:clamp(12px,1.5vw,18px);
