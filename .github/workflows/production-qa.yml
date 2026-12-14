@@ -62,25 +62,36 @@ jobs:
         run: npm install
 
       - name: Validate QA secrets
+        id: credentials
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD"; exit 1; }
-          test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD"; exit 1; }
-          if [[ "$QA_OPERATION" != "test-only" ]]; then
-            test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
+            if [[ -n "$E2E_ADMIN_PASSWORD" && -n "$E2E_STUDENT_PASSWORD" ]]; then
+              echo "ready=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              echo "QA secrets are not configured yet; skipping post-deploy browser tests."
+            fi
+          else
+            test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD"; exit 1; }
+            test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD"; exit 1; }
+            if [[ "$QA_OPERATION" != "test-only" ]]; then
+              test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+            fi
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Create or refresh marked QA fixtures
-        if: env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only'
+        if: github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only')
         run: node scripts/qa/seed-test-data.mjs
 
       - name: Remove marked QA fixtures
-        if: env.QA_OPERATION == 'cleanup'
+        if: github.event_name == 'workflow_dispatch' && env.QA_OPERATION == 'cleanup'
         run: node scripts/qa/seed-test-data.mjs --cleanup
 
       - name: Install mobile browser engines
-        if: env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only' || github.event_name == 'workflow_run'
+        if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only') && steps.credentials.outputs.ready == 'true') || (github.event_name == 'workflow_run' && steps.credentials.outputs.ready == 'true')
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run read-only mobile E2E checks
@@ -88,7 +99,7 @@ jobs:
         run: npm run test:e2e
 
       - name: Upload Playwright report and failure evidence
-        if: always() && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only' || github.event_name == 'workflow_run')
+        if: always() && steps.credentials.outputs.ready == 'true' && ((github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run')
         uses: actions/upload-artifact@v4
         with:
           name: buddyclass-mobile-qa-${{ github.run_id }}
