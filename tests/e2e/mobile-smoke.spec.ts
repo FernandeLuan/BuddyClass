@@ -17,7 +17,7 @@ async function signIn(page: Page, email: string, password: string | undefined) {
   if (!password) throw new Error("Configure E2E_ADMIN_PASSWORD e E2E_STUDENT_PASSWORD nos secrets do GitHub.");
   await page.goto("/");
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Senha").fill(password);
+  await page.locator("#login-password").fill(password);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
 
