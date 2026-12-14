@@ -48,7 +48,11 @@ jobs:
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           set -euo pipefail
-          supabase functions delete suggest-evaluation --project-ref "$SUPABASE_PROJECT_REF" --yes
+          if supabase functions list --project-ref "$SUPABASE_PROJECT_REF" | grep -q "suggest-evaluation"; then
+            supabase functions delete suggest-evaluation --project-ref "$SUPABASE_PROJECT_REF" --yes
+          else
+            echo "The retired AI function is already absent."
+          fi
 
       - name: Remove unused Gemini API secret
         env:
