@@ -2356,6 +2356,16 @@
   .class-actions-menu__panel { width:min(264px, calc(100vw - 44px)); }
 }
 
+/* On phones, expand the class menu below the trigger so its first action
+   stays inside the visible scroll area instead of being clipped above it. */
+@media(max-width:700px) {
+  .class-actions-menu__panel {
+    top:calc(100% + 8px);
+    bottom:auto;
+    max-height:min(42dvh, 360px);
+  }
+}
+
 
 .activity-module-create { display:grid; gap:13px; }
 .activity-module-course-row {
