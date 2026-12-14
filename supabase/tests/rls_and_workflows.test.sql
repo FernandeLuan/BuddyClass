@@ -125,15 +125,106 @@ select extensions.is(
   'Admin can read the complete module activity catalog'
 );
 select extensions.lives_ok(
-  $$select public.create_module_activity_with_questions(
+  $select public.create_module_activity_with_questions(
     '00000000-0000-0000-0000-000000003001',
     'Created through the teacher RPC',
     'Complete the questions.',
     null,
     '[{"prompt":"How are you?","expected_answer":"Como vai?"}]'::jsonb
-  )$$,
+  )$,
   'Admin can create an activity and its answer key through the teacher RPC'
 );
+
+-- Recurring charges: one initial charge plus automatically generated future charges.
+select extensions.is(
+  public.next_billing_due_date(date '2027-01-31', 'monthly'::public.billing_frequency, null),
+  date '2027-02-28',
+  'Monthly recurrence preserves end-of-month dates in non-leap years'
+);
+select extensions.is(
+  public.next_billing_due_date(date '2028-01-31', 'monthly'::public.billing_frequency, null),
+  date '2028-02-29',
+  'Monthly recurrence respects leap years'
+);
+select extensions.is(
+  public.next_billing_due_date(date '2027-01-01', 'weekly'::public.billing_frequency, null),
+  date '2027-01-08',
+  'Weekly recurrence advances by seven days'
+);
+select extensions.is(
+  public.next_billing_due_date(date '2027-01-01', 'biweekly'::public.billing_frequency, null),
+  date '2027-01-15',
+  'Biweekly recurrence advances by fourteen days'
+);
+select extensions.is(
+  public.next_billing_due_date(date '2027-01-01', 'custom'::public.billing_frequency, 30),
+  date '2027-01-31',
+  'Custom recurrence respects its configured day interval'
+);
+
+select set_config(
+  'test.recurring_charge_id',
+  public.create_charge_with_recurrence(
+    '00000000-0000-0000-0000-000000000003',
+    180.00,
+    current_date,
+    'monthly',
+    null
+  )::text,
+  true
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.charges
+   where id = current_setting('test.recurring_charge_id')::uuid
+     and schedule_id is not null),
+  1,
+  'Admin creates the initial charge linked to a recurring schedule'
+);
+select extensions.is(
+  (select frequency::text from public.billing_schedules
+   where id = (
+     select schedule_id from public.charges
+     where id = current_setting('test.recurring_charge_id')::uuid
+   )),
+  'monthly',
+  'Recurring schedule stores the selected frequency'
+);
+
+-- Run the privileged generator as the database owner to simulate the daily cron.
+reset role;
+update public.billing_schedules
+set next_due_date = current_date
+where id = (
+  select schedule_id from public.charges
+  where id = current_setting('test.recurring_charge_id')::uuid
+);
+select extensions.is(
+  public.generate_due_billing_charges(),
+  1,
+  'Recurring generator creates a charge when its next due date arrives'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.charges
+   where schedule_id = (
+     select schedule_id from public.charges
+     where id = current_setting('test.recurring_charge_id')::uuid
+   )),
+  2,
+  'Recurring schedule keeps the initial charge and adds exactly one next charge'
+);
+select extensions.is(
+  (select next_due_date
+   from public.billing_schedules
+   where id = (
+     select schedule_id from public.charges
+     where id = current_setting('test.recurring_charge_id')::uuid
+   )),
+  public.next_billing_due_date(current_date, 'monthly'::public.billing_frequency, null),
+  'Recurring schedule advances its next due date after generation'
+);
+
 
 -- Student A is active, but must not see any activity before its batch is released.
 reset role;
