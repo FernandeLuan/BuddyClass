@@ -9,7 +9,8 @@ insert into auth.users (id, email, invited_at) values
   ('00000000-0000-0000-0000-000000000001', 'admin@buddy.test', now()),
   ('00000000-0000-0000-0000-000000000002', 'student-a@buddy.test', now()),
   ('00000000-0000-0000-0000-000000000003', 'student-b@buddy.test', now()),
-  ('00000000-0000-0000-0000-000000000004', 'inactive@buddy.test', now());
+  ('00000000-0000-0000-0000-000000000004', 'inactive@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000005', 'uninvited@buddy.test', null);
 
 update public.profiles
 set role = 'admin'
@@ -258,6 +259,28 @@ select extensions.is(
   (select count(*)::integer from public.payment_settings),
   0,
   'An inactive student profile cannot read payment instructions'
+);
+
+-- An Auth identity created without an administrator invitation must not receive
+-- a Buddy Class profile or gain access to student-facing content.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000005', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000005","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.profiles where id = '00000000-0000-0000-0000-000000000005'),
+  0,
+  'An uninvited Auth identity does not receive a Buddy Class profile'
+);
+select extensions.is(
+  (select count(*)::integer from public.student_profiles where profile_id = '00000000-0000-0000-0000-000000000005'),
+  0,
+  'An uninvited Auth identity does not receive a student profile'
+);
+select extensions.is(
+  (select count(*)::integer from public.activities),
+  0,
+  'An uninvited Auth identity cannot read student activities'
 );
 
 -- Responses: class ownership, teacher review between attempts, and a hard cap of three.
