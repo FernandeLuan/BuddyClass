@@ -2917,3 +2917,52 @@
   .activity-batch-item--managed { grid-template-columns:minmax(0,1fr) auto; }
   .activity-editor-modal { width:100%; }
 }
+
+
+/* Class cards keep the status tag directly editable while opening details remains explicit. */
+.class-directory-card__name {
+  min-width:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  font:inherit;
+  font-size:13px;
+  font-weight:800;
+  text-align:left;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.class-directory-card__name:focus-visible,
+.class-directory-card__open-label:focus-visible,
+.class-status-edit-pill:focus-visible {
+  outline:3px solid rgba(61,120,170,.22);
+  outline-offset:3px;
+}
+.class-status-edit-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+  padding:5px 8px;
+  border:1px solid currentColor;
+  font:inherit;
+  font-size:10px;
+  font-weight:800;
+  line-height:1;
+  cursor:pointer;
+}
+.class-status-edit-pill i { font-size:9px; opacity:.75; }
+.class-directory-card__open-label {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--primary);
+  font:inherit;
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+}
