@@ -16,7 +16,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { parseAnswerMap, relationOne } from "../../../../features/shared/domain";
+import { formatAnswerValue, parseAnswerMap, relationOne } from "../../../../features/shared/domain";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null};
 
@@ -30,12 +30,21 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   const lastEvaluation=last?evaluations.find(e=>e.response_id===last.id):undefined;
   const currentAttempt=last?last.attempt_number+1:1;
   const canSubmit=!last||Boolean(lastEvaluation);
-  const [answers,setAnswers]=useState<Record<string,string>>({});
+  const [answers,setAnswers]=useState<Record<string,string|Record<string,string>>>({});
   const [sending,setSending]=useState(false);
   const [error,setError]=useState("");
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!items.length)return;
-    if(items.some(item=>!answers[item.id]?.trim())){setError("Responda todos os itens antes de enviar.");return}
+    const unanswered=items.some(item=>{
+      const value=answers[item.id];
+      if(item.answer_type==="matching"){
+        const mapping=value&&typeof value==="object"?value:{};
+        return !(item.answer_options.left_items??[]).length
+          || (item.answer_options.left_items??[]).some(left=>!mapping[left]?.trim());
+      }
+      return typeof value!=="string"||!value.trim();
+    });
+    if(unanswered){setError("Responda todos os itens antes de enviar.");return}
     const responseText=JSON.stringify(answers);
     if(responseText.length>12000){setError("As respostas ultrapassaram o limite permitido.");return}
     setSending(true);setError("");
@@ -52,15 +61,43 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     <p>{activity.instructions}</p>
     {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
     {lastEvaluation?<div className="student-feedback"><strong>Feedback do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:last?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
-    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswerMap(last.response_text)).map(([,value])=>value).join(" · ")||last.response_text}</p></div>:null}
+    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.values(parseAnswerMap(last.response_text)).map(formatAnswerValue).join(" · ")||last.response_text}</p></div>:null}
     {attempts.length>=3&&lastEvaluation?<p className="student-waiting">Você já utilizou as três tentativas desta atividade.</p>:null}
     {canSubmit&&attempts.length<3?<form className="student-activity-form" onSubmit={submit}>
       <div className="student-attempt-label">Tentativa {currentAttempt} de 3</div>
-      {items.map((item,index)=><div className="student-question" key={item.id}>
-        <label htmlFor={`answer-${activity.id}-${item.id}`}><span> {index+1}. </span>{item.prompt}</label>
-        {item.context?<small>{item.context}</small>:null}
-        <textarea id={`answer-${activity.id}-${item.id}`} value={answers[item.id]??""} onChange={e=>setAnswers(old=>({...old,[item.id]:e.target.value}))} maxLength={4000} required rows={3} spellCheck placeholder="Write your answer in English..."/>
-      </div>)}
+      {items.map((item,index)=>{
+        const answer=answers[item.id];
+        const matchingAnswer=answer&&typeof answer==="object"?answer:{};
+        const answerId=`answer-${activity.id}-${item.id}`;
+        return <div className="student-question" key={item.id}>
+          <label className="student-question__prompt" htmlFor={item.answer_type==="matching"?undefined:answerId}>
+            <span>{index+1}. </span>{item.prompt}
+          </label>
+          {item.context?<small className="student-question__hint">{item.context}</small>:null}
+          {item.answer_type==="multiple_choice"?(
+            <div className="student-question__choices" role="radiogroup" aria-label={"Alternativas da questão "+(index+1)}>
+              {(item.answer_options.choices??[]).map(choice=><label className="student-question__choice" key={choice}>
+                <input type="radio" name={answerId} value={choice} checked={answer===choice} onChange={()=>setAnswers(old=>({...old,[item.id]:choice}))} required/>
+                <span>{choice}</span>
+              </label>)}
+            </div>
+          ):item.answer_type==="matching"?(
+            <div className="student-question__matching">
+              {(item.answer_options.left_items??[]).map(left=><label className="student-question__match-row" key={left}>
+                <span>{left}</span>
+                <select aria-label={"Correspondência para "+left} value={matchingAnswer[left]??""} onChange={event=>setAnswers(old=>({...old,[item.id]:{...(typeof old[item.id]==="object"?old[item.id] as Record<string,string>:{}),[left]:event.target.value}}))} required>
+                  <option value="">Selecione</option>
+                  {(item.answer_options.right_items??[]).map(option=><option key={option} value={option}>{option}</option>)}
+                </select>
+              </label>)}
+            </div>
+          ):item.answer_type==="fill_blank"?(
+            <input id={answerId} className="student-question__short-answer" value={typeof answer==="string"?answer:""} onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))} maxLength={4000} required spellCheck placeholder="Complete the sentence..."/>
+          ):(
+            <textarea id={answerId} value={typeof answer==="string"?answer:""} onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))} maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>
+          )}
+        </div>;
+      })}
       {error?<p className="inline-error" role="alert">{error}</p>:null}
       <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!items.length}>Enviar atividade</Button>
     </form>:null}
