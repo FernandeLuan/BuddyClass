@@ -693,6 +693,11 @@
     font-variant-numeric:tabular-nums;
   }
 
+  .mobile-shell--admin .finance-overview .metric-card__top > strong {
+    font-size:15px !important;
+    letter-spacing:-.35px;
+  }
+
   .mobile-shell--admin .metric-card > span:last-child,
   .mobile-shell--student .metric-card > span:last-child,
   .mobile-shell--admin .overview-stat__copy small,
