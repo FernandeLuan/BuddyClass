@@ -259,6 +259,47 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       setActivityEditorLoadingId(null);
     }
   }
+  async function duplicateActivityForEditing(){
+    if(!activityEditor||activityEditorSaving)return;
+    setActivityEditorSaving(true);
+    try{
+      const copyTitle=(activityEditor.title.slice(0,145)+" — nova versão").slice(0,160);
+      const copyId=await createModuleActivity({
+        moduleId:activityEditor.module_id,
+        title:copyTitle,
+        instructions:activityEditor.instructions,
+        dueAt:activityEditor.due_at,
+        questions:activityEditor.questions.map(question=>({
+          prompt:question.prompt,
+          context:question.context||null,
+          answer_type:question.answer_type,
+          answer_options:question.answer_options,
+          expected_answer:question.expected_answer||null,
+          notes:question.notes||null,
+          alternate_answers:question.alternate_answers,
+        })),
+      });
+      const details=await getModuleActivityForEditing(copyId);
+      setActivityEditor(details);
+      setActivityEditorReadOnly(false);
+      setActivityEditTitle(details.title);
+      setActivityEditInstructions(details.instructions);
+      setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
+      setActivityEditItems(details.questions.map(question=>({
+        prompt:question.prompt,context:question.context,answer_type:question.answer_type,
+        answer_options:question.answer_options??{},expected_answer:question.expected_answer,
+        notes:question.notes,alternate_answers:question.alternate_answers,
+      })));
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("student:learning:");
+      await refetchBuilder();
+      notify("Nova versão criada. Agora você pode ajustar o formato e as orientações de cada questão.", "success");
+    }catch(cause){
+      notify(describeSupabaseError("Criação da nova versão",cause),"error");
+    }finally{
+      setActivityEditorSaving(false);
+    }
+  }
   async function saveActivityEdit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!activityEditor||activityEditorReadOnly||activityEditorSaving)return;
@@ -863,7 +904,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     </div>
     {activityEditor?<Modal
       title={activityEditorReadOnly?"Visualizar atividade":"Editar atividade"}
-      description={activityEditorReadOnly?"Esta atividade já foi liberada para uma turma. O conteúdo fica bloqueado para preservar as respostas e o histórico.":"Revise o título, as orientações, as questões e o gabarito antes de liberar aos alunos."}
+      description={activityEditorReadOnly?"Esta atividade já foi liberada e possui histórico. Duplique-a para criar uma nova versão editável sem alterar as respostas existentes.":"Revise o título, as orientações, os formatos de resposta e o gabarito antes de liberar aos alunos."}
       eyebrow="CONTEÚDO DO MÓDULO"
       icon="fa-clipboard-list"
       className="activity-editor-modal"
@@ -871,7 +912,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       closeOnBackdrop={!activityEditorSaving}
       footer={<>
         <Button type="button" variant="secondary" disabled={activityEditorSaving} onClick={()=>setActivityEditor(null)}>Fechar</Button>
-        {!activityEditorReadOnly?<Button type="submit" form="module-activity-editor-form" isLoading={activityEditorSaving} loadingLabel="Salvando...">Salvar alterações</Button>:null}
+        {activityEditorReadOnly?<Button type="button" isLoading={activityEditorSaving} loadingLabel="Criando cópia..." onClick={()=>void duplicateActivityForEditing()}>Duplicar para editar</Button>:<Button type="submit" form="module-activity-editor-form" isLoading={activityEditorSaving} loadingLabel="Salvando...">Salvar alterações</Button>}
       </>}
     >
       {activityEditorReadOnly?<div className="activity-editor-lock"><i className="fa-solid fa-lock" aria-hidden="true"/> Conteúdo somente para consulta. Depois da primeira liberação, a edição fica bloqueada para não alterar atividades já respondidas ou em andamento.</div>:null}
