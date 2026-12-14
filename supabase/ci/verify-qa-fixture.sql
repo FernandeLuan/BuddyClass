@@ -46,8 +46,13 @@ begin
     or has_function_privilege('authenticated', 'public.notify_student_after_evaluation()', 'EXECUTE')
     or has_function_privilege('anon', 'public.notify_student_after_feedback()', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.notify_student_after_feedback()', 'EXECUTE')
-    or has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE')
-    or has_function_privilege('authenticated', 'public.rls_auto_enable()', 'EXECUTE') then
+    or (
+      to_regprocedure('public.rls_auto_enable()') is not null
+      and (
+        has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE')
+        or has_function_privilege('authenticated', 'public.rls_auto_enable()', 'EXECUTE')
+      )
+    ) then
     raise exception 'Internal SECURITY DEFINER trigger functions must not be executable by API roles.';
   end if;
 
