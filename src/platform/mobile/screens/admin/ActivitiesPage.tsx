@@ -33,6 +33,32 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { formatModuleNumber, relationOne } from "../../../../features/shared/domain";
+import { PageTitle } from "../../../../components/ui/PageTitle";
+
+export type ActivitySection = "courses" | "create" | "responses" | "published";
+
+const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: string; description: string }> = {
+  courses: {
+    eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
+    title: "Cursos e módulos",
+    description: "Crie a estrutura onde suas atividades serão organizadas.",
+  },
+  create: {
+    eyebrow: "CRIAR CONTEÚDO",
+    title: "Nova atividade",
+    description: "Cadastre perguntas e respostas de referência.",
+  },
+  responses: {
+    eyebrow: "ACOMPANHAMENTO",
+    title: "Respostas dos alunos",
+    description: "Consulte, corrija e acompanhe as devolutivas.",
+  },
+  published: {
+    eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
+    title: "Atividades cadastradas",
+    description: "Organize os lotes e libere o conteúdo para cada turma.",
+  },
+};
 
 type DraftItem = { prompt:string; expected_answer:string };
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
@@ -41,7 +67,12 @@ function answersFrom(text:string):Record<string,string>{
   return {answer:text};
 }
 
-export function ActivitiesPage(){
+type ActivitiesPageProps = {
+  section: ActivitySection;
+  onBack: () => void;
+};
+
+export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   // Activities belong to modules; each class receives them through its own release batches.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
     "admin:activities:builder",getActivityBuilderData,30000,
@@ -310,9 +341,19 @@ export function ActivitiesPage(){
       setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();notify("Correção enviada. O aluno receberá uma notificação.","success");
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
-  return <section className="feature-page">
+  const sectionMeta = activitySectionMeta[section];
+  return <section className="feature-page activity-subpage">
+    <header className="activity-subpage-heading">
+      <button type="button" className="activity-back-link" onClick={onBack}>
+        <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
+      </button>
+      <span className="section-heading__eyebrow">{sectionMeta.eyebrow}</span>
+      <PageTitle title={sectionMeta.title} />
+      <p>{sectionMeta.description}</p>
+    </header>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
-    <div className="activity-accordion-list">
+    <div className="activity-accordion-list activity-subpage__content">
+      {section === "courses" ? (
       <details className="activity-accordion activity-module-manager" open>
         <summary className="activity-accordion__summary">
           <span className="activity-accordion__copy">
@@ -441,7 +482,9 @@ export function ActivitiesPage(){
           </div>
         </div>
       </details>
-      <details className="activity-accordion">
+      ) : null}
+      {section === "create" ? (
+      <details className="activity-accordion" open>
         <summary className="activity-accordion__summary">
           <span className="activity-accordion__copy">
             <span className="section-heading__eyebrow">CRIAR CONTEÚDO</span>
@@ -485,7 +528,9 @@ export function ActivitiesPage(){
         {!builderLoading&&!builderData?.modules.length?<p className="form-hint">Cadastre um módulo antes de criar atividades.</p>:null}
         </form>
       </details>
-      <details className="activity-accordion">
+      ) : null}
+      {section === "responses" ? (
+      <details className="activity-accordion" open>
         <summary className="activity-accordion__summary">
           <span className="activity-accordion__copy">
             <span className="section-heading__eyebrow">ACOMPANHAMENTO</span>
@@ -509,7 +554,9 @@ export function ActivitiesPage(){
         })}</div>}
         </section>
       </details>
-      <details className="activity-accordion">
+      ) : null}
+      {section === "published" ? (
+      <details className="activity-accordion" open>
         <summary className="activity-accordion__summary">
           <span className="activity-accordion__copy">
             <span className="section-heading__eyebrow">PUBLICAÇÃO PARA AS TURMAS</span>
@@ -606,6 +653,7 @@ export function ActivitiesPage(){
             )}
         </section>
       </details>
+      ) : null}
     </div>
     {createCourseOpen?<Modal
       title="Novo curso"
