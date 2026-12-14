@@ -17,7 +17,7 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 - \`src/platform/mobile/styles\`: estilos específicos do shell e experiência móvel.
 - \`src/platform/web\`: somente documentação de planejamento; implementação reservada para a segunda fase.
 - \`supabase/migrations\`: schema, políticas RLS, índices e RPCs versionados.
-- \`supabase/functions\`: convites e assistência de IA no servidor.
+- \`supabase/functions\`: somente o envio de convites por `invite-student`; não há integração com IA ou provedor de modelos.
 
 ## Fluxos atuais
 
@@ -29,6 +29,7 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 - Atividades: perguntas abertas em inglês, gabarito privado, fila de correção e liberação de até quatro atividades por lote/turma.
 - Financeiro: cobranças individuais, busca/filtro, confirmação de pagamento e cancelamento; o formulário de cobrança abre em modal.
 - Notificações: leitura por destinatário, atualização manual e Realtime.
+- Correção: exclusivamente manual; o professor define resultado e feedback e só então publica. Não há chamada a IA, API de modelo ou função de sugestão.
 
 ### Aluno
 
@@ -69,7 +70,7 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 
 O diretório contém a sequência aplicada pelo workflow de banco, incluindo as migrations de schema inicial, hardening de acesso, fluxo pedagógico, convites, financeiro e lotes de atividades. O número \`202612130005\` está ausente historicamente; isso não impede a sequência das migrations existentes.
 
-O workflow \`.github/workflows/supabase-migrations.yml\` executa \`supabase db push\` para migrations pendentes quando arquivos de migration ou Edge Functions mudam. A validação local de TypeScript/Vite não substitui testes contra o projeto Supabase remoto.
+O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push` para migrations pendentes, publica apenas `invite-student` e remove, de forma idempotente, a antiga função `suggest-evaluation` e o secret `GEMINI_API_KEY`. A validação local de TypeScript/Vite não substitui testes contra o projeto Supabase remoto.
 
 ## Limites conhecidos
 
@@ -91,11 +92,35 @@ O workflow \`.github/workflows/supabase-migrations.yml\` executa \`supabase db p
 
 ### Achados que permanecem como dívida técnica
 
-1. **Camada de dados acoplada às telas:** as páginas de Atividades, Turmas, Financeiro e área do Aluno executam consultas e mutações Supabase diretamente. O destino recomendado é extrair, por domínio, consultas e comandos para `features/*/data` e manter a tela focada em estado de interação e apresentação.
-2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. A extração deve ocorrer por fluxo (catálogo, publicação, correção, cobrança), não por fragmentos visuais genéricos.
-3. **Cobertura automatizada insuficiente:** o CI executa TypeScript e build Vite, mas não há suíte de testes unitários, integração ou E2E no repositório. Antes de extrair as mutações Supabase, criar testes para permissões de professor/aluno, matrícula, liberação por lote, respostas, correções e financeiro.
+1. **Camada de dados parcialmente centralizada:** leituras de Atividades, Turmas, Financeiro e diretório de Alunos já usam `features/*/data`, mas algumas mutações e consultas de calendário/Financeiro do aluno ainda vivem nas telas. Extrair essas operações para os módulos de domínio existentes conforme forem tocadas, sem criar outra arquitetura de repositórios ou mover pastas.
+2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. Extrair por fluxo de negócio quando houver alteração, sem fragmentar componentes visuais pequenos.
+3. **Cobertura automatizada limitada:** o CI executa testes unitários de domínio e build/TypeScript, mas não há testes de integração Supabase, RLS ou E2E. Criar esses testes antes de refatorar operações críticas de permissões, matrícula, liberação, respostas e financeiro.
 4. **Instalação não determinística:** não há `package-lock.json` versionado, e os workflows usam `npm install`. Gerar e revisar o lockfile antes de migrar para `npm ci`.
 5. **Consultas de histórico limitadas:** a fila de correção carrega 150 respostas e as notificações 20 registros; implementar paginação quando o volume justificar.
+
+## Revisão de consultas — 14/12/2026
+
+### Padrões corretos que devem ser mantidos
+
+- O dashboard usa contagens `head: true` para métricas; não baixa linhas apenas para contar.
+- O calendário administrativo consulta por intervalo mensal e tem limite de 500 encontros.
+- O calendário do aluno restringe por turmas matriculadas, mês selecionado e limite de 300 encontros.
+- O carregamento pedagógico do aluno começa pelas matrículas ativas e pelos lotes liberados; não baixa o catálogo inteiro de atividades.
+- A fila administrativa busca 150 respostas e carrega atividades, matrículas, avaliações, itens e gabaritos em consultas agrupadas. Não é um N+1 por resposta.
+
+### Riscos de escala identificados
+
+- O dashboard financeiro administrativo carrega cobranças, alunos e recorrências ativas sem paginação; o frontend pode atingir o limite global de linhas da API (configurado em 1.000).
+- O financeiro do aluno carrega todo o histórico de cobranças e seus pagamentos em consultas por aluno, também sem paginação.
+- O detalhe de turma carrega a lista inteira de alunos ativos para filtrar a busca no navegador.
+- O catálogo pedagógico carrega cursos, módulos, atividades, lotes e vínculos inteiros; aceitável no volume inicial, mas deve ganhar filtros/paginação quando crescer.
+- A fila de correção limita a 150 respostas e notificações a 20; esses limites são explícitos, mas não há paginação incremental na interface.
+
+Esses pontos não devem ser resolvidos aplicando limites menores e escondendo histórico. A evolução correta é busca no servidor, paginação por cursor/range e, para totais financeiros, consultas agregadas no banco. Não foi executado `EXPLAIN ANALYZE` no banco remoto nesta revisão; a análise acima considera o código e os filtros usados, não medições de produção.
+
+### Organização de acesso a dados
+
+As leituras mais importantes já estão parcialmente extraídas para `src/features/*/data.ts`. Algumas operações de escrita e leituras específicas permanecem nas telas. Não foi criado diretório de repositórios nem movida a estrutura: o próximo refactor deve ampliar os módulos de domínio existentes, preservando a fronteira `platform/mobile` e contratos atuais.
 
 ### O que foi deliberadamente preservado
 

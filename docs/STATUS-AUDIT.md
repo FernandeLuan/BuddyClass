@@ -30,7 +30,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 - O RPC valida matrícula ativa, vínculo do módulo à turma, lote liberado e limite/sequência de tentativas.
 - A notificação é gerada no banco e vinculada ao aluno da matrícula da resposta.
 - O cliente consulta e altera somente notificações com `recipient_id` da sessão atual.
-- Sugestão da IA não publica feedback e não dispara notificação.
+- A correção é manual: o feedback só é publicado quando o professor confirma o envio; a notificação é gerada pelo banco depois dessa publicação.
 
 ## Migrations e deploy
 
@@ -42,14 +42,14 @@ As migrations históricas permanecem versionadas para preservar a integridade do
 
 ## Correção manual
 
-A correção é feita integralmente pelo professor. A integração Gemini e a Edge Function `suggest-evaluation` foram retiradas do frontend, do repositório e da esteira de deploy. A remoção da função já publicada é executada pelo workflow Supabase após a próxima atualização da branch `main`.
+A correção é feita integralmente pelo professor. A chamada de IA, o tipo de sugestão e a interface de sugestão foram removidos do frontend e da camada de dados; a pasta local `supabase/functions/suggest-evaluation` também não existe mais. O workflow Supabase está configurado para excluir a função remota, caso ainda exista, e remover `GEMINI_API_KEY`. A exclusão remota só será considerada concluída após a confirmação do job Supabase.
 
 ## Limitações e validações ainda necessárias
 
 1. Não foi possível executar um fluxo ponta a ponta com credenciais reais e duas contas distintas nesta revisão.
 2. Testar o bloqueio de gabarito com conta aluno e a permissão de consulta/correção com conta professor.
 3. Testar atividade vinculada a módulo, liberação por lote, envio de respostas, limite de tentativas, feedback publicado e notificação gerada.
-4. Confirmar o secret `GEMINI_API_KEY` no Supabase e gerar uma avaliação controlada em ambiente real.
+4. Confirmar nos logs do workflow Supabase a exclusão da função remota `suggest-evaluation` e a remoção (ou ausência) do secret `GEMINI_API_KEY`.
 5. Confirmar a publicação do frontend no Cloudflare.
 6. Testar Realtime, responsividade e acessibilidade em Safari/iPhone.
 7. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
@@ -59,3 +59,12 @@ A correção é feita integralmente pelo professor. A integração Gemini e a Ed
 ## Observação
 
 Build e deploy automatizados passaram, mas isso não é prova de funcionamento ponta a ponta. O BuddyClass só deve ser chamado de pronto depois das validações de autorização, fluxo real de envio/correção e dispositivos-alvo.
+
+## Revisão arquitetural e de consultas — 14/12/2026
+
+- **Plataforma:** `src/App.tsx` importa somente telas e shells de `src/platform/mobile`. `src/platform/web` contém apenas dois READMEs de planejamento; não há rotas, componentes, telas ou CSS desktop ativos.
+- **Pastas:** a separação atual `app`, `components`, `features`, `lib`, `platform/mobile`, `platform/web`, `styles` e `supabase` é coerente. Nenhuma pasta foi movida ou criada nesta revisão.
+- **Código morto:** o TypeScript está em modo `strict`, com `noUnusedLocals` e `noUnusedParameters`, e o build executa `tsc -b`. Isso detecta imports/variáveis locais não usados, mas não prova ausência de CSS morto ou exports públicos sem consumidores. Migrations históricas, placeholders da futura plataforma Web e assets sem referência comprovadamente obsoleta foram preservados.
+- **IA:** não há pacote de IA no `package.json`, chamada de modelo no frontend nem Edge Function de IA no repositório. A única Edge Function local é `invite-student`. A função e o secret remotos são removidos pelo workflow; aguarda-se a execução desse job para certificar o estado remoto.
+- **Dados:** os principais padrões e limites de consultas estão documentados em `docs/architecture.md`. O banco remoto não foi submetido a `EXPLAIN ANALYZE` nesta revisão, pois isso exige acesso SQL ao projeto.
+- **Testes:** existem testes unitários de domínio; não há testes E2E ou de integração/RLS. Build verde não substitui validação com contas reais de professor e aluno.

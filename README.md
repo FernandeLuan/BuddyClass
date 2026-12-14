@@ -54,11 +54,11 @@ O mobile usa scroll do documento, safe areas e navegação inferior. A composiç
 
 ## Buddy
 
-O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mascot.webp`, compartilhada entre cabeçalho, telas e carregamento. Não usa Canvas, WebGL, Three.js ou animações.
+O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mascot-english-v3.webp`, referenciada pelo componente compartilhado `src/components/mascot/BuddyMascot.tsx`. Não usa Canvas, WebGL, Three.js ou animações.
 
 ## Banco de dados e deploy
 
-As migrations ficam em `supabase/migrations/` e são aplicadas automaticamente pelo workflow `Apply Supabase migrations`. O pipeline também publica a Edge Function `suggest-evaluation` quando há alterações em `supabase/functions/**`.
+As migrations ficam em `supabase/migrations/` e são aplicadas automaticamente pelo workflow `Apply Supabase migrations`. A única Edge Function ativa no código é `invite-student`. O workflow remove a antiga `suggest-evaluation` do projeto Supabase e apaga o secret `GEMINI_API_KEY`; nenhuma integração de IA é usada pelo produto.
 
 A migration `202612130023_unify_module_activity_model.sql` consolida o modelo ativo em atividades vinculadas a módulos e liberadas por lote, removendo tabelas, colunas e RPCs legados de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove apenas usuários, turmas, módulos, respostas e registros financeiros sintéticos do seed de demonstração. As migrations históricas permanecem versionadas para preservar o histórico do Supabase; elas não representam o schema ativo nem requisitos do produto.
 
@@ -93,6 +93,6 @@ O fluxo não recria cadastro, ficha administrativa ou histórico cadastral de al
 
 A correção é exclusivamente manual: o professor analisa a resposta, define o resultado e escreve o feedback antes de publicar. Não há integração com IA ou provedor externo de modelos.
 
-A limpeza estrutural foi registrada no código e enviada aos workflows de CI, migrations Supabase e deploy Cloudflare. A conclusão desses workflows e o teste ponta a ponta ainda precisam ser confirmados. Financeiro completo e telas Web específicas continuam pendentes.
+A limpeza de IA já foi feita no frontend e no repositório. A exclusão da função e do secret remotos é executada pelo workflow Supabase; o resultado precisa ser confirmado pela execução bem-sucedida desse workflow. As telas Web específicas continuam fora do escopo desta fase.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.
