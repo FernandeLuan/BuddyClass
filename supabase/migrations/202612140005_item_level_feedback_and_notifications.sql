@@ -318,11 +318,12 @@ begin
         raise exception 'Every submitted answer must contain a value' using errcode='22023';
       end if;
     elsif jsonb_typeof(v_value) = 'object' then
-      if jsonb_object_length(v_value) = 0 or exists (
-        select 1 from jsonb_each(v_value) pair
-        where jsonb_typeof(pair.value) <> 'string'
-           or char_length(trim(pair.value#>>'{}')) = 0
-      ) then
+      if not exists (select 1 from jsonb_each(v_value))
+         or exists (
+           select 1 from jsonb_each(v_value) pair
+           where jsonb_typeof(pair.value) <> 'string'
+              or char_length(trim(pair.value#>>'{}')) = 0
+         ) then
         raise exception 'Every matching answer must contain a selected value' using errcode='22023';
       end if;
     else
