@@ -21,10 +21,32 @@ export const moreNavigation: NavigationItem[] = [
     description: "Grupos e encontros de aula",
   },
   {
-    page: "Atividades",
-    label: "Atividades",
+    page: "Cursos e módulos",
+    label: "Cursos e módulos",
+    icon: "fa-book-open",
+    eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
+    description: "Crie a estrutura onde suas atividades serão organizadas.",
+  },
+  {
+    page: "Nova atividade",
+    label: "Nova atividade",
+    icon: "fa-file-circle-plus",
+    eyebrow: "CRIAR CONTEÚDO",
+    description: "Cadastre perguntas e respostas de referência.",
+  },
+  {
+    page: "Respostas dos alunos",
+    label: "Respostas dos alunos",
+    icon: "fa-comments",
+    eyebrow: "ACOMPANHAMENTO",
+    description: "Consulte, corrija e acompanhe as devolutivas.",
+  },
+  {
+    page: "Atividades cadastradas",
+    label: "Atividades cadastradas",
     icon: "fa-list-check",
-    description: "Atividades e preparação das aulas",
+    eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
+    description: "Organize os lotes e libere o conteúdo para cada turma.",
   },
 ];
 

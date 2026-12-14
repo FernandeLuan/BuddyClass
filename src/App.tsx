@@ -38,7 +38,15 @@ function AdminPageContent({
     case "Mais":
       return <MorePage onNavigate={onNavigate} />;
     case "Atividades":
-      return <ActivitiesPage />;
+      return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} />;
+    case "Cursos e módulos":
+      return <ActivitiesPage section="courses" onBack={() => onNavigate("Mais")} />;
+    case "Nova atividade":
+      return <ActivitiesPage section="create" onBack={() => onNavigate("Mais")} />;
+    case "Respostas dos alunos":
+      return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} />;
+    case "Atividades cadastradas":
+      return <ActivitiesPage section="published" onBack={() => onNavigate("Mais")} />;
     case "Financeiro":
       return <FinancePage />;
     default:

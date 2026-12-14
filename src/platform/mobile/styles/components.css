@@ -2648,3 +2648,64 @@
     min-height:28px;
   }
 }
+
+
+/* Activities hub cards mirror the Turmas card pattern, with a category eyebrow. */
+.activity-hub-grid .more-card {
+  min-height: 104px;
+}
+.activity-hub-grid .more-card__copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.activity-hub-grid .more-card__eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  line-height: 1.25;
+}
+.activity-hub-grid .more-card__copy strong {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.activity-hub-grid .more-card__description {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.activity-subpage-heading {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.activity-back-link {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.activity-back-link:focus-visible {
+  outline: 3px solid rgba(36,114,206,.2);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+.activity-subpage-heading > p {
+  margin: -2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.activity-subpage .activity-accordion > .activity-accordion__summary {
+  display: none;
+}
