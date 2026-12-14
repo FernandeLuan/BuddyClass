@@ -323,6 +323,13 @@ select extensions.lives_ok(
       and attempt_number = 1$$,
   'Teacher can publish feedback for the student response'
 );
+select extensions.is(
+  (select count(*)::integer from public.notifications
+   where recipient_id = '00000000-0000-0000-0000-000000000002'
+     and notification_type = 'activity_feedback'),
+  1,
+  'Publishing teacher feedback creates exactly one student notification'
+);
 
 reset role;
 set local role authenticated;
