@@ -36,5 +36,29 @@ begin
   if not exists (select 1 from public.payment_records where charge_id = 'e1000000-0000-4000-8000-000000000018') then
     raise exception 'The QA paid charge must have a payment record.';
   end if;
+
+  -- Internal trigger/event-trigger functions must never be exposed via API roles.
+  if has_function_privilege('anon', 'public.activate_invited_student_after_confirmation()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.activate_invited_student_after_confirmation()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.handle_new_user()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.handle_new_user()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.notify_student_after_evaluation()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.notify_student_after_evaluation()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.notify_student_after_feedback()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.notify_student_after_feedback()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.rls_auto_enable()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.rls_auto_enable()', 'EXECUTE') then
+    raise exception 'Internal SECURITY DEFINER trigger functions must not be executable by API roles.';
+  end if;
+
+  -- RLS predicates remain available to signed-in sessions only.
+  if has_function_privilege('anon', 'public.is_admin()', 'EXECUTE')
+    or has_function_privilege('anon', 'public.is_active_student()', 'EXECUTE') then
+    raise exception 'SECURITY DEFINER access predicates must not be executable by anon.';
+  end if;
+  if not has_function_privilege('authenticated', 'public.is_admin()', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.is_active_student()', 'EXECUTE') then
+    raise exception 'Authenticated users must retain access to the RLS security predicates.';
+  end if;
 end;
 $verify$;
