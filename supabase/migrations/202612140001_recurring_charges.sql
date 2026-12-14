@@ -64,7 +64,7 @@ declare
   v_charge_id uuid;
 begin
   if not (select public.is_admin()) then
-    raise exception 'Somente o administrador pode registrar cobranças.';
+    raise exception 'Somente o administrador pode registrar cobranças.' using errcode = '42501';
   end if;
 
   if not exists (
