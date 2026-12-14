@@ -27,5 +27,5 @@ jobs:
         run: npm install
       - name: Unit tests
         run: npm test
-      - name: Typecheck and build
-        run: npm run build
+      - name: Validate Cloudflare build and deployment bundle
+        run: npm run deploy -- --dry-run --outdir /tmp/buddyclass-wrangler
