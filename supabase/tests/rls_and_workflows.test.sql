@@ -70,6 +70,8 @@ insert into public.activities (id, module_id, title, instructions, position, act
 insert into public.activity_items (id, activity_id, prompt, context, position) values
   ('00000000-0000-0000-0000-000000006001',
    '00000000-0000-0000-0000-000000005001', 'Translate: good morning', null, 1),
+  ('00000000-0000-0000-0000-000000006004',
+   '00000000-0000-0000-0000-000000005001', 'Translate: good afternoon', null, 2),
   ('00000000-0000-0000-0000-000000006002',
    '00000000-0000-0000-0000-000000005002', 'Translate: good evening', null, 1),
   ('00000000-0000-0000-0000-000000006003',
@@ -77,6 +79,7 @@ insert into public.activity_items (id, activity_id, prompt, context, position) v
 
 insert into public.activity_item_keys (activity_item_id, expected_answer) values
   ('00000000-0000-0000-0000-000000006001', 'bom dia'),
+  ('00000000-0000-0000-0000-000000006004', 'boa tarde'),
   ('00000000-0000-0000-0000-000000006002', 'boa noite'),
   ('00000000-0000-0000-0000-000000006003', 'boa noite');
 
@@ -444,7 +447,7 @@ select extensions.is(
 select extensions.is(
   (select count(*)::integer from public.activity_items
    where activity_id = '00000000-0000-0000-0000-000000005001'),
-  1,
+  2,
   'Student A can read prompts belonging to a released activity'
 );
 select extensions.is(
@@ -529,9 +532,9 @@ select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
-    '{"answer":"good morning"}'
-  )$$,
-  'Student A can submit to their released activity'
+    '{"00000000-0000-0000-0000-000000006001":"good morning","00000000-0000-0000-0000-000000006004":"good afternoon"}'
+  )$,
+  'Student A can submit all questions in their first activity attempt'
 );
 select extensions.throws_ok(
   $$select public.submit_student_response(
@@ -605,15 +608,29 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$insert into public.evaluation_attempts
-    (response_id, result, feedback, evaluator, created_by, published_at)
-    select id, 'almost', 'Teacher feedback 2', 'teacher',
-      '00000000-0000-0000-0000-000000000001', now()
-    from public.student_responses
-    where enrollment_id = '00000000-0000-0000-0000-000000004001'
-      and activity_id = '00000000-0000-0000-0000-000000005001'
-      and attempt_number = 2$$,
-  'Teacher can publish feedback for attempt two'
+  $select public.publish_teacher_evaluation(
+    (select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=2),
+    'Revise somente a tradução de good afternoon.',
+    jsonb_build_array(
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006001','result','correct','feedback','Muito bem.'),
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006004','result','needs_revision','feedback','Confira a tradução de afternoon.')
+    )
+  )$,
+  'Teacher can publish a distinct result and comment for each question on attempt two'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_evaluation_item_feedback f
+   join public.evaluation_attempts ea on ea.id=f.evaluation_attempt_id
+   where ea.response_id=(select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=2)),
+  2,
+  'Question-level evaluation stores a result for every activity item'
 );
 
 reset role;
@@ -624,9 +641,9 @@ select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
-    '{"answer":"third attempt"}'
-  )$$,
-  'Student can submit the third attempt after teacher feedback'
+    '{"00000000-0000-0000-0000-000000006004":"good afternoon"}'
+  )$,
+  'Student can retry only the question marked for revision'
 );
 
 reset role;
@@ -634,15 +651,30 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$insert into public.evaluation_attempts
-    (response_id, result, feedback, evaluator, created_by, published_at)
-    select id, 'correct', 'Teacher feedback 3', 'teacher',
-      '00000000-0000-0000-0000-000000000001', now()
-    from public.student_responses
-    where enrollment_id = '00000000-0000-0000-0000-000000004001'
-      and activity_id = '00000000-0000-0000-0000-000000005001'
-      and attempt_number = 3$$,
-  'Teacher can publish feedback for attempt three'
+  $select public.publish_teacher_evaluation(
+    (select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=3),
+    '',
+    jsonb_build_array(
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006001','result','correct','feedback','Resposta mantida.'),
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006004','result','correct','feedback','Agora está correto.')
+    )
+  )$,
+  'Teacher can publish the final question-level correction on attempt three'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_evaluation_item_feedback f
+   join public.evaluation_attempts ea on ea.id=f.evaluation_attempt_id
+   where ea.response_id=(select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=3)
+     and f.result='correct'),
+  2,
+  'Previously approved questions remain correct while the reviewed answer is updated'
 );
 
 reset role;
