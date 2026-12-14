@@ -1,7 +1,12 @@
 import { supabase } from "../../lib/supabase";
 import { relationOne } from "../shared/domain";
 
-export type StudentLearningItem = { id:string; activity_id:string; prompt:string; context:string|null; position:number };
+export type StudentLearningAnswerType = "written" | "fill_blank" | "multiple_choice" | "matching";
+export type StudentLearningAnswerOptions = { choices?: string[]; left_items?: string[]; right_items?: string[] };
+export type StudentLearningItem = {
+  id:string; activity_id:string; prompt:string; context:string|null; position:number;
+  answer_type:StudentLearningAnswerType; answer_options:StudentLearningAnswerOptions;
+};
 export type StudentLearningResponse = {
   id:string; enrollment_id:string; activity_id:string; response_text:string; attempt_number:number; submitted_at:string;
 };
@@ -78,7 +83,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!enrollmentIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
 
   const [itemsQuery,responsesQuery]=await Promise.all([
-    client.from("activity_items").select("id,activity_id,prompt,context,position")
+    client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
       .in("activity_id",eligibleActivityIds).order("position"),
     client.from("student_responses")
       .select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
