@@ -62,7 +62,6 @@ $$;
 
 revoke all on function public.next_billing_due_date(date, public.billing_frequency, integer, smallint) from public, anon;
 grant execute on function public.next_billing_due_date(date, public.billing_frequency, integer, smallint) to authenticated;
-grant execute on function public.next_billing_due_date(date, public.billing_frequency, integer, smallint) to authenticated;
 
 create or replace function public.create_charge_with_recurrence(
   p_student_id uuid,
