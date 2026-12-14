@@ -212,7 +212,7 @@ export async function getModuleActivityForEditing(activityId: string): Promise<M
   const itemIds = items.map((item) => item.id);
   const keysQuery = itemIds.length
     ? await client.from("activity_item_keys")
-      .select("activity_item_id,expected_answer,notes").in("activity_item_id", itemIds)
+      .select("activity_item_id,expected_answer,notes,alternate_answers").in("activity_item_id", itemIds)
     : { data: [], error: null };
   if (keysQuery.error) throw keysQuery.error;
   const keys = new Map((keysQuery.data ?? []).map((key) => [
