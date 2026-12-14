@@ -584,7 +584,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
               <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre a primeira atividade em Nova atividade. Depois, monte os lotes para liberar o conteúdo às turmas."/>
             ) : (
               <div className="activity-release-board__classes">
-                {publicationTargets.map(({mapping,classRow,moduleRow}) => {
+                {publicationTargets.map(({classRow,moduleRow}) => {
                   const selectionKey=classRow.id+":"+moduleRow.id;
                   const pairBatches=builderData.batches
                     .filter((batch)=>batch.class_id===classRow.id&&batch.module_id===moduleRow.id)
