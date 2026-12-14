@@ -10,7 +10,8 @@ export type AdminPage =
   | "Cursos e módulos"
   | "Nova atividade"
   | "Respostas dos alunos"
-  | "Atividades cadastradas";
+  | "Atividades cadastradas"
+  | "Dados para recebimento";
 
 export type Profile = {
   id: string;
