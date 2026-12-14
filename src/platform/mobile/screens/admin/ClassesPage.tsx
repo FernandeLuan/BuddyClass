@@ -307,18 +307,18 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
             <i className="fa-solid fa-plus" aria-hidden="true"/>
           </summary>
           <div className="class-actions-menu__panel" role="group" aria-label="Ações de turma">
-            <button type="button" className="class-actions-menu__action" onClick={(event) => {
-              event.currentTarget.closest("details")?.removeAttribute("open");
-              openCreateModal();
-            }}>
-              <i className="fa-solid fa-plus" aria-hidden="true"/><span>Adicionar turma</span>
-            </button>
             <FormField label="Turma existente" htmlFor="class-actions-target">
               <select id="class-actions-target" value={managedClass?.id ?? ""} onChange={(event) => setManagedClassId(event.target.value)}>
                 <option value="">Selecione uma turma</option>
                 {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </FormField>
+            <button type="button" className="class-actions-menu__action" onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              openCreateModal();
+            }}>
+              <i className="fa-solid fa-plus" aria-hidden="true"/><span>Adicionar turma</span>
+            </button>
             <button type="button" className="class-actions-menu__action" disabled={!managedClass} onClick={(event) => {
               event.currentTarget.closest("details")?.removeAttribute("open");
               if (managedClass) openEditClass(managedClass);
