@@ -261,11 +261,11 @@ select extensions.throws_ok(
   'Student cannot create teacher activities'
 );
 select extensions.throws_ok(
-  $select public.create_module_activity_batch(
+  $module_batch_auth_test$select public.create_module_activity_batch(
     '00000000-0000-0000-0000-000000001001',
     '00000000-0000-0000-0000-000000003001',
     array['00000000-0000-0000-0000-000000005001'::uuid]
-  )$,
+  )$module_batch_auth_test$,
   '42501',
   'Admin access required',
   'Student cannot assemble release batches'
