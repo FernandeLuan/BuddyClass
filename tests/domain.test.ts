@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   enrollmentStatusLabel,
   filterStudentDirectory,
+  formatAnswerValue,
   formatModuleNumber,
   parseAnswerMap,
   relationOne,
@@ -18,12 +19,21 @@ test("relationOne normalizes object, array and empty relations", () => {
 test("parseAnswerMap accepts JSON answer maps and legacy text safely", () => {
   assert.deepEqual(parseAnswerMap('{"q1":"hello","q2":null,"q3":2}'), {
     q1: "hello",
-    q2: "",
-    q3: "2",
+    q2: null,
+    q3: 2,
+  });
+  assert.deepEqual(parseAnswerMap('{"q1":{"Coffee":"Drink","Bread":"Food"}}'), {
+    q1: { Coffee: "Drink", Bread: "Food" },
   });
   assert.deepEqual(parseAnswerMap("legacy plain-text response"), {});
   assert.deepEqual(parseAnswerMap("[]"), {});
   assert.deepEqual(parseAnswerMap("{broken"), {});
+});
+
+test("formatAnswerValue presents matching answers in a readable format", () => {
+  assert.equal(formatAnswerValue("I drink coffee."), "I drink coffee.");
+  assert.equal(formatAnswerValue({ Coffee: "Drink", Bread: "Food" }), "Coffee → Drink · Bread → Food");
+  assert.equal(formatAnswerValue(null), "");
 });
 
 test("formatModuleNumber keeps module positions two digits", () => {
