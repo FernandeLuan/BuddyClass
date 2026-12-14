@@ -6,6 +6,7 @@ html { min-width: 320px; min-height: 100%; background: var(--page, #f6f4ee); scr
 body {
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100svh;
   margin: 0;
   background: var(--page, #f6f4ee);
   color: var(--ink);
@@ -17,14 +18,14 @@ button, input, select, textarea { font: inherit; }
 button, a, [role="button"] { touch-action: manipulation; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgba(71, 127, 122, 0.32);
+  outline: 3px solid var(--focus-ring, rgba(61, 120, 170, .3));
   outline-offset: 3px;
 }
 a { color: inherit; }
 #root { min-height: 100vh; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3, strong { text-wrap: pretty; }
-::selection { background: rgba(112, 185, 182, 0.22); }
+::selection { background: rgba(61, 120, 170, 0.18); }
 .sr-only {
   position: absolute;
   width: 1px;

@@ -62,12 +62,30 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown;
 };
 
+let fallbackTransitionSequence = 0;
+
 export function navigateWithTransition(update: () => void) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const documentWithTransitions = document as ViewTransitionDocument;
   const commit = () => {
     update();
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  };
+
+  const animateFallback = () => {
+    commit();
+    if (reducedMotion) return;
+    const content = document.getElementById("main-content");
+    if (!content) return;
+
+    fallbackTransitionSequence += 1;
+    const sequence = fallbackTransitionSequence;
+    content.classList.remove("is-navigating");
+    void content.offsetWidth;
+    content.classList.add("is-navigating");
+    window.setTimeout(() => {
+      if (fallbackTransitionSequence === sequence) content.classList.remove("is-navigating");
+    }, 280);
   };
 
   if (!reducedMotion && typeof documentWithTransitions.startViewTransition === "function") {
@@ -79,5 +97,5 @@ export function navigateWithTransition(update: () => void) {
     }
   }
 
-  commit();
+  animateFallback();
 }

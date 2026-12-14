@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal } from "../ui/Modal";
+import { TouchFeedback } from "./TouchFeedback";
 
 type DialogTone = "primary" | "danger" | "warning";
 type ToastTone = "success" | "error" | "warning" | "info";
@@ -47,6 +48,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   return (
     <FeedbackContext.Provider value={{ confirm, notify }}>
+      <TouchFeedback />
       {children}
       {dialog ? (
         <Modal title={dialog.title} description={dialog.description}

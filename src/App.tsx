@@ -282,7 +282,7 @@ export default function App() {
 
   if (profile.role === "student") {
     return (
-      <StudentAppShell activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
+      <StudentAppShell userId={session.user.id} activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
         <StudentAreaPage
           fullName={profile.full_name}
           userId={session.user.id}
@@ -301,7 +301,7 @@ export default function App() {
   );
 
   return (
-    <AdminAppShell activePage={page} onNavigate={navigate} onSignOut={signOut}>
+    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onSignOut={signOut}>
       {content}
     </AdminAppShell>
   );

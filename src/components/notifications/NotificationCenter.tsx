@@ -12,11 +12,10 @@ export type NotificationRow = {
   is_read: boolean;
   created_at: string;
 };
-type NotificationCenterProps = { onSelect?: (notification: NotificationRow) => void };
+type NotificationCenterProps = { userId: string; onSelect?: (notification: NotificationRow) => void };
 
-export function NotificationCenter({ onSelect }: NotificationCenterProps) {
+export function NotificationCenter({ userId, onSelect }: NotificationCenterProps) {
   const [items, setItems] = useState<NotificationRow[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
@@ -25,33 +24,48 @@ export function NotificationCenter({ onSelect }: NotificationCenterProps) {
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const loadingRequestRef = useRef<Promise<void> | null>(null);
   const unread = items.filter((item) => !item.is_read).length;
-
-  useEffect(() => {
-    if (!supabase) return;
-    let active = true;
-    void supabase.auth.getUser().then(({ data, error }) => {
-      if (active && !error) setUserId(data.user?.id ?? null);
-    });
-    return () => { active = false; };
-  }, []);
 
   async function load() {
     if (!supabase || !userId) return;
-    setLoading(true);
-    setLoadError("");
+    if (loadingRequestRef.current) return loadingRequestRef.current;
+
+    const request = (async () => {
+      setLoading(true);
+      setLoadError("");
+      try {
+        const { data, error } = await supabase.from("notifications")
+          .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
+          .eq("recipient_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (error) throw error;
+        const fetched = (data ?? []) as NotificationRow[];
+        setItems((current) => {
+          const byId = new Map<string, NotificationRow>(fetched.map((item) => [item.id, item] as const));
+          for (const item of current) {
+            const previous = byId.get(item.id);
+            byId.set(item.id, previous
+              ? { ...previous, is_read: previous.is_read || item.is_read }
+              : item);
+          }
+          return [...byId.values()]
+            .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+            .slice(0, 20);
+        });
+      } catch {
+        setLoadError("Não foi possível carregar as notificações.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+
+    loadingRequestRef.current = request;
     try {
-      const { data, error } = await supabase.from("notifications")
-        .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
-        .eq("recipient_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(20);
-      if (error) throw error;
-      setItems((data ?? []) as NotificationRow[]);
-    } catch {
-      setLoadError("Não foi possível carregar as notificações.");
+      await request;
     } finally {
-      setLoading(false);
+      if (loadingRequestRef.current === request) loadingRequestRef.current = null;
     }
   }
 
@@ -64,7 +78,14 @@ export function NotificationCenter({ onSelect }: NotificationCenterProps) {
         schema: "public",
         table: "notifications",
         filter: "recipient_id=eq." + userId,
-      }, () => { void load(); })
+      }, (payload) => {
+        const inserted = payload.new as NotificationRow;
+        if (!inserted?.id) return;
+        setItems((current) => [
+          inserted,
+          ...current.filter((item) => item.id !== inserted.id),
+        ].slice(0, 20));
+      })
       .subscribe();
     const onFocus = () => { void load(); };
     window.addEventListener("focus", onFocus);

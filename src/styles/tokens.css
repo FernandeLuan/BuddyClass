@@ -42,4 +42,14 @@
   --radius-lg: 26px;
   --mobile-nav-height: 72px;
   --content-max: 1440px;
+
+  /* Shared motion tokens; mobile surfaces consume these without an animation library. */
+  --motion-instant: 110ms;
+  --motion-quick: 160ms;
+  --motion-standard: 220ms;
+  --motion-sheet: 280ms;
+  --ease-mobile: cubic-bezier(.22, 1, .36, 1);
+  --ease-press: cubic-bezier(.2, .75, .25, 1);
+  --focus-ring: rgba(61, 120, 170, .3);
+  --touch-target: 44px;
 }

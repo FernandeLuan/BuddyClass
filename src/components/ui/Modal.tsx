@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 type ModalProps = {
   title: string;
@@ -31,7 +31,36 @@ export function Modal({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
+  const dragRef = useRef<{ pointerId: number; startY: number; offset: number } | null>(null);
   onCloseRef.current = onClose;
+
+  function handleDragStart(event: ReactPointerEvent<HTMLDivElement>) {
+    if (window.matchMedia("(min-width: 761px)").matches || !event.isPrimary) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    dragRef.current = { pointerId: event.pointerId, startY: event.clientY, offset: 0 };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleDragMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const offset = Math.max(0, event.clientY - drag.startY);
+    drag.offset = offset;
+    if (offset > 1) {
+      dialogRef.current?.classList.add("is-dragging");
+      dialogRef.current?.style.setProperty("--sheet-drag-y", offset + "px");
+    }
+  }
+
+  function finishDrag(event: ReactPointerEvent<HTMLDivElement>, allowDismiss: boolean) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    const shouldDismiss = allowDismiss && drag.offset >= 88;
+    dialogRef.current?.classList.remove("is-dragging");
+    dialogRef.current?.style.removeProperty("--sheet-drag-y");
+    if (shouldDismiss) onCloseRef.current();
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -79,6 +108,16 @@ export function Modal({
       <section ref={dialogRef} className={("feedback-dialog feedback-dialog--" + tone + " modal " + className).trim()}
         role={role} aria-modal="true" aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined} tabIndex={-1}>
+        <div
+          className="modal__drag-handle"
+          aria-hidden="true"
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={(event) => finishDrag(event, true)}
+          onPointerCancel={(event) => finishDrag(event, false)}
+        >
+          <span className="modal__drag-indicator" />
+        </div>
         <header className="feedback-dialog__head modal__head">
           <span className="feedback-dialog__mark" aria-hidden="true"><i className={"fa-solid " + icon} /></span>
           <div className="feedback-dialog__copy">
