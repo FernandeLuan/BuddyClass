@@ -978,7 +978,7 @@ body {
 
 .more-account-panel {
   border-color: var(--line);
-  background: linear-gradient(150deg, #fffefa, #faf8f2);
+  background: linear-gradient(150deg, #ffffff, #f8fbff);
   box-shadow: 0 2px 9px rgba(35, 57, 77, .04);
 }
 
@@ -1114,7 +1114,7 @@ textarea:focus-visible {
 
 .dashboard-overview--welcome .dashboard-welcome h1 {
   margin: 0 0 8px;
-  color: #fffefa;
+  color: #ffffff;
   font: 800 29px/1.08 var(--font-heading);
   letter-spacing: -.8px;
 }
