@@ -543,7 +543,7 @@ select extensions.lives_ok(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006001":"good morning","00000000-0000-0000-0000-000000006004":"good afternoon"}'
-  )$,
+  )$$,
   'Student A can submit all questions in their first activity attempt'
 );
 
@@ -624,7 +624,7 @@ select extensions.lives_ok(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006001":"good morning again","00000000-0000-0000-0000-000000006004":"good afternoon"}'
-  )$,
+  )$$,
   'Student can retry all questions after a legacy correction without item-level feedback'
 );
 select extensions.is(
@@ -650,7 +650,7 @@ select extensions.lives_ok(
       jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006001','result','correct','feedback','Muito bem.'),
       jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006004','result','needs_revision','feedback','Confira a tradução de afternoon.')
     )
-  )$,
+  )$$,
   'Teacher can publish a distinct result and comment for each question on attempt two'
 );
 select extensions.is(
@@ -674,7 +674,7 @@ select extensions.lives_ok(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006004":"good afternoon"}'
-  )$,
+  )$$,
   'Student can retry only the question marked for revision'
 );
 
@@ -693,7 +693,7 @@ select extensions.lives_ok(
       jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006001','result','correct','feedback','Resposta mantida.'),
       jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006004','result','correct','feedback','Agora está correto.')
     )
-  )$,
+  )$$,
   'Teacher can publish the final question-level correction on attempt three'
 );
 select extensions.is(
