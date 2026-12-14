@@ -593,7 +593,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
                       <div className="activity-class-group__heading">
                         <div><strong>{moduleTopic(moduleRow.title)||"Módulo "+formatModuleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {formatModuleNumber(moduleRow.position)}</small></div>
-                        <span className="status-pill status-pill--active">{moduleActivities.length} atividade(s)</span>
+                        <span className={classRow.status==="active"?"status-pill status-pill--active":"status-pill"}>{classRow.status==="active"?"Turma ativa":"Turma planejada"} · {moduleActivities.length} atividade(s)</span>
                       </div>
                       {pairBatches.length ? (
                         <div className="activity-batch-list">
@@ -633,16 +633,29 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                             <strong>Atividades disponíveis no módulo</strong>
                             <small>Selecione até quatro para montar o próximo lote.</small>
                           </div>
-                          {availableActivities.map((activity)=><label className="activity-module-pick" key={activity.id}>
-                            <input type="checkbox" checked={selectedIds.includes(activity.id)} disabled={!selectedIds.includes(activity.id)&&selectedIds.length>=4}
-                              onChange={()=>toggleBatchActivity(selectionKey,activity.id)}/>
-                            <span><strong>{activity.title}</strong><small>{activity.active?"Disponível em outra turma":"Aguardando liberação"}</small></span>
-                          </label>)}
-                          <button type="button" className="activity-batch-release"
-                            onClick={()=>void createModuleBatch(classRow.id,moduleRow.id,selectionKey)}
-                            disabled={!selectedIds.length||creatingBatchKey!==null}>
-                            {creatingBatchKey===selectionKey?"Montando lote...":"Montar lote ("+selectedIds.length+"/4)"}
-                          </button>
+                          {classRow.status==="active" ? (
+                            <>
+                              {availableActivities.map((activity)=><label className="activity-module-pick" key={activity.id}>
+                                <input type="checkbox" checked={selectedIds.includes(activity.id)} disabled={!selectedIds.includes(activity.id)&&selectedIds.length>=4}
+                                  onChange={()=>toggleBatchActivity(selectionKey,activity.id)}/>
+                                <span><strong>{activity.title}</strong><small>{activity.active?"Disponível em outra turma":"Aguardando lote"}</small></span>
+                              </label>)}
+                              <button type="button" className="activity-batch-release"
+                                onClick={()=>void createModuleBatch(classRow.id,moduleRow.id,selectionKey)}
+                                disabled={!selectedIds.length||creatingBatchKey!==null}>
+                                {creatingBatchKey===selectionKey?"Montando lote...":"Montar lote ("+selectedIds.length+"/4)"}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <div className="activity-batch-items">
+                                {availableActivities.map(activity=><div className="activity-batch-item" key={activity.id}>
+                                  <span>{activity.title}</span><small>Aguardando ativação da turma</small>
+                                </div>)}
+                              </div>
+                              <p className="activity-batch-empty">As atividades estão cadastradas no módulo. Para montar um lote e liberar aos alunos, a turma precisa estar ativa.</p>
+                            </>
+                          )}
                         </div>
                       ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Os lotes já liberados e o histórico permanecem preservados. Restaure o módulo para liberar novo conteúdo.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram incluídas em lotes para esta turma."}</p>}
                     </section>
