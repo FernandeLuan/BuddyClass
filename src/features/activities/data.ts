@@ -25,7 +25,7 @@ export type ActivityBatchRow = {
 };
 export type ActivityBatchItemRow = { batch_id: string; activity_id: string; position: number };
 export type ActivityBuilderData = {
-  classes: { id: string; name: string }[]; courses: CourseRow[]; modules: ModuleRow[];
+  classes: { id: string; name: string; status: "active" | "planned" }[]; courses: CourseRow[]; modules: ModuleRow[];
   classModules: ClassModuleRow[]; activities: ActivityRow[];
   batches: ActivityBatchRow[]; batchItems: ActivityBatchItemRow[];
 };
@@ -43,7 +43,7 @@ function requireSupabase() {
 export async function getActivityBuilderData(): Promise<ActivityBuilderData> {
   const client = requireSupabase();
   const [classes, courses, modules, activities, batches, classModules, batchItems] = await Promise.all([
-    client.from("classes").select("id,name").eq("status", "active").order("name"),
+    client.from("classes").select("id,name,status").in("status", ["active", "planned"]).order("name"),
     client.from("courses").select("id,name,archived_at").order("name"),
     client.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
     client.from("activities").select("id,title,module_id,active").order("position"),
