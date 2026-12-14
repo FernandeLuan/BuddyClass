@@ -4,7 +4,7 @@ begin;
 create table if not exists public.activity_evaluation_item_feedback (
   id uuid primary key default gen_random_uuid(),
   evaluation_attempt_id uuid not null references public.evaluation_attempts(id) on delete cascade,
-  activity_item_id uuid not null references public.activity_items(id),
+  activity_item_id uuid not null references public.activity_items(id) on delete cascade,
   result text not null check (result in ('correct','needs_revision')),
   feedback text not null default '' check (char_length(feedback) <= 2000),
   created_at timestamptz not null default now(),
