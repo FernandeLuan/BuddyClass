@@ -106,7 +106,11 @@ insert into public.charges (id, student_id, amount, currency, due_date, status) 
    '00000000-0000-0000-0000-000000000003', 150.00, 'BRL', '2027-01-10', 'pending');
 
 insert into public.payment_settings (id, recipient_name, pix_key, pix_key_type)
-values (1, 'Buddy Class Test', 'integration-test-key', 'random');
+values (1, 'Buddy Class Test', 'integration-test-key', 'random')
+on conflict (id) do update set
+  recipient_name = excluded.recipient_name,
+  pix_key = excluded.pix_key,
+  pix_key_type = excluded.pix_key_type;
 
 -- Administrator permissions and the teacher-side catalog.
 set local role authenticated;
