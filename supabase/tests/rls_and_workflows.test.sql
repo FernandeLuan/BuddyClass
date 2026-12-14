@@ -125,13 +125,13 @@ select extensions.is(
   'Admin can read the complete module activity catalog'
 );
 select extensions.lives_ok(
-  $select public.create_module_activity_with_questions(
+  $activity_test$select public.create_module_activity_with_questions(
     '00000000-0000-0000-0000-000000003001',
     'Created through the teacher RPC',
     'Complete the questions.',
     null,
     '[{"prompt":"How are you?","expected_answer":"Como vai?"}]'::jsonb
-  )$,
+  )$activity_test$,
   'Admin can create an activity and its answer key through the teacher RPC'
 );
 
@@ -271,13 +271,13 @@ select extensions.throws_ok(
   'Student cannot assemble release batches'
 );
 select extensions.throws_ok(
-  $select public.create_charge_with_recurrence(
+  $recurrence_auth_test$select public.create_charge_with_recurrence(
     '00000000-0000-0000-0000-000000000002',
     50.00,
     current_date,
     'monthly',
     null
-  )$,
+  )$recurrence_auth_test$,
   '42501',
   'Somente o administrador pode registrar cobranças.',
   'Student cannot create recurring charges'
