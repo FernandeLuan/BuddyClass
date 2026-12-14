@@ -142,6 +142,12 @@ select extensions.lives_ok(
     null,
     jsonb_build_array(
       jsonb_build_object(
+        'prompt','I drink a cup of coffee.',
+        'context','Translate into Portuguese.',
+        'answer_type','written',
+        'expected_answer','Eu bebo uma xícara de café.'
+      ),
+      jsonb_build_object(
         'prompt','Coffee',
         'context','Choose: Food or Drink',
         'answer_type','multiple_choice',
@@ -166,15 +172,15 @@ select extensions.lives_ok(
       )
     )
   )$typed_activity_test$,
-  'Admin can create written-guidance, multiple-choice, fill-blank and matching questions'
+  'Admin can create written, fill-blank, multiple-choice and matching questions with guidance'
 );
 select extensions.is(
   (select count(*)::integer
    from public.activity_items i
    join public.activities a on a.id=i.activity_id
    where a.title='Question answer types integration test'),
-  3,
-  'All three typed questions are saved'
+  4,
+  'All four answer formats are saved'
 );
 select extensions.is(
   (select count(*)::integer
@@ -191,6 +197,56 @@ select extensions.is(
      and context='Match each item to its category.'),
   1,
   'Matching question guidance and answer type are stored'
+);
+select extensions.lives_ok(
+  $typed_activity_update_test$select public.update_module_activity_with_questions(
+    (select id from public.activities where title='Question answer types integration test'),
+    'Question answer types integration test updated',
+    'Updated guidance for the test activity.',
+    null,
+    jsonb_build_array(
+      jsonb_build_object(
+        'prompt','I drink a cup of coffee.',
+        'context','Translate into Portuguese.',
+        'answer_type','written',
+        'expected_answer','Eu bebo uma xícara de café.'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee',
+        'context','Choose: Food or Drink',
+        'answer_type','multiple_choice',
+        'answer_options',jsonb_build_object('choices',jsonb_build_array('Food','Drink')),
+        'expected_answer','Drink'
+      ),
+      jsonb_build_object(
+        'prompt','I drink a cup of _____.',
+        'context','Complete the sentence.',
+        'answer_type','fill_blank',
+        'expected_answer','coffee'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee and Bread',
+        'context','Match each item to its category.',
+        'answer_type','matching',
+        'answer_options',jsonb_build_object(
+          'left_items',jsonb_build_array('Coffee','Bread'),
+          'right_items',jsonb_build_array('Food','Drink')
+        ),
+        'expected_answer',jsonb_build_object('Coffee','Drink','Bread','Food')::text
+      )
+    )
+  )$typed_activity_update_test$,
+  'Admin can edit an unreleased activity while preserving answer type configuration'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items i
+   join public.activities a on a.id=i.activity_id
+   where a.title='Question answer types integration test updated'
+     and i.answer_type='matching'
+     and i.answer_options->'left_items'='["Coffee","Bread"]'::jsonb),
+  1,
+  'Editing preserves matching column definitions'
 );
 
 -- Recurring charges: one initial charge plus automatically generated future charges.
