@@ -48,8 +48,8 @@ export function FinancePage() {
   const [dueDate, setDueDate] = useState(localDateValue);
   const [recurrence, setRecurrence] = useState<RecurrenceFrequency>("one_time");
   const [customIntervalDays, setCustomIntervalDays] = useState("30");
-  const [filter, setFilter] = useState<ChargeFilter>("all");
-  const [draftFilter, setDraftFilter] = useState<ChargeFilter>("all");
+  const [filter, setFilter] = useState<ChargeFilter>("pending");
+  const [draftFilter, setDraftFilter] = useState<ChargeFilter>("pending");
   const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -357,11 +357,37 @@ export function FinancePage() {
                     </div>
                     <div className="charge-row__meta">
                       <span>Vencimento: {formatDate(charge.due_date)}</span>
-                      <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : charge.status)}>
-                        {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Em aberto" : charge.status === "paid" ? "Já pago" : "Cancelado"}
-                      </span>
+                      {filter !== paymentState(charge) ? (
+                        <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : charge.status)}>
+                          {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Em aberto" : charge.status === "paid" ? "Já pago" : "Cancelado"}
+                        </span>
+                      ) : null}
                       {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
-                      {charge.status === "pending" || (charge.schedule_id && activeScheduleIds.has(charge.schedule_id)) ? (
+                      {charge.status === "pending" ? (
+                        <>
+                          <button
+                            className="charge-row__quick-action charge-row__quick-action--paid"
+                            type="button"
+                            onClick={() => void confirmPayment(charge)}
+                            disabled={busyChargeId !== null}
+                            aria-label={"Marcar como pago: " + studentName(charge.student_id)}
+                            title="Confirmar pagamento"
+                          >
+                            <i className={busyChargeId === charge.id ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-check"} aria-hidden="true" />
+                          </button>
+                          <button
+                            className="charge-row__quick-action charge-row__quick-action--cancel"
+                            type="button"
+                            onClick={() => void cancelCharge(charge)}
+                            disabled={busyChargeId !== null}
+                            aria-label={"Cancelar cobrança de " + studentName(charge.student_id)}
+                            title="Cancelar cobrança"
+                          >
+                            <i className={busyChargeId === charge.id ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-xmark"} aria-hidden="true" />
+                          </button>
+                        </>
+                      ) : null}
+                      {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) ? (
                         <button
                           className="compact-row__edit"
                           type="button"
@@ -369,30 +395,18 @@ export function FinancePage() {
                           disabled={busyChargeId !== null}
                           aria-expanded={expandedChargeId === charge.id}
                           aria-controls={"charge-actions-" + charge.id}
-                          aria-label={(expandedChargeId === charge.id ? "Ocultar ações da cobrança de " : "Mostrar ações da cobrança de ") + studentName(charge.student_id)}
+                          aria-label={(expandedChargeId === charge.id ? "Ocultar ações da recorrência de " : "Mostrar ações da recorrência de ") + studentName(charge.student_id)}
+                          title="Opções da recorrência"
                         >
-                          <i className="fa-solid fa-pen" aria-hidden="true" />
+                          <i className="fa-solid fa-ellipsis" aria-hidden="true" />
                         </button>
                       ) : null}
                     </div>
-                    {(charge.status === "pending" || (charge.schedule_id && activeScheduleIds.has(charge.schedule_id))) && expandedChargeId === charge.id ? (
+                    {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) && expandedChargeId === charge.id ? (
                       <div className="charge-row__actions" id={"charge-actions-" + charge.id}>
-                        {charge.status === "pending" ? (
-                          <>
-                            <button className="text-button" type="button" onClick={() => void confirmPayment(charge)} disabled={busyChargeId !== null}>
-                              <i className="fa-solid fa-check" aria-hidden="true" />
-                              {busyChargeId === charge.id ? "Processando..." : "Confirmar pagamento"}
-                            </button>
-                            <button className="text-button text-button--danger" type="button" onClick={() => void cancelCharge(charge)} disabled={busyChargeId !== null}>
-                              Cancelar cobrança
-                            </button>
-                          </>
-                        ) : null}
-                        {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) ? (
-                          <button className="text-button text-button--danger" type="button" onClick={() => void cancelRecurringSchedule(charge)} disabled={busyChargeId !== null}>
-                            <i className="fa-solid fa-repeat" aria-hidden="true"/> Cancelar recorrência
-                          </button>
-                        ) : null}
+                        <button className="text-button text-button--danger" type="button" onClick={() => void cancelRecurringSchedule(charge)} disabled={busyChargeId !== null}>
+                          <i className="fa-solid fa-repeat" aria-hidden="true"/> Cancelar recorrência
+                        </button>
                       </div>
                     ) : null}
                   </article>
