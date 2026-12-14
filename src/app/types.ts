@@ -31,6 +31,7 @@ export type StudentRow = {
   entry_date: string;
   profile: {
     full_name: string;
+    email: string | null;
   } | null;
 };
 
