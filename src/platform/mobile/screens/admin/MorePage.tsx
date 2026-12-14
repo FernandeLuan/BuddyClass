@@ -14,7 +14,7 @@ export function MorePage({ onNavigate }: MorePageProps) {
         {moreNavigation.map((item) => (
           <button className="more-card" type="button" key={item.page} onClick={() => onNavigate(item.page)}>
             <span className="more-card__icon"><i className={"fa-solid " + item.icon} /></span>
-            <span><strong>{item.label}</strong><small>{item.page === "Turmas" ? "Grupos e encontros de aula" : "Cobranças e pagamentos"}</small></span>
+            <span><strong>{item.label}</strong><small>{item.description}</small></span>
             <i className="fa-solid fa-chevron-right more-card__chevron" />
           </button>
         ))}
