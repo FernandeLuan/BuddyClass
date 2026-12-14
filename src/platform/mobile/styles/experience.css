@@ -158,17 +158,22 @@
 .modal__drag-handle { display: none; }
 @media (max-width: 760px) {
   .feedback-dialog-backdrop {
+    z-index: 500;
     display: flex;
     align-items: flex-end;
     justify-content: center;
     padding: 0;
   }
   .feedback-dialog {
+    display: flex;
+    flex-direction: column;
     width: min(100%, 640px);
     max-width: 640px;
-    max-height: min(90dvh, 840px);
+    max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+    min-height: 0;
     margin: 0 auto;
-    padding-bottom: env(safe-area-inset-bottom);
+    padding-bottom: 0;
+    overflow: hidden;
     border-right: 0;
     border-bottom: 0;
     border-left: 0;
@@ -194,14 +199,33 @@
     border-radius: 999px;
     background: #d6e1ea;
   }
-  .feedback-dialog__head { padding-top: 5px; }
-  .modal__body {
+  .feedback-dialog > .feedback-dialog__head {
+    flex: 0 0 auto;
+    padding-top: 5px;
+  }
+  .feedback-dialog > .modal__body {
+    flex: 1 1 auto;
     min-height: 0;
+    max-height: none;
+    overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-  .modal__footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+  .feedback-dialog > .modal__footer {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: 0 -8px 20px rgba(24, 52, 76, .06);
+  }
+  .feedback-dialog > .modal__footer .ui-button {
+    min-height: 48px;
+  }
 
   /* The notification center uses the same bottom-sheet pattern on both roles. */
   .notification-popover {

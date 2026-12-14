@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type ModalProps = {
   title: string;
@@ -102,7 +103,9 @@ export function Modal({
     };
   }, []);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div className="feedback-dialog-backdrop modal-backdrop" role="presentation"
       onMouseDown={event => { if (closeOnBackdrop && event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} className={("feedback-dialog feedback-dialog--" + tone + " modal " + className).trim()}
@@ -132,6 +135,7 @@ export function Modal({
         {children ? <div className="modal__body">{children}</div> : null}
         {footer ? <footer className="modal__footer">{footer}</footer> : null}
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }
