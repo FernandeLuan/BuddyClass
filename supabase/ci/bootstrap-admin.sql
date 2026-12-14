@@ -1,6 +1,6 @@
 -- Local-only bootstrap identity used by the database integration workflow.
 -- This file is executed only against the ephemeral Supabase DB in GitHub Actions.
--- A single DO statement is required because "supabase db query" prepares one statement.
+-- One DO statement is required because "supabase db query --file" accepts one SQL statement.
 do $bootstrap$
 begin
   insert into auth.users (id, email, invited_at)
