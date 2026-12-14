@@ -1,0 +1,13 @@
+do $verify$
+begin
+  if exists (select 1 from public.classes where id = 'e1000000-0000-4000-8000-000000000001')
+    or exists (select 1 from public.courses where id = 'e1000000-0000-4000-8000-000000000003')
+    or exists (select 1 from public.charges where id::text like 'e1000000-0000-4000-8000-00000000001%')
+    or exists (select 1 from public.activities where id in (
+      'e1000000-0000-4000-8000-000000000007',
+      'e1000000-0000-4000-8000-000000000008'
+    )) then
+    raise exception 'QA cleanup left one or more fixture records behind.';
+  end if;
+end;
+$verify$;
