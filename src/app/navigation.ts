@@ -22,6 +22,13 @@ export const moreNavigation: NavigationItem[] = [
     description: "Gerencie seus grupos, alunos e encontros de aula.",
   },
   {
+    page: "Dados para recebimento",
+    label: "Dados para recebimento",
+    icon: "fa-building-columns",
+    eyebrow: "CONFIGURAÇÕES FINANCEIRAS",
+    description: "Configure sua chave Pix e seus dados bancários para os alunos.",
+  },
+  {
     page: "Cursos e módulos",
     label: "Cursos e módulos",
     icon: "fa-book-open",
