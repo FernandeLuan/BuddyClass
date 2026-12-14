@@ -115,8 +115,6 @@ export function FinancePage() {
     { pending: 0, overdue: 0, paid: 0, canceled: 0, counts: { pending: 0, overdue: 0, paid: 0, canceled: 0 } },
   ), [charges, today]);
 
-  const totalValue = totals.pending + totals.overdue + totals.paid + totals.canceled;
-  const percent = (value: number) => totalValue > 0 ? (value / totalValue * 100) + "%" : "0%";
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
   const overdueCount = totals.counts.overdue;
   const unpaidCount = totals.counts.pending;
