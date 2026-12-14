@@ -38,7 +38,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     const unanswered=items.some(item=>{
       const value=answers[item.id];
       if(item.answer_type==="matching"){
-        const mapping=value&&typeof value==="object"?value:{};
+        const mapping:Record<string,string>=value&&typeof value==="object"?value:{};
         return !(item.answer_options.left_items??[]).length
           || (item.answer_options.left_items??[]).some(left=>!mapping[left]?.trim());
       }
@@ -67,10 +67,10 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       <div className="student-attempt-label">Tentativa {currentAttempt} de 3</div>
       {items.map((item,index)=>{
         const answer=answers[item.id];
-        const matchingAnswer=answer&&typeof answer==="object"?answer:{};
+        const matchingAnswer:Record<string,string>=answer&&typeof answer==="object"?answer:{};
         const answerId=`answer-${activity.id}-${item.id}`;
         return <div className="student-question" key={item.id}>
-          <label className="student-question__prompt" htmlFor={item.answer_type==="matching"?undefined:answerId}>
+          <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:answerId}>
             <span>{index+1}. </span>{item.prompt}
           </label>
           {item.context?<small className="student-question__hint">{item.context}</small>:null}
