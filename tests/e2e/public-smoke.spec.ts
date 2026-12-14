@@ -11,7 +11,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await expect(page.getByRole("heading", { name: "Entre no Buddy Class" })).toBeVisible();
     await expect(page.getByRole("button", { name: /continuar com google/i })).toBeVisible();
     await expect(page.getByLabel("E-mail")).toBeVisible();
-    await expect(page.getByLabel("Senha")).toBeVisible();
+    await expect(page.locator("#login-password")).toBeVisible();
 
     expect(pageErrors, "A página não deve lançar exceções JavaScript").toEqual([]);
   });
