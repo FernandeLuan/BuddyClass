@@ -93,7 +93,7 @@ export async function getActivityResponsesData(): Promise<ActivityResponsesData>
   const itemRows = itemsQuery.data ?? [];
   const itemIds = itemRows.map((item) => item.id);
   const keysQuery = itemIds.length
-    ? await client.from("activity_item_keys").select("activity_item_id,expected_answer,notes").in("activity_item_id", itemIds)
+    ? await client.from("activity_item_keys").select("activity_item_id,expected_answer,notes,alternate_answers").in("activity_item_id", itemIds)
     : { data: [], error: null };
   if (keysQuery.error) throw keysQuery.error;
 
@@ -189,6 +189,7 @@ export type ModuleActivityEditorQuestion = {
   prompt: string;
   expected_answer: string;
   notes: string;
+  alternate_answers: string[];
 };
 export type ModuleActivityEditorData = {
   id: string;
@@ -216,7 +217,7 @@ export async function getModuleActivityForEditing(activityId: string): Promise<M
   if (keysQuery.error) throw keysQuery.error;
   const keys = new Map((keysQuery.data ?? []).map((key) => [
     key.activity_item_id,
-    { expected_answer: key.expected_answer, notes: key.notes ?? "" },
+    { expected_answer: key.expected_answer, notes: key.notes ?? "", alternate_answers: key.alternate_answers },
   ]));
   return {
     ...(activityQuery.data as Omit<ModuleActivityEditorData, "questions">),
@@ -225,6 +226,7 @@ export async function getModuleActivityForEditing(activityId: string): Promise<M
       prompt: item.prompt,
       expected_answer: keys.get(item.id)?.expected_answer ?? "",
       notes: keys.get(item.id)?.notes ?? "",
+      alternate_answers: Array.isArray(keys.get(item.id)?.alternate_answers) ? keys.get(item.id)!.alternate_answers.map(String) : [],
     })),
   };
 }
@@ -234,7 +236,7 @@ export async function updateModuleActivityWithQuestions(input: {
   title: string;
   instructions: string;
   dueAt: string | null;
-  questions: { prompt: string; expected_answer: string | null; notes?: string | null }[];
+  questions: { prompt: string; expected_answer: string | null; notes?: string | null; alternate_answers?: string[] }[];
 }): Promise<void> {
   const { error } = await requireSupabase().rpc("update_module_activity_with_questions", {
     p_activity_id: input.activityId,
