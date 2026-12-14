@@ -36,35 +36,31 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 
 As migrations históricas permanecem versionadas para preservar a integridade do histórico Supabase. A migration `202612130023_unify_module_activity_model.sql` estabelece o schema ativo do fluxo de atividades por módulo e remove as estruturas legadas de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove registros sintéticos identificados pelo marcador de seed, preservando contas e registros não-demo.
 
-- A migration de consolidação do modelo atual é `202612130023_unify_module_activity_model.sql`; seu resultado remoto depende da conclusão do workflow de migrations.
-- O CI de produção executou `tsc -b && vite build` com sucesso no commit desta revisão.
-- O workflow não confirma, por si só, que o frontend Cloudflare já está Ready/Active.
+- A migration de consolidação do modelo atual é `202612130023_unify_module_activity_model.sql`; o workflow de migrations aplicou as pendências com sucesso em 14/12/2026.
+- O CI executou testes unitários, `tsc -b`, `vite build` e validação do bundle Cloudflare com sucesso.
+- O workflow de deploy Cloudflare concluiu com sucesso e publicou o Worker.
 
 ## Correção manual
 
-A correção é feita integralmente pelo professor. A chamada de IA, o tipo de sugestão e a interface de sugestão foram removidos do frontend e da camada de dados; a pasta local `supabase/functions/suggest-evaluation` também não existe mais. O workflow Supabase está configurado para excluir a função remota, caso ainda exista, e remover `GEMINI_API_KEY`. A exclusão remota só será considerada concluída após a confirmação do job Supabase.
+A correção é feita integralmente pelo professor. A chamada de IA, o tipo de sugestão, a interface e a Edge Function local foram removidos. Em 14/12/2026, o workflow Supabase confirmou a exclusão da função remota `suggest-evaluation` e a remoção do secret `GEMINI_API_KEY`.
 
 ## Limitações e validações ainda necessárias
 
-1. Não foi possível executar um fluxo ponta a ponta com credenciais reais e duas contas distintas nesta revisão.
-2. Testar o bloqueio de gabarito com conta aluno e a permissão de consulta/correção com conta professor.
-3. Testar atividade vinculada a módulo, liberação por lote, envio de respostas, limite de tentativas, feedback publicado e notificação gerada.
-4. Confirmar nos logs do workflow Supabase a exclusão da função remota `suggest-evaluation` e a remoção (ou ausência) do secret `GEMINI_API_KEY`.
-5. Confirmar a publicação do frontend no Cloudflare.
-6. Testar Realtime, responsividade e acessibilidade em Safari/iPhone.
-7. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
-8. A central de notificações exibe as 20 notificações mais recentes; implementar paginação conforme necessidade.
-9. Configuração de planos/recorrências por aluno (`billing_profiles` e `billing_schedules`), geração automática de cobranças, testes E2E e telas Web específicas permanecem etapas futuras.
+1. Ainda falta um teste ponta a ponta com credenciais reais e duas contas distintas, uma de professor e outra de aluno.
+2. Testar a experiência de Realtime, responsividade e acessibilidade em Safari/iPhone.
+3. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
+4. A central de notificações exibe as 20 notificações mais recentes; implementar paginação conforme necessidade.
+5. A configuração de planos por aluno via `billing_profiles` e os testes E2E de navegador permanecem etapas futuras. A recorrência de cobranças via `billing_schedules` e a geração diária automática já estão implementadas.
 
 ## Observação
 
-Build e deploy automatizados passaram, mas isso não é prova de funcionamento ponta a ponta. O BuddyClass só deve ser chamado de pronto depois das validações de autorização, fluxo real de envio/correção e dispositivos-alvo.
+Build, deploy Cloudflare, migrations Supabase e testes automatizados de banco/RLS passaram. Isso não prova, por si só, funcionamento ponta a ponta em contas reais; ainda falta validar os fluxos completos e os dispositivos-alvo.
 
 ## Revisão arquitetural e de consultas — 14/12/2026
 
 - **Plataforma:** `src/App.tsx` importa somente telas e shells de `src/platform/mobile`. `src/platform/web` contém apenas dois READMEs de planejamento; não há rotas, componentes, telas ou CSS desktop ativos.
 - **Pastas:** a separação atual `app`, `components`, `features`, `lib`, `platform/mobile`, `platform/web`, `styles` e `supabase` é coerente. Nenhuma pasta foi movida ou criada nesta revisão.
 - **Código morto:** o TypeScript está em modo `strict`, com `noUnusedLocals` e `noUnusedParameters`, e o build executa `tsc -b`. Isso detecta imports/variáveis locais não usados, mas não prova ausência de CSS morto ou exports públicos sem consumidores. Migrations históricas, placeholders da futura plataforma Web e assets sem referência comprovadamente obsoleta foram preservados.
-- **IA:** não há pacote de IA no `package.json`, chamada de modelo no frontend nem Edge Function de IA no repositório. A única Edge Function local é `invite-student`. A função e o secret remotos são removidos pelo workflow; aguarda-se a execução desse job para certificar o estado remoto.
+- **IA:** não há pacote de IA no `package.json`, chamada de modelo no frontend nem Edge Function de IA no repositório. A única Edge Function local é `invite-student`. A remoção da função remota `suggest-evaluation` e do secret `GEMINI_API_KEY` foi confirmada pelo workflow Supabase em 14/12/2026.
 - **Dados:** os principais padrões e limites de consultas estão documentados em `docs/architecture.md`. O banco remoto não foi submetido a `EXPLAIN ANALYZE` nesta revisão, pois isso exige acesso SQL ao projeto.
-- **Testes:** existem testes unitários de domínio; não há testes E2E ou de integração/RLS. Build verde não substitui validação com contas reais de professor e aluno.
+- **Testes:** existem testes unitários de domínio e testes automatizados pgTAP de integração/RLS, executados com Supabase local; a execução mais recente concluiu com sucesso em 14/12/2026. Ainda não há E2E de navegador nem validação manual completa com contas reais.
