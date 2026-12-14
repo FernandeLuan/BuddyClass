@@ -2,18 +2,20 @@ import { useMemo, useState, type FormEvent } from "react";
 import {
   archiveActivityCourse,
   archiveActivityModule,
-  createActivityBatch,
   createActivityCourse,
   createActivityModule,
   createModuleActivity,
   getActivityBuilderData,
+  getModuleActivityForEditing,
   getActivityResponsesData,
   publishTeacherEvaluation,
+  publishModuleActivitiesToClass,
   releaseActivityBatch,
   restoreActivityCourse,
   restoreActivityModule,
   updateActivityCourse,
   updateActivityModule,
+  updateModuleActivityWithQuestions,
 } from "../../../../features/activities/data";
 import type {
   ActivityBuilderData,
@@ -22,6 +24,7 @@ import type {
   ActivityRow,
   CourseRow,
   ModuleRow,
+  ModuleActivityEditorData,
 } from "../../../../features/activities/data";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { Button } from "../../../../components/ui/Button";
@@ -88,6 +91,8 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
   const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
   const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false);
+  const [activityEditor,setActivityEditor]=useState<ModuleActivityEditorData|null>(null); const [activityEditorLoadingId,setActivityEditorLoadingId]=useState<string|null>(null); const [activityEditorReadOnly,setActivityEditorReadOnly]=useState(false); const [activityEditorSaving,setActivityEditorSaving]=useState(false);
+  const [activityEditTitle,setActivityEditTitle]=useState(""); const [activityEditInstructions,setActivityEditInstructions]=useState(""); const [activityEditDueAt,setActivityEditDueAt]=useState(""); const [activityEditItems,setActivityEditItems]=useState<DraftItem[]>([]);
   const { notify, confirm } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
@@ -115,7 +120,52 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     return classRow&&moduleRow?[{mapping,classRow,moduleRow}]:[];
   });
   const hasPublicationActivities=publicationTargets.some(({moduleRow})=>(builderData?.activities??[]).some(activity=>activity.module_id===moduleRow.id));
+  const releasedBatchIds=new Set((builderData?.batches??[]).filter(batch=>batch.status==="released").map(batch=>batch.id));
+  const releasedActivityIds=new Set((builderData?.batchItems??[]).filter(item=>releasedBatchIds.has(item.batch_id)).map(item=>item.activity_id));
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
+  function updateActivityEditItem(index:number,patch:Partial<DraftItem>){
+    setActivityEditItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item));
+  }
+  async function openActivityEditor(activity:ActivityRow){
+    setActivityEditorLoadingId(activity.id);
+    try{
+      const details=await getModuleActivityForEditing(activity.id);
+      setActivityEditor(details);
+      setActivityEditorReadOnly(releasedActivityIds.has(activity.id));
+      setActivityEditTitle(details.title);
+      setActivityEditInstructions(details.instructions);
+      setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
+      setActivityEditItems(details.questions.map(question=>({prompt:question.prompt,expected_answer:question.expected_answer,notes:question.notes})));
+    }catch(cause){
+      notify(describeSupabaseError("Carregamento da atividade",cause),"error");
+    }finally{
+      setActivityEditorLoadingId(null);
+    }
+  }
+  async function saveActivityEdit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!activityEditor||activityEditorReadOnly||activityEditorSaving)return;
+    if(!activityEditTitle.trim()){notify("Informe o título da atividade.","warning");return;}
+    if(!activityEditItems.length||activityEditItems.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as questões.","warning");return;}
+    setActivityEditorSaving(true);
+    try{
+      await updateModuleActivityWithQuestions({
+        activityId:activityEditor.id,
+        title:activityEditTitle.trim(),
+        instructions:activityEditInstructions.trim(),
+        dueAt:activityEditDueAt?new Date(activityEditDueAt).toISOString():null,
+        questions:activityEditItems.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null,notes:item.notes?.trim()||null})),
+      });
+      setActivityEditor(null);
+      invalidateCachedQueries("admin:activities:builder");
+      await refetchBuilder();
+      notify("Atividade atualizada.","success");
+    }catch(cause){
+      notify(describeSupabaseError("Edição da atividade",cause),"error");
+    }finally{
+      setActivityEditorSaving(false);
+    }
+  }
   async function createCourse(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(creatingCourse||!courseName.trim())return;
     const normalized=courseName.trim().toLocaleLowerCase("pt-BR");
@@ -281,7 +331,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([{prompt:"",expected_answer:""}]);
       invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");
       await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);
-      notify("Atividade salva no módulo. Selecione uma turma e monte um lote para liberar até quatro atividades.","success");
+      notify("Atividade salva no módulo. Agora selecione a turma e use “Liberar selecionadas” para disponibilizá-la ao aluno.","success");
     }catch(e){notify(describeSupabaseError("Criação da atividade",e),"error")}finally{setCreating(false)}
   }
   function toggleBatchActivity(selectionKey:string,activityId:string){
@@ -292,22 +342,28 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       return {...current,[selectionKey]:[...selectedIds,activityId]};
     });
   }
-  async function createModuleBatch(classId:string,moduleId:string,selectionKey:string){
+  async function publishSelectedActivities(classId:string,moduleId:string,selectionKey:string){
     if(creatingBatchKey)return;
+    const targetClass=builderData?.classes.find(item=>item.id===classId);
+    if(!targetClass||!["active","planned"].includes(targetClass.status)){
+      notify("Turmas pausadas ou encerradas não recebem novas atividades.","warning");return;
+    }
     if(builderData?.modules.find(module=>module.id===moduleId)?.archived_at){
-      notify("Restaure o módulo antes de montar novos lotes.","warning");return;
+      notify("Restaure o módulo antes de liberar atividades.","warning");return;
     }
     const activityIds=batchSelection[selectionKey]??[];
     if(!activityIds.length||activityIds.length>4)return;
     setCreatingBatchKey(selectionKey);
     try{
-      await createActivityBatch(classId,moduleId,activityIds);
+      const released=await publishModuleActivitiesToClass(classId,moduleId,activityIds);
       setBatchSelection(current=>({...current,[selectionKey]:[]}));
       invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("student:learning:");
+      invalidateCachedQueries("home:dashboard:");
       await refetchBuilder();
-      notify("Lote criado como rascunho. Revise e libere quando estiver pronto.","success");
+      notify((released?.activity_count??activityIds.length)+" atividade(s) liberada(s) para "+targetClass.name+".","success");
     }catch(cause){
-      notify(describeSupabaseError("Montagem do lote",cause),"error");
+      notify(describeSupabaseError("Liberação das atividades",cause),"error");
     }finally{
       setCreatingBatchKey(null);
     }
