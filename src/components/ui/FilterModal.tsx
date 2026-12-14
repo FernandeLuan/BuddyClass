@@ -15,7 +15,6 @@ export function FilterModal({ description, onClose, onClear, onApply, children }
     <Modal
       title="Filtros"
       description={description}
-      eyebrow="REFINE A LISTA"
       icon="fa-sliders"
       className="filter-modal"
       onClose={onClose}
