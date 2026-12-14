@@ -105,13 +105,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     setSelectedClass(item);
   }
 
-  function handleClassKey(event: KeyboardEvent<HTMLElement>, item: ClassRow) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openClass(item);
-    }
-  }
-
   async function createClass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || saving) return;
@@ -362,27 +355,23 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 <article
                   className="class-directory-card class-directory-card--interactive"
                   key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-haspopup="dialog"
-                  aria-label={"Abrir turma " + item.name}
-                  onClick={() => openClass(item)}
-                  onKeyDown={(event) => handleClassKey(event, item)}
                 >
                   <div className={`class-directory-card__icon class-directory-card__icon--${item.status}`}>
                     <i className="fa-solid fa-chalkboard-user" />
                   </div>
                   <div className="class-directory-card__body">
                     <div className="class-directory-card__top">
-                      <strong>{item.name}</strong>
-                      <span className={`status-pill status-pill--${item.status}`}>
-                        {item.status === "active" ? "Ativa" : item.status === "paused" ? "Pausada" : item.status === "ended" ? "Encerrada" : "Planejada"}
-                      </span>
+                      <button type="button" className="class-directory-card__name" onClick={() => openClass(item)}>{item.name}</button>
+                      <button type="button" className={`status-pill status-pill--${item.status} class-status-edit-pill`}
+                        onClick={() => openEditClass(item)} aria-label={"Alterar situação da turma " + item.name}
+                        title="Alterar situação">
+                        {classStatusLabel(item.status)} <i className="fa-solid fa-pen" aria-hidden="true"/>
+                      </button>
                     </div>
                     <p>{item.description || "Sem descrição adicional."}</p>
                     <div className="class-directory-card__meta">
                       <span><i className="fa-solid fa-video" /> {item.meet_url ? "Meet configurado" : "Sem link de Meet"}</span>
-                      <span className="class-directory-card__open-label">Ver alunos <i className="fa-solid fa-chevron-right" /></span>
+                      <button type="button" className="class-directory-card__open-label" onClick={() => openClass(item)}>Ver alunos <i className="fa-solid fa-chevron-right" /></button>
                     </div>
                   </div>
                 </article>
