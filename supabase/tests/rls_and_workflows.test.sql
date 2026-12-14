@@ -134,6 +134,44 @@ select extensions.lives_ok(
   )$activity_test$,
   'Admin can create an activity and its answer key through the teacher RPC'
 );
+select extensions.lives_ok(
+  $typed_activity_test$select public.create_module_activity_with_questions(
+    '00000000-0000-0000-0000-000000003001',
+    'Question answer types integration test',
+    'Complete each question using the indicated format.',
+    null,
+    '[
+      {"prompt":"Coffee","context":"Choose: Food or Drink","answer_type":"multiple_choice","answer_options":{"choices":["Food","Drink"]},"expected_answer":"Drink"},
+      {"prompt":"I drink a cup of _____.","context":"Complete the sentence.","answer_type":"fill_blank","expected_answer":"coffee"},
+      {"prompt":"Coffee and Bread","context":"Match each item to its category.","answer_type":"matching","answer_options":{"left_items":["Coffee","Bread"],"right_items":["Food","Drink"]},"expected_answer":"{\\"Coffee\\":\\"Drink\\",\\"Bread\\":\\"Food\\"}"}
+    ]'::jsonb
+  )$typed_activity_test$,
+  'Admin can create written-guidance, multiple-choice, fill-blank and matching questions'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items i
+   join public.activities a on a.id=i.activity_id
+   where a.title='Question answer types integration test'),
+  3,
+  'All three typed questions are saved'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items
+   where answer_type='multiple_choice'
+     and answer_options->'choices'='["Food","Drink"]'::jsonb),
+  1,
+  'Multiple-choice options are stored in the activity item'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items
+   where answer_type='matching'
+     and context='Match each item to its category.'),
+  1,
+  'Matching question guidance and answer type are stored'
+);
 
 -- Recurring charges: one initial charge plus automatically generated future charges.
 select extensions.is(
