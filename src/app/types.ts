@@ -33,6 +33,7 @@ export type NavigationItem = {
   page: AdminPage;
   label: string;
   icon: string;
+  description?: string;
 };
 
 export type StudentNavigationItem = {
