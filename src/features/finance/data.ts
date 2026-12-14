@@ -74,3 +74,15 @@ export async function getPaymentSettings(): Promise<PaymentSettingsData> {
     paymentSettingsUnavailable: Boolean(result.error),
   };
 }
+
+export type PaymentSettingsInput = Omit<PaymentSettings, "id">;
+
+export async function savePaymentSettings(input: PaymentSettingsInput): Promise<void> {
+  const client = requireSupabase();
+  const { error } = await client.from("payment_settings").upsert({
+    id: 1,
+    ...input,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "id" });
+  if (error) throw error;
+}
