@@ -1624,13 +1624,19 @@ body,
   }
 
   .home-page .month-calendar__toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 11px;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .home-page .month-calendar__month {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .home-page .month-calendar__controls {
-    width: 100%;
+    width: auto;
+    flex: 0 0 auto;
     justify-content: flex-end;
   }
 
@@ -1660,7 +1666,14 @@ body,
     font-size: 25px;
   }
 
+  .home-page .month-calendar__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
   .home-page .month-calendar__controls {
+    width: 100%;
     gap: 4px;
   }
 
