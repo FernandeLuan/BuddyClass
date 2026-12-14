@@ -194,7 +194,7 @@ insert into public.recurrence_rules(id, class_id, weekday, local_time, duration_
 values (
   'e1000000-0000-4000-8000-000000000011',
   'e1000000-0000-4000-8000-000000000001',
-  extract(dow from current_date)::smallint,
+  extract(dow from current_date + 2)::smallint,
   time '19:00',
   60,
   'America/Sao_Paulo',
