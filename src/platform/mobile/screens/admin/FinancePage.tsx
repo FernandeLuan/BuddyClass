@@ -293,21 +293,18 @@ export function FinancePage() {
           <div className="dashboard-metrics finance-overview" aria-label="Resumo financeiro">
             <button type="button" className={"metric-card metric-card--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
               <span className="metric-card__top">
-                <span className="metric-card__icon metric-card__icon--amber" aria-hidden="true"><i className="fa-solid fa-clock" /></span>
                 <strong>{formatMoney(totals.pending, "BRL")}</strong>
               </span>
               <span>Em aberto</span>
             </button>
             <button type="button" className={"metric-card metric-card--interactive" + (filter==="overdue" ? " is-selected" : "")} aria-pressed={filter==="overdue"} onClick={()=>{setFilter(current=>current==="overdue"?"all":"overdue");setDraftFilter(current=>current==="overdue"?"all":"overdue");}}>
               <span className="metric-card__top">
-                <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-triangle-exclamation" /></span>
                 <strong>{formatMoney(totals.overdue, "BRL")}</strong>
               </span>
               <span>Em atraso</span>
             </button>
             <button type="button" className={"metric-card metric-card--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
               <span className="metric-card__top">
-                <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check" /></span>
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
               </span>
               <span>Já pago</span>
