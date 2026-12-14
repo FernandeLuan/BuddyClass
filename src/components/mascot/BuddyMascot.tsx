@@ -16,7 +16,7 @@ export function BuddyMascot({
     <span className={`buddy-mascot buddy-mascot--${size} ${className}`.trim()}>
       <img
         className="buddy-mascot__image"
-        src="/images/buddy-mascot-english-v2.webp"
+        src="/images/buddy-mascot-english-v3.webp"
         alt={decorative ? "" : alt}
         aria-hidden={decorative || undefined}
         width={160}
