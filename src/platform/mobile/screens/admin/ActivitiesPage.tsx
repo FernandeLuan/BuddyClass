@@ -36,7 +36,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { formatModuleNumber, relationOne } from "../../../../features/shared/domain";
+import { formatAnswerValue, formatModuleNumber, relationOne } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export type ActivitySection = "courses" | "create" | "responses" | "published";
@@ -64,11 +64,42 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   },
 };
 
-type DraftItem = { prompt:string; expected_answer:string; notes?:string; alternate_answers?:string[] };
+type DraftItem = {
+  prompt:string; context:string; answer_type:ActivityAnswerType; answer_options:ActivityAnswerOptions;
+  expected_answer:string; notes?:string; alternate_answers?:string[];
+};
+function createEmptyDraftItem():DraftItem{
+  return {prompt:"",context:"",answer_type:"written",answer_options:{},expected_answer:"",notes:"",alternate_answers:[]};
+}
+function parseLines(value:string):string[]{
+  return value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+}
+function parseMatchingAnswer(value:string):Record<string,string>{
+  try{
+    const parsed:unknown=JSON.parse(value);
+    if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
+      return Object.fromEntries(Object.entries(parsed).map(([key,answer])=>[key,String(answer??"")]));
+    }
+  }catch{/* No matching answer has been configured yet. */}
+  return {};
+}
+function draftQuestionIsReady(item:DraftItem):boolean{
+  if(item.answer_type==="multiple_choice"){
+    const choices=item.answer_options.choices??[];
+    return choices.length>=2&&choices.includes(item.expected_answer);
+  }
+  if(item.answer_type==="matching"){
+    const left=item.answer_options.left_items??[];
+    const right=item.answer_options.right_items??[];
+    const mapping=parseMatchingAnswer(item.expected_answer);
+    return left.length>0&&right.length>=2&&left.every(value=>right.includes(mapping[value]??""));
+  }
+  return true;
+}
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function classStatusLabel(status:string){return status==="active"?"Ativa":status==="paused"?"Pausada":status==="ended"?"Encerrada":"Planejada"}
-function answersFrom(text:string):Record<string,string>{
-  try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
+function answersFrom(text:string):Record<string,unknown>{
+  try{const value:unknown=JSON.parse(text);if(value&&typeof value==="object"&&!Array.isArray(value))return value as Record<string,unknown>}catch{/* legacy raw answer */}
   return {answer:text};
 }
 
@@ -88,7 +119,7 @@ function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,
       {onRemove?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={onRemove}>Remover</Button>:null}
     </div>
     <FormField label="Enunciado" htmlFor={field("prompt")}>
-      <textarea id={field("prompt")} rows={2} value={item.prompt} onChange={event=>onChange({prompt:event.target.value})} maxLength={2000} required disabled={readOnly} placeholder="Ex.: I drink a cup of coffee."/>;
+      <textarea id={field("prompt")} rows={2} value={item.prompt} onChange={event=>onChange({prompt:event.target.value})} maxLength={2000} required disabled={readOnly} placeholder="Ex.: I drink a cup of coffee."/>
     </FormField>
     <FormField label="Orientação curta para o aluno" htmlFor={field("context")} optional hint="Aparece logo abaixo do enunciado, em texto menor e cinza.">
       <input id={field("context")} value={item.context} onChange={event=>onChange({context:event.target.value})} maxLength={500} disabled={readOnly} placeholder="Ex.: Translate into English."/>
@@ -106,7 +137,7 @@ function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,
     </FormField>
     {item.answer_type==="multiple_choice"?<>
       <FormField label="Alternativas" htmlFor={field("choices")} hint="Digite uma alternativa por linha.">
-        <textarea id={field("choices")} rows={3} value={choices.join("\\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
+        <textarea id={field("choices")} rows={3} value={choices.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
       </FormField>
       <FormField label="Alternativa correta" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
         <select id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} disabled={readOnly}>
@@ -116,14 +147,14 @@ function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,
       </FormField>
     </>:item.answer_type==="matching"?<>
       <FormField label="Coluna A — itens" htmlFor={field("left")} hint="Digite um item por linha.">
-        <textarea id={field("left")} rows={4} value={leftItems.join("\\n")} onChange={event=>{
+        <textarea id={field("left")} rows={4} value={leftItems.join("\n")} onChange={event=>{
           const nextLeft=parseLines(event.target.value);
           const nextMap=Object.fromEntries(nextLeft.map(value=>[value,matchingMap[value]??""]));
           onChange({answer_options:{...item.answer_options,left_items:nextLeft},expected_answer:JSON.stringify(nextMap)});
         }} disabled={readOnly} placeholder={"Coffee\\nBread\\nWater"}/>
       </FormField>
       <FormField label="Coluna B — opções" htmlFor={field("right")} hint="Digite as opções possíveis, uma por linha.">
-        <textarea id={field("right")} rows={3} value={rightItems.join("\\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
+        <textarea id={field("right")} rows={3} value={rightItems.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
       </FormField>
       {leftItems.map(left=><FormField key={left} label={"Gabarito — "+left} htmlFor={field("match-"+left)} optional>
         <select id={field("match-"+left)} value={matchingMap[left]??""} disabled={readOnly} onChange={event=>{
@@ -938,7 +969,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       className="evaluation-modal"
     >
       <p>{selectedActivity?.instructions}</p>
-      <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {relationOne(item.answer_key)?.expected_answer}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
+      <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer===undefined?"Não respondido":formatAnswerValue(answer)}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {relationOne(item.answer_key)?.expected_answer}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
       {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<>
         <form className="evaluation-form" onSubmit={publish}>
           <FormField label="Resultado" htmlFor="evaluation-result">
