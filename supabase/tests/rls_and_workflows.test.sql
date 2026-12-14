@@ -5,15 +5,22 @@ select extensions.no_plan();
 
 -- Deterministic, transaction-scoped fixtures. auth.users triggers create the
 -- corresponding profiles and student_profiles records.
-insert into auth.users (id, email) values
-  ('00000000-0000-0000-0000-000000000001', 'admin@buddy.test'),
-  ('00000000-0000-0000-0000-000000000002', 'student-a@buddy.test'),
-  ('00000000-0000-0000-0000-000000000003', 'student-b@buddy.test'),
-  ('00000000-0000-0000-0000-000000000004', 'inactive@buddy.test');
+insert into auth.users (id, email, invited_at) values
+  ('00000000-0000-0000-0000-000000000001', 'admin@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000002', 'student-a@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000003', 'student-b@buddy.test', now()),
+  ('00000000-0000-0000-0000-000000000004', 'inactive@buddy.test', now());
 
 update public.profiles
 set role = 'admin'
 where id = '00000000-0000-0000-0000-000000000001';
+
+update public.student_profiles
+set account_status = 'active'
+where profile_id in (
+  '00000000-0000-0000-0000-000000000002',
+  '00000000-0000-0000-0000-000000000003'
+);
 
 update public.student_profiles
 set account_status = 'inactive'
