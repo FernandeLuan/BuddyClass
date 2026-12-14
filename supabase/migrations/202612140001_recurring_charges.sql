@@ -14,19 +14,11 @@ where billing_day is null;
 alter table public.billing_schedules
   alter column billing_day set not null;
 
-do $
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conname = 'billing_schedules_billing_day_check'
-      and conrelid = 'public.billing_schedules'::regclass
-  ) then
-    alter table public.billing_schedules
-      add constraint billing_schedules_billing_day_check
-      check (billing_day between 1 and 31);
-  end if;
-end;
-$;
+alter table public.billing_schedules
+  drop constraint if exists billing_schedules_billing_day_check;
+alter table public.billing_schedules
+  add constraint billing_schedules_billing_day_check
+  check (billing_day between 1 and 31);
 
 create or replace function public.next_billing_due_date(
   p_due_date date,
@@ -198,24 +190,15 @@ $$;
 revoke all on function public.generate_due_billing_charges() from public, anon, authenticated;
 
 -- São Paulo is UTC-3: 03:00 UTC keeps the generation close to local midnight.
-do $$
-declare
-  v_job_id bigint;
-begin
-  for v_job_id in
-    select jobid from cron.job
-    where jobname = 'buddyclass-generate-recurring-charges'
-  loop
-    perform cron.unschedule(v_job_id);
-  end loop;
+select cron.unschedule(jobid)
+from cron.job
+where jobname = 'buddyclass-generate-recurring-charges';
 
-  perform cron.schedule(
-    'buddyclass-generate-recurring-charges',
-    '0 3 * * *',
-    'select public.generate_due_billing_charges();'
-  );
-end;
-$$;
+select cron.schedule(
+  'buddyclass-generate-recurring-charges',
+  '0 3 * * *',
+  'select public.generate_due_billing_charges();'
+);
 
 comment on function public.create_charge_with_recurrence(uuid, numeric, date, text, integer) is
   'Creates one initial charge and, optionally, an active recurring billing schedule.';
