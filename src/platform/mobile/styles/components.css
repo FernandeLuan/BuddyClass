@@ -382,6 +382,9 @@
   box-shadow: 0 0 0 2px rgba(45,123,214,.12), 0 7px 20px rgba(25,68,105,.08);
 }
 .finance-overview .metric-card__top { gap:6px; }
+.finance-overview__value--pending { color:#a87524 !important; }
+.finance-overview__value--overdue { color:#c64e55 !important; }
+.finance-overview__value--paid { color:#21835f !important; }
 .finance-overview .metric-card__top > strong {
   min-width:0;
   font-size:clamp(12px,1.5vw,18px);
