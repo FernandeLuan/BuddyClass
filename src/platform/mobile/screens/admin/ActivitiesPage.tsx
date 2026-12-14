@@ -110,6 +110,12 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     .sort((a,b)=>a.position-b.position);
   // Archived module positions remain reserved by the database unique constraint.
   const nextModulePosition=Math.max(0,...(builderData?.modules??[]).filter(module=>module.course_id===selectedModuleCourseId).map(module=>module.position))+1;
+  const publicationTargets=(builderData?.classModules??[]).flatMap(mapping=>{
+    const classRow=builderData?.classes.find(item=>item.id===mapping.class_id);
+    const moduleRow=builderData?.modules.find(item=>item.id===mapping.module_id);
+    return classRow&&moduleRow?[{mapping,classRow,moduleRow}]:[];
+  });
+  const hasPublicationActivities=publicationTargets.some(({moduleRow})=>(builderData?.activities??[]).some(activity=>activity.module_id===moduleRow.id));
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   async function createCourse(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(creatingCourse||!courseName.trim())return;
@@ -174,9 +180,9 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   async function archiveCourse(course:CourseRow){
     if(archivingId)return;
     const accepted=await confirm({
-      title:"Arquivar curso?",
-      description:"“"+course.name+"” e seus módulos sairão da biblioteca ativa. Atividades, lotes liberados, respostas e devolutivas dos alunos serão preservados. Você poderá restaurar o curso depois.",
-      confirmLabel:"Arquivar curso",
+      title:"Excluir curso?",
+      description:"O curso será arquivado e deixará de aparecer na biblioteca ativa. Módulos, atividades, lotes liberados, respostas e devolutivas dos alunos serão preservados e poderão ser restaurados.",
+      confirmLabel:"Excluir curso",
       tone:"warning",
       icon:"fa-box-archive",
     });
@@ -190,7 +196,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       invalidateCachedQueries("classes:detail:");
       const refreshed=await refetchBuilder();
       if(moduleCourseId===course.id)setModuleCourseId(refreshed.courses.find(item=>!item.archived_at)?.id??"");
-      notify("Curso arquivado. O histórico dos alunos foi preservado.","success");
+      notify("Curso removido da biblioteca ativa. O histórico dos alunos foi preservado.","success");
     }catch(cause){notify(describeSupabaseError("Arquivamento do curso",cause),"error")}
     finally{setArchivingId(null)}
   }
@@ -369,11 +375,8 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
               <div>
                 <span className="section-heading__eyebrow">SEQUÊNCIA DO CURSO</span>
                 <strong>Adicionar módulo</strong>
-                <small>O número é gerado automaticamente dentro do curso selecionado.</small>
+                <small>A numeração é definida automaticamente dentro do curso selecionado.</small>
               </div>
-              <span className="activity-module-next-number" aria-label={"Próximo módulo " + formatModuleNumber(nextModulePosition)}>
-                {formatModuleNumber(nextModulePosition)}
-              </span>
             </div>
             <form className="activity-module-create" onSubmit={createModule}>
               <div className="activity-module-course-row">
@@ -383,23 +386,28 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                     {activeCourses.map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </FormField>
-                <div className="activity-course-actions">
-                  <Button type="button" variant="secondary" className="activity-module-create__course-button" onClick={()=>setCreateCourseOpen(true)} aria-label="Criar novo curso" title="Criar novo curso">
+                <details className="activity-course-actions-menu">
+                  <summary aria-label="Abrir ações do curso" title="Ações do curso">
                     <i className="fa-solid fa-plus" aria-hidden="true"/>
-                  </Button>
-                  <Button type="button" variant="ghost" className="activity-course-action" onClick={()=>selectedModuleCourse&&openEditCourse(selectedModuleCourse)} disabled={!selectedModuleCourse} aria-label="Editar curso" title="Editar curso">
-                    <i className="fa-solid fa-pen" aria-hidden="true"/>
-                  </Button>
-                  <Button type="button" variant="ghost" className="activity-course-action activity-course-action--archive" onClick={()=>selectedModuleCourse&&void archiveCourse(selectedModuleCourse)} disabled={!selectedModuleCourse||archivingId!==null} aria-label="Arquivar curso" title="Arquivar curso">
-                    <i className="fa-solid fa-box-archive" aria-hidden="true"/>
-                  </Button>
-                </div>
+                  </summary>
+                  <div className="activity-course-actions-menu__panel" role="group" aria-label="Ações do curso">
+                    <button type="button" className="activity-course-actions-menu__action" onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setCreateCourseOpen(true);}}>
+                      <i className="fa-solid fa-plus" aria-hidden="true"/><span>Adicionar</span>
+                    </button>
+                    <button type="button" className="activity-course-actions-menu__action" disabled={!selectedModuleCourse} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");if(selectedModuleCourse)openEditCourse(selectedModuleCourse);}}>
+                      <i className="fa-solid fa-pen" aria-hidden="true"/><span>Editar</span>
+                    </button>
+                    <button type="button" className="activity-course-actions-menu__action activity-course-actions-menu__action--danger" disabled={!selectedModuleCourse||archivingId!==null} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");if(selectedModuleCourse)void archiveCourse(selectedModuleCourse);}}>
+                      <i className="fa-solid fa-trash" aria-hidden="true"/><span>Excluir</span>
+                    </button>
+                  </div>
+                </details>
               </div>
               <FormField label="Tema do módulo" htmlFor="module-title" optional hint="Opcional. Sem um tema, o Buddy Class mantém apenas a numeração.">
                 <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} placeholder="Ex.: Apresentações pessoais"/>
               </FormField>
               <div className="activity-module-create-card__footer">
-                <p>Será criado o módulo <strong>{formatModuleNumber(nextModulePosition)}</strong>{selectedModuleCourse?.name ? " de "+selectedModuleCourse.name : ""}.</p>
+                <p>A numeração seguirá automaticamente a sequência do curso selecionado.</p>
                 <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo..." disabled={!builderData?.courses.length||!selectedModuleCourseId}>
                   <i className="fa-solid fa-layer-group" aria-hidden="true"/> Adicionar módulo
                 </Button>
@@ -569,13 +577,14 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
           {builderLoading ? <ListSkeleton rows={3}/> :
             builderError ? <p className="inline-error" role="alert">{describeSupabaseError("Lotes de atividades",builderError)}</p> :
             !builderData?.classModules.length ? (
-              <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado às turmas" description="Abra uma turma na área Turmas e vincule os módulos que ela deve receber."/>
+              <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado às turmas" description="Abra Turmas, escolha um grupo e vincule os módulos que ele deve receber."/>
+            ) : !publicationTargets.length ? (
+              <EmptyState icon="fa-triangle-exclamation" title="Não encontramos vínculos válidos" description="Revise os módulos vinculados às turmas para continuar com a publicação."/>
+            ) : !hasPublicationActivities ? (
+              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre a primeira atividade em Nova atividade. Depois, monte os lotes para liberar o conteúdo às turmas."/>
             ) : (
               <div className="activity-release-board__classes">
-                {builderData.classModules.map((mapping) => {
-                  const classRow=builderData.classes.find((item)=>item.id===mapping.class_id);
-                  const moduleRow=builderData.modules.find((item)=>item.id===mapping.module_id);
-                  if(!classRow||!moduleRow)return null;
+                {publicationTargets.map(({mapping,classRow,moduleRow}) => {
                   const selectionKey=classRow.id+":"+moduleRow.id;
                   const pairBatches=builderData.batches
                     .filter((batch)=>batch.class_id===classRow.id&&batch.module_id===moduleRow.id)
@@ -644,7 +653,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                             {creatingBatchKey===selectionKey?"Montando lote...":"Montar lote ("+selectedIds.length+"/4)"}
                           </button>
                         </div>
-                      ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Os lotes já liberados e o histórico permanecem preservados. Restaure o módulo para liberar novo conteúdo.":"Todas as atividades deste módulo já foram incluídas em lotes para esta turma."}</p>}
+                      ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Os lotes já liberados e o histórico permanecem preservados. Restaure o módulo para liberar novo conteúdo.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram incluídas em lotes para esta turma."}</p>}
                     </section>
                   );
                 })}
