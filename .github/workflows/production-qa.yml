@@ -1,0 +1,99 @@
+name: Buddy Class production QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Ação de homologação"
+        type: choice
+        required: true
+        default: seed-and-test
+        options:
+          - seed-and-test
+          - seed-only
+          - test-only
+          - cleanup
+      base_url:
+        description: "URL do Worker que será testado"
+        type: string
+        required: false
+        default: "https://buddyclass.luan-fernande2001.workers.dev"
+  workflow_run:
+    workflows: ["Deploy BuddyClass to Cloudflare Workers"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buddyclass-production-qa
+  cancel-in-progress: false
+
+jobs:
+  qa:
+    name: Seeded QA and mobile browser checks
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SUPABASE_URL: https://nbtyuqpuwxlqzjmemgcf.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      QA_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
+      QA_STUDENT_PASSWORD: ${{ secrets.QA_STUDENT_PASSWORD }}
+      E2E_ADMIN_EMAIL: qa-admin@buddyclass.test
+      E2E_STUDENT_EMAIL: qa-student@buddyclass.test
+      E2E_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
+      E2E_STUDENT_PASSWORD: ${{ secrets.QA_STUDENT_PASSWORD }}
+      E2E_BASE_URL: ${{ github.event.inputs.base_url || vars.E2E_BASE_URL || 'https://buddyclass.luan-fernande2001.workers.dev' }}
+      QA_OPERATION: ${{ github.event.inputs.operation || 'test-only' }}
+    steps:
+      - name: Check out the deployed commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate QA secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD"; exit 1; }
+          test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD"; exit 1; }
+          if [[ "$QA_OPERATION" != "test-only" ]]; then
+            test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          fi
+
+      - name: Create or refresh marked QA fixtures
+        if: env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only'
+        run: node scripts/qa/seed-test-data.mjs
+
+      - name: Remove marked QA fixtures
+        if: env.QA_OPERATION == 'cleanup'
+        run: node scripts/qa/seed-test-data.mjs --cleanup
+
+      - name: Install mobile browser engines
+        if: env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only' || github.event_name == 'workflow_run'
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Run read-only mobile E2E checks
+        if: env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only' || github.event_name == 'workflow_run'
+        run: npm run test:e2e
+
+      - name: Upload Playwright report and failure evidence
+        if: always() && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only' || github.event_name == 'workflow_run')
+        uses: actions/upload-artifact@v4
+        with:
+          name: buddyclass-mobile-qa-${{ github.run_id }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
