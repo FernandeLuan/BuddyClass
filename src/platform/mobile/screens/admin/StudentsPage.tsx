@@ -27,8 +27,8 @@ export function StudentsPage() {
   const [phone, setPhone] = useState("");
   const [classId, setClassId] = useState("");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "invited" | "inactive">("all");
-  const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "invited" | "inactive">("active");
+  const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("active");
   const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -150,28 +150,55 @@ export function StudentsPage() {
 
   return (
     <section className="feature-page directory-page">
-      <div className="dashboard-metrics" aria-label="Resumo dos alunos">
-        <article className="metric-card">
+      <div className="dashboard-metrics students-overview" aria-label="Resumo dos alunos">
+        <button
+          type="button"
+          className={"metric-card metric-card--interactive metric-card--status-active" + (statusFilter === "active" ? " is-selected" : "")}
+          aria-pressed={statusFilter === "active"}
+          onClick={() => {
+            const next = statusFilter === "active" ? "all" : "active";
+            setStatusFilter(next);
+            setDraftStatusFilter(next);
+          }}
+        >
           <span className="metric-card__top">
             <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-user-check" /></span>
             <strong>{activeCount}</strong>
           </span>
           <span>Ativos</span>
-        </article>
-        <article className="metric-card">
+        </button>
+        <button
+          type="button"
+          className={"metric-card metric-card--interactive" + (statusFilter === "invited" ? " is-selected" : "")}
+          aria-pressed={statusFilter === "invited"}
+          onClick={() => {
+            const next = statusFilter === "invited" ? "all" : "invited";
+            setStatusFilter(next);
+            setDraftStatusFilter(next);
+          }}
+        >
           <span className="metric-card__top">
             <span className="metric-card__icon metric-card__icon--amber" aria-hidden="true"><i className="fa-solid fa-envelope" /></span>
             <strong>{invitedCount}</strong>
           </span>
           <span>Convites</span>
-        </article>
-        <article className="metric-card">
+        </button>
+        <button
+          type="button"
+          className={"metric-card metric-card--interactive" + (statusFilter === "inactive" ? " is-selected" : "")}
+          aria-pressed={statusFilter === "inactive"}
+          onClick={() => {
+            const next = statusFilter === "inactive" ? "all" : "inactive";
+            setStatusFilter(next);
+            setDraftStatusFilter(next);
+          }}
+        >
           <span className="metric-card__top">
             <span className="metric-card__icon metric-card__icon--slate" aria-hidden="true"><i className="fa-solid fa-user-lock" /></span>
             <strong>{inactiveCount}</strong>
           </span>
           <span>Inativos</span>
-        </article>
+        </button>
       </div>
 
       <div className="student-toolbar">
@@ -214,8 +241,8 @@ export function StudentsPage() {
       <section className="feature-panel directory-list-panel">
         <div className="directory-list-heading">
           <div>
-            <strong>Todos os alunos</strong>
-            <small>Consulte cadastros e gerencie os acessos.</small>
+            <strong>{statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos"}</strong>
+            <small>{statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos."}</small>
           </div>
           <span className="page-count">{rows.length}</span>
         </div>
@@ -237,23 +264,44 @@ export function StudentsPage() {
                   </span>
                   <div className="student-row__copy">
                     <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
+                    {row.profile?.email ? (
+                      <a className="directory-student-row__email" href={"mailto:" + row.profile.email}>{row.profile.email}</a>
+                    ) : (
+                      <small className="directory-student-row__email directory-student-row__email--missing">E-mail não informado</small>
+                    )}
                     <div className="student-row__footer">
-                      <span className={"status-pill status-pill--" + row.account_status}>
-                        {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
-                      </span>
-                      <button
-                        className="compact-row__edit"
-                        type="button"
-                        onClick={() => setExpandedStudentId(current => current === row.profile_id ? null : row.profile_id)}
-                        disabled={updatingStudentId !== null}
-                        aria-expanded={expandedStudentId === row.profile_id}
-                        aria-controls={"student-actions-" + row.profile_id}
-                        aria-label={(expandedStudentId === row.profile_id ? "Ocultar ações de " : "Mostrar ações de ") + (row.profile?.full_name ?? "aluno")}
-                      >
-                        <i className="fa-solid fa-pen" aria-hidden="true" />
-                      </button>
+                      {statusFilter !== "active" ? (
+                        <span className={"status-pill status-pill--" + row.account_status}>
+                          {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
+                        </span>
+                      ) : null}
+                      {row.account_status === "active" ? (
+                        <button
+                          className="student-row__quick-action student-row__quick-action--deactivate"
+                          type="button"
+                          onClick={() => void changeStudentStatus(row)}
+                          disabled={updatingStudentId !== null}
+                          aria-label={"Inativar acesso de " + (row.profile?.full_name ?? "aluno")}
+                          title="Inativar aluno"
+                        >
+                          <i className={updatingStudentId === row.profile_id ? "fa-solid fa-spinner fa-spin" : "fa-solid fa-xmark"} aria-hidden="true" />
+                        </button>
+                      ) : (
+                        <button
+                          className="compact-row__edit"
+                          type="button"
+                          onClick={() => setExpandedStudentId(current => current === row.profile_id ? null : row.profile_id)}
+                          disabled={updatingStudentId !== null}
+                          aria-expanded={expandedStudentId === row.profile_id}
+                          aria-controls={"student-actions-" + row.profile_id}
+                          aria-label={(expandedStudentId === row.profile_id ? "Ocultar ações de " : "Mostrar ações de ") + (row.profile?.full_name ?? "aluno")}
+                          title="Outras ações"
+                        >
+                          <i className="fa-solid fa-ellipsis" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
-                    {expandedStudentId === row.profile_id ? (
+                    {row.account_status !== "active" && expandedStudentId === row.profile_id ? (
                       <div className="student-row__expanded-actions" id={"student-actions-" + row.profile_id}>
                         <button
                           className={row.account_status === "inactive" ? "text-button student-row__action" : "text-button text-button--danger student-row__action"}
@@ -261,7 +309,7 @@ export function StudentsPage() {
                           onClick={() => void changeStudentStatus(row)}
                           disabled={updatingStudentId !== null}
                         >
-                          {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "active" ? "Inativar acesso" : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                          {updatingStudentId === row.profile_id ? "Atualizando..." : row.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
                         </button>
                       </div>
                     ) : null}
