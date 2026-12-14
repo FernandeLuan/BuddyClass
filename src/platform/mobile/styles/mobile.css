@@ -1873,3 +1873,9 @@ a.directory-student-row__email:hover {
     line-height: 1.3;
   }
 }
+
+
+/* Keep the due date visually connected to the student's name in each charge. */
+.finance-charges .charge-row {
+  gap: 5px;
+}
