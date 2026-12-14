@@ -98,8 +98,8 @@ begin
         raise exception 'Multiple choice questions need between two and ten options' using errcode='22023';
       end if;
       if v_expected_answer is null or not exists(
-        select 1 from jsonb_array_elements_text(v_answer_options->'choices') option_value
-        where option_value=v_expected_answer
+        select 1 from jsonb_array_elements_text(v_answer_options->'choices') as options(value)
+        where options.value=v_expected_answer
       ) then
         raise exception 'Select one of the multiple choice options as the reference answer' using errcode='22023';
       end if;
@@ -121,8 +121,8 @@ begin
       for v_left_item in select jsonb_array_elements_text(v_answer_options->'left_items')
       loop
         if not exists(
-          select 1 from jsonb_array_elements_text(v_answer_options->'right_items') right_value
-          where right_value=v_expected_map->>v_left_item
+          select 1 from jsonb_array_elements_text(v_answer_options->'right_items') as options(value)
+          where options.value=v_expected_map->>v_left_item
         ) then
           raise exception 'Complete the reference match for every item in the first column' using errcode='22023';
         end if;
