@@ -32,20 +32,36 @@ jobs:
         with:
           version: 3.6.0
 
-      - name: Start local Supabase
-        run: supabase start
+      # supabase start applies migrations automatically. Temporarily keep only
+      # the prerequisite migrations present so the demo dataset migration
+      # cannot run before the local CI administrator is provisioned.
+      - name: Start Supabase with prerequisite migrations
+        shell: bash
+        run: |
+          temp_dir="$(mktemp -d)"
+          restore_migrations() {
+            shopt -s nullglob
+            for file in "$temp_dir"/*.sql; do
+              mv "$file" supabase/migrations/
+            done
+            rmdir "$temp_dir"
+          }
+          trap restore_migrations EXIT
 
-      # The demo-data migration requires one administrator to exist first.
-      # Build the schema only through the finance migration, bootstrap that
-      # administrator in the isolated local DB, then replay the remaining migrations.
-      - name: Apply migrations through administrator prerequisites
-        run: supabase db reset --version 202612130015 --no-seed
+          for file in supabase/migrations/*.sql; do
+            filename="$(basename "$file")"
+            if [[ "$filename" > "202612130015" ]]; then
+              mv "$file" "$temp_dir/"
+            fi
+          done
+
+          supabase start
 
       - name: Bootstrap local CI administrator
         run: supabase db query --file supabase/ci/bootstrap-admin.sql
 
-      - name: Apply remaining migrations
-        run: supabase migration up
+      - name: Apply remaining migrations to local database
+        run: supabase migration up --local
 
       - name: Run database and RLS integration tests
         run: supabase test db
