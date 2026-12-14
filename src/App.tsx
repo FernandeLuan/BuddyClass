@@ -18,7 +18,7 @@ import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
 import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
-import { setQueryCacheScope } from "./lib/queryCache";
+import { invalidateCachedQueries, setQueryCacheScope } from "./lib/queryCache";
 import { reportApplicationError } from "./lib/errorMonitoring";
 
 function AdminPageContent({
@@ -129,12 +129,14 @@ export default function App() {
   const navigateStudent = (nextPage: StudentPage) => navigateWithTransition(() => setStudentPage(nextPage));
   const handleStudentNotification = (notification: NotificationRow) => {
     if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
+      invalidateCachedQueries("student:learning:");
       setStudentFocusEvaluationId(notification.related_entity_id);
       setStudentFocusActivityId(null);
       navigateStudent("Atividades");
       return;
     }
     if (notification.related_entity_type === "activity" && notification.related_entity_id) {
+      invalidateCachedQueries("student:learning:");
       setStudentFocusActivityId(notification.related_entity_id);
       setStudentFocusEvaluationId(null);
       navigateStudent("Atividades");
@@ -142,6 +144,7 @@ export default function App() {
   };
   const handleAdminNotification = (notification: NotificationRow) => {
     if (notification.related_entity_type === "student_response" && notification.related_entity_id) {
+      invalidateCachedQueries("admin:activities:responses");
       setAdminFocusResponseId(notification.related_entity_id);
       navigate("Respostas dos alunos");
     }
