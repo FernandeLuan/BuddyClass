@@ -165,6 +165,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:Stud
           <section className="dashboard-overview student-dashboard-overview" aria-label="Resumo do aluno">
             <div className="dashboard-welcome">
               <div className="dashboard-welcome__copy">
+                <span className="dashboard-welcome__eyebrow">BUDDY CLASS · SUA JORNADA</span>
                 <h1>Olá, {firstName}!</h1>
                 <p>Acompanhe suas atividades e as devolutivas do professor.</p>
               </div>
