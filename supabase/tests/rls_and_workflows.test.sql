@@ -256,14 +256,26 @@ select extensions.throws_ok(
   'Student cannot create teacher activities'
 );
 select extensions.throws_ok(
-  $$select public.create_module_activity_batch(
+  $select public.create_module_activity_batch(
     '00000000-0000-0000-0000-000000001001',
     '00000000-0000-0000-0000-000000003001',
     array['00000000-0000-0000-0000-000000005001'::uuid]
-  )$$,
+  )$,
   '42501',
   'Admin access required',
   'Student cannot assemble release batches'
+);
+select extensions.throws_ok(
+  $select public.create_charge_with_recurrence(
+    '00000000-0000-0000-0000-000000000002',
+    50.00,
+    current_date,
+    'monthly',
+    null
+  )$,
+  '42501',
+  'Somente o administrador pode registrar cobranças.',
+  'Student cannot create recurring charges'
 );
 select extensions.throws_ok(
   $$insert into public.enrollments (class_id, student_id, status)
