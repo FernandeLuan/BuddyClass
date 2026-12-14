@@ -32,36 +32,45 @@ export type PaymentSettings = {
 export type FinanceData = {
   charges: Charge[];
   students: FinanceStudent[];
+};
+export type PaymentSettingsData = {
   paymentSettings: PaymentSettings | null;
   paymentSettingsUnavailable: boolean;
 };
 
-export async function getFinanceDashboard(): Promise<FinanceData> {
+function requireSupabase() {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-  const [chargesQuery, studentsQuery, paymentSettingsQuery] = await Promise.all([
-    supabase.from("charges")
+  return supabase;
+}
+
+export async function getFinanceDashboard(): Promise<FinanceData> {
+  const client = requireSupabase();
+  const [chargesQuery, studentsQuery] = await Promise.all([
+    client.from("charges")
       .select("id,student_id,amount,currency,due_date,status,created_at")
       .order("due_date", { ascending: true }),
-    supabase.from("student_profiles")
+    client.from("student_profiles")
       .select("profile_id,account_status,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
       .eq("profile.role", "student").order("entry_date", { ascending: false }),
-    supabase.from("payment_settings")
-      .select("id,recipient_name,recipient_document,pix_key,pix_key_type,bank_name,bank_code,bank_branch,bank_account,bank_account_digit,bank_account_type,payment_instructions")
-      .eq("id", 1).maybeSingle(),
   ]);
   if (chargesQuery.error) throw chargesQuery.error;
   if (studentsQuery.error) throw studentsQuery.error;
-  const paymentSettingsCode = (paymentSettingsQuery.error as { code?: string } | null)?.code;
-  const paymentSettingsUnavailable = Boolean(
-    paymentSettingsQuery.error &&
-    paymentSettingsCode !== "PGRST205" &&
-    paymentSettingsCode !== "42P01",
-  );
-  if (paymentSettingsUnavailable) throw paymentSettingsQuery.error;
   return {
     charges: (chargesQuery.data ?? []) as Charge[],
     students: (studentsQuery.data ?? []) as unknown as FinanceStudent[],
-    paymentSettings: (paymentSettingsQuery.data ?? null) as PaymentSettings | null,
-    paymentSettingsUnavailable: Boolean(paymentSettingsQuery.error),
+  };
+}
+
+export async function getPaymentSettings(): Promise<PaymentSettingsData> {
+  const client = requireSupabase();
+  const result = await client.from("payment_settings")
+    .select("id,recipient_name,recipient_document,pix_key,pix_key_type,bank_name,bank_code,bank_branch,bank_account,bank_account_digit,bank_account_type,payment_instructions")
+    .eq("id", 1)
+    .maybeSingle();
+  const code = (result.error as { code?: string } | null)?.code;
+  if (result.error && code !== "PGRST205" && code !== "42P01") throw result.error;
+  return {
+    paymentSettings: (result.data ?? null) as PaymentSettings | null,
+    paymentSettingsUnavailable: Boolean(result.error),
   };
 }
