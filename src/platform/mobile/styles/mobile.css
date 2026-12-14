@@ -2410,3 +2410,142 @@ a.directory-student-row__email:hover {
     min-height: auto;
   }
 }
+
+
+/* Native-feeling mobile shell: full-width tab bar, safe areas and direct touch feedback. */
+.mobile-shell {
+  min-height: 100dvh;
+}
+.mobile-shell__content {
+  padding-top: 13px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  scroll-padding-top: 82px;
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-bottom-nav {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: none;
+  min-height: calc(70px + env(safe-area-inset-bottom));
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 20px 20px 0 0;
+  background: rgba(255,255,255,.97);
+  box-shadow: 0 -5px 22px rgba(25,55,82,.09);
+  transform: translateY(0);
+}
+.mobile-bottom-nav.is-compact {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  min-height: calc(60px + env(safe-area-inset-bottom));
+  padding: 4px 8px max(4px, env(safe-area-inset-bottom));
+  border-radius: 16px 16px 0 0;
+  transform: translateY(0);
+  box-shadow: 0 -4px 18px rgba(25,55,82,.085);
+}
+.mobile-bottom-nav.is-compact .mobile-bottom-nav__item {
+  min-height: 46px;
+}
+
+/* On phones, dialogs behave like native bottom sheets anchored to the action. */
+@media (max-width: 600px) {
+  .feedback-dialog-backdrop {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  .feedback-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    max-height: min(90dvh, 840px);
+    margin: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 24px 24px 0 0;
+    transform-origin: center bottom;
+    animation: buddy-mobile-sheet-in .23s cubic-bezier(.2,.78,.25,1);
+  }
+  .feedback-dialog::before {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    left: 50%;
+    width: 34px;
+    height: 4px;
+    border-radius: 999px;
+    background: #d6e1ea;
+    transform: translateX(-50%);
+  }
+  .feedback-dialog__head {
+    padding-top: 21px;
+  }
+}
+@keyframes buddy-mobile-sheet-in {
+  from { opacity: .86; transform: translate3d(0, 24px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* Short, consistent press states; the browser keeps native scrolling and momentum. */
+.mobile-shell button,
+.mobile-shell a {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+@media (hover: none) and (pointer: coarse) {
+  .mobile-shell .ui-button,
+  .mobile-shell .icon-button,
+  .mobile-shell .mobile-bottom-nav__item,
+  .mobile-shell .month-calendar__day,
+  .mobile-shell .metric-card--interactive,
+  .mobile-shell .more-card {
+    transition: transform .18s cubic-bezier(.2,.75,.25,1), background-color .18s ease, border-color .18s ease;
+  }
+  .mobile-shell .ui-button:active:not(:disabled),
+  .mobile-shell .icon-button:active:not(:disabled),
+  .mobile-shell .mobile-bottom-nav__item:active,
+  .mobile-shell .month-calendar__day:active,
+  .mobile-shell .metric-card--interactive:active,
+  .mobile-shell .more-card:active {
+    transform: scale(.975);
+  }
+}
+@media (display-mode: standalone) {
+  .mobile-shell__header {
+    min-height: calc(68px + env(safe-area-inset-top));
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+}
+@media (max-width: 390px) {
+  .mobile-bottom-nav {
+    gap: 2px;
+    padding-right: 5px;
+    padding-left: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback-dialog-backdrop,
+  .feedback-dialog,
+  .mobile-shell__content > :first-child {
+    animation: none !important;
+  }
+  .mobile-shell button,
+  .mobile-shell a,
+  .mobile-shell .metric-card--interactive,
+  .mobile-bottom-nav {
+    transition: none !important;
+  }
+  .mobile-shell button:active,
+  .mobile-shell .more-card:active {
+    transform: none !important;
+  }
+}
