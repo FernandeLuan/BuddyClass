@@ -74,10 +74,10 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 
 ## Limites conhecidos
 
-- Testes E2E e testes automatizados positivos/negativos de RLS ainda precisam ser adicionados.
-- Testar com contas distintas de professor e aluno, especialmente bloqueio de acesso sem convite e proteção do gabarito.
-- A fila de correção (150) e notificações (20) ainda precisam de paginação para volumes maiores.
-- A fase Web não começou; o shell existente é apenas estrutura reservada e não deve receber fluxos agora.
+- A suíte pgTAP em `supabase/tests/rls_and_workflows.test.sql` cobre permissões positivas/negativas, matrícula, liberação, respostas, tentativas, feedback, notificações e financeiro. Ela é executada pelo workflow `.github/workflows/database-integration.yml` com Supabase local.
+- Ainda faltam testes E2E de navegador e uma validação ponta a ponta com contas reais distintas de professor e aluno nos dispositivos-alvo.
+- A fila de correção (150) e notificações (20) ainda precisam de paginação incremental quando o volume justificar.
+- A fase Web não começou; a pasta reservada contém apenas documentação e não deve receber fluxos agora.
 
 
 ## Revisão arquitetural — 13/12/2026
@@ -94,7 +94,7 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 
 1. **Camada de dados parcialmente centralizada:** leituras de Atividades, Turmas, Financeiro e diretório de Alunos já usam `features/*/data`, mas algumas mutações e consultas de calendário/Financeiro do aluno ainda vivem nas telas. Extrair essas operações para os módulos de domínio existentes conforme forem tocadas, sem criar outra arquitetura de repositórios ou mover pastas.
 2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. Extrair por fluxo de negócio quando houver alteração, sem fragmentar componentes visuais pequenos.
-3. **Cobertura automatizada limitada:** o CI executa testes unitários de domínio e build/TypeScript, mas não há testes de integração Supabase, RLS ou E2E. Criar esses testes antes de refatorar operações críticas de permissões, matrícula, liberação, respostas e financeiro.
+3. **Cobertura automatizada parcial:** o CI executa testes unitários, TypeScript e build. O workflow de integração inicia Supabase local, aplica as migrations e executa a suíte pgTAP de RLS e fluxos. Ainda faltam E2E de navegador e validação manual ponta a ponta com contas reais.
 4. **Instalação não determinística:** não há `package-lock.json` versionado, e os workflows usam `npm install`. Gerar e revisar o lockfile antes de migrar para `npm ci`.
 5. **Consultas de histórico limitadas:** a fila de correção carrega 150 respostas e as notificações 20 registros; implementar paginação quando o volume justificar.
 
