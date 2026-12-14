@@ -4,10 +4,35 @@
 
 create extension if not exists pg_cron;
 
+alter table public.billing_schedules
+  add column if not exists billing_day smallint;
+
+update public.billing_schedules
+set billing_day = extract(day from next_due_date)::smallint
+where billing_day is null;
+
+alter table public.billing_schedules
+  alter column billing_day set not null;
+
+do $
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'billing_schedules_billing_day_check'
+      and conrelid = 'public.billing_schedules'::regclass
+  ) then
+    alter table public.billing_schedules
+      add constraint billing_schedules_billing_day_check
+      check (billing_day between 1 and 31);
+  end if;
+end;
+$;
+
 create or replace function public.next_billing_due_date(
   p_due_date date,
   p_frequency public.billing_frequency,
-  p_custom_interval_days integer default null
+  p_custom_interval_days integer default null,
+  p_billing_day smallint default null
 )
 returns date
 language plpgsql
@@ -17,6 +42,7 @@ as $$
 declare
   v_next_month date;
   v_last_day date;
+  v_anchor_day smallint;
 begin
   case p_frequency
     when 'weekly' then
@@ -31,20 +57,18 @@ begin
     when 'monthly' then
       v_next_month := (date_trunc('month', p_due_date)::date + interval '1 month')::date;
       v_last_day := (v_next_month + interval '1 month - 1 day')::date;
-      if p_due_date = (date_trunc('month', p_due_date)::date + interval '1 month - 1 day')::date then
-        return v_last_day;
-      end if;
+      v_anchor_day := coalesce(p_billing_day, extract(day from p_due_date)::smallint);
       return make_date(
         extract(year from v_next_month)::integer,
         extract(month from v_next_month)::integer,
-        least(extract(day from p_due_date)::integer, extract(day from v_last_day)::integer)
+        least(v_anchor_day::integer, extract(day from v_last_day)::integer)
       );
   end case;
   raise exception 'Frequência de cobrança inválida.';
 end;
 $$;
 
-revoke all on function public.next_billing_due_date(date, public.billing_frequency, integer) from public, anon;
+revoke all on function public.next_billing_due_date(date, public.billing_frequency, integer, smallint) from public, anon;
 
 create or replace function public.create_charge_with_recurrence(
   p_student_id uuid,
@@ -62,6 +86,7 @@ declare
   v_frequency public.billing_frequency;
   v_schedule_id uuid;
   v_charge_id uuid;
+  v_billing_day smallint;
 begin
   if not (select public.is_admin()) then
     raise exception 'Somente o administrador pode registrar cobranças.' using errcode = '42501';
@@ -95,15 +120,17 @@ begin
       raise exception 'O intervalo personalizado só pode ser informado na frequência personalizada.';
     end if;
 
+    v_billing_day := extract(day from p_due_date)::smallint;
     insert into public.billing_schedules (
-      student_id, amount, currency, frequency, custom_interval_days, next_due_date, active
+      student_id, amount, currency, frequency, custom_interval_days, next_due_date, billing_day, active
     ) values (
       p_student_id,
       p_amount,
       'BRL',
       v_frequency,
       p_custom_interval_days,
-      public.next_billing_due_date(p_due_date, v_frequency, p_custom_interval_days),
+      public.next_billing_due_date(p_due_date, v_frequency, p_custom_interval_days, v_billing_day),
+      v_billing_day,
       true
     )
     returning id into v_schedule_id;
@@ -134,7 +161,7 @@ declare
   v_created integer := 0;
 begin
   for v_schedule in
-    select id, student_id, amount, currency, frequency, custom_interval_days, next_due_date
+    select id, student_id, amount, currency, frequency, custom_interval_days, next_due_date, billing_day
     from public.billing_schedules
     where active = true and next_due_date <= current_date
     order by next_due_date, id
@@ -155,7 +182,8 @@ begin
       v_due_date := public.next_billing_due_date(
         v_due_date,
         v_schedule.frequency,
-        v_schedule.custom_interval_days
+        v_schedule.custom_interval_days,
+        v_schedule.billing_day
       );
       update public.billing_schedules
       set next_due_date = v_due_date
