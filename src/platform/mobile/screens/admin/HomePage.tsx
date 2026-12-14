@@ -6,7 +6,6 @@ import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { Modal } from "../../../../components/ui/Modal";
@@ -281,9 +280,6 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
           <span className="dashboard-welcome__eyebrow">BUDDY CLASS · SEU PAINEL</span>
           <h1>Olá, {firstName}!</h1>
           <p>Acompanhe suas aulas e o que precisa da sua atenção hoje.</p>
-        </div>
-        <div className="dashboard-welcome__mascot-wrap" aria-hidden="true">
-          <BuddyMascot size="small" decorative className="dashboard-welcome__mascot" />
         </div>
       </div>
       <div className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={dashboardLoading || undefined}>
