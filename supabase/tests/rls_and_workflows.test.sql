@@ -140,11 +140,31 @@ select extensions.lives_ok(
     'Question answer types integration test',
     'Complete each question using the indicated format.',
     null,
-    '[
-      {"prompt":"Coffee","context":"Choose: Food or Drink","answer_type":"multiple_choice","answer_options":{"choices":["Food","Drink"]},"expected_answer":"Drink"},
-      {"prompt":"I drink a cup of _____.","context":"Complete the sentence.","answer_type":"fill_blank","expected_answer":"coffee"},
-      {"prompt":"Coffee and Bread","context":"Match each item to its category.","answer_type":"matching","answer_options":{"left_items":["Coffee","Bread"],"right_items":["Food","Drink"]},"expected_answer":"{\\"Coffee\\":\\"Drink\\",\\"Bread\\":\\"Food\\"}"}
-    ]'::jsonb
+    jsonb_build_array(
+      jsonb_build_object(
+        'prompt','Coffee',
+        'context','Choose: Food or Drink',
+        'answer_type','multiple_choice',
+        'answer_options',jsonb_build_object('choices',jsonb_build_array('Food','Drink')),
+        'expected_answer','Drink'
+      ),
+      jsonb_build_object(
+        'prompt','I drink a cup of _____.',
+        'context','Complete the sentence.',
+        'answer_type','fill_blank',
+        'expected_answer','coffee'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee and Bread',
+        'context','Match each item to its category.',
+        'answer_type','matching',
+        'answer_options',jsonb_build_object(
+          'left_items',jsonb_build_array('Coffee','Bread'),
+          'right_items',jsonb_build_array('Food','Drink')
+        ),
+        'expected_answer',jsonb_build_object('Coffee','Drink','Bread','Food')::text
+      )
+    )
   )$typed_activity_test$,
   'Admin can create written-guidance, multiple-choice, fill-blank and matching questions'
 );
