@@ -62,8 +62,9 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   },
 };
 
-type DraftItem = { prompt:string; expected_answer:string };
+type DraftItem = { prompt:string; expected_answer:string; notes?:string };
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
+function classStatusLabel(status:string){return status==="active"?"Ativa":status==="paused"?"Pausada":status==="ended"?"Encerrada":"Planejada"}
 function answersFrom(text:string):Record<string,string>{
   try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
   return {answer:text};
@@ -649,7 +650,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
                       <div className="activity-class-group__heading">
                         <div><strong>{moduleTopic(moduleRow.title)||"Módulo "+formatModuleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {formatModuleNumber(moduleRow.position)}</small></div>
-                        <span className={classRow.status==="active"?"status-pill status-pill--active":"status-pill"}>{classRow.status==="active"?"Turma ativa":"Turma planejada"} · {moduleActivities.length} atividade(s)</span>
+                        <span className={"status-pill status-pill--"+classRow.status}>Turma {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")} · {moduleActivities.length} atividade(s)</span>
                       </div>
                       {pairBatches.length ? (
                         <div className="activity-batch-list">
@@ -669,8 +670,14 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                                   </span>
                                 </div>
                                 <div className="activity-batch-items">
-                                  {batchActivities.map((activity)=><div className="activity-batch-item" key={activity.id}>
-                                    <span>{activity.title}</span><small>{activity.active?"Disponível":"Aguardando lote"}</small>
+                                  {batchActivities.map((activity)=><div className="activity-batch-item activity-batch-item--managed" key={activity.id}>
+                                    <span>{activity.title}</span>
+                                    <small>{batch.status==="released"?"Liberada para esta turma":"Aguardando liberação"}</small>
+                                    <Button type="button" variant="ghost" className="activity-item-view-button"
+                                      onClick={()=>void openActivityEditor(activity)}
+                                      disabled={activityEditorLoadingId===activity.id}>
+                                      {activityEditorLoadingId===activity.id?"Abrindo...":"Ver atividade"}
+                                    </Button>
                                   </div>)}
                                 </div>
                                 {batch.status==="draft" ? (
@@ -686,34 +693,40 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
                       {availableActivities.length ? (
                         <div className="activity-module-picklist">
                           <div className="activity-module-picklist__heading">
-                            <strong>Atividades disponíveis no módulo</strong>
-                            <small>Selecione até quatro para montar o próximo lote.</small>
+                            <strong>Conteúdo do módulo ainda não liberado nesta turma</strong>
+                            <small>Selecione até quatro atividades e libere todas de uma vez. Turmas planejadas também podem receber conteúdo.</small>
                           </div>
-                          {classRow.status==="active" ? (
+                          {["active","planned"].includes(classRow.status) ? (
                             <>
-                              {availableActivities.map((activity)=><label className="activity-module-pick" key={activity.id}>
+                              {availableActivities.map((activity)=><div className="activity-module-pick" key={activity.id}>
                                 <input type="checkbox" checked={selectedIds.includes(activity.id)} disabled={!selectedIds.includes(activity.id)&&selectedIds.length>=4}
-                                  onChange={()=>toggleBatchActivity(selectionKey,activity.id)}/>
-                                <span><strong>{activity.title}</strong><small>{activity.active?"Disponível em outra turma":"Aguardando lote"}</small></span>
-                              </label>)}
+                                  onChange={()=>toggleBatchActivity(selectionKey,activity.id)} aria-label={"Selecionar "+activity.title}/>
+                                <span><strong>{activity.title}</strong><small>{activity.active?"Já liberada em outra turma":"Pronta para liberar"}</small></span>
+                                <Button type="button" variant="ghost" className="activity-item-view-button"
+                                  onClick={()=>void openActivityEditor(activity)}
+                                  disabled={activityEditorLoadingId===activity.id}>
+                                  {activityEditorLoadingId===activity.id?"Abrindo...":releasedActivityIds.has(activity.id)?"Ver":"Editar"}
+                                </Button>
+                              </div>)}
                               <button type="button" className="activity-batch-release"
-                                onClick={()=>void createModuleBatch(classRow.id,moduleRow.id,selectionKey)}
-                                disabled={!selectedIds.length||creatingBatchKey!==null}>
-                                {creatingBatchKey===selectionKey?"Montando lote...":"Montar lote ("+selectedIds.length+"/4)"}
+                                onClick={()=>void publishSelectedActivities(classRow.id,moduleRow.id,selectionKey)}
+                                disabled={!selectedIds.length||creatingBatchKey!==null||moduleArchived}>
+                                {creatingBatchKey===selectionKey?"Liberando...":"Liberar selecionadas ("+selectedIds.length+"/4)"}
                               </button>
                             </>
                           ) : (
                             <>
                               <div className="activity-batch-items">
-                                {availableActivities.map(activity=><div className="activity-batch-item" key={activity.id}>
-                                  <span>{activity.title}</span><small>Aguardando ativação da turma</small>
+                                {availableActivities.map(activity=><div className="activity-batch-item activity-batch-item--managed" key={activity.id}>
+                                  <span>{activity.title}</span><small>Turma {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")}</small>
+                                  <Button type="button" variant="ghost" className="activity-item-view-button" onClick={()=>void openActivityEditor(activity)}>Ver atividade</Button>
                                 </div>)}
                               </div>
-                              <p className="activity-batch-empty">As atividades estão cadastradas no módulo. Para montar um lote e liberar aos alunos, a turma precisa estar ativa.</p>
+                              <p className="activity-batch-empty">Esta turma está {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")}. Altere a situação para Planejada ou Ativa para liberar novas atividades.</p>
                             </>
                           )}
                         </div>
-                      ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Os lotes já liberados e o histórico permanecem preservados. Restaure o módulo para liberar novo conteúdo.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram incluídas em lotes para esta turma."}</p>}
+                      ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar novos conteúdos.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram vinculadas a esta turma."}</p>}
                     </section>
                   );
                 })}
@@ -724,6 +737,56 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       </details>
       ) : null}
     </div>
+    {activityEditor?<Modal
+      title={activityEditorReadOnly?"Visualizar atividade":"Editar atividade"}
+      description={activityEditorReadOnly?"Esta atividade já foi liberada para uma turma. O conteúdo fica bloqueado para preservar as respostas e o histórico.":"Revise o título, as orientações, as questões e o gabarito antes de liberar aos alunos."}
+      eyebrow="CONTEÚDO DO MÓDULO"
+      icon="fa-clipboard-list"
+      className="activity-editor-modal"
+      onClose={()=>{if(!activityEditorSaving)setActivityEditor(null)}}
+      closeOnBackdrop={!activityEditorSaving}
+      footer={<>
+        <Button type="button" variant="secondary" disabled={activityEditorSaving} onClick={()=>setActivityEditor(null)}>Fechar</Button>
+        {!activityEditorReadOnly?<Button type="submit" form="module-activity-editor-form" isLoading={activityEditorSaving} loadingLabel="Salvando...">Salvar alterações</Button>:null}
+      </>}
+    >
+      {activityEditorReadOnly?<div className="activity-editor-lock"><i className="fa-solid fa-lock" aria-hidden="true"/> Conteúdo somente para consulta. Depois da primeira liberação, a edição fica bloqueada para não alterar atividades já respondidas ou em andamento.</div>:null}
+      <form id="module-activity-editor-form" className="activity-builder activity-editor-form" onSubmit={saveActivityEdit}>
+        <FormField label="Título da atividade" htmlFor="activity-edit-title">
+          <input id="activity-edit-title" value={activityEditTitle} onChange={event=>setActivityEditTitle(event.target.value)} maxLength={160} required disabled={activityEditorReadOnly}/>
+        </FormField>
+        <FormField label="Orientação geral" htmlFor="activity-edit-instructions" optional>
+          <textarea id="activity-edit-instructions" rows={3} value={activityEditInstructions} onChange={event=>setActivityEditInstructions(event.target.value)} maxLength={3000} disabled={activityEditorReadOnly}/>
+        </FormField>
+        <FormField label="Prazo" htmlFor="activity-edit-due" optional>
+          <input id="activity-edit-due" type="datetime-local" value={activityEditDueAt} onChange={event=>setActivityEditDueAt(event.target.value)} disabled={activityEditorReadOnly}/>
+        </FormField>
+        <div className="activity-editor-questions">
+          <div className="activity-editor-questions__heading">
+            <strong>Questões e respostas de referência</strong>
+            <small>{activityEditItems.length} questão(ões)</small>
+          </div>
+          {activityEditItems.map((item,index)=><article className="activity-editor-question" key={activityEditor.id+"-"+index}>
+            <div className="activity-editor-question__heading">
+              <strong>Questão {index+1}</strong>
+              {!activityEditorReadOnly&&activityEditItems.length>1?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={()=>setActivityEditItems(current=>current.filter((_,i)=>i!==index))}>Remover</Button>:null}
+            </div>
+            <FormField label="Enunciado" htmlFor={"activity-edit-prompt-"+index}>
+              <textarea id={"activity-edit-prompt-"+index} rows={3} value={item.prompt} onChange={event=>updateActivityEditItem(index,{prompt:event.target.value})} maxLength={2000} required disabled={activityEditorReadOnly}/>
+            </FormField>
+            <FormField label="Resposta de referência" htmlFor={"activity-edit-answer-"+index} optional hint="Fica visível somente para o professor.">
+              <textarea id={"activity-edit-answer-"+index} rows={2} value={item.expected_answer} onChange={event=>updateActivityEditItem(index,{expected_answer:event.target.value})} maxLength={4000} disabled={activityEditorReadOnly}/>
+            </FormField>
+            <FormField label="Observação para correção" htmlFor={"activity-edit-notes-"+index} optional>
+              <textarea id={"activity-edit-notes-"+index} rows={2} value={item.notes??""} onChange={event=>updateActivityEditItem(index,{notes:event.target.value})} maxLength={2000} disabled={activityEditorReadOnly}/>
+            </FormField>
+          </article>)}
+          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,{prompt:"",expected_answer:"",notes:""}]:current)} disabled={activityEditItems.length>=30}>
+            <i className="fa-solid fa-plus" aria-hidden="true"/> Adicionar questão
+          </Button>:null}
+        </div>
+      </form>
+    </Modal>:null}
     {createCourseOpen?<Modal
       title="Novo curso"
       description="Crie um curso para organizar os módulos e as atividades."
