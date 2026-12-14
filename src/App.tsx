@@ -68,7 +68,7 @@ class AdminPageErrorBoundary extends Component<{
     return { error };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  componentDidCatch(error: Error, _info: ErrorInfo) {
     reportApplicationError(error, "admin-screen");
   }
 
