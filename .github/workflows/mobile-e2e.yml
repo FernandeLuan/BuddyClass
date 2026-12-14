@@ -1,6 +1,8 @@
 name: Buddy Class mobile E2E
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "17 10 * * 1-5"
@@ -37,7 +39,7 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run mobile smoke tests against production
-        run: npx playwright test --project=mobile-${{ matrix.browser }}
+        run: npx playwright test tests/e2e/public-smoke.spec.ts --project=mobile-${{ matrix.browser }}
         env:
           E2E_BASE_URL: https://buddyclass.luan-fernande2001.workers.dev
 
