@@ -1,0 +1,53 @@
+name: Buddy Class mobile E2E
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 10 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buddyclass-mobile-e2e-production
+  cancel-in-progress: true
+
+jobs:
+  mobile-smoke:
+    name: Mobile production smoke (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run mobile smoke tests against production
+        run: npx playwright test --project=mobile-${{ matrix.browser }}
+        env:
+          E2E_BASE_URL: https://buddyclass.luan-fernande2001.workers.dev
+
+      - name: Upload test report and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buddyclass-mobile-e2e-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
