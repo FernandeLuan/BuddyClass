@@ -153,7 +153,7 @@ export function StudentsPage() {
       <div className="dashboard-metrics students-overview" aria-label="Resumo dos alunos">
         <button
           type="button"
-          className={"metric-card metric-card--interactive metric-card--status-active" + (statusFilter === "active" ? " is-selected" : "")}
+          className={"metric-card metric-card--interactive" + (statusFilter === "active" ? " is-selected" : "")}
           aria-pressed={statusFilter === "active"}
           onClick={() => {
             const next = statusFilter === "active" ? "all" : "active";
@@ -263,18 +263,8 @@ export function StudentsPage() {
                     {(row.profile?.full_name ?? "A").slice(0, 1).toUpperCase()}
                   </span>
                   <div className="student-row__copy">
-                    <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
-                    {row.profile?.email ? (
-                      <a className="directory-student-row__email" href={"mailto:" + row.profile.email}>{row.profile.email}</a>
-                    ) : (
-                      <small className="directory-student-row__email directory-student-row__email--missing">E-mail não informado</small>
-                    )}
-                    <div className="student-row__footer">
-                      {statusFilter !== "active" ? (
-                        <span className={"status-pill status-pill--" + row.account_status}>
-                          {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
-                        </span>
-                      ) : null}
+                    <div className="directory-student-row__identity">
+                      <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
                       {row.account_status === "active" ? (
                         <button
                           className="student-row__quick-action student-row__quick-action--deactivate"
@@ -301,6 +291,18 @@ export function StudentsPage() {
                         </button>
                       )}
                     </div>
+                    {row.profile?.email ? (
+                      <a className="directory-student-row__email" href={"mailto:" + row.profile.email}>{row.profile.email}</a>
+                    ) : (
+                      <small className="directory-student-row__email directory-student-row__email--missing">E-mail não informado</small>
+                    )}
+                    {statusFilter !== "active" ? (
+                      <div className="student-row__footer">
+                        <span className={"status-pill status-pill--" + row.account_status}>
+                          {row.account_status === "active" ? "Ativo" : row.account_status === "invited" ? "Convidado" : "Inativo"}
+                        </span>
+                      </div>
+                    ) : null}
                     {row.account_status !== "active" && expandedStudentId === row.profile_id ? (
                       <div className="student-row__expanded-actions" id={"student-actions-" + row.profile_id}>
                         <button
