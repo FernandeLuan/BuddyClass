@@ -62,6 +62,25 @@ jobs:
       - name: Apply remaining migrations
         run: supabase migration up --local
 
+      - name: Install PostgreSQL client for isolated fixture validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Bootstrap dedicated QA identities in ephemeral Supabase
+        run: supabase db query --local --file supabase/ci/bootstrap-qa-users.sql
+
+      - name: Validate QA fixture setup and cleanup in ephemeral Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/02-seed-qa-test-data.sql
+          psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-qa-fixture.sql
+          psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/03-cleanup-qa-test-data.sql
+          psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-qa-cleanup.sql
+          psql "$db_url" --set ON_ERROR_STOP=1 --command "delete from auth.users where email in ('qa-admin@buddyclass.invalid', 'qa-student@buddyclass.invalid')"
+
       - name: Run database and RLS integration tests
         run: supabase test db
 
