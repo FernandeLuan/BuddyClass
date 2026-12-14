@@ -25,7 +25,7 @@ export type ActivityBatchRow = {
 };
 export type ActivityBatchItemRow = { batch_id: string; activity_id: string; position: number };
 export type ActivityBuilderData = {
-  classes: { id: string; name: string; status: "active" | "planned" }[]; courses: CourseRow[]; modules: ModuleRow[];
+  classes: { id: string; name: string; status: string }[]; courses: CourseRow[]; modules: ModuleRow[];
   classModules: ClassModuleRow[]; activities: ActivityRow[];
   batches: ActivityBatchRow[]; batchItems: ActivityBatchItemRow[];
 };
@@ -43,7 +43,7 @@ function requireSupabase() {
 export async function getActivityBuilderData(): Promise<ActivityBuilderData> {
   const client = requireSupabase();
   const [classes, courses, modules, activities, batches, classModules, batchItems] = await Promise.all([
-    client.from("classes").select("id,name,status").in("status", ["active", "planned"]).order("name"),
+    client.from("classes").select("id,name,status").order("name"),
     client.from("courses").select("id,name,archived_at").order("name"),
     client.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
     client.from("activities").select("id,title,module_id,active").order("position"),
@@ -182,6 +182,82 @@ export async function createModuleActivity(input: {
     p_due_at: input.dueAt, p_questions: input.questions,
   });
   if (error) throw error;
+}
+
+export type ModuleActivityEditorQuestion = {
+  id: string;
+  prompt: string;
+  expected_answer: string;
+  notes: string;
+};
+export type ModuleActivityEditorData = {
+  id: string;
+  module_id: string;
+  title: string;
+  instructions: string;
+  due_at: string | null;
+  questions: ModuleActivityEditorQuestion[];
+};
+
+export async function getModuleActivityForEditing(activityId: string): Promise<ModuleActivityEditorData> {
+  const client = requireSupabase();
+  const [activityQuery, itemsQuery] = await Promise.all([
+    client.from("activities").select("id,module_id,title,instructions,due_at").eq("id", activityId).single(),
+    client.from("activity_items").select("id,prompt,position").eq("activity_id", activityId).order("position"),
+  ]);
+  if (activityQuery.error) throw activityQuery.error;
+  if (itemsQuery.error) throw itemsQuery.error;
+  const items = itemsQuery.data ?? [];
+  const itemIds = items.map((item) => item.id);
+  const keysQuery = itemIds.length
+    ? await client.from("activity_item_keys")
+      .select("activity_item_id,expected_answer,notes").in("activity_item_id", itemIds)
+    : { data: [], error: null };
+  if (keysQuery.error) throw keysQuery.error;
+  const keys = new Map((keysQuery.data ?? []).map((key) => [
+    key.activity_item_id,
+    { expected_answer: key.expected_answer, notes: key.notes ?? "" },
+  ]));
+  return {
+    ...(activityQuery.data as Omit<ModuleActivityEditorData, "questions">),
+    questions: items.map((item) => ({
+      id: item.id,
+      prompt: item.prompt,
+      expected_answer: keys.get(item.id)?.expected_answer ?? "",
+      notes: keys.get(item.id)?.notes ?? "",
+    })),
+  };
+}
+
+export async function updateModuleActivityWithQuestions(input: {
+  activityId: string;
+  title: string;
+  instructions: string;
+  dueAt: string | null;
+  questions: { prompt: string; expected_answer: string | null; notes?: string | null }[];
+}): Promise<void> {
+  const { error } = await requireSupabase().rpc("update_module_activity_with_questions", {
+    p_activity_id: input.activityId,
+    p_title: input.title,
+    p_instructions: input.instructions,
+    p_due_at: input.dueAt,
+    p_questions: input.questions,
+  });
+  if (error) throw error;
+}
+
+export async function publishModuleActivitiesToClass(
+  classId: string,
+  moduleId: string,
+  activityIds: string[],
+): Promise<ReleasedActivityBatchSummary | null> {
+  const { data, error } = await requireSupabase().rpc("publish_module_activities_to_class", {
+    p_class_id: classId,
+    p_module_id: moduleId,
+    p_activity_ids: activityIds,
+  });
+  if (error) throw error;
+  return data as ReleasedActivityBatchSummary | null;
 }
 export async function createActivityBatch(
   classId: string, moduleId: string, activityIds: string[],
