@@ -35,6 +35,18 @@ jobs:
       - name: Start local Supabase
         run: supabase start
 
+      # The demo-data migration requires one administrator to exist first.
+      # Build the schema only through the finance migration, bootstrap that
+      # administrator in the isolated local DB, then replay the remaining migrations.
+      - name: Apply migrations through administrator prerequisites
+        run: supabase db reset --version 202612130015 --no-seed
+
+      - name: Bootstrap local CI administrator
+        run: supabase db query --file supabase/tests/ci-bootstrap-admin.sql
+
+      - name: Apply remaining migrations
+        run: supabase migration up
+
       - name: Run database and RLS integration tests
         run: supabase test db
 
