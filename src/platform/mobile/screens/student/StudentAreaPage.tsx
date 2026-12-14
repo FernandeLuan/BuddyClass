@@ -9,7 +9,6 @@ import type {
   StudentLearningResponse as Response,
 } from "../../../../features/students/learning";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { StudentFinancePage } from "./StudentFinancePage";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import type { StudentPage } from "../../../../app/types";
@@ -169,7 +168,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:Stud
                 <h1>Olá, {firstName}!</h1>
                 <p>Acompanhe suas atividades e as devolutivas do professor.</p>
               </div>
-              <BuddyMascot size="small" className="student-dashboard-overview__buddy" decorative />
             </div>
             <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
               <article className="metric-card">
