@@ -1,33 +1,42 @@
 :root {
   font-family: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #17324a;
-  background: #f4f7fb;
+  color: #263b49;
+  background: #f6f4ee;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --font-heading: "Manrope", "DM Sans", sans-serif;
-  --ink: #17324a;
-  --ink-soft: #38536a;
-  --muted: #7d8d9a;
-  --muted-strong: #627789;
-  --primary: #2d7bd6;
-  --primary-dark: #1d65b6;
-  --primary-soft: #edf4ff;
-  --cyan: #22bfe8;
-  --cyan-soft: #edf8fb;
-  --surface: #ffffff;
-  --surface-soft: #f8fbff;
-  --surface-blue: #f1f7ff;
-  --line: #e6edf3;
-  --line-strong: #d8e3ed;
-  --success: #26845f;
-  --success-soft: #e8f7ef;
-  --warning: #a56c18;
-  --warning-soft: #fff6e5;
-  --danger: #bb3e4b;
-  --danger-soft: #fff0f1;
-  --shadow-soft: 0 2px 8px rgba(34, 65, 94, 0.035), 0 10px 26px rgba(34, 65, 94, 0.07);
-  --shadow-card: 0 3px 10px rgba(21, 54, 86, 0.045), 0 18px 38px rgba(21, 54, 86, 0.09);
-  --shadow-floating: 0 8px 22px rgba(13, 43, 73, 0.12), 0 24px 58px rgba(13, 43, 73, 0.17);
+
+  /* Buddy Class — warm, calm learning palette. */
+  --ink: #263b49;
+  --ink-soft: #52666a;
+  --muted: #87928e;
+  --muted-strong: #687875;
+
+  /* Teal replaces the former all-over bright blue as the primary action color. */
+  --primary: #477f7a;
+  --primary-dark: #356864;
+  --primary-soft: #e8f1eb;
+  --cyan: #70b9b6;
+  --cyan-soft: #edf5ef;
+
+  --surface: #fffefa;
+  --surface-soft: #fbf9f4;
+  --surface-blue: #eef3ed;
+  --line: #e9e5dc;
+  --line-strong: #dcd6cb;
+
+  /* Semantic colors remain distinct and familiar for finance and feedback. */
+  --success: #27835c;
+  --success-soft: #e8f5ed;
+  --warning: #a66d24;
+  --warning-soft: #fff5e4;
+  --danger: #b95352;
+  --danger-soft: #fff0ee;
+
+  --shadow-soft: 0 2px 7px rgba(48, 59, 51, 0.035), 0 8px 22px rgba(48, 59, 51, 0.055);
+  --shadow-card: 0 2px 8px rgba(48, 59, 51, 0.04), 0 14px 28px rgba(48, 59, 51, 0.065);
+  --shadow-floating: 0 8px 22px rgba(42, 54, 48, 0.1), 0 22px 48px rgba(42, 54, 48, 0.14);
+
   --radius-sm: 12px;
   --radius-md: 18px;
   --radius-lg: 26px;
