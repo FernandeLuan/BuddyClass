@@ -4,6 +4,7 @@ export type ChargeStatus = "pending" | "paid" | "canceled";
 export type Charge = {
   id: string;
   student_id: string;
+  schedule_id: string | null;
   amount: number;
   currency: string;
   due_date: string;
@@ -32,6 +33,7 @@ export type PaymentSettings = {
 export type FinanceData = {
   charges: Charge[];
   students: FinanceStudent[];
+  billingSchedules: { id: string; active: boolean }[];
 };
 export type PaymentSettingsData = {
   paymentSettings: PaymentSettings | null;
@@ -45,19 +47,24 @@ function requireSupabase() {
 
 export async function getFinanceDashboard(): Promise<FinanceData> {
   const client = requireSupabase();
-  const [chargesQuery, studentsQuery] = await Promise.all([
+  const [chargesQuery, studentsQuery, schedulesQuery] = await Promise.all([
     client.from("charges")
-      .select("id,student_id,amount,currency,due_date,status,created_at")
+      .select("id,student_id,schedule_id,amount,currency,due_date,status,created_at")
       .order("due_date", { ascending: true }),
     client.from("student_profiles")
       .select("profile_id,account_status,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
       .eq("profile.role", "student").order("entry_date", { ascending: false }),
+    client.from("billing_schedules")
+      .select("id,active")
+      .eq("active", true),
   ]);
   if (chargesQuery.error) throw chargesQuery.error;
   if (studentsQuery.error) throw studentsQuery.error;
+  if (schedulesQuery.error) throw schedulesQuery.error;
   return {
     charges: (chargesQuery.data ?? []) as Charge[],
     students: (studentsQuery.data ?? []) as unknown as FinanceStudent[],
+    billingSchedules: (schedulesQuery.data ?? []) as { id: string; active: boolean }[],
   };
 }
 
