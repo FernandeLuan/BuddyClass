@@ -375,6 +375,12 @@
 .metric-card__icon--blue { background: var(--primary-soft); color: var(--primary); }
 .metric-card__icon--violet { background: #f0ecfc; color: #8065bd; }
 .metric-card__icon--green { background: var(--success-soft); color: var(--success); }
+.metric-card__icon--amber { background: #fff3dc; color: #a87524; }
+.metric-card__icon--slate { background: #edf1f5; color: #708293; }
+.metric-card--interactive.is-selected {
+  border-color: #b9d6ee;
+  box-shadow: 0 0 0 2px rgba(45,123,214,.12), 0 7px 20px rgba(25,68,105,.08);
+}
 .metric-card--interactive {
   width: 100%;
   min-width: 0;
