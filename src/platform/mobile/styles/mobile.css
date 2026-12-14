@@ -2368,6 +2368,7 @@ a.directory-student-row__email:hover {
 /* Place payment actions beside the student's name, not beside the due date. */
 .finance-charges .charge-row__identity {
   display: flex;
+  flex: 1 1 auto;
   flex-flow: row wrap;
   align-items: center;
   justify-content: flex-start;
