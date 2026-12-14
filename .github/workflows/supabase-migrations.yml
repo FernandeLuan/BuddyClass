@@ -50,6 +50,18 @@ jobs:
           set -euo pipefail
           supabase functions delete suggest-evaluation --project-ref "$SUPABASE_PROJECT_REF" --yes
 
+      - name: Remove unused Gemini API secret
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
+          if supabase secrets list --project-ref "$SUPABASE_PROJECT_REF" | grep -q "GEMINI_API_KEY"; then
+            supabase secrets unset GEMINI_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes
+          else
+            echo "GEMINI_API_KEY is not configured; nothing to remove."
+          fi
+
       - name: Deploy student invitation function
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
