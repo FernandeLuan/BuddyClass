@@ -240,8 +240,14 @@ begin
     returning id into v_item_id;
 
     if v_expected_answer is not null then
-      insert into public.activity_item_keys(activity_item_id, expected_answer, notes)
-      values (v_item_id, v_expected_answer, nullif(trim(v_question->>'notes'), ''));
+      insert into public.activity_item_keys(activity_item_id, expected_answer, notes, alternate_answers)
+      values (
+        v_item_id,
+        v_expected_answer,
+        nullif(trim(v_question->>'notes'), ''),
+        case when jsonb_typeof(v_question->'alternate_answers') = 'array'
+          then v_question->'alternate_answers' else '[]'::jsonb end
+      );
     end if;
   end loop;
 end;
