@@ -6,7 +6,11 @@ export type AdminPage =
   | "Turmas"
   | "Atividades"
   | "Financeiro"
-  | "Mais";
+  | "Mais"
+  | "Cursos e módulos"
+  | "Nova atividade"
+  | "Respostas dos alunos"
+  | "Atividades cadastradas";
 
 export type Profile = {
   id: string;
@@ -34,6 +38,7 @@ export type NavigationItem = {
   label: string;
   icon: string;
   description?: string;
+  eyebrow?: string;
 };
 
 export type StudentNavigationItem = {
