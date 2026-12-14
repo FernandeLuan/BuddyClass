@@ -25,10 +25,12 @@ function AdminPageContent({
   page,
   onNavigate,
   displayName,
+  focusResponseId,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
   displayName: string;
+  focusResponseId: string | null;
 }) {
   switch (page) {
     case "Início":
@@ -40,7 +42,7 @@ function AdminPageContent({
     case "Mais":
       return <MorePage onNavigate={onNavigate} />;
     case "Atividades":
-      return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} />;
+      return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} focusResponseId={focusResponseId} />;
     case "Cursos e módulos":
       return <ActivitiesPage section="courses" onBack={() => onNavigate("Mais")} />;
     case "Nova atividade":
@@ -119,6 +121,8 @@ export default function App() {
   const [page, setPage] = useState<AdminPage>("Início");
   const [studentPage, setStudentPage] = useState<StudentPage>("Início");
   const [studentFocusEvaluationId, setStudentFocusEvaluationId] = useState<string | null>(null);
+  const [studentFocusActivityId, setStudentFocusActivityId] = useState<string | null>(null);
+  const [adminFocusResponseId, setAdminFocusResponseId] = useState<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
   const receivedAuthEventRef = useRef(false);
   const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
@@ -126,7 +130,20 @@ export default function App() {
   const handleStudentNotification = (notification: NotificationRow) => {
     if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
       setStudentFocusEvaluationId(notification.related_entity_id);
+      setStudentFocusActivityId(null);
       navigateStudent("Atividades");
+      return;
+    }
+    if (notification.related_entity_type === "activity" && notification.related_entity_id) {
+      setStudentFocusActivityId(notification.related_entity_id);
+      setStudentFocusEvaluationId(null);
+      navigateStudent("Atividades");
+    }
+  };
+  const handleAdminNotification = (notification: NotificationRow) => {
+    if (notification.related_entity_type === "student_response" && notification.related_entity_id) {
+      setAdminFocusResponseId(notification.related_entity_id);
+      navigate("Respostas dos alunos");
     }
   };
 
@@ -154,6 +171,8 @@ export default function App() {
         setPage("Início");
         setStudentPage("Início");
         setStudentFocusEvaluationId(null);
+        setStudentFocusActivityId(null);
+        setAdminFocusResponseId(null);
       }
 
       setSession(nextSession);
@@ -289,21 +308,18 @@ export default function App() {
           userId={session.user.id}
           section={studentPage}
           focusEvaluationId={studentFocusEvaluationId}
+          focusActivityId={studentFocusActivityId}
         />
       </StudentAppShell>
     );
   }
 
   const displayName = profile.full_name || session.user.email || "Professor";
-  const content = (
-    <AdminPageErrorBoundary key={page} onNavigate={navigate}>
-      <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} />
-    </AdminPageErrorBoundary>
-  );
-
   return (
-    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onSignOut={signOut}>
-      {content}
+    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onSignOut={signOut} onNotificationSelect={handleAdminNotification}>
+      <AdminPageErrorBoundary key={page} onNavigate={navigate}>
+        <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} focusResponseId={adminFocusResponseId}/>
+      </AdminPageErrorBoundary>
     </AdminAppShell>
   );
 }
