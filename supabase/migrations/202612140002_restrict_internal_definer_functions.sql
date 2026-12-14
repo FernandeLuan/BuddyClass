@@ -9,8 +9,16 @@ revoke all on function public.notify_student_after_evaluation()
   from public, anon, authenticated;
 revoke all on function public.notify_student_after_feedback()
   from public, anon, authenticated;
-revoke all on function public.rls_auto_enable()
-  from public, anon, authenticated;
+-- Some hosted Supabase projects add this event-trigger function outside the
+-- repository migration history. Revoke it where present, without requiring it
+-- to exist in local/ephemeral Supabase.
+do $migration$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    execute 'revoke all on function public.rls_auto_enable() from public, anon, authenticated';
+  end if;
+end;
+$migration$;
 
 -- These SECURITY DEFINER predicates are required by RLS policies and protected
 -- RPCs for signed-in sessions, but must not be callable without authentication.
