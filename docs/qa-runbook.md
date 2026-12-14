@@ -17,12 +17,12 @@ No repositório `FernandeLuan/BuddyClass`, acesse **Settings → Secrets and var
 
 | Secret | Uso |
 |---|---|
-| `SUPABASE_SERVICE_ROLE_KEY` | Criar e remover a massa de QA usando privilégios de serviço. Nunca é enviada ao navegador. |
+| `SUPABASE_ACCESS_TOKEN` e `SUPABASE_PROJECT_ID` | Reutiliza os secrets já usados pelas migrations. O workflow busca temporariamente a chave secreta do Supabase pela Management API, mascara-a nos logs e a utiliza apenas no runner. |
 | `QA_ADMIN_PASSWORD` | Senha exclusiva da conta `qa-admin@buddyclass.test` (mínimo 12 caracteres). |
 | `QA_STUDENT_PASSWORD` | Senha exclusiva da conta `qa-student@buddyclass.test` (mínimo 12 caracteres). |
 | `SENTRY_DSN` | Opcional: DSN do projeto Sentry para ativar monitoramento remoto de erros do frontend. |
 
-As senhas de QA devem ser exclusivas, aleatórias e não reutilizadas em contas pessoais. O service-role key é usado somente no workflow de seed/cleanup.
+As senhas de QA devem ser exclusivas, aleatórias e não reutilizadas em contas pessoais. A chave secreta do Supabase é obtida em tempo de execução pelo token de Management API, nunca é gravada no repositório nem enviada ao navegador. O token precisa ter permissão de leitura para API Keys e API Key Secrets.
 
 ## Criar a massa de QA e executar os testes
 
