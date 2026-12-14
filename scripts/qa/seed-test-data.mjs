@@ -131,8 +131,6 @@ async function seed() {
     instructions: "Responda à pergunta em inglês. Este conteúdo é fictício e serve apenas para homologação.",
     position: 9001,
     active: true,
-    activity_type: "question_answer",
-    activity_phase: "review",
   });
 
   const questionRow = await findOne("activity_items", {
@@ -143,7 +141,6 @@ async function seed() {
   if (!itemId) {
     const { data, error } = await client.from("activity_items").insert({
       activity_id: activityRow.id,
-      item_type: "open",
       prompt: ACTIVITY_PROMPT,
       position: 1,
     }).select("id").single();
