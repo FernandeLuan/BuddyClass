@@ -2363,3 +2363,36 @@ a.directory-student-row__email:hover {
     font-size: 13px;
   }
 }
+
+
+/* Place payment actions beside the student's name, not beside the due date. */
+.finance-charges .charge-row__identity {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.finance-charges .charge-row__identity > strong {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.finance-charges .charge-row__identity .charge-row__quick-action {
+  flex: 0 0 32px;
+}
+
+/* Keep the student deactivation control immediately after the student's name. */
+.directory-student-row__identity {
+  justify-content: flex-start;
+}
+.directory-student-row__identity > strong {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.directory-student-row__identity .student-row__quick-action,
+.directory-student-row__identity .compact-row__edit {
+  flex: 0 0 30px;
+  margin-left: 0;
+}
