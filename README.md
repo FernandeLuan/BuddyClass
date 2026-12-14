@@ -93,6 +93,6 @@ O fluxo não recria cadastro, ficha administrativa ou histórico cadastral de al
 
 A correção é exclusivamente manual: o professor analisa a resposta, define o resultado e escreve o feedback antes de publicar. Não há integração com IA ou provedor externo de modelos.
 
-A limpeza de IA já foi feita no frontend e no repositório. A exclusão da função e do secret remotos é executada pelo workflow Supabase; o resultado precisa ser confirmado pela execução bem-sucedida desse workflow. As telas Web específicas continuam fora do escopo desta fase.
+A limpeza de IA foi concluída no frontend, no repositório e no projeto Supabase: a função `suggest-evaluation` e o secret `GEMINI_API_KEY` foram removidos pelo workflow em 14/12/2026. As telas Web específicas continuam fora do escopo desta fase.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.
