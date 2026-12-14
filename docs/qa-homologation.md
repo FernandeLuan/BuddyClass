@@ -36,7 +36,7 @@ O código já inicializa Sentry somente quando `VITE_SENTRY_DSN` é fornecido e 
 
 1. Crie um projeto Sentry para React/Browser no plano que escolher.
 2. Copie o DSN público do projeto.
-3. No Cloudflare Dashboard → Workers & Pages → buddyclass → Settings → Variables and Secrets, adicione a variável de build `VITE_SENTRY_DSN` com o DSN.
+3. No Cloudflare Dashboard → Workers & Pages → buddyclass → Settings → Builds → Build variables and secrets, adicione a variável de build `VITE_SENTRY_DSN` com o DSN.
 4. Faça um novo deploy do Worker.
 5. Confirme no Sentry que um evento de teste aparece sem identidade, conteúdo de formulário ou mensagem sensível.
 
