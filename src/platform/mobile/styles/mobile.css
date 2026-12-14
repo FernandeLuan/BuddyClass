@@ -789,12 +789,6 @@
   }
 }
 
-  width:54px;
-  height:54px;
-  flex-basis:54px;
-  border-radius:15px;
-  font-size:21px;
-}
 .mobile-shell--admin .activity-module-create {
   gap:14px;
 }
