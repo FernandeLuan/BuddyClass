@@ -162,14 +162,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:Stud
     <div className="page-stack student-learning">
       {section==="Início" ? (
         <>
-          <section className="dashboard-overview student-dashboard-overview" aria-label="Resumo do aluno">
+          <section className="dashboard-overview dashboard-overview--welcome student-dashboard-overview" aria-label="Resumo do aluno">
             <div className="dashboard-welcome">
               <div className="dashboard-welcome__copy">
                 <span className="dashboard-welcome__eyebrow">BUDDY CLASS · SUA JORNADA</span>
                 <h1>Olá, {firstName}!</h1>
                 <p>Acompanhe suas atividades e as devolutivas do professor.</p>
               </div>
-              <BuddyMascot size="small" decorative />
+              <BuddyMascot size="small" className="student-dashboard-overview__buddy" decorative />
             </div>
             <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
               <article className="metric-card">

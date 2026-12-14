@@ -19,8 +19,8 @@ export function BuddyMascot({
         src="/images/buddy-mascot-english-v2.webp"
         alt={decorative ? "" : alt}
         aria-hidden={decorative || undefined}
-        width={128}
-        height={191}
+        width={160}
+        height={310}
         loading="eager"
         decoding="async"
         draggable={false}
