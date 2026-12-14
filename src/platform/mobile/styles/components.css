@@ -1876,7 +1876,7 @@
 .activity-module-picklist__heading { display:grid; gap:3px; }
 .activity-module-picklist__heading strong { color:var(--ink); font-size:12px; }
 .activity-module-picklist__heading small { color:var(--muted); font-size:10px; }
-.activity-module-pick { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:center; gap:9px; min-width:0; padding:9px 10px; border:1px solid #e7e2d9; border-radius:11px; background:#fbf9f4; }
+.activity-module-pick { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; padding:9px 10px; border:1px solid #e7e2d9; border-radius:11px; background:#fbf9f4; }
 .activity-module-pick input { width:18px; height:18px; margin:0; accent-color:#3d78aa; }
 .activity-module-pick span { display:grid; gap:2px; min-width:0; }
 .activity-module-pick strong { color:var(--ink-soft); font-size:11px; overflow-wrap:anywhere; }
@@ -2870,4 +2870,99 @@
 }
 .activity-subpage .activity-accordion > .activity-accordion__summary {
   display: none;
+}
+
+
+/* Class status and module activity management are explicit actions, not hidden menu behavior. */
+.class-status-panel {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:12px 13px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:linear-gradient(150deg,#f8fbff,#fff);
+}
+.class-status-panel > div:first-child { display:grid; gap:3px; }
+.class-status-panel > div:first-child strong { color:var(--ink); font-size:12px; }
+.class-status-panel > div:first-child small { color:var(--muted); font-size:10px; line-height:1.35; }
+.class-status-panel__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.class-status-panel__actions .ui-button { min-height:36px; padding:0 10px; font-size:10px; }
+
+.activity-item-view-button { min-height:30px !important; min-width:0; padding:0 8px !important; font-size:10px !important; white-space:nowrap; }
+.activity-batch-item--managed { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 9px; }
+.activity-batch-item--managed > span { min-width:0; overflow-wrap:anywhere; }
+.activity-batch-item--managed > small { grid-column:1; }
+.activity-batch-item--managed .activity-item-view-button { grid-column:2; grid-row:1/3; }
+
+.activity-editor-modal { width:min(760px,100%); max-width:760px; }
+.activity-editor-modal .modal__body { display:grid; gap:13px; }
+.activity-editor-form { display:grid; gap:13px; }
+.activity-editor-questions { display:grid; gap:10px; padding-top:12px; border-top:1px solid var(--line); }
+.activity-editor-questions__heading { display:flex; align-items:center; justify-content:space-between; gap:9px; }
+.activity-editor-questions__heading strong { color:var(--ink); font-size:13px; }
+.activity-editor-questions__heading small { color:var(--muted); font-size:10px; }
+.activity-editor-question { display:grid; gap:10px; padding:12px; border:1px solid var(--line); border-radius:13px; background:#fbfaf6; }
+.activity-editor-question__heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.activity-editor-question__heading strong { color:var(--ink); font-size:12px; }
+.activity-editor-lock { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; border:1px solid #e7e2d9; border-radius:12px; background:#fbf7ef; color:var(--muted-strong); font-size:11px; line-height:1.45; }
+.activity-editor-lock i { margin-top:2px; color:#9a6a24; }
+@media(max-width:520px) {
+  .class-status-panel { align-items:flex-start; }
+  .class-status-panel__actions { width:100%; justify-content:space-between; }
+  .activity-module-pick { grid-template-columns:20px minmax(0,1fr); }
+  .activity-module-pick .activity-item-view-button { grid-column:2; justify-self:start; }
+  .activity-batch-item--managed { grid-template-columns:minmax(0,1fr) auto; }
+  .activity-editor-modal { width:100%; }
+}
+
+
+/* Class cards keep the status tag directly editable while opening details remains explicit. */
+.class-directory-card__name {
+  min-width:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  font:inherit;
+  font-size:13px;
+  font-weight:800;
+  text-align:left;
+  overflow-wrap:anywhere;
+  cursor:pointer;
+}
+.class-directory-card__name:focus-visible,
+.class-directory-card__open-label:focus-visible,
+.class-status-edit-pill:focus-visible {
+  outline:3px solid rgba(61,120,170,.22);
+  outline-offset:3px;
+}
+.class-status-edit-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+  padding:5px 8px;
+  border:1px solid currentColor;
+  font:inherit;
+  font-size:10px;
+  font-weight:800;
+  line-height:1;
+  cursor:pointer;
+}
+.class-status-edit-pill i { font-size:9px; opacity:.75; }
+.class-directory-card__open-label {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--primary);
+  font:inherit;
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
 }

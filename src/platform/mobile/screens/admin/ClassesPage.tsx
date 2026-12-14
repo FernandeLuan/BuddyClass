@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { supabase } from "../../../../lib/supabase";
@@ -13,6 +13,13 @@ import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 type ClassesPageProps = { onBack: () => void };
+
+function classStatusLabel(status:string){
+  if(status==="active")return "Ativa";
+  if(status==="paused")return "Pausada";
+  if(status==="ended")return "Encerrada";
+  return "Planejada";
+}
 
 export function ClassesPage({ onBack }: ClassesPageProps) {
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
@@ -96,13 +103,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     setSelectedModuleIds([]);
     setLinkModulesOpen(false);
     setSelectedClass(item);
-  }
-
-  function handleClassKey(event: KeyboardEvent<HTMLElement>, item: ClassRow) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      openClass(item);
-    }
   }
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
@@ -355,27 +355,23 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 <article
                   className="class-directory-card class-directory-card--interactive"
                   key={item.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-haspopup="dialog"
-                  aria-label={"Abrir turma " + item.name}
-                  onClick={() => openClass(item)}
-                  onKeyDown={(event) => handleClassKey(event, item)}
                 >
                   <div className={`class-directory-card__icon class-directory-card__icon--${item.status}`}>
                     <i className="fa-solid fa-chalkboard-user" />
                   </div>
                   <div className="class-directory-card__body">
                     <div className="class-directory-card__top">
-                      <strong>{item.name}</strong>
-                      <span className={`status-pill status-pill--${item.status}`}>
-                        {item.status === "active" ? "Ativa" : item.status === "paused" ? "Pausada" : item.status === "ended" ? "Encerrada" : "Planejada"}
-                      </span>
+                      <button type="button" className="class-directory-card__name" onClick={() => openClass(item)}>{item.name}</button>
+                      <button type="button" className={`status-pill status-pill--${item.status} class-status-edit-pill`}
+                        onClick={() => openEditClass(item)} aria-label={"Alterar situação da turma " + item.name}
+                        title="Alterar situação">
+                        {classStatusLabel(item.status)} <i className="fa-solid fa-pen" aria-hidden="true"/>
+                      </button>
                     </div>
                     <p>{item.description || "Sem descrição adicional."}</p>
                     <div className="class-directory-card__meta">
                       <span><i className="fa-solid fa-video" /> {item.meet_url ? "Meet configurado" : "Sem link de Meet"}</span>
-                      <span className="class-directory-card__open-label">Ver alunos <i className="fa-solid fa-chevron-right" /></span>
+                      <button type="button" className="class-directory-card__open-label" onClick={() => openClass(item)}>Ver alunos <i className="fa-solid fa-chevron-right" /></button>
                     </div>
                   </div>
                 </article>
@@ -393,6 +389,22 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           className="class-detail-modal"
           onClose={() => setSelectedClass(null)}
         >
+          <section className="class-status-panel">
+            <div>
+              <strong>Situação da turma</strong>
+              <small>Altere o status sem precisar procurar o menu geral de ações.</small>
+            </div>
+            <div className="class-status-panel__actions">
+              <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
+              <Button type="button" variant="secondary" onClick={()=>{
+                const current=selectedClass;
+                setSelectedClass(null);
+                openEditClass(current);
+              }}>
+                <i className="fa-solid fa-pen" aria-hidden="true"/> Alterar situação
+              </Button>
+            </div>
+          </section>
           <div className="class-detail-sections">
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
