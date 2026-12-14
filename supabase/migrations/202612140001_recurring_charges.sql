@@ -12,7 +12,6 @@ create or replace function public.next_billing_due_date(
 returns date
 language plpgsql
 immutable
-strict
 set search_path = ''
 as $$
 declare
