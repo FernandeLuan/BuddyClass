@@ -1693,3 +1693,183 @@ body,
     transform: none;
   }
 }
+
+
+/* Quick actions and active defaults for Finance and Students directories. */
+.finance-overview .metric-card.is-selected {
+  border-color: #b9d2e6;
+  background: linear-gradient(145deg, #ffffff 0%, #f5f9fd 100%);
+  box-shadow: 0 0 0 3px rgba(61, 120, 170, .11), 0 7px 18px rgba(35, 73, 108, .075);
+}
+
+.charge-row__meta {
+  align-items: center;
+  gap: 7px;
+}
+
+.charge-row__quick-action {
+  display: inline-grid;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  flex: 0 0 32px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform .14s ease, background .14s ease, border-color .14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.charge-row__quick-action:active:not(:disabled),
+.student-row__quick-action:active:not(:disabled) {
+  transform: scale(.94);
+}
+
+.charge-row__quick-action--paid {
+  border-color: #cfe8da;
+  background: #eaf6ef;
+  color: #22835d;
+}
+
+.charge-row__quick-action--paid:hover:not(:disabled) {
+  border-color: #a9d6bd;
+  background: #def1e6;
+}
+
+.charge-row__quick-action--cancel {
+  border-color: #f0d5d7;
+  background: #fff1f1;
+  color: #bf555d;
+}
+
+.charge-row__quick-action--cancel:hover:not(:disabled) {
+  border-color: #e8b7bb;
+  background: #ffe7e8;
+}
+
+.charge-row__quick-action:disabled,
+.student-row__quick-action:disabled {
+  cursor: wait;
+  opacity: .55;
+}
+
+.charge-row__quick-action:focus-visible,
+.student-row__quick-action:focus-visible {
+  outline: 3px solid rgba(61, 120, 170, .2);
+  outline-offset: 2px;
+}
+
+/* Active students are the default directory view and receive a green selection. */
+.students-overview .metric-card--status-active.is-selected {
+  border-color: #b8dfca;
+  background: linear-gradient(145deg, #ffffff 0%, #f1faf4 100%);
+  color: #247d58;
+  box-shadow: 0 0 0 3px rgba(39, 131, 92, .11), 0 7px 18px rgba(34, 105, 76, .075);
+}
+
+.students-overview .metric-card--status-active.is-selected .metric-card__icon {
+  border: 1px solid #d4ecde;
+  background: #e3f3e9;
+  color: #22835d;
+}
+
+.directory-student-row .student-row__copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.directory-student-row__email {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  color: #788b9d;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+a.directory-student-row__email:hover {
+  color: #356f9f;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.directory-student-row__email--missing {
+  color: #9aa8b5;
+  font-style: italic;
+}
+
+.directory-student-row .student-row__footer {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.student-row__quick-action {
+  display: inline-grid;
+  box-sizing: border-box;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #f0d6d8;
+  border-radius: 9px;
+  background: #fff2f2;
+  color: #bd5962;
+  font-size: 13px;
+  cursor: pointer;
+  transition: transform .14s ease, background .14s ease, border-color .14s ease;
+}
+
+.student-row__quick-action--deactivate:hover:not(:disabled) {
+  border-color: #e7b8bc;
+  background: #ffe6e8;
+}
+
+@media (max-width: 390px) {
+  .charge-row__meta {
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .charge-row__quick-action {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    min-height: 30px;
+    flex-basis: 30px;
+  }
+
+  .directory-student-row {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .directory-student-row .student-row__copy {
+    gap: 3px;
+  }
+
+  .directory-student-row__email {
+    font-size: 9px;
+  }
+
+  .directory-student-row__date {
+    max-width: 82px;
+    white-space: normal;
+    text-align: right;
+    line-height: 1.3;
+  }
+}
