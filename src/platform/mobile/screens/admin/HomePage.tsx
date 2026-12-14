@@ -275,13 +275,16 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
 
   return (
     <div className="page-stack home-page">
-      <section className="dashboard-overview" aria-label="Resumo do dia">
-      <div className="dashboard-welcome">
+      <section className="dashboard-overview dashboard-overview--welcome" aria-label="Resumo do dia">
+      <div className="dashboard-welcome dashboard-welcome--hero">
         <div className="dashboard-welcome__copy">
+          <span className="dashboard-welcome__eyebrow">BUDDY CLASS · SEU PAINEL</span>
           <h1>Olá, {firstName}!</h1>
           <p>Acompanhe suas aulas e o que precisa da sua atenção hoje.</p>
         </div>
-        <BuddyMascot size="small" decorative />
+        <div className="dashboard-welcome__mascot-wrap" aria-hidden="true">
+          <BuddyMascot size="small" decorative className="dashboard-welcome__mascot" />
+        </div>
       </div>
       <div className="dashboard-metrics" aria-label="Resumo do dia" aria-busy={dashboardLoading || undefined}>
         <button type="button" className="metric-card metric-card--interactive" aria-label="Ver aulas de hoje no calendário" onClick={scrollToCalendar}>
