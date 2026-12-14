@@ -76,6 +76,8 @@ jobs:
           set -euo pipefail
           db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/02-seed-qa-test-data.sql
+          # Seed twice to prove the [QA] fixture is idempotent.
+          psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/02-seed-qa-test-data.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-qa-fixture.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/03-cleanup-qa-test-data.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-qa-cleanup.sql
