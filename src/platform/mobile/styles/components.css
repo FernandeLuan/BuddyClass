@@ -381,6 +381,19 @@
   border-color: #b9d6ee;
   box-shadow: 0 0 0 2px rgba(45,123,214,.12), 0 7px 20px rgba(25,68,105,.08);
 }
+.finance-overview .metric-card__top { gap:6px; }
+.finance-overview .metric-card__top > strong {
+  min-width:0;
+  font-size:clamp(12px,1.5vw,18px);
+  letter-spacing:-.35px;
+  overflow-wrap:anywhere;
+}
+@media(max-width:760px) {
+  .finance-overview .metric-card__top > strong {
+    font-size:clamp(10px,3.1vw,14px);
+    line-height:1.05;
+  }
+}
 .metric-card--interactive {
   width: 100%;
   min-width: 0;
