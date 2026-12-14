@@ -34,6 +34,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [studentSearch, setStudentSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [editingClass, setEditingClass] = useState<ClassRow | null>(null);
+  const [managedClassId, setManagedClassId] = useState("");
   const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
   const { notify, confirm } = useFeedback();
   const [name, setName] = useState("");
@@ -57,6 +59,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
     : "";
+  const managedClass = classes.find((item) => item.id === managedClassId) ?? classes[0] ?? null;
   const visibleClasses = classes.filter((item) => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
     return !term || [item.name, item.description ?? ""].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
@@ -72,10 +75,20 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   );
 
   function openCreateModal() {
+    setEditingClass(null);
     setName("");
     setDescription("");
     setMeetUrl("");
     setStatus("planned");
+    setCreateOpen(true);
+  }
+
+  function openEditClass(item: ClassRow) {
+    setEditingClass(item);
+    setName(item.name);
+    setDescription(item.description ?? "");
+    setMeetUrl(item.meet_url ?? "");
+    setStatus(item.status);
     setCreateOpen(true);
   }
 
@@ -97,14 +110,22 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     if (!supabase || saving) return;
     setSaving(true);
     try {
-      const { error: saveError } = await supabase.from("classes").insert({
+      const values = {
         name: name.trim(),
         description: description.trim() || null,
         meet_url: meetUrl.trim() || null,
         status,
-      });
-      if (saveError) throw saveError;
+        updated_at: new Date().toISOString(),
+      };
+      const result = editingClass
+        ? await supabase.from("classes").update(values).eq("id", editingClass.id)
+        : await supabase.from("classes").insert(values);
+      if (result.error) throw result.error;
+      if (editingClass && selectedClass?.id === editingClass.id) {
+        setSelectedClass({ ...editingClass, ...values });
+      }
       setCreateOpen(false);
+      setEditingClass(null);
       setName("");
       setDescription("");
       setMeetUrl("");
@@ -114,9 +135,43 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
       invalidateCachedQueries("students:list");
       invalidateCachedQueries("admin:activities:builder");
       await refetch();
-      notify("Turma criada.", "success");
+      notify(editingClass ? "Turma atualizada." : "Turma criada.", "success");
     } catch (cause) {
       notify(describeSupabaseError("Criação da turma", cause), "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteClass(item: ClassRow) {
+    if (!supabase || saving) return;
+    const accepted = await confirm({
+      title: "Excluir turma?",
+      description: "A turma “" + item.name + "” será removida. Se houver matrículas, aulas, atividades ou histórico vinculados, o banco bloqueará a exclusão para preservar esses registros.",
+      confirmLabel: "Excluir turma",
+      tone: "warning",
+      icon: "fa-trash",
+    });
+    if (!accepted) return;
+    setSaving(true);
+    try {
+      const { error: deleteError } = await supabase.from("classes").delete().eq("id", item.id);
+      if (deleteError) throw deleteError;
+      if (selectedClass?.id === item.id) setSelectedClass(null);
+      setManagedClassId("");
+      invalidateCachedQueries("classes:list");
+      invalidateCachedQueries("classes:select-options");
+      invalidateCachedQueries("students:list");
+      invalidateCachedQueries("admin:activities:builder");
+      await refetch();
+      notify("Turma excluída.", "success");
+    } catch (cause) {
+      const code = (cause as { code?: string } | null)?.code;
+      if (code === "23503") {
+        notify("Esta turma possui matrículas, aulas, atividades ou histórico vinculado. A exclusão foi bloqueada para preservar os registros.", "warning");
+      } else {
+        notify(describeSupabaseError("Exclusão da turma", cause), "error");
+      }
     } finally {
       setSaving(false);
     }
@@ -247,9 +302,37 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar turma" aria-label="Buscar turmas por nome ou descrição" />
         </label>
-        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label="Adicionar turma">
-          <i className="fa-solid fa-plus" aria-hidden="true" />
-        </button>
+        <details className="class-actions-menu">
+          <summary aria-label="Abrir ações de turma" title="Ações de turma">
+            <i className="fa-solid fa-plus" aria-hidden="true"/>
+          </summary>
+          <div className="class-actions-menu__panel" role="group" aria-label="Ações de turma">
+            <button type="button" className="class-actions-menu__action" onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              openCreateModal();
+            }}>
+              <i className="fa-solid fa-plus" aria-hidden="true"/><span>Adicionar turma</span>
+            </button>
+            <FormField label="Turma existente" htmlFor="class-actions-target">
+              <select id="class-actions-target" value={managedClass?.id ?? ""} onChange={(event) => setManagedClassId(event.target.value)}>
+                <option value="">Selecione uma turma</option>
+                {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </FormField>
+            <button type="button" className="class-actions-menu__action" disabled={!managedClass} onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              if (managedClass) openEditClass(managedClass);
+            }}>
+              <i className="fa-solid fa-pen" aria-hidden="true"/><span>Editar turma</span>
+            </button>
+            <button type="button" className="class-actions-menu__action class-actions-menu__action--danger" disabled={!managedClass || saving} onClick={(event) => {
+              event.currentTarget.closest("details")?.removeAttribute("open");
+              if (managedClass) void deleteClass(managedClass);
+            }}>
+              <i className="fa-solid fa-trash" aria-hidden="true"/><span>Excluir turma</span>
+            </button>
+          </div>
+        </details>
       </div>
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
@@ -495,8 +578,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {createOpen ? (
         <Modal
-          title="Nova turma"
-          description="Organize os alunos e encontros em um mesmo grupo."
+          title={editingClass ? "Editar turma" : "Nova turma"}
+          description={editingClass ? "Atualize o nome, a descrição, o link e a situação da turma." : "Organize os alunos e encontros em um mesmo grupo."}
           eyebrow="TURMAS"
           icon="fa-chalkboard-user"
           className="directory-create-modal"
@@ -505,7 +588,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
-              <Button type="submit" form="create-class-form" isLoading={saving} loadingLabel="Salvando...">Criar turma</Button>
+              <Button type="submit" form="create-class-form" isLoading={saving} loadingLabel="Salvando...">{editingClass ? "Salvar alterações" : "Criar turma"}</Button>
             </>
           }
         >

@@ -2273,6 +2273,87 @@
 .activity-course-actions-menu__action:disabled { opacity:.45; cursor:not-allowed; }
 .classes-toolbar { grid-template-columns:minmax(0,1fr) auto; }
 
+/* Compact class management actions expand upward from the toolbar plus. */
+.class-actions-menu {
+  position:relative;
+  width:46px;
+  min-width:46px;
+  align-self:stretch;
+}
+.class-actions-menu > summary {
+  display:grid;
+  width:46px;
+  min-width:46px;
+  height:48px;
+  min-height:48px;
+  place-items:center;
+  list-style:none;
+  border:1px solid #cfe1f6;
+  border-radius:13px;
+  background:#2e7ed7;
+  color:#fff;
+  box-shadow:0 8px 18px rgba(45,123,214,.18);
+  font-size:20px;
+  cursor:pointer;
+}
+.class-actions-menu > summary::-webkit-details-marker { display:none; }
+.class-actions-menu > summary::marker { content:""; }
+.class-actions-menu[open] > summary { background:#1f69bd; }
+.class-actions-menu__panel {
+  position:absolute;
+  z-index:46;
+  right:0;
+  bottom:calc(100% + 8px);
+  display:grid;
+  width:min(276px, calc(100vw - 52px));
+  max-height:min(60svh, 420px);
+  gap:9px;
+  overflow:auto;
+  padding:12px;
+  border:1px solid #d9e6f2;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 14px 34px rgba(23,58,91,.2);
+}
+.class-actions-menu__panel .form-field { gap:5px; }
+.class-actions-menu__panel .form-field > label {
+  margin:0;
+  color:var(--muted-strong);
+  font-size:11px;
+  font-weight:800;
+}
+.class-actions-menu__panel select {
+  min-height:42px;
+  padding:8px 11px;
+  border-radius:11px;
+  font-size:13px;
+}
+.class-actions-menu__action {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:42px;
+  padding:0 11px;
+  border:1px solid #e0eaf3;
+  border-radius:11px;
+  background:#fff;
+  color:var(--ink);
+  text-align:left;
+  font:700 12px/1.2 var(--font-body);
+  cursor:pointer;
+}
+.class-actions-menu__action i { width:16px; color:var(--primary); text-align:center; }
+.class-actions-menu__action:hover { background:#f3f8ff; border-color:#cfe1f6; }
+.class-actions-menu__action--danger,
+.class-actions-menu__action--danger i { color:#b35b56; }
+.class-actions-menu__action--danger:hover { background:#fff5f4; border-color:#f0d4d2; }
+.class-actions-menu__action:disabled { opacity:.45; cursor:not-allowed; }
+@media(max-width:390px) {
+  .class-actions-menu__panel { width:min(264px, calc(100vw - 44px)); }
+}
+
+
 .activity-module-create { display:grid; gap:13px; }
 .activity-module-course-row {
   display:grid;

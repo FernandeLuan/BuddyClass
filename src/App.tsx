@@ -11,6 +11,7 @@ import { StudentsPage } from "./platform/mobile/screens/admin/StudentsPage";
 import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
 import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
+import { PaymentSettingsPage } from "./platform/mobile/screens/admin/PaymentSettingsPage";
 import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
 import { StudentAreaPage } from "./platform/mobile/screens/student/StudentAreaPage";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
@@ -49,6 +50,8 @@ function AdminPageContent({
       return <ActivitiesPage section="published" onBack={() => onNavigate("Mais")} />;
     case "Financeiro":
       return <FinancePage />;
+    case "Dados para recebimento":
+      return <PaymentSettingsPage onBack={() => onNavigate("Mais")} />;
     default:
       return null;
   }
