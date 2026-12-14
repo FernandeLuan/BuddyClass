@@ -9,8 +9,12 @@ export type ActivityItem = {
   answer_key: Related<{ expected_answer: string; notes: string | null }>;
 };
 export type ActivityDetail = { title: string; instructions: string; activity_items: ActivityItem[] };
+export type ActivityItemEvaluationFeedback = {
+  activity_item_id: string; result: "correct" | "needs_revision"; feedback: string;
+};
 export type EvaluationAttempt = {
   id: string; evaluator: string; published_at: string | null; result: string; feedback: string; created_at: string;
+  item_feedback: ActivityItemEvaluationFeedback[];
 };
 export type ActivityResponseRow = {
   id: string; activity_id: string; enrollment_id: string; response_text: string;
@@ -97,6 +101,25 @@ export async function getActivityResponsesData(): Promise<ActivityResponsesData>
     if (query.error) throw query.error;
   }
 
+  const evaluationRows = evaluationsQuery.data ?? [];
+  const evaluationIds = evaluationRows.map((evaluation) => evaluation.id);
+  const itemFeedbackQuery = evaluationIds.length
+    ? await client.from("activity_evaluation_item_feedback")
+      .select("evaluation_attempt_id,activity_item_id,result,feedback")
+      .in("evaluation_attempt_id", evaluationIds)
+    : { data: [], error: null };
+  if (itemFeedbackQuery.error) throw itemFeedbackQuery.error;
+  const itemFeedbackByEvaluation = new Map<string, ActivityItemEvaluationFeedback[]>();
+  for (const item of itemFeedbackQuery.data ?? []) {
+    const rows = itemFeedbackByEvaluation.get(item.evaluation_attempt_id) ?? [];
+    rows.push({
+      activity_item_id: item.activity_item_id,
+      result: item.result as "correct" | "needs_revision",
+      feedback: item.feedback ?? "",
+    });
+    itemFeedbackByEvaluation.set(item.evaluation_attempt_id, rows);
+  }
+
   const itemRows = itemsQuery.data ?? [];
   const itemIds = itemRows.map((item) => item.id);
   const keysQuery = itemIds.length
@@ -120,9 +143,12 @@ export async function getActivityResponsesData(): Promise<ActivityResponsesData>
     row.id, { student_id: row.student_id },
   ]));
   const evaluationsByResponse = new Map<string, EvaluationAttempt[]>();
-  for (const evaluation of (evaluationsQuery.data ?? [])) {
+  for (const evaluation of evaluationRows) {
     const attempts = evaluationsByResponse.get(evaluation.response_id) ?? [];
-    attempts.push(evaluation);
+    attempts.push({
+      ...evaluation,
+      item_feedback: itemFeedbackByEvaluation.get(evaluation.id) ?? [],
+    } as EvaluationAttempt);
     evaluationsByResponse.set(evaluation.response_id, attempts);
   }
   const responses = base.map((row) => ({
@@ -290,14 +316,16 @@ export async function releaseActivityBatch(batchId: string): Promise<ReleasedAct
   return data as ReleasedActivityBatchSummary | null;
 }
 export async function publishTeacherEvaluation(
-  responseId: string, result: string, feedback: string,
-): Promise<void> {
-  const client = requireSupabase();
-  const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) throw new Error("Sessão expirada.");
-  const { error } = await client.from("evaluation_attempts").insert({
-    response_id: responseId, result, feedback, evaluator: "teacher",
-    created_by: auth.user.id, published_at: new Date().toISOString(),
+  responseId: string,
+  feedback: string,
+  itemFeedback: ActivityItemEvaluationFeedback[],
+): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("publish_teacher_evaluation", {
+    p_response_id: responseId,
+    p_feedback: feedback.trim() || null,
+    p_item_feedback: itemFeedback,
   });
   if (error) throw error;
+  if (typeof data !== "string" || !data) throw new Error("Não foi possível identificar a correção publicada.");
+  return data;
 }
