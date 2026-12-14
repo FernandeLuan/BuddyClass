@@ -38,6 +38,7 @@ export type ActivityResponsesData = {
 export type ActivityQuestionInput = {
   prompt: string; context?: string | null; answer_type?: ActivityAnswerType;
   answer_options?: ActivityAnswerOptions; expected_answer: string | null;
+  notes?: string | null; alternate_answers?: string[];
 };
 export type ReleasedActivityBatchSummary = { batch_number?: number; activity_count?: number };
 
