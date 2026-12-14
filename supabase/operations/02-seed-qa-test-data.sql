@@ -29,12 +29,12 @@ begin
     raise exception 'QA professor and QA student must be two distinct Auth identities.';
   end if;
 
-  if not exists (select 1 from public.profiles where id = v_admin) then
-    raise exception 'The QA professor Auth identity has no Buddy Class profile. Check the on_auth_user_created trigger.';
+  if not exists (select 1 from auth.users where id = v_admin and email_confirmed_at is not null) then
+    raise exception 'Confirm the QA professor email in Supabase Auth before seeding.';
   end if;
 
-  if not exists (select 1 from public.profiles where id = v_student) then
-    raise exception 'The QA student Auth identity has no Buddy Class profile. Check the on_auth_user_created trigger.';
+  if not exists (select 1 from auth.users where id = v_student and email_confirmed_at is not null) then
+    raise exception 'Confirm the QA student email in Supabase Auth before seeding.';
   end if;
 
   update auth.users
@@ -49,13 +49,18 @@ begin
       updated_at = now()
   where id = v_student and email = 'qa-student@buddyclass.invalid';
 
-  update public.profiles
-  set full_name = 'QA Professor', email = 'qa-admin@buddyclass.invalid', role = 'admin', updated_at = now()
-  where id = v_admin;
-
-  update public.profiles
-  set full_name = 'QA Aluno', email = 'qa-student@buddyclass.invalid', role = 'student', updated_at = now()
-  where id = v_student;
+  -- Dashboard-created Auth users have invited_at = NULL, so the application's
+  -- uninvited-user guard intentionally skips automatic profile creation.
+  -- Provision only these two reserved QA identities here.
+  insert into public.profiles (id, full_name, email, role)
+  values
+    (v_admin, 'QA Professor', 'qa-admin@buddyclass.invalid', 'admin'),
+    (v_student, 'QA Aluno', 'qa-student@buddyclass.invalid', 'student')
+  on conflict (id) do update set
+    full_name = excluded.full_name,
+    email = excluded.email,
+    role = excluded.role,
+    updated_at = now();
 
   insert into public.student_profiles(profile_id, account_status, entry_date)
   values (v_student, 'active', current_date)
