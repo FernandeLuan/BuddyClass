@@ -1,19 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const adminEmail = process.env.E2E_ADMIN_EMAIL || "qa-admin@buddyclass.test";
+const adminEmail = process.env.E2E_ADMIN_EMAIL || "qa-admin@buddyclass.invalid";
 const adminPassword = process.env.E2E_ADMIN_PASSWORD;
-const studentEmail = process.env.E2E_STUDENT_EMAIL || "qa-student@buddyclass.test";
+const studentEmail = process.env.E2E_STUDENT_EMAIL || "qa-student@buddyclass.invalid";
 const studentPassword = process.env.E2E_STUDENT_PASSWORD;
 
 const qaStudentName = "QA Aluno";
 const qaClassName = "[QA] Turma E2E - Buddy Class";
 const qaCourseName = "[QA] Curso E2E - Buddy Class";
 const qaActivityTitle = "[QA] Atividade E2E - Apresentação pessoal";
+const qaHiddenActivityTitle = "[QA] Atividade não liberada - Deve ficar oculta";
 const qaPrompt = "QA: What is your name and what do you enjoy doing?";
 const hiddenAnswerKey = "QA_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
 async function signIn(page: Page, email: string, password: string | undefined) {
-  if (!password) throw new Error("Configure QA_ADMIN_PASSWORD e QA_STUDENT_PASSWORD nos secrets do GitHub.");
+  if (!password) throw new Error("Configure E2E_ADMIN_PASSWORD e E2E_STUDENT_PASSWORD nos secrets do GitHub.");
   await page.goto("/");
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha").fill(password);
@@ -55,6 +56,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.getByRole("heading", { name: qaActivityTitle })).toBeVisible();
+    await expect(page.getByRole("heading", { name: qaHiddenActivityTitle })).toHaveCount(0);
     await expect(page.getByText(qaPrompt, { exact: true })).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 

@@ -1,0 +1,107 @@
+name: Buddy Class mobile E2E
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 10 * * 1-5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buddyclass-mobile-e2e-production
+  cancel-in-progress: true
+
+jobs:
+  mobile-smoke:
+    name: Mobile production smoke (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run mobile smoke tests against production
+        run: npx playwright test tests/e2e/public-smoke.spec.ts --project=mobile-${{ matrix.browser }}
+        env:
+          E2E_BASE_URL: https://buddyclass.luan-fernande2001.workers.dev
+
+      - name: Upload test report and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buddyclass-mobile-e2e-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  authenticated-qa:
+    if: github.event_name == 'workflow_dispatch'
+    name: Authenticated QA (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Validate dedicated QA credentials
+        shell: bash
+        env:
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+          E2E_STUDENT_PASSWORD: ${{ secrets.E2E_STUDENT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing repository secret E2E_ADMIN_PASSWORD"; exit 1; }
+          test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing repository secret E2E_STUDENT_PASSWORD"; exit 1; }
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run authenticated QA tests against dedicated [QA] identities
+        run: npx playwright test tests/e2e/mobile-smoke.spec.ts --project=mobile-${{ matrix.browser }}
+        env:
+          E2E_BASE_URL: https://buddyclass.luan-fernande2001.workers.dev
+          E2E_ADMIN_EMAIL: qa-admin@buddyclass.invalid
+          E2E_STUDENT_EMAIL: qa-student@buddyclass.invalid
+          E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+          E2E_STUDENT_PASSWORD: ${{ secrets.E2E_STUDENT_PASSWORD }}
+
+      - name: Upload authenticated QA report and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buddyclass-authenticated-qa-${{ matrix.browser }}
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
