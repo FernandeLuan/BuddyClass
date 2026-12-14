@@ -142,6 +142,11 @@ select extensions.is(
   'Monthly recurrence preserves end-of-month dates in non-leap years'
 );
 select extensions.is(
+  public.next_billing_due_date(date '2027-02-28', 'monthly'::public.billing_frequency, null, 31::smallint),
+  date '2027-03-31',
+  'Monthly recurrence restores the original billing day after a short month'
+);
+select extensions.is(
   public.next_billing_due_date(date '2028-01-31', 'monthly'::public.billing_frequency, null),
   date '2028-02-29',
   'Monthly recurrence respects leap years'
