@@ -25,6 +25,8 @@ import type {
   CourseRow,
   ModuleRow,
   ModuleActivityEditorData,
+  ActivityAnswerType,
+  ActivityAnswerOptions,
 } from "../../../../features/activities/data";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { Button } from "../../../../components/ui/Button";
@@ -70,6 +72,83 @@ function answersFrom(text:string):Record<string,string>{
   return {answer:text};
 }
 
+type QuestionEditorCardProps = {
+  item:DraftItem; index:number; prefix:string; readOnly?:boolean; editorStyle?:boolean;
+  onChange:(patch:Partial<DraftItem>)=>void; onRemove?:()=>void;
+};
+function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,onChange,onRemove}:QuestionEditorCardProps){
+  const choices=item.answer_options.choices??[];
+  const leftItems=item.answer_options.left_items??[];
+  const rightItems=item.answer_options.right_items??[];
+  const matchingMap=parseMatchingAnswer(item.expected_answer);
+  const field=(name:string)=>prefix+"-"+name+"-"+index;
+  return <article className={editorStyle?"activity-editor-question":"activity-item-editor"}>
+    <div className={editorStyle?"activity-editor-question__heading":"activity-item-editor__top"}>
+      <strong>Questão {index+1}</strong>
+      {onRemove?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={onRemove}>Remover</Button>:null}
+    </div>
+    <FormField label="Enunciado" htmlFor={field("prompt")}>
+      <textarea id={field("prompt")} rows={2} value={item.prompt} onChange={event=>onChange({prompt:event.target.value})} maxLength={2000} required disabled={readOnly} placeholder="Ex.: I drink a cup of coffee."/>;
+    </FormField>
+    <FormField label="Orientação curta para o aluno" htmlFor={field("context")} optional hint="Aparece logo abaixo do enunciado, em texto menor e cinza.">
+      <input id={field("context")} value={item.context} onChange={event=>onChange({context:event.target.value})} maxLength={500} disabled={readOnly} placeholder="Ex.: Translate into English."/>
+    </FormField>
+    <FormField label="Formato da resposta" htmlFor={field("type")}>
+      <select id={field("type")} value={item.answer_type} disabled={readOnly} onChange={event=>{
+        const answer_type=event.target.value as ActivityAnswerType;
+        onChange({answer_type,answer_options:answer_type==="matching"?{left_items:[],right_items:[]}:answer_type==="multiple_choice"?{choices:[]}: {},expected_answer:""});
+      }}>
+        <option value="written">Resposta escrita</option>
+        <option value="fill_blank">Completar lacuna</option>
+        <option value="multiple_choice">Múltipla escolha</option>
+        <option value="matching">Associar colunas</option>
+      </select>
+    </FormField>
+    {item.answer_type==="multiple_choice"?<>
+      <FormField label="Alternativas" htmlFor={field("choices")} hint="Digite uma alternativa por linha.">
+        <textarea id={field("choices")} rows={3} value={choices.join("\\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
+      </FormField>
+      <FormField label="Alternativa correta" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
+        <select id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} disabled={readOnly}>
+          <option value="">Selecione o gabarito</option>
+          {choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}
+        </select>
+      </FormField>
+    </>:item.answer_type==="matching"?<>
+      <FormField label="Coluna A — itens" htmlFor={field("left")} hint="Digite um item por linha.">
+        <textarea id={field("left")} rows={4} value={leftItems.join("\\n")} onChange={event=>{
+          const nextLeft=parseLines(event.target.value);
+          const nextMap=Object.fromEntries(nextLeft.map(value=>[value,matchingMap[value]??""]));
+          onChange({answer_options:{...item.answer_options,left_items:nextLeft},expected_answer:JSON.stringify(nextMap)});
+        }} disabled={readOnly} placeholder={"Coffee\\nBread\\nWater"}/>
+      </FormField>
+      <FormField label="Coluna B — opções" htmlFor={field("right")} hint="Digite as opções possíveis, uma por linha.">
+        <textarea id={field("right")} rows={3} value={rightItems.join("\\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
+      </FormField>
+      {leftItems.map(left=><FormField key={left} label={"Gabarito — "+left} htmlFor={field("match-"+left)} optional>
+        <select id={field("match-"+left)} value={matchingMap[left]??""} disabled={readOnly} onChange={event=>{
+          const next={...matchingMap,[left]:event.target.value};
+          onChange({expected_answer:JSON.stringify(next)});
+        }}>
+          <option value="">Selecione a correspondência</option>
+          {rightItems.map(right=><option key={right} value={right}>{right}</option>)}
+        </select>
+      </FormField>)}
+    </>:<>
+      <FormField label="Resposta de referência" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
+        {item.answer_type==="fill_blank"
+          ?<input id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} maxLength={4000} disabled={readOnly} placeholder="Palavra ou expressão esperada."/>
+          :<textarea id={field("answer")} rows={2} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} maxLength={4000} disabled={readOnly}/>}
+      </FormField>
+    </>}
+    <FormField label="Observação para correção" htmlFor={field("notes")} optional>
+      <textarea id={field("notes")} rows={2} value={item.notes??""} onChange={event=>onChange({notes:event.target.value})} maxLength={2000} disabled={readOnly}/>
+    </FormField>
+    {item.answer_type==="multiple_choice"&&!draftQuestionIsReady(item)?<small className="inline-error">Cadastre pelo menos duas alternativas e selecione a correta.</small>:null}
+    {item.answer_type==="matching"&&!draftQuestionIsReady(item)?<small className="inline-error">Configure os itens das duas colunas e o gabarito de cada associação.</small>:null}
+  </article>;
+}
+
 type ActivitiesPageProps = {
   section: ActivitySection;
   onBack: () => void;
@@ -85,7 +164,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     "admin:activities:responses",getActivityResponsesData,30000,section === "responses",
   );
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
-  const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
+  const [items,setItems]=useState<DraftItem[]>([createEmptyDraftItem()]);
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
   const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [creatingCourse,setCreatingCourse]=useState(false);
   const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
@@ -136,7 +215,11 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       setActivityEditTitle(details.title);
       setActivityEditInstructions(details.instructions);
       setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
-      setActivityEditItems(details.questions.map(question=>({prompt:question.prompt,expected_answer:question.expected_answer,notes:question.notes,alternate_answers:question.alternate_answers})));
+      setActivityEditItems(details.questions.map(question=>({
+        prompt:question.prompt,context:question.context,answer_type:question.answer_type,
+        answer_options:question.answer_options??{},expected_answer:question.expected_answer,
+        notes:question.notes,alternate_answers:question.alternate_answers,
+      })));
     }catch(cause){
       notify(describeSupabaseError("Carregamento da atividade",cause),"error");
     }finally{
@@ -147,7 +230,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     event.preventDefault();
     if(!activityEditor||activityEditorReadOnly||activityEditorSaving)return;
     if(!activityEditTitle.trim()){notify("Informe o título da atividade.","warning");return;}
-    if(!activityEditItems.length||activityEditItems.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as questões.","warning");return;}
+    if(!activityEditItems.length||activityEditItems.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))){notify("Preencha os enunciados e configure as alternativas ou associações de cada questão.","warning");return;}
     setActivityEditorSaving(true);
     try{
       await updateModuleActivityWithQuestions({
@@ -155,7 +238,11 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         title:activityEditTitle.trim(),
         instructions:activityEditInstructions.trim(),
         dueAt:activityEditDueAt?new Date(activityEditDueAt).toISOString():null,
-        questions:activityEditItems.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null,notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[]})),
+        questions:activityEditItems.map(item=>({
+          prompt:item.prompt.trim(),context:item.context.trim()||null,answer_type:item.answer_type,
+          answer_options:item.answer_options,expected_answer:item.expected_answer.trim()||null,
+          notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[],
+        })),
       });
       setActivityEditor(null);
       invalidateCachedQueries("admin:activities:builder");
@@ -319,7 +406,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   }
   async function createActivity(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!moduleId)return;
-    if(items.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as perguntas.","warning");return;}
+    if(items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))){notify("Preencha os enunciados e configure as alternativas ou associações de cada questão.","warning");return;}
     setCreating(true);
     try{
       await createModuleActivity({
@@ -327,9 +414,13 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         title:title.trim(),
         instructions:instructions.trim(),
         dueAt:dueAt?new Date(dueAt).toISOString():null,
-        questions:items.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null})),
+        questions:items.map(item=>({
+          prompt:item.prompt.trim(),context:item.context.trim()||null,answer_type:item.answer_type,
+          answer_options:item.answer_options,expected_answer:item.expected_answer.trim()||null,
+          notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[],
+        })),
       });
-      setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([{prompt:"",expected_answer:""}]);
+      setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([createEmptyDraftItem()]);
       invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");
       await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);
       notify("Atividade salva no módulo. Agora selecione a turma e use “Liberar selecionadas” para disponibilizá-la ao aluno.","success");
@@ -574,17 +665,13 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
           <input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
         </FormField>
         <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,{prompt:"",expected_answer:""}]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
-        {items.map((item,index)=><article className="activity-item-editor" key={index}>
-          <div className="activity-item-editor__top"><strong>Pergunta {index+1}</strong>{items.length>1?<button className="text-button text-button--danger" type="button" onClick={()=>setItems(v=>v.filter((_,i)=>i!==index))}>Remover</button>:null}</div>
-          <FormField label="Pergunta em inglês" htmlFor={`item-prompt-${index}`}>
-            <textarea id={`item-prompt-${index}`} rows={2} value={item.prompt} onChange={e=>updateItem(index,{prompt:e.target.value})} maxLength={2000} required placeholder="Ex.: What do you usually do after work?"/>
-          </FormField>
-          <FormField label="Resposta de referência" htmlFor={`item-answer-${index}`} optional hint="Visível apenas para o professor.">
-            <textarea id={`item-answer-${index}`} rows={2} value={item.expected_answer} onChange={e=>updateItem(index,{expected_answer:e.target.value})} maxLength={4000} placeholder="Ex.: I usually go to the gym or cook dinner."/>
-          </FormField>
-        </article>)}
+        {items.map((item,index)=><QuestionEditorCard
+          key={index} item={item} index={index} prefix="activity-new" 
+          onChange={patch=>updateItem(index,patch)}
+          onRemove={items.length>1?()=>setItems(current=>current.filter((_,i)=>i!==index)):undefined}
+        />)}
         <p className="form-hint">A atividade pertence ao módulo, não a uma turma. Depois, vincule o módulo às turmas e libere o conteúdo em lotes de até quatro atividades.</p>
-        <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.modules.length||!moduleId||!title.trim()||items.some(item=>!item.prompt.trim())}>Salvar atividade</Button>
+        <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.modules.length||!moduleId||!title.trim()||items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))}>Salvar atividade</Button>
         {!builderLoading&&!builderData?.modules.length?<p className="form-hint">Cadastre um módulo antes de criar atividades.</p>:null}
         </form>
       </details>
@@ -770,22 +857,13 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
             <strong>Questões e respostas de referência</strong>
             <small>{activityEditItems.length} questão(ões)</small>
           </div>
-          {activityEditItems.map((item,index)=><article className="activity-editor-question" key={activityEditor.id+"-"+index}>
-            <div className="activity-editor-question__heading">
-              <strong>Questão {index+1}</strong>
-              {!activityEditorReadOnly&&activityEditItems.length>1?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={()=>setActivityEditItems(current=>current.filter((_,i)=>i!==index))}>Remover</Button>:null}
-            </div>
-            <FormField label="Enunciado" htmlFor={"activity-edit-prompt-"+index}>
-              <textarea id={"activity-edit-prompt-"+index} rows={3} value={item.prompt} onChange={event=>updateActivityEditItem(index,{prompt:event.target.value})} maxLength={2000} required disabled={activityEditorReadOnly}/>
-            </FormField>
-            <FormField label="Resposta de referência" htmlFor={"activity-edit-answer-"+index} optional hint="Fica visível somente para o professor.">
-              <textarea id={"activity-edit-answer-"+index} rows={2} value={item.expected_answer} onChange={event=>updateActivityEditItem(index,{expected_answer:event.target.value})} maxLength={4000} disabled={activityEditorReadOnly}/>
-            </FormField>
-            <FormField label="Observação para correção" htmlFor={"activity-edit-notes-"+index} optional>
-              <textarea id={"activity-edit-notes-"+index} rows={2} value={item.notes??""} onChange={event=>updateActivityEditItem(index,{notes:event.target.value})} maxLength={2000} disabled={activityEditorReadOnly}/>
-            </FormField>
-          </article>)}
-          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,{prompt:"",expected_answer:"",notes:"",alternate_answers:[]}]:current)} disabled={activityEditItems.length>=30}>
+          {activityEditItems.map((item,index)=><QuestionEditorCard
+            key={activityEditor.id+"-"+index} item={item} index={index} prefix="activity-edit"
+            editorStyle readOnly={activityEditorReadOnly}
+            onChange={patch=>updateActivityEditItem(index,patch)}
+            onRemove={!activityEditorReadOnly&&activityEditItems.length>1?()=>setActivityEditItems(current=>current.filter((_,i)=>i!==index)):undefined}
+          />)}
+          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,createEmptyDraftItem()]:current)} disabled={activityEditItems.length>=30}>
             <i className="fa-solid fa-plus" aria-hidden="true"/> Adicionar questão
           </Button>:null}
         </div>
