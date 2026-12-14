@@ -8,3 +8,5 @@ The `invite-student` function is the server-side entry point used by the adminis
 - The frontend must call this function instead of using the service-role key.
 
 Deployments are managed by `.github/workflows/supabase-migrations.yml`.
+
+The Supabase deployment workflow keeps this function as the only active Buddy Class Edge Function. The retired AI evaluation endpoint is removed idempotently during deployment.
