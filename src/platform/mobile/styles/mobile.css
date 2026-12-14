@@ -1191,3 +1191,23 @@ textarea:focus-visible {
   }
 
     }
+
+
+/* Final blue identity refinements requested for the mobile shell. */
+.mobile-shell__header {
+  border-bottom: 1px solid #cddfed;
+  background: #e7f2fc;
+  box-shadow: 0 2px 10px rgba(35, 81, 119, .055);
+}
+
+/* Keep sign-out clearly distinct from the selected navigation destination. */
+.mobile-bottom-nav .mobile-bottom-nav__item--signout,
+.mobile-bottom-nav .mobile-bottom-nav__item--signout i {
+  color: #bd5962 !important;
+}
+
+.mobile-bottom-nav .mobile-bottom-nav__item--signout:hover,
+.mobile-bottom-nav .mobile-bottom-nav__item--signout:focus-visible {
+  background: #fff2f2;
+  color: #ae3f4b !important;
+}
