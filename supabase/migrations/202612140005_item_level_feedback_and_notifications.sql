@@ -400,8 +400,10 @@ begin
     return new;
   end if;
 
-  if tg_op = 'UPDATE' and old.status = 'released' then
-    return new;
+  if tg_op = 'UPDATE' then
+    if old.status = 'released' then
+      return new;
+    end if;
   end if;
 
   for v_item in
