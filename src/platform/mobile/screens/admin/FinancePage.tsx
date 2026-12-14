@@ -12,6 +12,7 @@ import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { getFinanceDashboard, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "overdue" | "pending" | "paid" | "canceled";
+type RecurrenceFrequency = "one_time" | "weekly" | "biweekly" | "monthly" | "custom";
 
 function localDateValue() {
   const today = new Date();
@@ -41,9 +42,12 @@ export function FinancePage() {
   const charges = data?.charges ?? [];
   const students = data?.students ?? [];
   const activeStudents = students.filter((student) => student.account_status === "active" && student.profile);
+  const activeScheduleIds = new Set((data?.billingSchedules ?? []).filter((schedule) => schedule.active).map((schedule) => schedule.id));
   const [studentId, setStudentId] = useState("");
   const [amount, setAmount] = useState("");
   const [dueDate, setDueDate] = useState(localDateValue);
+  const [recurrence, setRecurrence] = useState<RecurrenceFrequency>("one_time");
+  const [customIntervalDays, setCustomIntervalDays] = useState("30");
   const [filter, setFilter] = useState<ChargeFilter>("all");
   const [draftFilter, setDraftFilter] = useState<ChargeFilter>("all");
   const [filterOpen, setFilterOpen] = useState(false);
@@ -119,6 +123,8 @@ export function FinancePage() {
     setStudentId(activeStudents[0]?.profile_id ?? "");
     setAmount("");
     setDueDate(localDateValue());
+    setRecurrence("one_time");
+    setCustomIntervalDays("30");
     setCreateOpen(true);
   }
 
@@ -126,29 +132,72 @@ export function FinancePage() {
     event.preventDefault();
     if (!supabase || saving) return;
     const parsedAmount = Number(amount.replace(",", "."));
-    if (!studentId || !Number.isFinite(parsedAmount) || parsedAmount <= 0 || !dueDate) {
-      notify("Selecione um aluno ativo, informe um valor válido e defina o vencimento.", "warning");
+    const parsedInterval = Number(customIntervalDays);
+    if (
+      !studentId ||
+      !Number.isFinite(parsedAmount) ||
+      parsedAmount <= 0 ||
+      !dueDate ||
+      (recurrence === "custom" && (!Number.isInteger(parsedInterval) || parsedInterval < 1 || parsedInterval > 365))
+    ) {
+      notify("Selecione um aluno ativo, informe um valor e vencimento válidos e confira a recorrência.", "warning");
       return;
     }
     setSaving(true);
     try {
-      const { error: insertError } = await supabase.from("charges").insert({
-        student_id: studentId,
-        amount: parsedAmount,
-        currency: "BRL",
-        due_date: dueDate,
+      const { error: insertError } = await supabase.rpc("create_charge_with_recurrence", {
+        p_student_id: studentId,
+        p_amount: parsedAmount,
+        p_due_date: dueDate,
+        p_frequency: recurrence === "one_time" ? null : recurrence,
+        p_custom_interval_days: recurrence === "custom" ? parsedInterval : null,
       });
       if (insertError) throw insertError;
       setCreateOpen(false);
       setAmount("");
       setDueDate(localDateValue());
+      setRecurrence("one_time");
+      setCustomIntervalDays("30");
       invalidateCachedQueries("admin:finance");
       await refetch();
-      notify("Cobrança registrada.", "success");
+      notify(
+        recurrence === "one_time"
+          ? "Cobrança registrada."
+          : "Cobrança recorrente configurada. As próximas cobranças serão geradas automaticamente no vencimento.",
+        "success",
+      );
     } catch (cause) {
       notify(describeSupabaseError("Registro da cobrança", cause), "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function cancelRecurringSchedule(charge: Charge) {
+    if (!supabase || !charge.schedule_id || busyChargeId) return;
+    const confirmed = await confirm({
+      title: "Cancelar recorrência?",
+      description: "As próximas cobranças automáticas para " + studentName(charge.student_id) + " deixarão de ser geradas. O histórico e as cobranças já registradas serão preservados.",
+      confirmLabel: "Cancelar recorrência",
+      tone: "danger",
+      icon: "fa-repeat",
+    });
+    if (!confirmed) return;
+    setBusyChargeId(charge.id);
+    try {
+      const { error: updateError } = await supabase.from("billing_schedules")
+        .update({ active: false })
+        .eq("id", charge.schedule_id)
+        .eq("active", true);
+      if (updateError) throw updateError;
+      invalidateCachedQueries("admin:finance");
+      await refetch();
+      setExpandedChargeId(null);
+      notify("Recorrência cancelada. As cobranças existentes foram preservadas.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Cancelamento da recorrência", cause), "error");
+    } finally {
+      setBusyChargeId(null);
     }
   }
 
@@ -214,19 +263,19 @@ export function FinancePage() {
           <div className="dashboard-metrics finance-overview" aria-label="Resumo financeiro">
             <button type="button" className={"metric-card metric-card--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
               <span className="metric-card__top">
-                <strong>{formatMoney(totals.pending, "BRL")}</strong>
+                <strong className="finance-overview__value finance-overview__value--pending">{formatMoney(totals.pending, "BRL")}</strong>
               </span>
               <span>Em aberto</span>
             </button>
             <button type="button" className={"metric-card metric-card--interactive" + (filter==="overdue" ? " is-selected" : "")} aria-pressed={filter==="overdue"} onClick={()=>{setFilter(current=>current==="overdue"?"all":"overdue");setDraftFilter(current=>current==="overdue"?"all":"overdue");}}>
               <span className="metric-card__top">
-                <strong>{formatMoney(totals.overdue, "BRL")}</strong>
+                <strong className="finance-overview__value finance-overview__value--overdue">{formatMoney(totals.overdue, "BRL")}</strong>
               </span>
               <span>Em atraso</span>
             </button>
             <button type="button" className={"metric-card metric-card--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
               <span className="metric-card__top">
-                <strong>{formatMoney(totals.paid, "BRL")}</strong>
+                <strong className="finance-overview__value finance-overview__value--paid">{formatMoney(totals.paid, "BRL")}</strong>
               </span>
               <span>Já pago</span>
             </button>
@@ -311,7 +360,8 @@ export function FinancePage() {
                       <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : charge.status)}>
                         {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Em aberto" : charge.status === "paid" ? "Já pago" : "Cancelado"}
                       </span>
-                      {charge.status === "pending" ? (
+                      {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
+                      {charge.status === "pending" || (charge.schedule_id && activeScheduleIds.has(charge.schedule_id)) ? (
                         <button
                           className="compact-row__edit"
                           type="button"
@@ -325,15 +375,24 @@ export function FinancePage() {
                         </button>
                       ) : null}
                     </div>
-                    {charge.status === "pending" && expandedChargeId === charge.id ? (
+                    {(charge.status === "pending" || (charge.schedule_id && activeScheduleIds.has(charge.schedule_id))) && expandedChargeId === charge.id ? (
                       <div className="charge-row__actions" id={"charge-actions-" + charge.id}>
-                        <button className="text-button" type="button" onClick={() => void confirmPayment(charge)} disabled={busyChargeId !== null}>
-                          <i className="fa-solid fa-check" aria-hidden="true" />
-                          {busyChargeId === charge.id ? "Processando..." : "Confirmar pagamento"}
-                        </button>
-                        <button className="text-button text-button--danger" type="button" onClick={() => void cancelCharge(charge)} disabled={busyChargeId !== null}>
-                          Cancelar cobrança
-                        </button>
+                        {charge.status === "pending" ? (
+                          <>
+                            <button className="text-button" type="button" onClick={() => void confirmPayment(charge)} disabled={busyChargeId !== null}>
+                              <i className="fa-solid fa-check" aria-hidden="true" />
+                              {busyChargeId === charge.id ? "Processando..." : "Confirmar pagamento"}
+                            </button>
+                            <button className="text-button text-button--danger" type="button" onClick={() => void cancelCharge(charge)} disabled={busyChargeId !== null}>
+                              Cancelar cobrança
+                            </button>
+                          </>
+                        ) : null}
+                        {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) ? (
+                          <button className="text-button text-button--danger" type="button" onClick={() => void cancelRecurringSchedule(charge)} disabled={busyChargeId !== null}>
+                            <i className="fa-solid fa-repeat" aria-hidden="true"/> Cancelar recorrência
+                          </button>
+                        ) : null}
                       </div>
                     ) : null}
                   </article>
@@ -347,7 +406,7 @@ export function FinancePage() {
       {createOpen ? (
         <Modal
           title="Registrar cobrança"
-          description="Lançamento individual para um aluno ativo."
+          description="Lançamento individual ou recorrente para um aluno ativo."
           eyebrow="FINANCEIRO"
           icon="fa-file-invoice-dollar"
           className="directory-create-modal"
@@ -356,7 +415,7 @@ export function FinancePage() {
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
-              <Button type="submit" form="create-charge-form" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate}>
+              <Button type="submit" form="create-charge-form" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate || (recurrence === "custom" && (!Number.isInteger(Number(customIntervalDays)) || Number(customIntervalDays) < 1 || Number(customIntervalDays) > 365))}>
                 Registrar cobrança
               </Button>
             </>
@@ -380,6 +439,23 @@ export function FinancePage() {
                 <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
               </div>
             </FormField>
+            <FormField label="Recorrência" htmlFor="charge-recurrence">
+              <select id="charge-recurrence" value={recurrence} onChange={(event) => setRecurrence(event.target.value as RecurrenceFrequency)}>
+                <option value="one_time">Cobrança única</option>
+                <option value="weekly">Semanal</option>
+                <option value="biweekly">Quinzenal</option>
+                <option value="monthly">Mensal</option>
+                <option value="custom">Intervalo personalizado</option>
+              </select>
+            </FormField>
+            {recurrence === "custom" ? (
+              <FormField label="Repetir a cada quantos dias?" htmlFor="charge-custom-interval">
+                <input id="charge-custom-interval" type="number" min="1" max="365" step="1" value={customIntervalDays} onChange={(event) => setCustomIntervalDays(event.target.value)} required/>
+              </FormField>
+            ) : null}
+            {recurrence !== "one_time" ? (
+              <p className="form-hint">A primeira cobrança será registrada na data escolhida. As próximas serão geradas automaticamente conforme a frequência, até você cancelar a recorrência.</p>
+            ) : null}
             {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
           </form>
         </Modal>
