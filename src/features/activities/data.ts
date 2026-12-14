@@ -183,12 +183,14 @@ export async function createActivityModule(
 export async function createModuleActivity(input: {
   moduleId: string; title: string; instructions: string;
   dueAt: string | null; questions: ActivityQuestionInput[];
-}): Promise<void> {
-  const { error } = await requireSupabase().rpc("create_module_activity_with_questions", {
+}): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("create_module_activity_with_questions", {
     p_module_id: input.moduleId, p_title: input.title, p_instructions: input.instructions,
     p_due_at: input.dueAt, p_questions: input.questions,
   });
   if (error) throw error;
+  if (typeof data !== "string" || !data) throw new Error("Não foi possível identificar a nova atividade.");
+  return data;
 }
 
 export type ModuleActivityEditorQuestion = {
