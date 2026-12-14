@@ -7,12 +7,14 @@ import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
-import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { getClassCatalog, getClassDetail, type ClassCatalog, type ClassRow, type ClassDetail } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
+import { PageTitle } from "../../../../components/ui/PageTitle";
 
-export function ClassesPage() {
+type ClassesPageProps = { onBack: () => void };
+
+export function ClassesPage({ onBack }: ClassesPageProps) {
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
     getClassCatalog,
@@ -39,9 +41,6 @@ export function ClassesPage() {
   const [meetUrl, setMeetUrl] = useState("");
   const [status, setStatus] = useState("planned");
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "planned" | "paused" | "ended">("all");
-  const [draftStatusFilter, setDraftStatusFilter] = useState<typeof statusFilter>("all");
-  const [filterOpen, setFilterOpen] = useState(false);
 
   const selectedClassId = selectedClass?.id ?? null;
   const {
@@ -58,22 +57,10 @@ export function ClassesPage() {
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
     : "";
-  const activeCount = classes.filter((item) => item.status === "active").length;
-  const plannedCount = classes.filter((item) => item.status === "planned").length;
-  const pausedCount = classes.filter((item) => item.status === "paused").length;
-  const endedCount = classes.filter((item) => item.status === "ended").length;
   const visibleClasses = classes.filter((item) => {
     const term = search.trim().toLocaleLowerCase("pt-BR");
-    const matchesSearch = !term || [item.name, item.description ?? ""].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
-    return matchesSearch && (statusFilter === "all" || item.status === statusFilter);
+    return !term || [item.name, item.description ?? ""].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
   });
-  const filterOptions = [
-    { value: "all", label: "Todas as situações", count: classes.length },
-    { value: "active", label: "Ativas", count: activeCount },
-    { value: "planned", label: "Planejadas", count: plannedCount },
-    { value: "paused", label: "Pausadas", count: pausedCount },
-    { value: "ended", label: "Encerradas", count: endedCount },
-  ] as const;
 
   const linkedModuleIds = useMemo(
     () => new Set((detail?.modules ?? []).map((item) => item.module_id)),
@@ -83,11 +70,6 @@ export function ClassesPage() {
   const availableStudents = (detail?.availableStudents ?? []).filter((student) =>
     student.full_name.toLocaleLowerCase("pt-BR").includes(studentSearch.trim().toLocaleLowerCase("pt-BR")),
   );
-
-  function openFilters() {
-    setDraftStatusFilter(statusFilter);
-    setFilterOpen(true);
-  }
 
   function openCreateModal() {
     setName("");
@@ -252,57 +234,23 @@ export function ClassesPage() {
 
   return (
     <section className="feature-page directory-page">
-      <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo das turmas">
-        <article className="overview-stat overview-stat--blue">
-          <span className="overview-stat__icon"><i className="fa-solid fa-chalkboard-user" /></span>
-          <span className="overview-stat__copy"><strong>{activeCount}</strong><small>Ativas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${activeCount / classes.length * 100}%` : "0%" }} /></span>
-        </article>
-        <article className="overview-stat overview-stat--amber">
-          <span className="overview-stat__icon"><i className="fa-solid fa-calendar-plus" /></span>
-          <span className="overview-stat__copy"><strong>{plannedCount}</strong><small>Planejadas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${plannedCount / classes.length * 100}%` : "0%" }} /></span>
-        </article>
-        <article className="overview-stat overview-stat--slate">
-          <span className="overview-stat__icon"><i className="fa-solid fa-pause-circle" /></span>
-          <span className="overview-stat__copy"><strong>{pausedCount}</strong><small>Pausadas</small></span>
-          <span className="overview-stat__track"><i style={{ width: classes.length ? `${pausedCount / classes.length * 100}%` : "0%" }} /></span>
-        </article>
-      </div>
-
-      <div className="student-toolbar">
+      <header className="activity-subpage-heading">
+        <button type="button" className="activity-back-link" onClick={onBack}>
+          <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
+        </button>
+        <span className="section-heading__eyebrow">GESTÃO DE TURMAS</span>
+        <PageTitle title="Turmas" />
+        <p>Gerencie seus grupos, alunos e encontros de aula.</p>
+      </header>
+      <div className="student-toolbar classes-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
           <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar turma" aria-label="Buscar turmas por nome ou descrição" />
         </label>
-        <button
-          type="button"
-          className={filterOpen || statusFilter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
-          aria-label="Filtrar turmas"
-          aria-expanded={filterOpen}
-          onClick={openFilters}
-        >
-          <i className="fa-solid fa-sliders" aria-hidden="true" />
-          {statusFilter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
-        </button>
         <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label="Adicionar turma">
           <i className="fa-solid fa-plus" aria-hidden="true" />
         </button>
       </div>
-      {filterOpen ? (
-        <FilterModal
-          description="Escolha quais turmas deseja visualizar."
-          onClose={() => setFilterOpen(false)}
-          onClear={() => setDraftStatusFilter("all")}
-          onApply={() => { setStatusFilter(draftStatusFilter); setFilterOpen(false); }}
-        >
-          <FormField label="Situação" htmlFor="classes-status-filter">
-            <select id="classes-status-filter" value={draftStatusFilter} onChange={(event) => setDraftStatusFilter(event.target.value as typeof draftStatusFilter)}>
-              {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}
-            </select>
-          </FormField>
-        </FilterModal>
-      ) : null}
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
       <section className="feature-panel directory-list-panel class-directory-panel" aria-label="Turmas">
@@ -314,9 +262,9 @@ export function ClassesPage() {
           !data && queryError ? <p className="inline-error">{loadError}</p> :
           visibleClasses.length === 0 ? (
             <EmptyState
-              icon={search || statusFilter !== "all" ? "fa-filter-circle-xmark" : "fa-chalkboard-user"}
-              title={search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhuma turma criada"}
-              description={search || statusFilter !== "all" ? "Ajuste a busca ou selecione outra situação no filtro." : "Crie a primeira turma pelo botão de adicionar."}
+              icon={search ? "fa-filter-circle-xmark" : "fa-chalkboard-user"}
+              title={search ? "Nenhum resultado" : "Nenhuma turma criada"}
+              description={search ? "Ajuste a busca por nome ou descrição." : "Crie a primeira turma pelo botão de adicionar."}
             />
           ) : (
             <div className="class-directory-grid">
