@@ -2,12 +2,12 @@
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css");
 
 * { box-sizing: border-box; }
-html { min-width: 320px; min-height: 100%; background: #f3f7fb; scroll-behavior: smooth; }
+html { min-width: 320px; min-height: 100%; background: var(--page, #f6f4ee); scroll-behavior: smooth; }
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-  background: #f3f7fb;
+  background: var(--page, #f6f4ee);
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
@@ -17,14 +17,14 @@ button, input, select, textarea { font: inherit; }
 button, a, [role="button"] { touch-action: manipulation; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid rgba(36, 114, 206, 0.35);
+  outline: 3px solid rgba(71, 127, 122, 0.32);
   outline-offset: 3px;
 }
 a { color: inherit; }
 #root { min-height: 100vh; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3, strong { text-wrap: pretty; }
-::selection { background: rgba(34, 191, 232, 0.22); }
+::selection { background: rgba(112, 185, 182, 0.22); }
 .sr-only {
   position: absolute;
   width: 1px;
