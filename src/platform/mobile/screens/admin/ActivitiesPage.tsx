@@ -139,7 +139,7 @@ function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,
     </FormField>
     {item.answer_type==="multiple_choice"?<>
       <FormField label="Alternativas" htmlFor={field("choices")} hint="Digite uma alternativa por linha.">
-        <textarea id={field("choices")} rows={3} value={choices.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
+        <textarea id={field("choices")} rows={3} value={choices.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\nDrink"}/>
       </FormField>
       <FormField label="Alternativa correta" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
         <select id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} disabled={readOnly}>
@@ -153,10 +153,10 @@ function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,
           const nextLeft=parseLines(event.target.value);
           const nextMap=Object.fromEntries(nextLeft.map(value=>[value,matchingMap[value]??""]));
           onChange({answer_options:{...item.answer_options,left_items:nextLeft},expected_answer:JSON.stringify(nextMap)});
-        }} disabled={readOnly} placeholder={"Coffee\\nBread\\nWater"}/>
+        }} disabled={readOnly} placeholder={"Coffee\nBread\nWater"}/>
       </FormField>
       <FormField label="Coluna B — opções" htmlFor={field("right")} hint="Digite as opções possíveis, uma por linha.">
-        <textarea id={field("right")} rows={3} value={rightItems.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\\nDrink"}/>
+        <textarea id={field("right")} rows={3} value={rightItems.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\nDrink"}/>
       </FormField>
       {leftItems.map(left=><FormField key={left} label={"Gabarito — "+left} htmlFor={field("match-"+left)} optional>
         <select id={field("match-"+left)} value={matchingMap[left]??""} disabled={readOnly} onChange={event=>{
