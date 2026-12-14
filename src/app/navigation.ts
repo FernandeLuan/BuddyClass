@@ -3,7 +3,7 @@ import type { NavigationItem, StudentNavigationItem } from "./types";
 export const mobileNavigation: NavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
   { page: "Alunos", label: "Alunos", icon: "fa-users" },
-  { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
+  { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
   { page: "Mais", label: "Mais", icon: "fa-ellipsis" },
 ];
 
@@ -21,10 +21,32 @@ export const moreNavigation: NavigationItem[] = [
     description: "Grupos e encontros de aula",
   },
   {
-    page: "Financeiro",
-    label: "Financeiro",
-    icon: "fa-wallet",
-    description: "Cobranças e pagamentos",
+    page: "Cursos e módulos",
+    label: "Cursos e módulos",
+    icon: "fa-book-open",
+    eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
+    description: "Crie a estrutura onde suas atividades serão organizadas.",
+  },
+  {
+    page: "Nova atividade",
+    label: "Nova atividade",
+    icon: "fa-file-circle-plus",
+    eyebrow: "CRIAR CONTEÚDO",
+    description: "Cadastre perguntas e respostas de referência.",
+  },
+  {
+    page: "Respostas dos alunos",
+    label: "Respostas dos alunos",
+    icon: "fa-comments",
+    eyebrow: "ACOMPANHAMENTO",
+    description: "Consulte, corrija e acompanhe as devolutivas.",
+  },
+  {
+    page: "Atividades cadastradas",
+    label: "Atividades cadastradas",
+    icon: "fa-list-check",
+    eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
+    description: "Organize os lotes e libere o conteúdo para cada turma.",
   },
 ];
 
