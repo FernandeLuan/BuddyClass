@@ -86,13 +86,15 @@ function parseMatchingAnswer(value:string):Record<string,string>{
 function draftQuestionIsReady(item:DraftItem):boolean{
   if(item.answer_type==="multiple_choice"){
     const choices=item.answer_options.choices??[];
-    return choices.length>=2&&choices.includes(item.expected_answer);
+    return choices.length>=2&&choices.length<=10&&new Set(choices).size===choices.length&&choices.includes(item.expected_answer);
   }
   if(item.answer_type==="matching"){
     const left=item.answer_options.left_items??[];
     const right=item.answer_options.right_items??[];
     const mapping=parseMatchingAnswer(item.expected_answer);
-    return left.length>0&&right.length>=2&&left.every(value=>right.includes(mapping[value]??""));
+    return left.length>0&&left.length<=12&&new Set(left).size===left.length
+      &&right.length>=2&&right.length<=12&&new Set(right).size===right.length
+      &&left.every(value=>right.includes(mapping[value]??""));
   }
   return true;
 }
