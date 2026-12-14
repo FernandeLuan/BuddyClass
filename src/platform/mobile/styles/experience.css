@@ -321,3 +321,23 @@
   ::view-transition-old(buddy-mobile-content),
   ::view-transition-new(buddy-mobile-content) { animation: none !important; }
 }
+
+
+/* Navigation dock stays above animated page content during native screen transitions. */
+.mobile-shell .mobile-bottom-nav {
+  z-index: 60;
+  view-transition-name: buddy-mobile-navigation;
+}
+
+/* View-transition snapshots are painted in their own overlay. Keep the dock
+   above the page snapshot, while modal backdrops (z-index: 500) stay above both. */
+::view-transition-group(buddy-mobile-content) {
+  z-index: 1;
+}
+::view-transition-group(buddy-mobile-navigation) {
+  z-index: 60;
+}
+::view-transition-old(buddy-mobile-navigation),
+::view-transition-new(buddy-mobile-navigation) {
+  animation: none;
+}
