@@ -738,7 +738,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         <FormField label="Prazo" htmlFor="activity-due" optional>
           <input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
         </FormField>
-        <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,{prompt:"",expected_answer:""}]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
+        <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,createEmptyDraftItem()]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
         {items.map((item,index)=><QuestionEditorCard
           key={index} item={item} index={index} prefix="activity-new" 
           onChange={patch=>updateItem(index,patch)}
