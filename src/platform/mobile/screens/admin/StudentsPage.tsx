@@ -150,21 +150,27 @@ export function StudentsPage() {
 
   return (
     <section className="feature-page directory-page">
-      <div className="overview-stat-grid overview-stat-grid--3" aria-label="Resumo dos alunos">
-        <article className="overview-stat overview-stat--green">
-          <span className="overview-stat__icon"><i className="fa-solid fa-user-check" /></span>
-          <span className="overview-stat__copy"><strong>{activeCount}</strong><small>Ativos</small></span>
-          <span className="overview-stat__track"><i style={{ width: rows.length ? `${activeCount / rows.length * 100}%` : "0%" }} /></span>
+      <div className="dashboard-metrics" aria-label="Resumo dos alunos">
+        <article className="metric-card">
+          <span className="metric-card__top">
+            <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-user-check" /></span>
+            <strong>{activeCount}</strong>
+          </span>
+          <span>Ativos</span>
         </article>
-        <article className="overview-stat overview-stat--amber">
-          <span className="overview-stat__icon"><i className="fa-solid fa-envelope" /></span>
-          <span className="overview-stat__copy"><strong>{invitedCount}</strong><small>Convites</small></span>
-          <span className="overview-stat__track"><i style={{ width: rows.length ? `${invitedCount / rows.length * 100}%` : "0%" }} /></span>
+        <article className="metric-card">
+          <span className="metric-card__top">
+            <span className="metric-card__icon metric-card__icon--amber" aria-hidden="true"><i className="fa-solid fa-envelope" /></span>
+            <strong>{invitedCount}</strong>
+          </span>
+          <span>Convites</span>
         </article>
-        <article className="overview-stat overview-stat--slate">
-          <span className="overview-stat__icon"><i className="fa-solid fa-user-lock" /></span>
-          <span className="overview-stat__copy"><strong>{inactiveCount}</strong><small>Inativos</small></span>
-          <span className="overview-stat__track"><i style={{ width: rows.length ? `${inactiveCount / rows.length * 100}%` : "0%" }} /></span>
+        <article className="metric-card">
+          <span className="metric-card__top">
+            <span className="metric-card__icon metric-card__icon--slate" aria-hidden="true"><i className="fa-solid fa-user-lock" /></span>
+            <strong>{inactiveCount}</strong>
+          </span>
+          <span>Inativos</span>
         </article>
       </div>
 
