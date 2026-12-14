@@ -62,7 +62,7 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   },
 };
 
-type DraftItem = { prompt:string; expected_answer:string; notes?:string };
+type DraftItem = { prompt:string; expected_answer:string; notes?:string; alternate_answers?:string[] };
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function classStatusLabel(status:string){return status==="active"?"Ativa":status==="paused"?"Pausada":status==="ended"?"Encerrada":"Planejada"}
 function answersFrom(text:string):Record<string,string>{
@@ -136,7 +136,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       setActivityEditTitle(details.title);
       setActivityEditInstructions(details.instructions);
       setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
-      setActivityEditItems(details.questions.map(question=>({prompt:question.prompt,expected_answer:question.expected_answer,notes:question.notes})));
+      setActivityEditItems(details.questions.map(question=>({prompt:question.prompt,expected_answer:question.expected_answer,notes:question.notes,alternate_answers:question.alternate_answers})));
     }catch(cause){
       notify(describeSupabaseError("Carregamento da atividade",cause),"error");
     }finally{
@@ -155,7 +155,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         title:activityEditTitle.trim(),
         instructions:activityEditInstructions.trim(),
         dueAt:activityEditDueAt?new Date(activityEditDueAt).toISOString():null,
-        questions:activityEditItems.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null,notes:item.notes?.trim()||null})),
+        questions:activityEditItems.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null,notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[]})),
       });
       setActivityEditor(null);
       invalidateCachedQueries("admin:activities:builder");
@@ -371,6 +371,10 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   }
   async function releaseBatch(batchId:string){
     const targetBatch=builderData?.batches.find(batch=>batch.id===batchId);
+    const targetClass=targetBatch?builderData?.classes.find(item=>item.id===targetBatch.class_id):undefined;
+    if(targetClass&&!["active","planned"].includes(targetClass.status)){
+      notify("Turmas pausadas ou encerradas não recebem novas atividades.","warning");return;
+    }
     if(targetBatch&&builderData?.modules.find(module=>module.id===targetBatch.module_id)?.archived_at){
       notify("Restaure o módulo antes de liberar este lote.","warning");return;
     }
@@ -781,7 +785,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
               <textarea id={"activity-edit-notes-"+index} rows={2} value={item.notes??""} onChange={event=>updateActivityEditItem(index,{notes:event.target.value})} maxLength={2000} disabled={activityEditorReadOnly}/>
             </FormField>
           </article>)}
-          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,{prompt:"",expected_answer:"",notes:""}]:current)} disabled={activityEditItems.length>=30}>
+          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,{prompt:"",expected_answer:"",notes:"",alternate_answers:[]}]:current)} disabled={activityEditItems.length>=30}>
             <i className="fa-solid fa-plus" aria-hidden="true"/> Adicionar questão
           </Button>:null}
         </div>
