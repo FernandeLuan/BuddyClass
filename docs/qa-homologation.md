@@ -2,6 +2,8 @@
 
 A URL continua sendo o Worker de produção, mas a massa de dados é isolada por duas identidades reservadas e registros com IDs fixos. O fluxo automatizado público não autentica nem altera o banco.
 
+> **Atenção — fluxo de QA legado:** o repositório também mantém `.github/workflows/production-qa.yml`, que usa as contas `qa-admin@buddyclass.test` / `qa-student@buddyclass.test` e os secrets `QA_ADMIN_PASSWORD` / `QA_STUDENT_PASSWORD`. Esse é um fluxo anterior, separado desta preparação. A execução automática mais recente após o deploy foi concluída sem executar seed ou testes porque esses secrets não estavam configurados. Para esta homologação, use somente as contas `.invalid` e os secrets `E2E_ADMIN_PASSWORD` / `E2E_STUDENT_PASSWORD` descritos abaixo; não configure os secrets do fluxo legado, para não manter duas massas e duas rotinas paralelas.
+
 ## 1. Criar as contas dedicadas
 
 No Supabase Dashboard → Authentication → Users, crie duas identidades com senha forte e marque ambas como confirmadas:
