@@ -32,10 +32,12 @@ jobs:
         with:
           version: 3.6.0
 
-      # supabase start applies migrations automatically. Temporarily keep only
-      # the prerequisite migrations present so the demo dataset migration
-      # cannot run before the local CI administrator is provisioned.
-      - name: Start Supabase with prerequisite migrations
+      # Start only Postgres first. "supabase start" applies every migration,
+      # but this workflow must bootstrap a local admin before migration 016.
+      - name: Start local Postgres
+        run: supabase db start
+
+      - name: Apply prerequisite migrations
         shell: bash
         run: |
           temp_dir="$(mktemp -d)"
@@ -50,18 +52,21 @@ jobs:
 
           for file in supabase/migrations/*.sql; do
             filename="$(basename "$file")"
-            if [[ "$filename" > "202612130015" ]]; then
+            if [[ "$filename" > "202612130015_" ]]; then
               mv "$file" "$temp_dir/"
             fi
           done
 
-          supabase start
+          supabase migration up --local
 
       - name: Bootstrap local CI administrator
-        run: supabase db query --file supabase/ci/bootstrap-admin.sql
+        run: supabase db query --local --file supabase/ci/bootstrap-admin.sql
 
-      - name: Apply remaining migrations to local database
+      - name: Apply remaining migrations
         run: supabase migration up --local
+
+      - name: Start the full local Supabase stack
+        run: supabase start
 
       - name: Run database and RLS integration tests
         run: supabase test db
