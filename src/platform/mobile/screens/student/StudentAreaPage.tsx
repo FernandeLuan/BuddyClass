@@ -29,11 +29,9 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
     .sort((a,b)=>a.attempt_number-b.attempt_number);
   const last=attempts[attempts.length-1];
-  const previousAttempt=attempts[attempts.length-2];
   const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
   const currentAttempt=last?last.attempt_number+1:1;
   const currentAnswers=last?parseAnswerMap(last.response_text):{};
-  const previousAnswers=previousAttempt?parseAnswerMap(previousAttempt.response_text):{};
   function latestPreviousAnswer(itemId:string):unknown{
     for(let index=attempts.length-2;index>=0;index--){
       const attemptAnswers=parseAnswerMap(attempts[index].response_text);
