@@ -74,10 +74,14 @@ jobs:
               echo "QA secrets are not configured yet; skipping post-deploy browser tests."
             fi
           else
-            test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD"; exit 1; }
-            test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD"; exit 1; }
-            if [[ "$QA_OPERATION" != "test-only" ]]; then
+            if [[ "$QA_OPERATION" == "cleanup" ]]; then
               test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+            else
+              test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD"; exit 1; }
+              test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD"; exit 1; }
+              if [[ "$QA_OPERATION" != "test-only" ]]; then
+                test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+              fi
             fi
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
@@ -95,7 +99,7 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
 
       - name: Run read-only mobile E2E checks
-        if: env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only' || github.event_name == 'workflow_run'
+        if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only') && steps.credentials.outputs.ready == 'true') || (github.event_name == 'workflow_run' && steps.credentials.outputs.ready == 'true')
         run: npm run test:e2e
 
       - name: Upload Playwright report and failure evidence
