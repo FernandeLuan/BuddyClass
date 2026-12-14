@@ -64,7 +64,6 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 - Mutação de resposta do aluno usa RPC com \`SECURITY DEFINER\`, validação de matrícula e search_path restrito.
 - O gabarito fica protegido por RLS em \`activity_item_keys\`.
 - Confirmação e cancelamento de cobrança usam RPCs que validam papel admin e bloqueiam a linha da cobrança durante a transação.
-- A chave de IA fica nos secrets da Edge Function, nunca no frontend ou Git.
 
 ## Migrations
 

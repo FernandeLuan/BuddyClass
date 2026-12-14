@@ -33,10 +33,6 @@ export type ActivityResponsesData = {
   responses: ActivityResponseRow[]; students: { id: string; full_name: string }[];
 };
 export type ActivityQuestionInput = { prompt: string; expected_answer: string | null };
-export type ActivityEvaluationSuggestion = {
-  result: "correct" | "almost" | "review"; feedback: string;
-  item_feedback?: { feedback?: string; suggested_answer?: string }[];
-};
 export type ReleasedActivityBatchSummary = { batch_number?: number; activity_count?: number };
 
 function requireSupabase() {
@@ -199,21 +195,6 @@ export async function releaseActivityBatch(batchId: string): Promise<ReleasedAct
   const { data, error } = await requireSupabase().rpc("release_activity_batch", { p_batch_id: batchId });
   if (error) throw error;
   return data as ReleasedActivityBatchSummary | null;
-}
-export async function requestActivityEvaluationSuggestion(
-  responseId: string,
-): Promise<ActivityEvaluationSuggestion> {
-  const { data, error } = await requireSupabase().functions.invoke("suggest-evaluation", {
-    body: { response_id: responseId },
-  });
-  if (error) throw error;
-  if (data?.error) throw new Error(data.message ?? data.error);
-  const suggestion = data?.suggestion as ActivityEvaluationSuggestion | undefined;
-  if (!suggestion || !["correct", "almost", "review"].includes(suggestion.result)
-    || typeof suggestion.feedback !== "string") {
-    throw new Error("Resposta inválida da IA.");
-  }
-  return suggestion;
 }
 export async function publishTeacherEvaluation(
   responseId: string, result: string, feedback: string,

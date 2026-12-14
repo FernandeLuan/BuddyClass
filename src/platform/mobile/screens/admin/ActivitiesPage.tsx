@@ -10,7 +10,6 @@ import {
   getActivityResponsesData,
   publishTeacherEvaluation,
   releaseActivityBatch,
-  requestActivityEvaluationSuggestion,
   restoreActivityCourse,
   restoreActivityModule,
   updateActivityCourse,
@@ -75,11 +74,11 @@ type ActivitiesPageProps = {
 export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   // Activities belong to modules; each class receives them through its own release batches.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
-    "admin:activities:builder",getActivityBuilderData,30000,
+    "admin:activities:builder",getActivityBuilderData,30000,section !== "responses",
   );
 
   const {data,isLoading,error,refetch}=useCachedQuery<ActivityResponsesData>(
-    "admin:activities:responses",getActivityResponsesData,30000,
+    "admin:activities:responses",getActivityResponsesData,30000,section === "responses",
   );
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
   const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
@@ -88,7 +87,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
   const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
   const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
-  const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false); const [aiLoading,setAiLoading]=useState(false);
+  const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false);
   const { notify, confirm } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
@@ -331,14 +330,6 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     }finally{
       setReleasingBatchId(null);
     }
-  }
-  async function suggestWithAI(){
-    if(!selected)return;setAiLoading(true);
-    try{
-      const suggestion=await requestActivityEvaluationSuggestion(selected.id);
-      const detail=Array.isArray(suggestion.item_feedback)?suggestion.item_feedback.map((item,n)=>(n+1)+". "+(item.feedback??"")+(item.suggested_answer?"\nSugestão: "+item.suggested_answer:"")).join("\n\n"):"";
-      setResult(suggestion.result);setFeedback(suggestion.feedback+(detail?"\n\nAnálise por item:\n"+detail:""));notify("Sugestão gerada. Revise antes de enviar.","info");
-    }catch(e){notify(describeSupabaseError("Sugestão da IA",e),"error")}finally{setAiLoading(false)}
   }
   async function publish(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!selected||!feedback.trim())return;setSaving(true);
@@ -735,7 +726,6 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       <p>{selectedActivity?.instructions}</p>
       <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {relationOne(item.answer_key)?.expected_answer}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
       {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<>
-        <Button type="button" variant="secondary" isLoading={aiLoading} loadingLabel="Analisando..." onClick={suggestWithAI}>Sugerir correção com IA</Button>
         <form className="evaluation-form" onSubmit={publish}>
           <FormField label="Resultado" htmlFor="evaluation-result">
             <select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select>

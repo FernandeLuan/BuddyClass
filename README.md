@@ -87,12 +87,11 @@ O mobile já tem os fluxos pedagógicos principais:
 - Gabarito e critérios de correção em tabela separada, com acesso restrito ao professor.
 - Área do aluno vinculada às matrículas ativas: exibe somente atividades liberadas pelo professor para suas turmas, permite responder às perguntas, acompanhar correções e consultar até três tentativas.
 - Fila do professor para acompanhar respostas pendentes, correções publicadas e o histórico de devolutivas.
-- Sugestão de correção com Gemini no servidor; o professor revisa e publica.
 - Notificação criada automaticamente quando o professor publica a correção e exibida no sino da conta do aluno.
 
 O fluxo não recria cadastro, ficha administrativa ou histórico cadastral de alunos. Ele reutiliza identidade e matrículas já existentes no BuddyClass. Atividades são criadas no módulo pelo professor, montadas em lotes de até quatro por turma e só aparecem ao aluno depois da liberação.
 
-A Edge Function usa `gemini-3.8-flash`. Para habilitar a assistência por IA, configure `GEMINI_API_KEY` nos secrets do Supabase. A correção manual continua disponível sem essa chave. A chamada de IA não publica o feedback e não notifica o aluno: somente o envio confirmado pelo professor faz isso.
+A correção é exclusivamente manual: o professor analisa a resposta, define o resultado e escreve o feedback antes de publicar. Não há integração com IA ou provedor externo de modelos.
 
 A limpeza estrutural foi registrada no código e enviada aos workflows de CI, migrations Supabase e deploy Cloudflare. A conclusão desses workflows e o teste ponta a ponta ainda precisam ser confirmados. Financeiro completo e telas Web específicas continuam pendentes.
 

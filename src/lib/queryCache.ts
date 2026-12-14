@@ -127,6 +127,7 @@ export function useCachedQuery<T>(
   key: string,
   fetcher: () => Promise<T>,
   staleTimeMs = 60_000,
+  enabled = true,
 ): CachedQueryResult<T> {
   const keyForUser = scopedKey(key);
   const fetcherRef = useRef(fetcher);
@@ -145,11 +146,12 @@ export function useCachedQuery<T>(
   const snapshot = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   useEffect(() => {
+    if (!enabled) return;
     const entry = getEntry<T>(keyForUser);
     entry.fetcher = () => fetcherRef.current();
     entry.staleTimeMs = staleTimeMs;
     void execute(entry).catch(() => undefined);
-  }, [keyForUser, staleTimeMs]);
+  }, [keyForUser, staleTimeMs, enabled]);
 
   const refetch = useCallback(() => {
     const entry = getEntry<T>(keyForUser);
@@ -160,7 +162,7 @@ export function useCachedQuery<T>(
 
   return {
     data: snapshot.data,
-    isLoading: !snapshot.hasData && !snapshot.error,
+    isLoading: enabled && !snapshot.hasData && !snapshot.error,
     isFetching: snapshot.isFetching,
     error: snapshot.error,
     refetch,

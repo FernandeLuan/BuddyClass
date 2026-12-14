@@ -65,11 +65,21 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
 
   const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentRow[];
   const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
-  const profilesQuery = studentIds.length
-    ? await client.from("profiles").select("id,full_name").in("id", studentIds)
+  const activeStudentNames = new Map(
+    (activeStudentsQuery.data ?? []).map((row) => {
+      const profile = Array.isArray(row.profile) ? row.profile[0] : row.profile;
+      return [row.profile_id, profile?.full_name ?? "Nome não informado"] as const;
+    }),
+  );
+  // Reuse names already returned by the active-student query. Only fetch profiles
+  // missing from that result (for example, students now marked inactive).
+  const missingStudentIds = studentIds.filter((id) => !activeStudentNames.has(id));
+  const profilesQuery = missingStudentIds.length
+    ? await client.from("profiles").select("id,full_name").in("id", missingStudentIds)
     : { data: [], error: null };
   if (profilesQuery.error) throw profilesQuery.error;
-  const names = new Map((profilesQuery.data ?? []).map((profile) => [profile.id, profile.full_name]));
+  const names = new Map(activeStudentNames);
+  for (const profile of profilesQuery.data ?? []) names.set(profile.id, profile.full_name);
   const activeEnrolledIds = new Set(
     enrollments.filter((row) => row.status === "active").map((row) => row.student_id),
   );
