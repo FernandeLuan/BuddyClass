@@ -83,6 +83,10 @@ function parseMatchingAnswer(value:string):Record<string,string>{
   }catch{/* No matching answer has been configured yet. */}
   return {};
 }
+function formatExpectedAnswer(value:string):string{
+  const matching=parseMatchingAnswer(value);
+  return Object.keys(matching).length?formatAnswerValue(matching):value;
+}
 function draftQuestionIsReady(item:DraftItem):boolean{
   if(item.answer_type==="multiple_choice"){
     const choices=item.answer_options.choices??[];
@@ -1012,7 +1016,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       className="evaluation-modal"
     >
       <p>{selectedActivity?.instructions}</p>
-      <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer===undefined?"Não respondido":formatAnswerValue(answer)}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {relationOne(item.answer_key)?.expected_answer}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
+      <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer===undefined?"Não respondido":formatAnswerValue(answer)}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {formatExpectedAnswer(relationOne(item.answer_key)?.expected_answer??"")}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
       {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<>
         <form className="evaluation-form" onSubmit={publish}>
           <FormField label="Resultado" htmlFor="evaluation-result">
