@@ -1044,3 +1044,185 @@ textarea:focus-visible {
   outline-color: rgba(71, 127, 122, .34);
 }
 
+
+/* Buddy Class greeting hero — brand-forward, welcoming and character-led. */
+.dashboard-overview--welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #2f7166;
+  background:
+    radial-gradient(circle at 94% 10%, rgba(135, 197, 173, .28), transparent 28%),
+    radial-gradient(circle at 0% 100%, rgba(13, 61, 56, .26), transparent 42%),
+    linear-gradient(132deg, #1f554e 0%, #28695e 52%, #438477 100%);
+  box-shadow: 0 12px 28px rgba(33, 91, 78, .17);
+}
+
+.dashboard-overview--welcome::before,
+.dashboard-overview--welcome::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+  border-radius: 50%;
+}
+
+.dashboard-overview--welcome::before {
+  width: 340px;
+  height: 340px;
+  top: -218px;
+  right: -126px;
+  border: 1px solid rgba(235, 249, 239, .2);
+  box-shadow:
+    0 0 0 27px rgba(235, 249, 239, .045),
+    0 0 0 58px rgba(235, 249, 239, .035),
+    0 0 0 92px rgba(235, 249, 239, .025);
+}
+
+.dashboard-overview--welcome::after {
+  width: 210px;
+  height: 210px;
+  bottom: -160px;
+  left: 22%;
+  background: rgba(174, 218, 192, .08);
+  filter: blur(1px);
+}
+
+.dashboard-overview--welcome .dashboard-welcome {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 12px;
+  min-height: 112px;
+}
+
+.dashboard-overview--welcome .dashboard-welcome__copy {
+  min-width: 0;
+}
+
+.dashboard-overview--welcome .dashboard-welcome__eyebrow {
+  display: block;
+  margin: 0 0 8px;
+  color: rgba(232, 246, 235, .78);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .13em;
+  line-height: 1.3;
+}
+
+.dashboard-overview--welcome .dashboard-welcome h1 {
+  margin: 0 0 8px;
+  color: #fffefa;
+  font: 800 29px/1.08 var(--font-heading);
+  letter-spacing: -.8px;
+}
+
+.dashboard-overview--welcome .dashboard-welcome p {
+  max-width: 340px;
+  margin: 0;
+  color: rgba(244, 250, 244, .88);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dashboard-overview--welcome .dashboard-welcome__mascot-wrap {
+  position: relative;
+  display: grid;
+  width: 104px;
+  height: 112px;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(222, 244, 229, .3) 0%, rgba(206, 234, 216, .13) 48%, transparent 73%);
+}
+
+.dashboard-overview--welcome .dashboard-welcome__mascot {
+  width: 82px;
+  height: 100px;
+  filter: drop-shadow(0 9px 11px rgba(9, 39, 39, .28));
+}
+
+.dashboard-overview--welcome .dashboard-metrics {
+  position: relative;
+  z-index: 1;
+  gap: 9px;
+}
+
+.dashboard-overview--welcome .metric-card {
+  border: 1px solid rgba(240, 235, 221, .9);
+  background: rgba(255, 254, 250, .96);
+  box-shadow: 0 3px 10px rgba(12, 47, 43, .12), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+
+.dashboard-overview--welcome .metric-card__top > strong {
+  color: #263b49;
+}
+
+.dashboard-overview--welcome .metric-card > span:last-child {
+  color: #61736e;
+}
+
+.dashboard-overview--welcome .metric-card--interactive:hover {
+  border-color: #d5e3d6;
+  background: #fffefa;
+  box-shadow: 0 6px 15px rgba(12, 47, 43, .14);
+}
+
+@media (max-width: 390px) {
+  .dashboard-overview--welcome {
+    padding: 14px;
+    gap: 13px;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome {
+    grid-template-columns: minmax(0, 1fr) 78px;
+    min-height: 98px;
+    gap: 7px;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome__eyebrow {
+    margin-bottom: 6px;
+    font-size: 8px;
+    letter-spacing: .1em;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome h1 {
+    font-size: 25px;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome p {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome__mascot-wrap {
+    width: 78px;
+    height: 94px;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome__mascot {
+    width: 66px;
+    height: 84px;
+  }
+
+  .dashboard-overview--welcome .dashboard-metrics {
+    gap: 7px;
+  }
+}
+
+@media (max-width: 350px) {
+  .dashboard-overview--welcome .dashboard-welcome {
+    grid-template-columns: minmax(0, 1fr) 68px;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome__mascot-wrap {
+    width: 68px;
+    height: 82px;
+  }
+
+  .dashboard-overview--welcome .dashboard-welcome__mascot {
+    width: 58px;
+    height: 74px;
+  }
+}
