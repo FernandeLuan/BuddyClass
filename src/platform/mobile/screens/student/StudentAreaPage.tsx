@@ -34,6 +34,13 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   const currentAttempt=last?last.attempt_number+1:1;
   const currentAnswers=last?parseAnswerMap(last.response_text):{};
   const previousAnswers=previousAttempt?parseAnswerMap(previousAttempt.response_text):{};
+  function latestPreviousAnswer(itemId:string):unknown{
+    for(let index=attempts.length-2;index>=0;index--){
+      const attemptAnswers=parseAnswerMap(attempts[index].response_text);
+      if(Object.prototype.hasOwnProperty.call(attemptAnswers,itemId))return attemptAnswers[itemId];
+    }
+    return undefined;
+  }
   const feedbackByItem=new Map((lastEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
   const hasItemFeedback=Boolean(lastEvaluation?.item_feedback.length);
   const itemsToAnswer=!last?items:hasItemFeedback
@@ -123,7 +130,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       {items.map((item,index)=>{
         const itemFeedback=feedbackByItem.get(item.id);
         if(!itemFeedback)return null;
-        const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:previousAnswers[item.id];
+        const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
         return <article className="student-question-feedback" key={item.id}>
           <div className="student-question-feedback__top">
             <strong>{index+1}. {item.prompt}</strong>
@@ -147,7 +154,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       {itemsToAnswer.map(item=>{
         const index=items.findIndex(candidate=>candidate.id===item.id);
         const previousFeedback=feedbackByItem.get(item.id);
-        const previousAnswer=currentAnswers[item.id];
+        const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
         return <div className="student-question" key={item.id}>
           <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
             <span>{index+1}. </span>{item.prompt}
