@@ -99,7 +99,7 @@ export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
 
   const settings = data?.paymentSettings;
   const bankName = settings?.bank_name
-    ?.replace(/\\s*-\\s*Instituição de Pagamento\\s*$/i, "")
+    ?.replace(/\s*-\s*Instituição de Pagamento\s*$/i, "")
     .trim();
   const hasSettings = Boolean(settings && (
     settings.pix_key || settings.bank_name || settings.bank_account || settings.payment_instructions
