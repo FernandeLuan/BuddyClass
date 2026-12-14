@@ -1,32 +1,31 @@
 :root {
   font-family: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #263b49;
-  --page: #f6f4ee;
-  background: #f6f4ee;
+  color: #24394d;
+  --page: #f3f6fa;
+  background: #f3f6fa;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --font-heading: "Manrope", "DM Sans", sans-serif;
 
-  /* Buddy Class — warm, calm learning palette. */
-  --ink: #263b49;
-  --ink-soft: #52666a;
-  --muted: #87928e;
-  --muted-strong: #687875;
+  /* Buddy Class — calm, confident blue identity. */
+  --ink: #24394d;
+  --ink-soft: #425c73;
+  --muted: #8292a1;
+  --muted-strong: #65798b;
 
-  /* Teal replaces the former all-over bright blue as the primary action color. */
-  --primary: #477f7a;
-  --primary-dark: #356864;
-  --primary-soft: #e8f1eb;
-  --cyan: #70b9b6;
-  --cyan-soft: #edf5ef;
+  --primary: #3d78aa;
+  --primary-dark: #2d638f;
+  --primary-soft: #eaf2f9;
+  --cyan: #83bdd7;
+  --cyan-soft: #edf6fa;
 
-  --surface: #fffefa;
-  --surface-soft: #fbf9f4;
-  --surface-blue: #eef3ed;
-  --line: #e9e5dc;
-  --line-strong: #dcd6cb;
+  --surface: #ffffff;
+  --surface-soft: #f8fafc;
+  --surface-blue: #eef4f9;
+  --line: #e3eaf1;
+  --line-strong: #d5e0ea;
 
-  /* Semantic colors remain distinct and familiar for finance and feedback. */
+  /* Semantic status colors stay distinct for finance and feedback. */
   --success: #27835c;
   --success-soft: #e8f5ed;
   --warning: #a66d24;
@@ -34,9 +33,9 @@
   --danger: #b95352;
   --danger-soft: #fff0ee;
 
-  --shadow-soft: 0 2px 7px rgba(48, 59, 51, 0.035), 0 8px 22px rgba(48, 59, 51, 0.055);
-  --shadow-card: 0 2px 8px rgba(48, 59, 51, 0.04), 0 14px 28px rgba(48, 59, 51, 0.065);
-  --shadow-floating: 0 8px 22px rgba(42, 54, 48, 0.1), 0 22px 48px rgba(42, 54, 48, 0.14);
+  --shadow-soft: 0 2px 7px rgba(35, 57, 77, 0.035), 0 8px 22px rgba(35, 57, 77, 0.055);
+  --shadow-card: 0 2px 8px rgba(35, 57, 77, 0.04), 0 14px 28px rgba(35, 57, 77, 0.065);
+  --shadow-floating: 0 8px 22px rgba(35, 57, 77, 0.1), 0 22px 48px rgba(35, 57, 77, 0.14);
 
   --radius-sm: 12px;
   --radius-md: 18px;
