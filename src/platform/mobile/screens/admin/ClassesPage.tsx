@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { supabase } from "../../../../lib/supabase";
