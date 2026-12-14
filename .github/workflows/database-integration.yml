@@ -52,7 +52,7 @@ jobs:
 
           for file in supabase/migrations/*.sql; do
             filename="$(basename "$file")"
-            if [[ "$filename" > "202612130015_" ]]; then
+            if [[ "$filename" > "202612130015_finance_admin_actions.sql" ]]; then
               mv "$file" "$temp_dir/"
             fi
           done
