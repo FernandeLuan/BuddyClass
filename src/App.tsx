@@ -19,6 +19,7 @@ import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
 import { setQueryCacheScope } from "./lib/queryCache";
+import { reportApplicationError } from "./lib/errorMonitoring";
 
 function AdminPageContent({
   page,
@@ -68,7 +69,7 @@ class AdminPageErrorBoundary extends Component<{
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("Falha ao renderizar a área administrativa:", error, info);
+    reportApplicationError(error, "admin-screen");
   }
 
   render() {
