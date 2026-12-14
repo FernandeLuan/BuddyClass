@@ -20,6 +20,14 @@ begin
 end;
 $qa$;
 
+-- Notifications reference recipient profiles. Remove only notifications belonging
+-- to the two reserved QA identities before the workflow deletes those Auth users.
+delete from public.notifications
+where recipient_id in (
+  select id from public.profiles
+  where email in ('qa-admin@buddyclass.invalid','qa-student@buddyclass.invalid')
+);
+
 delete from public.evaluation_attempts
 where response_id in (
   select id from public.student_responses
