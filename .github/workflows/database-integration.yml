@@ -42,7 +42,7 @@ jobs:
         run: supabase db reset --version 202612130015 --no-seed
 
       - name: Bootstrap local CI administrator
-        run: supabase db query --file supabase/tests/ci-bootstrap-admin.sql
+        run: supabase db query --file supabase/ci/bootstrap-admin.sql
 
       - name: Apply remaining migrations
         run: supabase migration up
