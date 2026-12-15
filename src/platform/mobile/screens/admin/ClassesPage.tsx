@@ -7,7 +7,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-import { enrollStudentsInClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, type ClassCatalog, type ClassRow, type ClassDetail } from "../../../../features/classes/data";
+import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
@@ -18,6 +18,28 @@ function classStatusLabel(status:string){
   if(status==="paused")return "Pausada";
   if(status==="ended")return "Encerrada";
   return "Planejada";
+}
+
+const CLASS_WEEKDAYS = [
+  { value: 1, label: "Segunda" },
+  { value: 2, label: "Terça" },
+  { value: 3, label: "Quarta" },
+  { value: 4, label: "Quinta" },
+  { value: 5, label: "Sexta" },
+  { value: 6, label: "Sábado" },
+  { value: 0, label: "Domingo" },
+] as const;
+
+function dateInputValue(date:Date){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+
+function formatClassDate(value:string){
+  return new Date(value+"T12:00:00").toLocaleDateString("pt-BR");
+}
+
+function classWeekdayLabel(value:number){
+  return CLASS_WEEKDAYS.find((day)=>day.value===value)?.label??"Dia não identificado";
 }
 
 export function ClassesPage({ onBack }: ClassesPageProps) {
@@ -49,6 +71,15 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const [meetUrl, setMeetUrl] = useState("");
   const [status, setStatus] = useState("planned");
   const [search, setSearch] = useState("");
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleDays, setScheduleDays] = useState<number[]>([]);
+  const [scheduleStartDate, setScheduleStartDate] = useState(()=>dateInputValue(new Date()));
+  const [scheduleEndDate, setScheduleEndDate] = useState("");
+  const [scheduleTime, setScheduleTime] = useState("");
+  const [scheduleDuration, setScheduleDuration] = useState("60");
+  const [scheduleMeetUrl, setScheduleMeetUrl] = useState("");
+  const [savingSchedule, setSavingSchedule] = useState(false);
+  const [cancellingRecurrenceId, setCancellingRecurrenceId] = useState<string|null>(null);
 
   const selectedClassId = selectedClass?.id ?? null;
   const {
@@ -136,6 +167,76 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
       notify(describeSupabaseError("Criação da turma", cause), "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openScheduleModal(){
+    if(!selectedClass)return;
+    setScheduleDays([]);
+    setScheduleStartDate(dateInputValue(new Date()));
+    setScheduleEndDate("");
+    setScheduleTime("");
+    setScheduleDuration("60");
+    setScheduleMeetUrl(selectedClass.meet_url??"");
+    setScheduleOpen(true);
+  }
+
+  function toggleScheduleDay(day:number){
+    setScheduleDays((current)=>current.includes(day)
+      ? current.filter((value)=>value!==day)
+      : [...current,day]);
+  }
+
+  async function submitClassSchedule(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!selectedClass||!scheduleDays.length||!scheduleStartDate||!scheduleEndDate||!scheduleTime||savingSchedule)return;
+    setSavingSchedule(true);
+    try{
+      const result=await createClassWeeklySchedule({
+        classId:selectedClass.id,
+        weekdays:scheduleDays,
+        time:scheduleTime,
+        durationMinutes:Number(scheduleDuration),
+        startsOn:scheduleStartDate,
+        endsOn:scheduleEndDate,
+        meetUrl:scheduleMeetUrl.trim()||selectedClass.meet_url||null,
+      });
+      setScheduleOpen(false);
+      invalidateCachedQueries("classes:detail:"+selectedClass.id);
+      invalidateCachedQueries("calendar:month:");
+      await refetchDetail();
+      notify(
+        result.rules_created+" dia(s) configurado(s), com "+result.sessions_created+" encontros adicionados à agenda.",
+        "success",
+      );
+    }catch(cause){
+      notify(describeSupabaseError("Configuração dos horários da turma",cause),"error");
+    }finally{
+      setSavingSchedule(false);
+    }
+  }
+
+  async function removeClassSchedule(rule:ClassRecurrenceRow){
+    if(!selectedClass||cancellingRecurrenceId)return;
+    const accepted=await confirm({
+      title:"Remover horário recorrente?",
+      description:"O horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)+" será desativado. Os encontros futuros ainda não realizados desta recorrência serão cancelados; os encontros concluídos e o histórico serão preservados.",
+      confirmLabel:"Remover horário",
+      tone:"warning",
+      icon:"fa-calendar-xmark",
+    });
+    if(!accepted)return;
+    setCancellingRecurrenceId(rule.id);
+    try{
+      const canceled=await cancelClassRecurrence(rule.id);
+      invalidateCachedQueries("classes:detail:"+selectedClass.id);
+      invalidateCachedQueries("calendar:month:");
+      await refetchDetail();
+      notify("Horário removido. "+canceled+" encontro(s) futuro(s) cancelado(s).","success");
+    }catch(cause){
+      notify(describeSupabaseError("Remoção do horário",cause),"error");
+    }finally{
+      setCancellingRecurrenceId(null);
     }
   }
 
@@ -410,6 +511,43 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 )}
             </section>
 
+            <section className="class-detail-section class-schedule-section">
+              <div className="class-detail-section__heading class-detail-section__heading--action">
+                <div><strong>Horários de aula</strong><small>Defina os dias e horários recorrentes desta turma.</small></div>
+                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openScheduleModal}
+                  aria-label="Adicionar horário recorrente" title="Adicionar horário recorrente">
+                  <i className="fa-solid fa-calendar-plus" aria-hidden="true"/>
+                </Button>
+              </div>
+              {detailLoading ? <ListSkeleton rows={2}/> :
+                detail?.recurrences.length ? (
+                  <div className="class-schedule-list">
+                    {detail.recurrences.map((rule)=>(
+                      <article className="class-schedule-row" key={rule.id}>
+                        <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
+                        <div className="class-schedule-row__copy">
+                          <strong>{classWeekdayLabel(rule.weekday)} · {rule.local_time.slice(0,5)}</strong>
+                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} até {rule.ends_on?formatClassDate(rule.ends_on):"sem data final"}</small>
+                          {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">Abrir Meet</a> : <small>Sem link do Meet</small>}
+                        </div>
+                        <button type="button" className="class-schedule-row__remove"
+                          aria-label={"Remover horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)}
+                          title="Remover horário" disabled={cancellingRecurrenceId!==null}
+                          onClick={()=>void removeClassSchedule(rule)}>
+                          {cancellingRecurrenceId===rule.id
+                            ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
+                            : <i className="fa-solid fa-xmark" aria-hidden="true"/>}
+                        </button>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <EmptyState icon="fa-calendar-plus" title="Nenhum horário recorrente"
+                    description="Cadastre aqui os dias fixos e o horário semanal da turma. A agenda geral ficará para encontros avulsos."/>
+                )
+              }
+            </section>
+
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>Módulos vinculados</strong><small>Escolha os módulos do curso que esta turma vai trabalhar.</small></div>
@@ -514,6 +652,68 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               <EmptyState icon="fa-layer-group" title="Nenhum módulo disponível" description="Cadastre os módulos em Atividades antes de vinculá-los a uma turma."/>
             ) : null}
           </div>
+        </Modal>
+      ) : null}
+
+      {scheduleOpen && selectedClass ? (
+        <Modal
+          title="Horários da turma"
+          description="Selecione um ou vários dias. O Buddy Class criará os encontros semanais até a data final informada."
+          eyebrow="AGENDA DA TURMA"
+          icon="fa-calendar-days"
+          className="class-schedule-modal"
+          onClose={()=>{if(!savingSchedule)setScheduleOpen(false);}}
+          closeOnBackdrop={!savingSchedule}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={()=>setScheduleOpen(false)} disabled={savingSchedule}>Cancelar</Button>
+              <Button type="submit" form="class-weekly-schedule-form" isLoading={savingSchedule} loadingLabel="Salvando horários..." disabled={!scheduleDays.length}>
+                Salvar horários
+              </Button>
+            </>
+          }
+        >
+          <form id="class-weekly-schedule-form" className="modal-form" onSubmit={submitClassSchedule}>
+            <fieldset className="class-schedule-days-fieldset">
+              <legend>Dias da semana</legend>
+              <div className="class-schedule-days">
+                {CLASS_WEEKDAYS.map((day)=>(
+                  <label className={"class-schedule-day"+(scheduleDays.includes(day.value)?" is-selected":"")} key={day.value}>
+                    <input type="checkbox" checked={scheduleDays.includes(day.value)} onChange={()=>toggleScheduleDay(day.value)}/>
+                    <span>{day.label}</span>
+                  </label>
+                ))}
+              </div>
+              <small>Você pode selecionar mais de um dia para o mesmo horário.</small>
+            </fieldset>
+            <div className="form-datetime-grid">
+              <FormField label="Horário" htmlFor="class-schedule-time">
+                <input id="class-schedule-time" type="time" value={scheduleTime} onChange={(event)=>setScheduleTime(event.target.value)} required/>
+              </FormField>
+              <FormField label="Duração" htmlFor="class-schedule-duration">
+                <select id="class-schedule-duration" value={scheduleDuration} onChange={(event)=>setScheduleDuration(event.target.value)}>
+                  <option value="30">30 min</option>
+                  <option value="45">45 min</option>
+                  <option value="60">1 hora</option>
+                  <option value="90">1h30</option>
+                  <option value="120">2 horas</option>
+                  <option value="180">3 horas</option>
+                  <option value="240">4 horas</option>
+                </select>
+              </FormField>
+            </div>
+            <div className="form-datetime-grid">
+              <FormField label="Iniciar em" htmlFor="class-schedule-start">
+                <input id="class-schedule-start" type="date" value={scheduleStartDate} onChange={(event)=>setScheduleStartDate(event.target.value)} required/>
+              </FormField>
+              <FormField label="Repetir até" htmlFor="class-schedule-end" hint="Limite de 52 encontros por dia selecionado.">
+                <input id="class-schedule-end" type="date" min={scheduleStartDate} value={scheduleEndDate} onChange={(event)=>setScheduleEndDate(event.target.value)} required/>
+              </FormField>
+            </div>
+            <FormField label="Link do Google Meet" htmlFor="class-schedule-meet" optional hint="Usa o link padrão da turma quando ficar vazio.">
+              <input id="class-schedule-meet" type="url" value={scheduleMeetUrl} onChange={(event)=>setScheduleMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
+            </FormField>
+          </form>
         </Modal>
       ) : null}
 
