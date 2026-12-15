@@ -69,11 +69,19 @@ As novas RPCs financeiras usam SECURITY INVOKER e RLS; não ampliam a lista de f
 
 PR #41 está aberto e mergeable, mas não mesclado nem publicado. A migration nova ainda não foi aplicada em produção.
 
-Os três workflows do commit mais recente — validação, integração Supabase local e mobile E2E — terminaram em failure. A API de logs não forneceu os steps/logs detalhados, então a causa exata não pôde ser determinada. Não declarar build, pgTAP ou E2E aprovados. Corrigir os checks antes de merge.
+Os três workflows do commit mais recente — validação, integração Supabase local e mobile E2E — terminaram em failure antes de iniciar etapas, sem runner atribuído e sem logs detalhados. A causa exata permanece indeterminada; o consumo de Actions excedeu a franquia incluída, mas isso, isoladamente, não prova o motivo do bloqueio. Não declarar build, pgTAP ou E2E aprovados. A validação local e o roteiro de publicação manual estão documentados em `docs/manual-release.md`.
+
+## Preparação para publicação manual
+
+- `npm run deploy` agora executa `npm run build` antes de `wrangler deploy`, evitando publicação de uma pasta `dist/` desatualizada.
+- Foi adicionado `npm run deploy:dry-run` para validar build e bundle Wrangler sem publicar.
+- Os workflows de deploy Cloudflare e migrations Supabase ficaram restritos a `workflow_dispatch`; o merge em `main` não inicia mais essas duas alterações de produção automaticamente.
+- A migration `20261215180000_editable_finance_and_recurrences.sql` continua pendente em produção e deve ser conferida com `supabase db push --dry-run --remote=...` antes da aplicação.
+- A causa da falha do Cloudflare Workers Builds não pôde ser lida pela conexão atual. A validação com Wrangler local continua obrigatória antes de publicar.
 
 ## Próximas prioridades
 
-1. Identificar a causa dos workflows em failure e obter green em TypeScript/build, pgTAP e mobile E2E.
+1. Executar localmente `npm ci`, `npm test`, `npm run build` e `npm run deploy:dry-run`; corrigir qualquer erro apresentado antes da publicação.
 2. Implementar paginação e busca no servidor para financeiro, alunos por turma e fila de correção.
 3. Habilitar leaked-password protection em Auth e revisar as policies sobrepostas com testes de regressão.
 4. Medir uso real com pg_stat_statements ou logs agregados após aumentar o volume representativo.
