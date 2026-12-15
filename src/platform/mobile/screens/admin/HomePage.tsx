@@ -7,7 +7,6 @@ import { getDashboardSummary, type DashboardSummary } from "../../../../features
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { EmptyState } from "../../../../components/ui/EmptyState";

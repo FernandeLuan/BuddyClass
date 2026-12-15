@@ -1,6 +1,6 @@
 import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { NotificationRow } from "./components/notifications/NotificationCenter";
+import type { NotificationRow } from "./features/notifications/data";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile, StudentPage } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
