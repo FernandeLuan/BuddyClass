@@ -82,7 +82,7 @@ Build, deploy Cloudflare, migrations Supabase e testes automatizados de banco/RL
 
 - A migration `202612150001_remove_legacy_rpc_and_index_foreign_keys.sql` foi aplicada em produção.
 - O RPC legado `create_activity_with_items` não existe mais; os RPCs de avaliação e envio de atividade continuam presentes.
-- Os 13 índices planejados foram encontrados no banco após o deploy.
+- Os 14 índices planejados foram encontrados no banco após o deploy.
 - O Advisor agora aponta 14 funções SECURITY DEFINER executáveis por authenticated, nenhuma por anon; as funções foram inspecionadas e mantêm verificações internas de identidade/papel. Permanecem 16 sobreposições de policies permissivas, uma FK sem índice na tabela singleton `payment_settings`, 18 índices sem uso observado e proteção contra senhas vazadas desativada.
 - Os índices recém-criados aparecem como sem uso porque o projeto ainda tem pouco tráfego real; não removê-los com base apenas nessa métrica.
 - QA autenticado pós-deploy foi ignorado por ausência dos secrets obrigatórios. O pipeline de PR e a integração local foram aprovados; a ativação do QA de produção depende da configuração manual dos secrets.
