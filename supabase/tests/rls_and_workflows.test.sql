@@ -570,7 +570,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
 select extensions.throws_ok(
-  $$$select public.submit_student_response(
+  $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"answer":"good morning"}'
@@ -645,7 +645,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.throws_ok(
-  $$$select public.submit_student_response(
+  $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"answer":"another answer"}'
@@ -696,7 +696,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$$select public.submit_student_response(
+  $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006001":"good morning again","00000000-0000-0000-0000-000000006004":"good afternoon"}'
@@ -746,7 +746,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$$select public.submit_student_response(
+  $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006004":"good afternoon"}'
@@ -790,7 +790,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.throws_ok(
-  $$$select public.submit_student_response(
+  $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"answer":"fourth attempt"}'
