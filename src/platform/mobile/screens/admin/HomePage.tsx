@@ -118,8 +118,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     try {
       const selectedClass = classes.find((item) => item.id === sessionClassId);
       const url = meetUrl.trim() || selectedClass?.meet_url || null;
-      if (weekly && !endsOn) throw new Error("Informe a data final da recorrência.");
-      const count = await createClassSession({
+      await createClassSession({
         classId: sessionClassId,
         date: sessionDate,
         time: sessionTime,
