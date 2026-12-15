@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: buddyclass-npm-lockfile-bootstrap
@@ -49,4 +50,12 @@ jobs:
           fi
           git commit -m "build: add reproducible npm dependency lockfile"
           git push --force origin "$branch"
-          echo "Pushed $branch with the generated package-lock.json for repository review."
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            gh pr view "$branch" --json url --jq .url
+          else
+            gh pr create \\
+              --base main \\
+              --head "$branch" \\
+              --title "build: add reproducible npm dependency lockfile" \\
+              --body "Generated with npm 10.9.9 from the current package.json. This PR enables npm ci in CI and deployment workflows; normal validation must pass before merge."
+          fi
