@@ -127,6 +127,22 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
+with schedule_start as (
+  select (
+    current_date
+    + ((1 - extract(dow from current_date)::integer + 7) % 7)
+    + case when extract(dow from current_date)::integer = 1 then 7 else 0 end
+  )::date as value
+)
+select set_config('test.class_schedule_start_date', value::text, true)
+from schedule_start;
+
+select set_config(
+  'test.class_schedule_end_date',
+  (current_setting('test.class_schedule_start_date')::date + 9)::text,
+  true
+);
+
 select extensions.is(public.is_admin(), true, 'Admin identity is resolved from the authenticated profile');
 
 select extensions.lives_ok(
@@ -135,8 +151,8 @@ select extensions.lives_ok(
     array[1,3]::smallint[],
     '18:00'::time,
     60,
-    '2027-01-04'::date,
-    '2027-01-13'::date,
+    current_setting('test.class_schedule_start_date')::date,
+    current_setting('test.class_schedule_end_date')::date,
     null
   )$class_schedule_test$,
   'Admin can create a weekly schedule for multiple weekdays in one operation'
@@ -157,8 +173,8 @@ select extensions.throws_ok(
     array[1]::smallint[],
     '18:30'::time,
     60,
-    '2027-01-04'::date,
-    '2027-01-13'::date,
+    current_setting('test.class_schedule_start_date')::date,
+    current_setting('test.class_schedule_end_date')::date,
     null
   )$class_schedule_duplicate$,
   '23505',
