@@ -517,6 +517,17 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       notify(describeSupabaseError("Criação do módulo",cause),"error");
     }finally{setCreatingModule(false)}
   }
+  function toggleReleaseActivity(selectionKey:string,activityId:string){
+    setReleaseSelection(current=>{
+      const selectedIds=current[selectionKey]??[];
+      return {
+        ...current,
+        [selectionKey]:selectedIds.includes(activityId)
+          ? selectedIds.filter(id=>id!==activityId)
+          : [...selectedIds,activityId],
+      };
+    });
+  }
   async function publishSelectedActivities(classId:string,moduleId:string,selectionKey:string){
     if(publishingSelectionKey)return;
     const targetClass=builderData?.classes.find(item=>item.id===classId);
