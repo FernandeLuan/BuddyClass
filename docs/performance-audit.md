@@ -27,7 +27,7 @@ A migration `202612150001_remove_legacy_rpc_and_index_foreign_keys.sql` adiciona
 - financeiro: cobrança por aluno/vencimento, lista administrativa por vencimento e plano ativo por aluno/próximo vencimento;
 - aprendizagem: respostas por matrícula/atividade/data e avaliações publicadas por resposta/data.
 
-Os índices compostos de cobrança e recorrência também cobrem a coluna FK líder; não são criados índices simples redundantes para essas mesmas colunas. A FK `payment_settings.updated_by` não recebe índice: a tabela é uma configuração singleton e o índice não teria seletividade útil.
+O índice composto de cobranças começa por `student_id` e cobre a FK. Em `billing_schedules`, o índice parcial de planos ativos não cobre todas as linhas para verificações de FK; por isso permanece também um índice completo em `student_id`. A FK `payment_settings.updated_by` não recebe índice: a tabela é uma configuração singleton e o índice não teria seletividade útil.
 
 A fila de correção mantém limite explícito de 150 respostas e a central de notificações de 20 itens. O financeiro ainda carrega o histórico por aluno e precisa de paginação por cursor quando o volume real justificar; não se deve reduzir limites e esconder histórico.
 
