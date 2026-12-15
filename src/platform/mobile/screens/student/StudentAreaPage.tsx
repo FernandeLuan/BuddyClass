@@ -193,7 +193,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       if(groups.has(key))continue;
       const previewItems=data.modulePreviews
         .filter(item=>item.class_id===assignment.class_id&&item.module_id===assignment.module_id)
-        .sort((a,b)=>a.position-b.position);
+        .sort((a,b)=>a.activity_position-b.activity_position);
       const releasedIds=new Set(previewItems
         .filter(item=>item.is_released&&item.activity_id)
         .map(item=>item.activity_id as string));
@@ -432,7 +432,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         ? <StudentActivity key={activity.id+group.enrollmentId} activity={activity}
                             enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
                             responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
-                        : <article className="student-activity-preview" key={group.key+"-preview-"+preview.position} aria-disabled="true">
+                        : <article className="student-activity-preview" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
                             <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                             <span className="student-activity-preview__copy">
                               <strong>Atividade {preview.position}</strong>
