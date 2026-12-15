@@ -611,7 +611,7 @@ select extensions.throws_ok(
     '{"00000000-0000-0000-0000-000000006001":123,"00000000-0000-0000-0000-000000006004":"good afternoon"}'
   )$$,
   '22023',
-  'Unsupported answer value',
+  'Text answers must be strings',
   'Student answer values must use supported string or matching-object shapes'
 );
 select extensions.lives_ok(
