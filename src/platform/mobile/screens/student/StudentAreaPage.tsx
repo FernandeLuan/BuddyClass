@@ -435,7 +435,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         : <article className="student-activity-preview" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
                             <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                             <span className="student-activity-preview__copy">
-                              <strong>Atividade {preview.position}</strong>
+                              <strong>Atividade {preview.activity_position}</strong>
                               <small>Ainda não liberada</small>
                             </span>
                             <span className="student-activity-preview__status">Bloqueada</span>
