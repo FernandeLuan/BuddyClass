@@ -59,7 +59,7 @@ jobs:
             fi
           done
 
-          supabase start --exclude studio,storage-api,realtime,edge-runtime,logflare,vector,imgproxy,supavisor,inbucket
+          supabase start --exclude studio,storage-api,realtime,edge-runtime,logflare,vector,imgproxy,supavisor,mailpit
 
       - name: Bootstrap local CI administrator
         run: supabase db query --local --file supabase/ci/bootstrap-admin.sql
