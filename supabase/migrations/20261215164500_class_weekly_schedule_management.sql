@@ -40,7 +40,7 @@ begin
     raise exception 'Selecione pelo menos um dia da semana.' using errcode = '22023';
   end if;
 
-  if exists (select 1 from unnest(p_weekdays) as day_value where day_value < 0 or day_value > 6) then
+  if exists (select 1 from unnest(p_weekdays) as days(weekday) where days.weekday < 0 or days.weekday > 6) then
     raise exception 'Os dias da semana devem estar entre 0 e 6.' using errcode = '22023';
   end if;
 
@@ -129,7 +129,7 @@ begin
     select
       p_class_id,
       v_rule_id,
-      ((day_value::date + p_local_time) at time zone 'America/Sao_Paulo'),
+      ((days.day_start::date + p_local_time) at time zone 'America/Sao_Paulo'),
       p_duration_minutes,
       'America/Sao_Paulo',
       coalesce(nullif(trim(p_meet_url), ''), v_class_meet_url),
