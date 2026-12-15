@@ -70,7 +70,7 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 
 O diretório contém a sequência aplicada pelo workflow de banco, incluindo as migrations de schema inicial, hardening de acesso, fluxo pedagógico, convites, financeiro e lotes de atividades. O número \`202612130005\` está ausente historicamente; isso não impede a sequência das migrations existentes.
 
-O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push` para migrations pendentes, publica apenas `invite-student` e remove, de forma idempotente, a antiga função `suggest-evaluation` e o secret `GEMINI_API_KEY`. A validação local de TypeScript/Vite não substitui testes contra o projeto Supabase remoto.
+O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push` para migrations pendentes, publica apenas `invite-student` e remove, de forma idempotente, a antiga função `suggest-evaluation` e o secret `GEMINI_API_KEY`. A migration `202612150001_remove_legacy_rpc_and_index_foreign_keys.sql` remove o RPC legado sem consumidor e adiciona índices aos caminhos de consulta verificados. A validação local de TypeScript/Vite não substitui testes contra o projeto Supabase remoto.
 
 ## Limites conhecidos
 
