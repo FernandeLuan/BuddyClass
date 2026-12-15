@@ -32,6 +32,7 @@ import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { Modal } from "../../../../components/ui/Modal";
+import { FormModal } from "../../../../components/ui/FormModal";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
@@ -918,66 +919,69 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         </div>
       </form>
     </Modal>:null}
-    {createCourseOpen?<Modal
-      title="Novo curso"
-      description="Crie um curso para organizar os módulos e as atividades."
-      eyebrow="BIBLIOTECA"
-      icon="fa-book-open"
-      className="activity-course-modal"
-      onClose={()=>{if(!creatingCourse)setCreateCourseOpen(false)}}
-      closeOnBackdrop={!creatingCourse}
-      footer={<>
-        <Button type="button" variant="secondary" disabled={creatingCourse} onClick={()=>setCreateCourseOpen(false)}>Cancelar</Button>
-        <Button type="submit" form="activity-create-course-form" isLoading={creatingCourse} loadingLabel="Criando...">Criar curso</Button>
-      </>}
-    >
-      <form id="activity-create-course-form" className="activity-course-form" onSubmit={createCourse}>
+    {createCourseOpen?(
+      <FormModal
+        title="Novo curso"
+        description="Crie um curso para organizar os módulos e as atividades."
+        eyebrow="BIBLIOTECA"
+        icon="fa-book-open"
+        className="activity-course-modal"
+        formId="activity-create-course-form"
+        onSubmit={createCourse}
+        onClose={()=>{if(!creatingCourse)setCreateCourseOpen(false)}}
+        isSaving={creatingCourse}
+        loadingLabel="Criando..."
+        submitLabel="Criar curso"
+      >
         <FormField label="Nome do curso" htmlFor="course-name">
           <input id="course-name" value={courseName} onChange={event=>setCourseName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês geral"/>
         </FormField>
-      </form>
-    </Modal>:null}
-    {editingCourse?<Modal
-      title="Editar curso"
-      description="Atualize o nome do curso sem alterar os módulos e o histórico já criado."
-      eyebrow="BIBLIOTECA"
-      icon="fa-book-open"
-      className="activity-course-modal"
-      onClose={()=>{if(!savingCourseEdit)setEditingCourse(null)}}
-      closeOnBackdrop={!savingCourseEdit}
-      footer={<>
-        <Button type="button" variant="secondary" disabled={savingCourseEdit} onClick={()=>setEditingCourse(null)}>Cancelar</Button>
-        <Button type="submit" form="activity-edit-course-form" isLoading={savingCourseEdit} loadingLabel="Salvando...">Salvar alterações</Button>
-      </>}
-    >
-      <form id="activity-edit-course-form" className="activity-course-form" onSubmit={saveCourseEdit}>
+      </FormModal>
+    ):null}
+
+    {editingCourse?(
+      <FormModal
+        title="Editar curso"
+        description="Atualize o nome do curso sem alterar os módulos e o histórico já criado."
+        eyebrow="BIBLIOTECA"
+        icon="fa-book-open"
+        className="activity-course-modal"
+        formId="activity-edit-course-form"
+        onSubmit={saveCourseEdit}
+        onClose={()=>{if(!savingCourseEdit)setEditingCourse(null)}}
+        isSaving={savingCourseEdit}
+        loadingLabel="Salvando..."
+        submitLabel="Salvar alterações"
+      >
         <FormField label="Nome do curso" htmlFor="course-edit-name">
           <input id="course-edit-name" value={courseEditName} onChange={event=>setCourseEditName(event.target.value)} maxLength={120} required/>
         </FormField>
-      </form>
-    </Modal>:null}
-    {editingModule?<Modal
-      title="Editar módulo"
-      description={"Altere o tema do módulo "+formatModuleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
-      eyebrow="BIBLIOTECA"
-      icon="fa-layer-group"
-      className="activity-course-modal"
-      onClose={()=>{if(!savingModuleEdit)setEditingModule(null)}}
-      closeOnBackdrop={!savingModuleEdit}
-      footer={<>
-        <Button type="button" variant="secondary" disabled={savingModuleEdit} onClick={()=>setEditingModule(null)}>Cancelar</Button>
-        <Button type="submit" form="activity-edit-module-form" isLoading={savingModuleEdit} loadingLabel="Salvando...">Salvar alterações</Button>
-      </>}
-    >
-      <form id="activity-edit-module-form" className="activity-course-form" onSubmit={saveModuleEdit}>
+      </FormModal>
+    ):null}
+
+    {editingModule?(
+      <FormModal
+        title="Editar módulo"
+        description={"Altere o tema do módulo "+formatModuleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
+        eyebrow="BIBLIOTECA"
+        icon="fa-layer-group"
+        className="activity-course-modal"
+        formId="activity-edit-module-form"
+        onSubmit={saveModuleEdit}
+        onClose={()=>{if(!savingModuleEdit)setEditingModule(null)}}
+        isSaving={savingModuleEdit}
+        loadingLabel="Salvando..."
+        submitLabel="Salvar alterações"
+      >
         <FormField label="Curso" htmlFor="module-edit-course">
           <input id="module-edit-course" value={builderData?.courses.find(course=>course.id===editingModule.course_id)?.name??"Curso"} disabled/>
         </FormField>
         <FormField label="Tema do módulo" htmlFor="module-edit-title" optional hint="O número do módulo é controlado automaticamente.">
           <input id="module-edit-title" value={moduleEditTitle} onChange={event=>setModuleEditTitle(event.target.value)} maxLength={120} placeholder={"Módulo "+editingModule.position}/>
         </FormField>
-      </form>
-    </Modal>:null}
+      </FormModal>
+    ):null}
+
     {selected?<Modal
       title={studentName(selected)}
       description={(selectedActivity?.title??"Atividade")+" · Tentativa "+selected.attempt_number}
