@@ -20,8 +20,12 @@ export type StudentLearningEvaluation = {
 export type StudentLearningActivity = {
   id:string; title:string; instructions:string; due_at:string|null; module_id:string;
 };
+export type StudentLearningModule = { id:string; title:string; position:number; course_id:string; archived_at:string|null };
+export type StudentLearningModuleTotal = { module_id:string; total_activities:number };
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
+  modules:StudentLearningModule[];
+  moduleTotals:StudentLearningModuleTotal[];
   activities:StudentLearningActivity[];
   items:StudentLearningItem[];
   responses:StudentLearningResponse[];
@@ -37,8 +41,10 @@ function requireSupabase(){
 function emptyLearningData(
   enrollments:StudentLearningData["enrollments"],
   moduleReleases:StudentLearningData["moduleReleases"]=[],
+  modules:StudentLearningData["modules"]=[],
+  moduleTotals:StudentLearningData["moduleTotals"]=[],
 ):StudentLearningData{
-  return {enrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
+  return {enrollments,modules,moduleTotals,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
 }
 
 /**
@@ -55,6 +61,23 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!activeEnrollments.length)return emptyLearningData([]);
 
   const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
+  const [classModulesQuery,moduleTotalsQuery]=await Promise.all([
+    client.from("class_modules").select("module_id").in("class_id",enrolledClassIds),
+    client.rpc("get_student_module_activity_totals"),
+  ]);
+  if(classModulesQuery.error)throw classModulesQuery.error;
+  if(moduleTotalsQuery.error)throw moduleTotalsQuery.error;
+  const moduleIds=[...new Set((classModulesQuery.data??[]).map(row=>row.module_id as string))];
+  const modulesQuery=moduleIds.length
+    ? await client.from("modules").select("id,title,position,course_id,archived_at")
+      .in("id",moduleIds).is("archived_at",null).order("position")
+    : {data:[],error:null};
+  if(modulesQuery.error)throw modulesQuery.error;
+  const modules=(modulesQuery.data??[]) as StudentLearningData["modules"];
+  const moduleIdSet=new Set(moduleIds);
+  const moduleTotals=((moduleTotalsQuery.data??[]) as StudentLearningData["moduleTotals"])
+    .filter(row=>moduleIdSet.has(row.module_id));
+
   const batchItemsQuery=await client.from("activity_release_batch_items")
     .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)")
     .in("batch.class_id",enrolledClassIds).eq("batch.status","released");
@@ -69,7 +92,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   });
 
   const activityIds=[...new Set(moduleReleases.map(release=>release.activity_id))];
-  if(!activityIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
+  if(!activityIds.length)return emptyLearningData(activeEnrollments,moduleReleases,modules,moduleTotals);
 
   const activitiesQuery=await client.from("activities")
     .select("id,title,instructions,due_at,module_id")
@@ -77,14 +100,14 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(activitiesQuery.error)throw activitiesQuery.error;
   const eligibleActivities=(activitiesQuery.data??[]) as StudentLearningActivity[];
   const eligibleActivityIds=eligibleActivities.map(activity=>activity.id);
-  if(!eligibleActivityIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
+  if(!eligibleActivityIds.length)return emptyLearningData(activeEnrollments,moduleReleases,modules,moduleTotals);
 
   const releaseKeys=new Set(moduleReleases.map(release=>release.activity_id+":"+release.class_id));
   const eligibleEnrollments=activeEnrollments.filter(enrollment=>
     eligibleActivityIds.some(activityId=>releaseKeys.has(activityId+":"+enrollment.class_id)),
   );
   const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
-  if(!enrollmentIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
+  if(!enrollmentIds.length)return emptyLearningData(activeEnrollments,moduleReleases,modules,moduleTotals);
 
   const [itemsQuery,responsesQuery]=await Promise.all([
     client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
@@ -124,6 +147,8 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
 
   return {
     enrollments:activeEnrollments,
+    modules,
+    moduleTotals,
     activities:eligibleActivities,
     items:(itemsQuery.data??[]) as StudentLearningItem[],
     responses:responseRows,
