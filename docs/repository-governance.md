@@ -33,6 +33,7 @@ O workflow de integração do banco foi configurado para executar em todas as PR
 GitHub → Settings → Actions → General:
 - Workflow permissions: Read and write permissions.
 - Permitir que Actions crie e atualize branches.
+- Habilitar **Allow GitHub Actions to create and approve pull requests** para o workflow de lockfile.
 - Manter o token padrão em Read and write permissions; os workflows limitam explicitamente os escopos de cada job.
 
 O workflow `.github/workflows/branch-cleanup.yml` apaga apenas branches explicitamente listadas em `.github/branch-cleanup.json`, após merge de PR ou alteração do manifesto na `main`. A lista atual contém branches de PRs já mesclados e experimentos antigos revisados; a branch padrão nunca é removida.
