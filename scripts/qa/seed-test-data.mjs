@@ -295,34 +295,47 @@ async function cleanup() {
 
   const classRow = await findOne("classes", { name: CLASS_NAME });
   const courseRow = await findOne("courses", { name: COURSE_NAME });
-  const moduleRows = courseRow
-    ? (await client.from("modules").select("id").eq("course_id", courseRow.id)).data ?? []
-    : [];
-  const moduleIds = moduleRows.map((row) => row.id);
-  const activityRows = moduleIds.length
-    ? (await client.from("activities").select("id").in("module_id", moduleIds)).data ?? []
-    : [];
-  const activityIds = activityRows.map((row) => row.id);
-  const itemRows = activityIds.length
-    ? (await client.from("activity_items").select("id").in("activity_id", activityIds)).data ?? []
-    : [];
-  const itemIds = itemRows.map((row) => row.id);
-  const batchRows = classRow
-    ? (await client.from("activity_release_batches").select("id").eq("class_id", classRow.id)).data ?? []
-    : [];
-  const batchIds = batchRows.map((row) => row.id);
-  const enrollments = classRow && studentId
-    ? (await client.from("enrollments").select("id").eq("class_id", classRow.id).eq("student_id", studentId)).data ?? []
-    : [];
-  const enrollmentIds = enrollments.map((row) => row.id);
-  const responseRows = enrollmentIds.length
-    ? (await client.from("student_responses").select("id").in("enrollment_id", enrollmentIds)).data ?? []
-    : [];
-  const responseIds = responseRows.map((row) => row.id);
-  const chargeRows = studentId
-    ? (await client.from("charges").select("id").eq("student_id", studentId)).data ?? []
-    : [];
-  const chargeIds = chargeRows.map((row) => row.id);
+  const { data: moduleRows, error: moduleQueryError } = courseRow
+    ? await client.from("modules").select("id").eq("course_id", courseRow.id)
+    : { data: [], error: null };
+  check(moduleQueryError, "Localizar módulo QA");
+  const moduleIds = (moduleRows ?? []).map((row) => row.id);
+
+  const { data: activityRows, error: activityQueryError } = moduleIds.length
+    ? await client.from("activities").select("id").in("module_id", moduleIds).eq("title", ACTIVITY_TITLE)
+    : { data: [], error: null };
+  check(activityQueryError, "Localizar atividade QA");
+  const activityIds = (activityRows ?? []).map((row) => row.id);
+
+  const { data: itemRows, error: itemQueryError } = activityIds.length
+    ? await client.from("activity_items").select("id").in("activity_id", activityIds)
+    : { data: [], error: null };
+  check(itemQueryError, "Localizar questões QA");
+  const itemIds = (itemRows ?? []).map((row) => row.id);
+
+  const { data: batchRows, error: batchQueryError } = classRow
+    ? await client.from("activity_release_batches").select("id").eq("class_id", classRow.id)
+    : { data: [], error: null };
+  check(batchQueryError, "Localizar lotes QA");
+  const batchIds = (batchRows ?? []).map((row) => row.id);
+
+  const { data: enrollments, error: enrollmentQueryError } = classRow && studentId
+    ? await client.from("enrollments").select("id").eq("class_id", classRow.id).eq("student_id", studentId)
+    : { data: [], error: null };
+  check(enrollmentQueryError, "Localizar matrícula QA");
+  const enrollmentIds = (enrollments ?? []).map((row) => row.id);
+
+  const { data: responseRows, error: responseQueryError } = enrollmentIds.length
+    ? await client.from("student_responses").select("id").in("enrollment_id", enrollmentIds)
+    : { data: [], error: null };
+  check(responseQueryError, "Localizar respostas QA");
+  const responseIds = (responseRows ?? []).map((row) => row.id);
+
+  const { data: chargeRows, error: chargeQueryError } = studentId
+    ? await client.from("charges").select("id").eq("student_id", studentId)
+    : { data: [], error: null };
+  check(chargeQueryError, "Localizar cobranças QA");
+  const chargeIds = (chargeRows ?? []).map((row) => row.id);
 
   await removeRowsIn("evaluation_attempts", "response_id", responseIds);
   await removeRowsIn("student_responses", "id", responseIds);
