@@ -76,13 +76,20 @@ begin
       and a.title=v_activity->>'title'
     limit 1;
 
+    -- The application schema can be migrated without pedagogical content.
+    -- Skip absent units in clean/ephemeral environments; production content is
+    -- populated by the matching operations seed.
     if v_activity_id is null then
-      raise exception 'Expected Module 1 activity not found: %',v_activity->>'title';
+      continue;
     end if;
 
     select count(*)::integer into v_existing_count
     from public.activity_items
     where activity_id=v_activity_id;
+
+    if v_existing_count = 10 then
+      continue;
+    end if;
 
     if v_existing_count + jsonb_array_length(v_activity->'questions') <> 10 then
       raise exception 'Unexpected question count for %: current %, adding % would not produce 10',
