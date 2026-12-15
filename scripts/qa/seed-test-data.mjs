@@ -333,7 +333,9 @@ async function cleanup() {
   if (studentId) {
     await removeRows("billing_schedules", { student_id: studentId });
     await removeRows("billing_profiles", { student_id: studentId });
-    await removeRows("notifications", { recipient_id: studentId });
+  }
+  for (const userId of userIds) {
+    await removeRows("notifications", { recipient_id: userId });
   }
   await removeRowsIn("audit_logs", "actor_id", userIds);
   await removeRowsIn("activity_item_keys", "activity_item_id", itemIds);
