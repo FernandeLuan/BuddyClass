@@ -3,9 +3,6 @@ name: Clean merged and temporary branches
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/branch-cleanup.json"
-      - ".github/workflows/branch-cleanup.yml"
 
 permissions:
   contents: write
