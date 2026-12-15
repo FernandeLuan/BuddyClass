@@ -3003,25 +3003,10 @@
   cursor:pointer;
 }
 .class-directory-card__name:focus-visible,
-.class-directory-card__open-label:focus-visible,
-.class-status-edit-pill:focus-visible {
+.class-directory-card__open-label:focus-visible {
   outline:3px solid rgba(61,120,170,.22);
   outline-offset:3px;
 }
-.class-status-edit-pill {
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  flex:0 0 auto;
-  padding:5px 8px;
-  border:1px solid currentColor;
-  font:inherit;
-  font-size:10px;
-  font-weight:800;
-  line-height:1;
-  cursor:pointer;
-}
-.class-status-edit-pill i { font-size:9px; opacity:.75; }
 .class-directory-card__open-label {
   display:inline-flex;
   align-items:center;
@@ -3392,4 +3377,82 @@
   }
   .teacher-answer-review__choice-labels small { text-align: left; }
   .teacher-answer-review__match-values { grid-template-columns: 1fr; }
+}
+
+
+/* Class schedule modal: compact seven-day selector and aligned form controls. */
+.class-schedule-modal .class-schedule-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.class-schedule-modal .class-schedule-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  transition: border-color .15s ease, background .15s ease, color .15s ease, transform .15s ease;
+}
+.class-schedule-modal .class-schedule-day input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.class-schedule-modal .class-schedule-day.is-selected {
+  border-color: var(--primary);
+  background: #eaf3fa;
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.class-schedule-modal .class-schedule-day:has(input:focus-visible) {
+  outline: 3px solid rgba(61, 120, 170, .22);
+  outline-offset: 2px;
+}
+.class-schedule-modal .form-datetime-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.class-schedule-modal .form-datetime-grid > .form-field {
+  display: grid;
+  grid-template-rows: minmax(20px, auto) 56px auto;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.class-schedule-modal .form-datetime-grid > .form-field > label {
+  min-height: 20px;
+  margin: 0;
+}
+.class-schedule-modal .form-datetime-grid > .form-field > input,
+.class-schedule-modal .form-datetime-grid > .form-field > select,
+.class-schedule-modal .modal-form > .form-field > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 56px;
+  min-height: 56px;
+}
+@media (max-width: 420px) {
+  .class-schedule-modal .class-schedule-days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+  .class-schedule-modal .class-schedule-day { min-height: 38px; border-radius: 10px; font-size: 13px; }
+  .class-schedule-modal .form-datetime-grid { gap: 10px; }
 }
