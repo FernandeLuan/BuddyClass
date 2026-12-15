@@ -29,6 +29,22 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     .sort((a,b)=>a.attempt_number-b.attempt_number);
   const last=attempts[attempts.length-1];
   const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
+  const activityDetailsRef=useRef<HTMLDetailsElement>(null);
+  const unitMatch=activity.title.match(/^(Unit\s+\d+)\b/i);
+  const unitLabel=unitMatch?.[1]??("Unit "+activity.position);
+  const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
+  const activityStatus=lastEvaluation
+    ? resultLabel(lastEvaluation.result)
+    : last?"Aguardando correção":"Nova";
+  const activityStatusClass=lastEvaluation
+    ? lastEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"
+    : "status-pill";
+
+  useEffect(()=>{
+    if(lastEvaluation?.result==="correct"&&activityDetailsRef.current){
+      activityDetailsRef.current.open=false;
+    }
+  },[lastEvaluation?.id,lastEvaluation?.result]);
   const currentAttempt=last?last.attempt_number+1:1;
   const currentAnswers=last?parseAnswerMap(last.response_text):{};
   function latestPreviousAnswer(itemId:string):unknown{
@@ -109,12 +125,17 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
   }
 
-  return <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
-    <div className="student-activity-card__heading">
-      <div><span className="section-heading__eyebrow">ATIVIDADE</span><h3>{activity.title}</h3></div>
-      {lastEvaluation?<span className={lastEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
-    </div>
-    <p>{activity.instructions}</p>
+  return <details ref={activityDetailsRef} className="student-activity-item">
+    <summary className="student-activity-item__summary" aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
+      <span className="student-activity-item__copy">
+        <strong>{unitLabel}</strong>
+        <small>{activityDescriptor}</small>
+      </span>
+      <span className={activityStatusClass}>{activityStatus}</span>
+      <i className="fa-solid fa-chevron-down student-activity-item__chevron" aria-hidden="true"/>
+    </summary>
+    <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
+      <p>{activity.instructions}</p>
     {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
     {lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
     {last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
@@ -169,7 +190,8 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
       <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
     </form>:null}
     {attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
-  </article>;
+    </article>
+  </details>;
 }
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId}:StudentHomePageProps){
@@ -265,6 +287,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     handledFocusId.current=focusEvaluationId;
     const timeoutId=window.setTimeout(()=>{
       const target=document.getElementById("student-activity-"+response.activity_id+"-"+response.enrollment_id);
+      const moduleCard=target?.closest("details.student-module-card") as HTMLDetailsElement|null;
+      const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
+      if(moduleCard)moduleCard.open=true;
+      if(activityCard)activityCard.open=true;
       target?.scrollIntoView({behavior:"smooth",block:"center"});
       target?.focus({preventScroll:true});
     },100);
@@ -278,6 +304,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     const timeoutId=window.setTimeout(()=>{
       const targets=Array.from(document.querySelectorAll<HTMLElement>('[id^="student-activity-'+focusActivityId+'-"]'));
       const target=targets[0];
+      const moduleCard=target?.closest("details.student-module-card") as HTMLDetailsElement|null;
+      const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
+      if(moduleCard)moduleCard.open=true;
+      if(activityCard)activityCard.open=true;
       target?.scrollIntoView({behavior:"smooth",block:"center"});
       target?.focus({preventScroll:true});
     },140);
@@ -432,10 +462,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         ? <StudentActivity key={activity.id+group.enrollmentId} activity={activity}
                             enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
                             responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
-                        : <article className="student-activity-preview" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
+                        : <article className="student-activity-preview student-activity-preview--locked" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
                             <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                             <span className="student-activity-preview__copy">
-                              <strong>Atividade {preview.activity_position}</strong>
+                              <strong>Unit {preview.activity_position}</strong>
                               <small>Ainda não liberada</small>
                             </span>
                             <span className="student-activity-preview__status">Bloqueada</span>
