@@ -15,7 +15,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
+import { calculateModuleProgress, formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null};
 
@@ -179,6 +179,22 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     30000,
   );
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
+  const moduleCards=useMemo(()=>{
+    if(!data)return [];
+    return data.modules.map(module=>{
+      const moduleActivities=visibleActivities.filter(activity=>activity.module_id===module.id);
+      const entries=moduleActivities.flatMap(activity=>data.enrollments
+        .filter(enrollment=>data.moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id))
+        .map(enrollment=>({activity,enrollmentId:enrollment.id})));
+      const moduleActivityIds=new Set(moduleActivities.map(activity=>activity.id));
+      const completedIds=new Set(data.responses
+        .filter(response=>moduleActivityIds.has(response.activity_id))
+        .map(response=>response.activity_id));
+      const rawTotal=data.moduleTotals.find(total=>total.module_id===module.id)?.total_activities??moduleActivities.length;
+      const progress=calculateModuleProgress(rawTotal,completedIds.size);
+      return {module,entries,progress,availableCount:new Set(entries.map(entry=>entry.activity.id)).size};
+    });
+  },[data,visibleActivities]);
   const publishedResponseIds=useMemo(
     ()=>new Set((data?.evaluations??[]).map(evaluation=>evaluation.response_id)),
     [data?.evaluations],
@@ -350,21 +366,59 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
+          <header className="page-heading student-activities-heading">
+            <div>
+              <span className="section-heading__eyebrow">SEU APRENDIZADO</span>
+              <h1>Atividades</h1>
+              <p>Acompanhe seu progresso e continue de onde parou.</p>
+            </div>
+          </header>
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
-                <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui."/>
+                <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="O professor precisa vincular sua conta a uma turma. Depois disso, os módulos e as atividades liberadas aparecerão aqui."/>
               </div>
-            ) : visibleActivities.length===0 ? (
+            ) : moduleCards.length===0 ? (
               <div className="student-empty-panel">
-                <EmptyState icon="fa-list-check" title="Nenhuma atividade liberada" description="Não há atividades disponibilizadas para suas turmas no momento. Quando o professor liberar uma atividade, ela aparecerá aqui."/>
+                <EmptyState icon="fa-layer-group" title="Nenhum módulo disponível" description="Quando um módulo for vinculado à sua turma, ele aparecerá aqui."/>
               </div>
             ) : (
-              visibleActivities.flatMap(activity=>
-                data.enrollments
-                  .filter(enrollment=>data.moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id))
-                  .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
-              )
+              moduleCards.map(({module,entries,progress,availableCount},index)=>{
+                const topic=/^m[oó]dulo\s+\d+$/i.test(module.title.trim())?"":module.title.trim();
+                return <details className="student-module-card" key={module.id} open={index===0}>
+                  <summary className="student-module-card__summary">
+                    <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-layer-group"/></span>
+                    <span className="student-module-card__title">
+                      <small>MÓDULO {module.position}</small>
+                      <strong>Módulo {module.position}</strong>
+                      {topic?<span>{topic}</span>:null}
+                    </span>
+                    <span className="student-module-card__count">
+                      <strong>{progress.completed} de {progress.total}</strong>
+                      <small>concluídas</small>
+                    </span>
+                    <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
+                  </summary>
+                  <div className="student-module-card__progress" role="progressbar"
+                    aria-label={"Progresso do Módulo "+module.position}
+                    aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percentage}>
+                    <span style={{width:progress.percentage+"%"}}/>
+                  </div>
+                  <div className="student-module-card__content">
+                    <div className="student-module-card__available">
+                      <span>{availableCount} de {progress.total} atividade(s) disponíveis</span>
+                    </div>
+                    {entries.length ? entries.map(({activity,enrollmentId})=>(
+                      <StudentActivity key={activity.id+enrollmentId} activity={activity} enrollmentId={enrollmentId}
+                        items={data.items.filter(item=>item.activity_id===activity.id)}
+                        responses={data.responses} evaluations={data.evaluations}
+                        onSubmitted={()=>void refetch()}/>
+                    )) : (
+                      <p className="student-module-card__empty">O professor ainda não liberou atividades deste módulo. Quando o conteúdo for disponibilizado, ele aparecerá aqui.</p>
+                    )}
+                  </div>
+                </details>;
+              })
             )
           }
         </section>
