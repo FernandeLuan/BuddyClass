@@ -7,6 +7,8 @@ import {
   formatModuleNumber,
   parseAnswerMap,
   relationOne,
+  toggleEvaluationResult,
+  answerValuesMatch,
 } from "../src/features/shared/domain.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
