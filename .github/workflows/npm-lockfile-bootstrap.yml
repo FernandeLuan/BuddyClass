@@ -28,6 +28,9 @@ jobs:
         with:
           node-version-file: .node-version
 
+      - name: Pin npm version
+        run: npm install --global npm@10.9.9
+
       - name: Generate lockfile from declared package ranges
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
@@ -46,12 +49,4 @@ jobs:
           fi
           git commit -m "build: add reproducible npm dependency lockfile"
           git push --force origin "$branch"
-          if gh pr list --head "$branch" --base main --state open --json number --jq 'length' | grep -qx '0'; then
-            gh pr create \
-              --base main \
-              --head "$branch" \
-              --title "build: add reproducible npm dependency lockfile" \
-              --body "Generated package-lock.json from package.json on a clean GitHub Actions runner. CI validates the lockfile using npm ci."
-          else
-            echo "An open lockfile PR already exists; updated its branch."
-          fi
+          echo "Pushed $branch with the generated package-lock.json. The repository review PR will be opened after this workflow completes."
