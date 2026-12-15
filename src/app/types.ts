@@ -8,7 +8,6 @@ export type AdminPage =
   | "Financeiro"
   | "Mais"
   | "Cursos e módulos"
-  | "Nova atividade"
   | "Respostas dos alunos"
   | "Atividades cadastradas"
   | "Dados para recebimento";
