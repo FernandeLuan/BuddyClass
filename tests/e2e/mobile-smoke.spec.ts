@@ -39,7 +39,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Turmas/ }).click();
-    await expect(page.getByText(qaClassName, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: qaClassName, exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Cursos e módulos/ }).click();
