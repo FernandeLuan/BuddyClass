@@ -70,6 +70,8 @@ insert into public.activities (id, module_id, title, instructions, position, act
 insert into public.activity_items (id, activity_id, prompt, context, position) values
   ('00000000-0000-0000-0000-000000006001',
    '00000000-0000-0000-0000-000000005001', 'Translate: good morning', null, 1),
+  ('00000000-0000-0000-0000-000000006004',
+   '00000000-0000-0000-0000-000000005001', 'Translate: good afternoon', null, 2),
   ('00000000-0000-0000-0000-000000006002',
    '00000000-0000-0000-0000-000000005002', 'Translate: good evening', null, 1),
   ('00000000-0000-0000-0000-000000006003',
@@ -77,6 +79,7 @@ insert into public.activity_items (id, activity_id, prompt, context, position) v
 
 insert into public.activity_item_keys (activity_item_id, expected_answer) values
   ('00000000-0000-0000-0000-000000006001', 'bom dia'),
+  ('00000000-0000-0000-0000-000000006004', 'boa tarde'),
   ('00000000-0000-0000-0000-000000006002', 'boa noite'),
   ('00000000-0000-0000-0000-000000006003', 'boa noite');
 
@@ -133,6 +136,120 @@ select extensions.lives_ok(
     '[{"prompt":"How are you?","expected_answer":"Como vai?"}]'::jsonb
   )$activity_test$,
   'Admin can create an activity and its answer key through the teacher RPC'
+);
+select extensions.lives_ok(
+  $typed_activity_test$select public.create_module_activity_with_questions(
+    '00000000-0000-0000-0000-000000003001',
+    'Question answer types integration test',
+    'Complete each question using the indicated format.',
+    null,
+    jsonb_build_array(
+      jsonb_build_object(
+        'prompt','I drink a cup of coffee.',
+        'context','Translate into Portuguese.',
+        'answer_type','written',
+        'expected_answer','Eu bebo uma xícara de café.'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee',
+        'context','Choose: Food or Drink',
+        'answer_type','multiple_choice',
+        'answer_options',jsonb_build_object('choices',jsonb_build_array('Food','Drink')),
+        'expected_answer','Drink'
+      ),
+      jsonb_build_object(
+        'prompt','I drink a cup of _____.',
+        'context','Complete the sentence.',
+        'answer_type','fill_blank',
+        'expected_answer','coffee'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee and Bread',
+        'context','Match each item to its category.',
+        'answer_type','matching',
+        'answer_options',jsonb_build_object(
+          'left_items',jsonb_build_array('Coffee','Bread'),
+          'right_items',jsonb_build_array('Food','Drink')
+        ),
+        'expected_answer',jsonb_build_object('Coffee','Drink','Bread','Food')::text
+      )
+    )
+  )$typed_activity_test$,
+  'Admin can create written, fill-blank, multiple-choice and matching questions with guidance'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items i
+   join public.activities a on a.id=i.activity_id
+   where a.title='Question answer types integration test'),
+  4,
+  'All four answer formats are saved'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items
+   where answer_type='multiple_choice'
+     and answer_options->'choices'='["Food","Drink"]'::jsonb),
+  1,
+  'Multiple-choice options are stored in the activity item'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items
+   where answer_type='matching'
+     and context='Match each item to its category.'),
+  1,
+  'Matching question guidance and answer type are stored'
+);
+select extensions.lives_ok(
+  $typed_activity_update_test$select public.update_module_activity_with_questions(
+    (select id from public.activities where title='Question answer types integration test'),
+    'Question answer types integration test updated',
+    'Updated guidance for the test activity.',
+    null,
+    jsonb_build_array(
+      jsonb_build_object(
+        'prompt','I drink a cup of coffee.',
+        'context','Translate into Portuguese.',
+        'answer_type','written',
+        'expected_answer','Eu bebo uma xícara de café.'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee',
+        'context','Choose: Food or Drink',
+        'answer_type','multiple_choice',
+        'answer_options',jsonb_build_object('choices',jsonb_build_array('Food','Drink')),
+        'expected_answer','Drink'
+      ),
+      jsonb_build_object(
+        'prompt','I drink a cup of _____.',
+        'context','Complete the sentence.',
+        'answer_type','fill_blank',
+        'expected_answer','coffee'
+      ),
+      jsonb_build_object(
+        'prompt','Coffee and Bread',
+        'context','Match each item to its category.',
+        'answer_type','matching',
+        'answer_options',jsonb_build_object(
+          'left_items',jsonb_build_array('Coffee','Bread'),
+          'right_items',jsonb_build_array('Food','Drink')
+        ),
+        'expected_answer',jsonb_build_object('Coffee','Drink','Bread','Food')::text
+      )
+    )
+  )$typed_activity_update_test$,
+  'Admin can edit an unreleased activity while preserving answer type configuration'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_items i
+   join public.activities a on a.id=i.activity_id
+   where a.title='Question answer types integration test updated'
+     and i.answer_type='matching'
+     and i.answer_options->'left_items'='["Coffee","Bread"]'::jsonb),
+  1,
+  'Editing preserves matching column definitions'
 );
 
 -- Recurring charges: one initial charge plus automatically generated future charges.
@@ -311,12 +428,22 @@ select extensions.lives_ok(
   'Admin can release the first activity batch'
 );
 
--- Student A sees the released activity in their own class, not the other class.
+-- The student is notified when the batch is actually released, not while it is a draft.
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.notifications
+   where recipient_id='00000000-0000-0000-0000-000000000002'
+     and notification_type='activity_released'
+     and related_entity_type='activity'
+     and related_entity_id='00000000-0000-0000-0000-000000005001'),
+  1,
+  'Releasing a class batch creates one notification for its enrolled student'
+);
 
+-- Student A sees the released activity in their own class, not the other class.
 select extensions.is(
   (select count(*)::integer from public.activities),
   1,
@@ -330,7 +457,7 @@ select extensions.is(
 select extensions.is(
   (select count(*)::integer from public.activity_items
    where activity_id = '00000000-0000-0000-0000-000000005001'),
-  1,
+  2,
   'Student A can read prompts belonging to a released activity'
 );
 select extensions.is(
@@ -415,10 +542,32 @@ select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
-    '{"answer":"good morning"}'
+    '{"00000000-0000-0000-0000-000000006001":"good morning","00000000-0000-0000-0000-000000006004":"good afternoon"}'
   )$$,
-  'Student A can submit to their released activity'
+  'Student A can submit all questions in their first activity attempt'
 );
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.notifications
+   where recipient_id='00000000-0000-0000-0000-000000000001'
+     and notification_type='student_response'
+     and related_entity_type='student_response'
+     and related_entity_id=(select id from public.student_responses
+       where enrollment_id='00000000-0000-0000-0000-000000004001'
+         and activity_id='00000000-0000-0000-0000-000000005001'
+         and attempt_number=1)),
+  1,
+  'Student submission creates one actionable notification for the administrator'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.throws_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
@@ -474,9 +623,9 @@ select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
-    '{"answer":"good morning again"}'
+    '{"00000000-0000-0000-0000-000000006001":"good morning again","00000000-0000-0000-0000-000000006004":"good afternoon"}'
   )$$,
-  'Student can retry after teacher feedback is published'
+  'Student can retry all questions after a legacy correction without item-level feedback'
 );
 select extensions.is(
   (select max(attempt_number)::integer from public.student_responses
@@ -491,15 +640,29 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$insert into public.evaluation_attempts
-    (response_id, result, feedback, evaluator, created_by, published_at)
-    select id, 'almost', 'Teacher feedback 2', 'teacher',
-      '00000000-0000-0000-0000-000000000001', now()
-    from public.student_responses
-    where enrollment_id = '00000000-0000-0000-0000-000000004001'
-      and activity_id = '00000000-0000-0000-0000-000000005001'
-      and attempt_number = 2$$,
-  'Teacher can publish feedback for attempt two'
+  $$select public.publish_teacher_evaluation(
+    (select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=2),
+    'Revise somente a tradução de good afternoon.',
+    jsonb_build_array(
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006001','result','correct','feedback','Muito bem.'),
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006004','result','needs_revision','feedback','Confira a tradução de afternoon.')
+    )
+  )$$,
+  'Teacher can publish a distinct result and comment for each question on attempt two'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_evaluation_item_feedback f
+   join public.evaluation_attempts ea on ea.id=f.evaluation_attempt_id
+   where ea.response_id=(select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=2)),
+  2,
+  'Question-level evaluation stores a result for every activity item'
 );
 
 reset role;
@@ -510,9 +673,9 @@ select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
-    '{"answer":"third attempt"}'
+    '{"00000000-0000-0000-0000-000000006004":"good afternoon"}'
   )$$,
-  'Student can submit the third attempt after teacher feedback'
+  'Student can retry only the question marked for revision'
 );
 
 reset role;
@@ -520,15 +683,30 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$insert into public.evaluation_attempts
-    (response_id, result, feedback, evaluator, created_by, published_at)
-    select id, 'correct', 'Teacher feedback 3', 'teacher',
-      '00000000-0000-0000-0000-000000000001', now()
-    from public.student_responses
-    where enrollment_id = '00000000-0000-0000-0000-000000004001'
-      and activity_id = '00000000-0000-0000-0000-000000005001'
-      and attempt_number = 3$$,
-  'Teacher can publish feedback for attempt three'
+  $$select public.publish_teacher_evaluation(
+    (select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=3),
+    '',
+    jsonb_build_array(
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006001','result','correct','feedback','Resposta mantida.'),
+      jsonb_build_object('activity_item_id','00000000-0000-0000-0000-000000006004','result','correct','feedback','Agora está correto.')
+    )
+  )$$,
+  'Teacher can publish the final question-level correction on attempt three'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.activity_evaluation_item_feedback f
+   join public.evaluation_attempts ea on ea.id=f.evaluation_attempt_id
+   where ea.response_id=(select id from public.student_responses
+     where enrollment_id='00000000-0000-0000-0000-000000004001'
+       and activity_id='00000000-0000-0000-0000-000000005001'
+       and attempt_number=3)
+     and f.result='correct'),
+  2,
+  'Previously approved questions remain correct while the reviewed answer is updated'
 );
 
 reset role;

@@ -16,59 +16,164 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { parseAnswerMap, relationOne } from "../../../../features/shared/domain";
+import { formatAnswerValue, parseAnswerMap, relationOne } from "../../../../features/shared/domain";
 
-type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null};
+type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null};
 
-function resultLabel(result:string){return result==="correct"?"Correto":result==="almost"?"Quase lá":"Precisa revisar"}
+function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSubmitted}:{
+function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSubmitted}:{ 
   activity:Activity;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
 }){
-  const attempts=responses.filter(r=>r.activity_id===activity.id&&r.enrollment_id===enrollmentId).sort((a,b)=>a.attempt_number-b.attempt_number);
+  const attempts=responses
+    .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
+    .sort((a,b)=>a.attempt_number-b.attempt_number);
   const last=attempts[attempts.length-1];
-  const lastEvaluation=last?evaluations.find(e=>e.response_id===last.id):undefined;
+  const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
   const currentAttempt=last?last.attempt_number+1:1;
-  const canSubmit=!last||Boolean(lastEvaluation);
-  const [answers,setAnswers]=useState<Record<string,string>>({});
+  const currentAnswers=last?parseAnswerMap(last.response_text):{};
+  function latestPreviousAnswer(itemId:string):unknown{
+    for(let index=attempts.length-2;index>=0;index--){
+      const attemptAnswers=parseAnswerMap(attempts[index].response_text);
+      if(Object.prototype.hasOwnProperty.call(attemptAnswers,itemId))return attemptAnswers[itemId];
+    }
+    return undefined;
+  }
+  const feedbackByItem=new Map((lastEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
+  const hasItemFeedback=Boolean(lastEvaluation?.item_feedback.length);
+  const itemsToAnswer=!last?items:hasItemFeedback
+    ? items.filter(item=>feedbackByItem.get(item.id)?.result==="needs_revision")
+    : lastEvaluation?items:[];
+  const canSubmit=items.length>0&&attempts.length<3&&(!last||Boolean(lastEvaluation)&&itemsToAnswer.length>0);
+  const [answers,setAnswers]=useState<Record<string,string|Record<string,string>>>({});
   const [sending,setSending]=useState(false);
   const [error,setError]=useState("");
+
   async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!items.length)return;
-    if(items.some(item=>!answers[item.id]?.trim())){setError("Responda todos os itens antes de enviar.");return}
-    const responseText=JSON.stringify(answers);
+    event.preventDefault();
+    if(!itemsToAnswer.length)return;
+    const unanswered=itemsToAnswer.some(item=>{
+      const value=answers[item.id];
+      if(item.answer_type==="matching"){
+        const mapping:Record<string,string>=value&&typeof value==="object"?value:{};
+        return !(item.answer_options.left_items??[]).length
+          || (item.answer_options.left_items??[]).some(left=>!mapping[left]?.trim());
+      }
+      return typeof value!=="string"||!value.trim();
+    });
+    if(unanswered){setError("Responda todos os itens que precisam de revisão antes de enviar.");return}
+    const responseText=JSON.stringify(Object.fromEntries(itemsToAnswer.map(item=>[item.id,answers[item.id]])));
     if(responseText.length>12000){setError("As respostas ultrapassaram o limite permitido.");return}
     setSending(true);setError("");
     try{
       await submitStudentActivityResponse(enrollmentId,activity.id,responseText);
-      setAnswers({});invalidateCachedQueries("home:dashboard:");onSubmitted();
-    }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}finally{setSending(false)}
+      setAnswers({});
+      invalidateCachedQueries("home:dashboard:");
+      invalidateCachedQueries("student:learning:");
+      onSubmitted();
+    }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}
+    finally{setSending(false)}
   }
+
+  function renderAnswerControl(item:Item){
+    const answer=answers[item.id];
+    const answerId=`answer-${activity.id}-${item.id}`;
+    const matchingAnswer:Record<string,string>=answer&&typeof answer==="object"?answer:{};
+    if(item.answer_type==="multiple_choice"){
+      return <div className="student-question__choices" role="radiogroup" aria-label={"Alternativas da questão"}>
+        {(item.answer_options.choices??[]).map(choice=><label className="student-question__choice" key={choice}>
+          <input type="radio" name={answerId} value={choice} checked={answer===choice} onChange={()=>setAnswers(old=>({...old,[item.id]:choice}))} required/>
+          <span>{choice}</span>
+        </label>)}
+      </div>;
+    }
+    if(item.answer_type==="matching"){
+      return <div className="student-question__matching">
+        {(item.answer_options.left_items??[]).map(left=><label className="student-question__match-row" key={left}>
+          <span>{left}</span>
+          <select aria-label={"Correspondência para "+left} value={matchingAnswer[left]??""}
+            onChange={event=>setAnswers(old=>({...old,[item.id]:{...(typeof old[item.id]==="object"?old[item.id] as Record<string,string>:{}),[left]:event.target.value}}))} required>
+            <option value="">Selecione</option>
+            {(item.answer_options.right_items??[]).map(option=><option key={option} value={option}>{option}</option>)}
+          </select>
+        </label>)}
+      </div>;
+    }
+    if(item.answer_type==="fill_blank"){
+      return <input id={answerId} className="student-question__short-answer"
+        value={typeof answer==="string"?answer:""}
+        onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))}
+        maxLength={4000} required spellCheck placeholder="Complete the sentence..."/>;
+    }
+    return <textarea id={answerId} value={typeof answer==="string"?answer:""}
+      onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))}
+      maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
+  }
+
   return <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
     <div className="student-activity-card__heading">
       <div><span className="section-heading__eyebrow">ATIVIDADE</span><h3>{activity.title}</h3></div>
-      {lastEvaluation?<span className="status-pill status-pill--active">{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
+      {lastEvaluation?<span className={lastEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>{resultLabel(lastEvaluation.result)}</span>:last?<span className="status-pill">Aguardando correção</span>:<span className="status-pill">Nova</span>}
     </div>
     <p>{activity.instructions}</p>
     {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
-    {lastEvaluation?<div className="student-feedback"><strong>Feedback do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:last?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
-    {last&& !lastEvaluation?<div className="student-last-answer"><strong>Resposta enviada</strong><p>{Object.entries(parseAnswerMap(last.response_text)).map(([,value])=>value).join(" · ")||last.response_text}</p></div>:null}
-    {attempts.length>=3&&lastEvaluation?<p className="student-waiting">Você já utilizou as três tentativas desta atividade.</p>:null}
-    {canSubmit&&attempts.length<3?<form className="student-activity-form" onSubmit={submit}>
-      <div className="student-attempt-label">Tentativa {currentAttempt} de 3</div>
-      {items.map((item,index)=><div className="student-question" key={item.id}>
-        <label htmlFor={`answer-${activity.id}-${item.id}`}><span> {index+1}. </span>{item.prompt}</label>
-        {item.context?<small>{item.context}</small>:null}
-        <textarea id={`answer-${activity.id}-${item.id}`} value={answers[item.id]??""} onChange={e=>setAnswers(old=>({...old,[item.id]:e.target.value}))} maxLength={4000} required rows={3} spellCheck placeholder="Write your answer in English..."/>
-      </div>)}
+    {lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
+    {last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
+
+    {hasItemFeedback?<section className="student-question-feedback-list" aria-label="Correção por questão">
+      <div className="student-question-feedback-list__heading">
+        <strong>Correção das questões</strong>
+        <small>O professor indicou o resultado de cada item.</small>
+      </div>
+      {items.map((item,index)=>{
+        const itemFeedback=feedbackByItem.get(item.id);
+        if(!itemFeedback)return null;
+        const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
+        return <article className="student-question-feedback" key={item.id}>
+          <div className="student-question-feedback__top">
+            <strong>{index+1}. {item.prompt}</strong>
+            <span className={itemFeedback.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
+              {itemFeedback.result==="correct"?"Correto":"Precisa revisar"}
+            </span>
+          </div>
+          {item.context?<small className="student-question__hint">{item.context}</small>:null}
+          {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
+          {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
+        </article>;
+      })}
+    </section>:null}
+
+    {attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.</p>:null}
+    {canSubmit?<form className="student-activity-form" onSubmit={submit}>
+      <div className="student-attempt-label">
+        Tentativa {currentAttempt} de 3
+        {hasItemFeedback?<small> · Somente as questões marcadas para revisão</small>:null}
+      </div>
+      {itemsToAnswer.map(item=>{
+        const index=items.findIndex(candidate=>candidate.id===item.id);
+        const previousFeedback=feedbackByItem.get(item.id);
+        const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
+        return <div className="student-question" key={item.id}>
+          <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
+            <span>{index+1}. </span>{item.prompt}
+          </label>
+          {item.context?<small className="student-question__hint">{item.context}</small>:null}
+          {previousFeedback?.feedback?<div className="student-question-prior-note">
+            <small>Comentário do professor</small>
+            <p>{previousFeedback.feedback}</p>
+          </div>:null}
+          {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>Resposta anterior:</b> {formatAnswerValue(previousAnswer)}</p>:null}
+          {renderAnswerControl(item)}
+        </div>;
+      })}
       {error?<p className="inline-error" role="alert">{error}</p>:null}
-      <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!items.length}>Enviar atividade</Button>
+      <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
     </form>:null}
     {attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
   </article>;
 }
 
-export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:StudentHomePageProps){
+export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
     "student:learning:"+userId,
     ()=>getStudentLearningData(userId),
@@ -83,6 +188,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:Stud
   const publishedFeedback=(data?.evaluations??[]).length;
   const firstName=fullName.trim().split(/\s+/)[0]||"Aluno";
   const handledFocusId=useRef<string|null>(null);
+  const handledActivityFocusId=useRef<string|null>(null);
 
   const enrolledClassIds=useMemo(
     ()=>Array.from(new Set((data?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
@@ -149,6 +255,19 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId}:Stud
     },100);
     return ()=>window.clearTimeout(timeoutId);
   },[section,focusEvaluationId,data]);
+
+  useEffect(()=>{
+    if(section!=="Atividades"||!focusActivityId||!data||handledActivityFocusId.current===focusActivityId)return;
+    if(!visibleActivities.some(activity=>activity.id===focusActivityId))return;
+    handledActivityFocusId.current=focusActivityId;
+    const timeoutId=window.setTimeout(()=>{
+      const targets=Array.from(document.querySelectorAll<HTMLElement>('[id^="student-activity-'+focusActivityId+'-"]'));
+      const target=targets[0];
+      target?.scrollIntoView({behavior:"smooth",block:"center"});
+      target?.focus({preventScroll:true});
+    },140);
+    return ()=>window.clearTimeout(timeoutId);
+  },[section,focusActivityId,data,visibleActivities]);
 
   function changeCalendarMonth(nextMonth:Date){
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));

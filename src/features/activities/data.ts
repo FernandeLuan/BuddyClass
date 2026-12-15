@@ -1,13 +1,20 @@
 import { supabase } from "../../lib/supabase";
 
 export type Related<T> = T | T[] | null;
+export type ActivityAnswerType = "written" | "fill_blank" | "multiple_choice" | "matching";
+export type ActivityAnswerOptions = { choices?: string[]; left_items?: string[]; right_items?: string[] };
 export type ActivityItem = {
   id: string; activity_id: string; prompt: string; context: string | null; position: number;
+  answer_type: ActivityAnswerType; answer_options: ActivityAnswerOptions;
   answer_key: Related<{ expected_answer: string; notes: string | null }>;
 };
 export type ActivityDetail = { title: string; instructions: string; activity_items: ActivityItem[] };
+export type ActivityItemEvaluationFeedback = {
+  activity_item_id: string; result: "correct" | "needs_revision"; feedback: string;
+};
 export type EvaluationAttempt = {
   id: string; evaluator: string; published_at: string | null; result: string; feedback: string; created_at: string;
+  item_feedback: ActivityItemEvaluationFeedback[];
 };
 export type ActivityResponseRow = {
   id: string; activity_id: string; enrollment_id: string; response_text: string;
@@ -32,7 +39,11 @@ export type ActivityBuilderData = {
 export type ActivityResponsesData = {
   responses: ActivityResponseRow[]; students: { id: string; full_name: string }[];
 };
-export type ActivityQuestionInput = { prompt: string; expected_answer: string | null };
+export type ActivityQuestionInput = {
+  prompt: string; context?: string | null; answer_type?: ActivityAnswerType;
+  answer_options?: ActivityAnswerOptions; expected_answer: string | null;
+  notes?: string | null; alternate_answers?: string[];
+};
 export type ReleasedActivityBatchSummary = { batch_number?: number; activity_count?: number };
 
 function requireSupabase() {
@@ -83,11 +94,30 @@ export async function getActivityResponsesData(): Promise<ActivityResponsesData>
     client.from("evaluation_attempts")
       .select("id,response_id,evaluator,published_at,result,feedback,created_at")
       .in("response_id", responseIds).order("created_at", { ascending: false }),
-    client.from("activity_items").select("id,activity_id,prompt,context,position")
+    client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
       .in("activity_id", activityIds).order("position"),
   ]);
   for (const query of [activitiesQuery, enrollmentsQuery, evaluationsQuery, itemsQuery]) {
     if (query.error) throw query.error;
+  }
+
+  const evaluationRows = evaluationsQuery.data ?? [];
+  const evaluationIds = evaluationRows.map((evaluation) => evaluation.id);
+  const itemFeedbackQuery = evaluationIds.length
+    ? await client.from("activity_evaluation_item_feedback")
+      .select("evaluation_attempt_id,activity_item_id,result,feedback")
+      .in("evaluation_attempt_id", evaluationIds)
+    : { data: [], error: null };
+  if (itemFeedbackQuery.error) throw itemFeedbackQuery.error;
+  const itemFeedbackByEvaluation = new Map<string, ActivityItemEvaluationFeedback[]>();
+  for (const item of itemFeedbackQuery.data ?? []) {
+    const rows = itemFeedbackByEvaluation.get(item.evaluation_attempt_id) ?? [];
+    rows.push({
+      activity_item_id: item.activity_item_id,
+      result: item.result as "correct" | "needs_revision",
+      feedback: item.feedback ?? "",
+    });
+    itemFeedbackByEvaluation.set(item.evaluation_attempt_id, rows);
   }
 
   const itemRows = itemsQuery.data ?? [];
@@ -113,9 +143,12 @@ export async function getActivityResponsesData(): Promise<ActivityResponsesData>
     row.id, { student_id: row.student_id },
   ]));
   const evaluationsByResponse = new Map<string, EvaluationAttempt[]>();
-  for (const evaluation of (evaluationsQuery.data ?? [])) {
+  for (const evaluation of evaluationRows) {
     const attempts = evaluationsByResponse.get(evaluation.response_id) ?? [];
-    attempts.push(evaluation);
+    attempts.push({
+      ...evaluation,
+      item_feedback: itemFeedbackByEvaluation.get(evaluation.id) ?? [],
+    } as EvaluationAttempt);
     evaluationsByResponse.set(evaluation.response_id, attempts);
   }
   const responses = base.map((row) => ({
@@ -176,17 +209,22 @@ export async function createActivityModule(
 export async function createModuleActivity(input: {
   moduleId: string; title: string; instructions: string;
   dueAt: string | null; questions: ActivityQuestionInput[];
-}): Promise<void> {
-  const { error } = await requireSupabase().rpc("create_module_activity_with_questions", {
+}): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("create_module_activity_with_questions", {
     p_module_id: input.moduleId, p_title: input.title, p_instructions: input.instructions,
     p_due_at: input.dueAt, p_questions: input.questions,
   });
   if (error) throw error;
+  if (typeof data !== "string" || !data) throw new Error("Não foi possível identificar a nova atividade.");
+  return data;
 }
 
 export type ModuleActivityEditorQuestion = {
   id: string;
   prompt: string;
+  context: string;
+  answer_type: ActivityAnswerType;
+  answer_options: ActivityAnswerOptions;
   expected_answer: string;
   notes: string;
   alternate_answers: string[];
@@ -204,7 +242,7 @@ export async function getModuleActivityForEditing(activityId: string): Promise<M
   const client = requireSupabase();
   const [activityQuery, itemsQuery] = await Promise.all([
     client.from("activities").select("id,module_id,title,instructions,due_at").eq("id", activityId).single(),
-    client.from("activity_items").select("id,prompt,position").eq("activity_id", activityId).order("position"),
+    client.from("activity_items").select("id,prompt,context,answer_type,answer_options,position").eq("activity_id", activityId).order("position"),
   ]);
   if (activityQuery.error) throw activityQuery.error;
   if (itemsQuery.error) throw itemsQuery.error;
@@ -224,6 +262,9 @@ export async function getModuleActivityForEditing(activityId: string): Promise<M
     questions: items.map((item) => ({
       id: item.id,
       prompt: item.prompt,
+      context: item.context ?? "",
+      answer_type: (item.answer_type ?? "written") as ActivityAnswerType,
+      answer_options: (item.answer_options ?? {}) as ActivityAnswerOptions,
       expected_answer: keys.get(item.id)?.expected_answer ?? "",
       notes: keys.get(item.id)?.notes ?? "",
       alternate_answers: Array.isArray(keys.get(item.id)?.alternate_answers) ? keys.get(item.id)!.alternate_answers.map(String) : [],
@@ -236,7 +277,7 @@ export async function updateModuleActivityWithQuestions(input: {
   title: string;
   instructions: string;
   dueAt: string | null;
-  questions: { prompt: string; expected_answer: string | null; notes?: string | null; alternate_answers?: string[] }[];
+  questions: { prompt: string; context?: string | null; answer_type?: ActivityAnswerType; answer_options?: ActivityAnswerOptions; expected_answer: string | null; notes?: string | null; alternate_answers?: string[] }[];
 }): Promise<void> {
   const { error } = await requireSupabase().rpc("update_module_activity_with_questions", {
     p_activity_id: input.activityId,
@@ -275,14 +316,16 @@ export async function releaseActivityBatch(batchId: string): Promise<ReleasedAct
   return data as ReleasedActivityBatchSummary | null;
 }
 export async function publishTeacherEvaluation(
-  responseId: string, result: string, feedback: string,
-): Promise<void> {
-  const client = requireSupabase();
-  const { data: auth, error: authError } = await client.auth.getUser();
-  if (authError || !auth.user) throw new Error("Sessão expirada.");
-  const { error } = await client.from("evaluation_attempts").insert({
-    response_id: responseId, result, feedback, evaluator: "teacher",
-    created_by: auth.user.id, published_at: new Date().toISOString(),
+  responseId: string,
+  feedback: string,
+  itemFeedback: ActivityItemEvaluationFeedback[],
+): Promise<string> {
+  const { data, error } = await requireSupabase().rpc("publish_teacher_evaluation", {
+    p_response_id: responseId,
+    p_feedback: feedback.trim() || null,
+    p_item_feedback: itemFeedback,
   });
   if (error) throw error;
+  if (typeof data !== "string" || !data) throw new Error("Não foi possível identificar a correção publicada.");
+  return data;
 }

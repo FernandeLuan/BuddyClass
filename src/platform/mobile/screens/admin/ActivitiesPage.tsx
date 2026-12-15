@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   archiveActivityCourse,
   archiveActivityModule,
@@ -25,6 +25,9 @@ import type {
   CourseRow,
   ModuleRow,
   ModuleActivityEditorData,
+  ActivityAnswerType,
+  ActivityAnswerOptions,
+  ActivityItemEvaluationFeedback,
 } from "../../../../features/activities/data";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { Button } from "../../../../components/ui/Button";
@@ -34,7 +37,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { formatModuleNumber, relationOne } from "../../../../features/shared/domain";
+import { formatAnswerValue, formatModuleNumber, relationOne } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export type ActivitySection = "courses" | "create" | "responses" | "published";
@@ -62,20 +65,135 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   },
 };
 
-type DraftItem = { prompt:string; expected_answer:string; notes?:string; alternate_answers?:string[] };
+type DraftItem = {
+  prompt:string; context:string; answer_type:ActivityAnswerType; answer_options:ActivityAnswerOptions;
+  expected_answer:string; notes?:string; alternate_answers?:string[];
+};
+function createEmptyDraftItem():DraftItem{
+  return {prompt:"",context:"",answer_type:"written",answer_options:{},expected_answer:"",notes:"",alternate_answers:[]};
+}
+function parseLines(value:string):string[]{
+  return value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+}
+function parseMatchingAnswer(value:string):Record<string,string>{
+  try{
+    const parsed:unknown=JSON.parse(value);
+    if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)){
+      return Object.fromEntries(Object.entries(parsed).map(([key,answer])=>[key,String(answer??"")]));
+    }
+  }catch{/* No matching answer has been configured yet. */}
+  return {};
+}
+function formatExpectedAnswer(value:string):string{
+  const matching=parseMatchingAnswer(value);
+  return Object.keys(matching).length?formatAnswerValue(matching):value;
+}
+function draftQuestionIsReady(item:DraftItem):boolean{
+  if(item.answer_type==="multiple_choice"){
+    const choices=item.answer_options.choices??[];
+    return choices.length>=2&&choices.length<=10&&new Set(choices).size===choices.length&&choices.includes(item.expected_answer);
+  }
+  if(item.answer_type==="matching"){
+    const left=item.answer_options.left_items??[];
+    const right=item.answer_options.right_items??[];
+    const mapping=parseMatchingAnswer(item.expected_answer);
+    return left.length>0&&left.length<=12&&new Set(left).size===left.length
+      &&right.length>=2&&right.length<=12&&new Set(right).size===right.length
+      &&left.every(value=>right.includes(mapping[value]??""));
+  }
+  return true;
+}
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function classStatusLabel(status:string){return status==="active"?"Ativa":status==="paused"?"Pausada":status==="ended"?"Encerrada":"Planejada"}
-function answersFrom(text:string):Record<string,string>{
-  try{const value=JSON.parse(text) as unknown;if(value&&typeof value==="object"&&!Array.isArray(value))return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,String(v??"")]))}catch{/* legacy raw answer */}
+function answersFrom(text:string):Record<string,unknown>{
+  try{const value:unknown=JSON.parse(text);if(value&&typeof value==="object"&&!Array.isArray(value))return value as Record<string,unknown>}catch{/* legacy raw answer */}
   return {answer:text};
+}
+
+type QuestionEditorCardProps = {
+  item:DraftItem; index:number; prefix:string; readOnly?:boolean; editorStyle?:boolean;
+  onChange:(patch:Partial<DraftItem>)=>void; onRemove?:()=>void;
+};
+function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,onChange,onRemove}:QuestionEditorCardProps){
+  const choices=item.answer_options.choices??[];
+  const leftItems=item.answer_options.left_items??[];
+  const rightItems=item.answer_options.right_items??[];
+  const matchingMap=parseMatchingAnswer(item.expected_answer);
+  const field=(name:string)=>prefix+"-"+name+"-"+index;
+  return <article className={editorStyle?"activity-editor-question":"activity-item-editor"}>
+    <div className={editorStyle?"activity-editor-question__heading":"activity-item-editor__top"}>
+      <strong>Questão {index+1}</strong>
+      {onRemove?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={onRemove}>Remover</Button>:null}
+    </div>
+    <FormField label="Enunciado" htmlFor={field("prompt")}>
+      <textarea id={field("prompt")} rows={2} value={item.prompt} onChange={event=>onChange({prompt:event.target.value})} maxLength={2000} required disabled={readOnly} placeholder="Ex.: I drink a cup of coffee."/>
+    </FormField>
+    <FormField label="Orientação curta para o aluno" htmlFor={field("context")} optional hint="Aparece logo abaixo do enunciado, em texto menor e cinza.">
+      <input id={field("context")} value={item.context} onChange={event=>onChange({context:event.target.value})} maxLength={500} disabled={readOnly} placeholder="Ex.: Translate into English."/>
+    </FormField>
+    <FormField label="Formato da resposta" htmlFor={field("type")}>
+      <select id={field("type")} value={item.answer_type} disabled={readOnly} onChange={event=>{
+        const answer_type=event.target.value as ActivityAnswerType;
+        onChange({answer_type,answer_options:answer_type==="matching"?{left_items:[],right_items:[]}:answer_type==="multiple_choice"?{choices:[]}: {},expected_answer:""});
+      }}>
+        <option value="written">Resposta escrita</option>
+        <option value="fill_blank">Completar lacuna</option>
+        <option value="multiple_choice">Múltipla escolha</option>
+        <option value="matching">Associar colunas</option>
+      </select>
+    </FormField>
+    {item.answer_type==="multiple_choice"?<>
+      <FormField label="Alternativas" htmlFor={field("choices")} hint="Digite uma alternativa por linha.">
+        <textarea id={field("choices")} rows={3} value={choices.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\nDrink"}/>
+      </FormField>
+      <FormField label="Alternativa correta" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
+        <select id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} disabled={readOnly}>
+          <option value="">Selecione o gabarito</option>
+          {choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}
+        </select>
+      </FormField>
+    </>:item.answer_type==="matching"?<>
+      <FormField label="Coluna A — itens" htmlFor={field("left")} hint="Digite um item por linha.">
+        <textarea id={field("left")} rows={4} value={leftItems.join("\n")} onChange={event=>{
+          const nextLeft=parseLines(event.target.value);
+          const nextMap=Object.fromEntries(nextLeft.map(value=>[value,matchingMap[value]??""]));
+          onChange({answer_options:{...item.answer_options,left_items:nextLeft},expected_answer:JSON.stringify(nextMap)});
+        }} disabled={readOnly} placeholder={"Coffee\nBread\nWater"}/>
+      </FormField>
+      <FormField label="Coluna B — opções" htmlFor={field("right")} hint="Digite as opções possíveis, uma por linha.">
+        <textarea id={field("right")} rows={3} value={rightItems.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\nDrink"}/>
+      </FormField>
+      {leftItems.map(left=><FormField key={left} label={"Gabarito — "+left} htmlFor={field("match-"+left)} optional>
+        <select id={field("match-"+left)} value={matchingMap[left]??""} disabled={readOnly} onChange={event=>{
+          const next={...matchingMap,[left]:event.target.value};
+          onChange({expected_answer:JSON.stringify(next)});
+        }}>
+          <option value="">Selecione a correspondência</option>
+          {rightItems.map(right=><option key={right} value={right}>{right}</option>)}
+        </select>
+      </FormField>)}
+    </>:<>
+      <FormField label="Resposta de referência" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
+        {item.answer_type==="fill_blank"
+          ?<input id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} maxLength={4000} disabled={readOnly} placeholder="Palavra ou expressão esperada."/>
+          :<textarea id={field("answer")} rows={2} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} maxLength={4000} disabled={readOnly}/>}
+      </FormField>
+    </>}
+    <FormField label="Observação para correção" htmlFor={field("notes")} optional>
+      <textarea id={field("notes")} rows={2} value={item.notes??""} onChange={event=>onChange({notes:event.target.value})} maxLength={2000} disabled={readOnly}/>
+    </FormField>
+    {item.answer_type==="multiple_choice"&&!draftQuestionIsReady(item)?<small className="inline-error">Cadastre pelo menos duas alternativas e selecione a correta.</small>:null}
+    {item.answer_type==="matching"&&!draftQuestionIsReady(item)?<small className="inline-error">Configure os itens das duas colunas e o gabarito de cada associação.</small>:null}
+  </article>;
 }
 
 type ActivitiesPageProps = {
   section: ActivitySection;
   onBack: () => void;
+  focusResponseId?: string | null;
 };
 
-export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
+export function ActivitiesPage({ section, onBack, focusResponseId = null }: ActivitiesPageProps){
   // Activities belong to modules; each class receives them through its own release batches.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
     "admin:activities:builder",getActivityBuilderData,30000,section !== "responses",
@@ -85,13 +203,18 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     "admin:activities:responses",getActivityResponsesData,30000,section === "responses",
   );
   const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
-  const [items,setItems]=useState<DraftItem[]>([{prompt:"",expected_answer:""}]);
+  const [items,setItems]=useState<DraftItem[]>([createEmptyDraftItem()]);
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
   const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [creatingCourse,setCreatingCourse]=useState(false);
   const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
   const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
   const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
-  const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({}); const [selected,setSelected]=useState<ResponseRow|null>(null); const [result,setResult]=useState("review"); const [feedback,setFeedback]=useState(""); const [saving,setSaving]=useState(false);
+  const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({});
+  const [selected,setSelected]=useState<ResponseRow|null>(null);
+  const [feedback,setFeedback]=useState("");
+  const [itemResults,setItemResults]=useState<Record<string,"correct"|"needs_revision">>({});
+  const [itemComments,setItemComments]=useState<Record<string,string>>({});
+  const [saving,setSaving]=useState(false);
   const [activityEditor,setActivityEditor]=useState<ModuleActivityEditorData|null>(null); const [activityEditorLoadingId,setActivityEditorLoadingId]=useState<string|null>(null); const [activityEditorReadOnly,setActivityEditorReadOnly]=useState(false); const [activityEditorSaving,setActivityEditorSaving]=useState(false);
   const [activityEditTitle,setActivityEditTitle]=useState(""); const [activityEditInstructions,setActivityEditInstructions]=useState(""); const [activityEditDueAt,setActivityEditDueAt]=useState(""); const [activityEditItems,setActivityEditItems]=useState<DraftItem[]>([]);
   const { notify, confirm } = useFeedback();
@@ -103,6 +226,42 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   const studentName=(r:ResponseRow)=>students.get(relationOne(r.enrollment)?.student_id??"")??"Aluno";
   const selectedActivity=selected?relationOne(selected.activity):undefined;
   const selectedEvaluation=selected?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
+  const currentResponseAnswers=selected?answersFrom(selected.response_text):{};
+  const previousResponse=selected&&selected.attempt_number>1
+    ? (data?.responses??[]).find(response=>
+        response.activity_id===selected.activity_id
+        && response.enrollment_id===selected.enrollment_id
+        && response.attempt_number===selected.attempt_number-1)
+    : undefined;
+  const previousEvaluation=previousResponse?.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
+  const previousResponseAnswers=previousResponse?answersFrom(previousResponse.response_text):{};
+  const previousItemFeedbackById=new Map((previousEvaluation?.item_feedback??[]).map(item=>[item.activity_item_id,item]));
+  const selectedItemFeedbackById=new Map((selectedEvaluation?.item_feedback??[]).map(item=>[item.activity_item_id,item]));
+  const focusResponseHandledRef=useRef<string|null>(null);
+
+  function selectResponse(response:ResponseRow){
+    const published=response.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at))??null;
+    setSelected(response);
+    setFeedback(published?.feedback??"");
+    setItemResults(Object.fromEntries((published?.item_feedback??[]).map(item=>[item.activity_item_id,item.result])));
+    setItemComments(Object.fromEntries((published?.item_feedback??[]).map(item=>[item.activity_item_id,item.feedback??""])));
+  }
+
+  useEffect(()=>{
+    if(!focusResponseId){
+      focusResponseHandledRef.current=null;
+      return;
+    }
+    if(section!=="responses"||isLoading||!data?.responses.length||focusResponseHandledRef.current===focusResponseId)return;
+    const target=data.responses.find(response=>response.id===focusResponseId);
+    focusResponseHandledRef.current=focusResponseId;
+    if(target){
+      setQueueTab(target.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at))?"reviewed":"pending");
+      selectResponse(target);
+    }else{
+      notify("A resposta vinculada a esta notificação não está mais na fila recente.","warning");
+    }
+  },[focusResponseId,section,isLoading,data?.responses]);
   const activeCourses=(builderData?.courses??[]).filter(course=>!course.archived_at);
   const archivedCourses=(builderData?.courses??[]).filter(course=>Boolean(course.archived_at));
   const archivedCourseIds=new Set(archivedCourses.map(course=>course.id));
@@ -136,18 +295,63 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       setActivityEditTitle(details.title);
       setActivityEditInstructions(details.instructions);
       setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
-      setActivityEditItems(details.questions.map(question=>({prompt:question.prompt,expected_answer:question.expected_answer,notes:question.notes,alternate_answers:question.alternate_answers})));
+      setActivityEditItems(details.questions.map(question=>({
+        prompt:question.prompt,context:question.context,answer_type:question.answer_type,
+        answer_options:question.answer_options??{},expected_answer:question.expected_answer,
+        notes:question.notes,alternate_answers:question.alternate_answers,
+      })));
     }catch(cause){
       notify(describeSupabaseError("Carregamento da atividade",cause),"error");
     }finally{
       setActivityEditorLoadingId(null);
     }
   }
+  async function duplicateActivityForEditing(){
+    if(!activityEditor||activityEditorSaving)return;
+    setActivityEditorSaving(true);
+    try{
+      const copyTitle=(activityEditor.title.slice(0,145)+" — nova versão").slice(0,160);
+      const copyId=await createModuleActivity({
+        moduleId:activityEditor.module_id,
+        title:copyTitle,
+        instructions:activityEditor.instructions,
+        dueAt:activityEditor.due_at,
+        questions:activityEditor.questions.map(question=>({
+          prompt:question.prompt,
+          context:question.context||null,
+          answer_type:question.answer_type,
+          answer_options:question.answer_options,
+          expected_answer:question.expected_answer||null,
+          notes:question.notes||null,
+          alternate_answers:question.alternate_answers,
+        })),
+      });
+      const details=await getModuleActivityForEditing(copyId);
+      setActivityEditor(details);
+      setActivityEditorReadOnly(false);
+      setActivityEditTitle(details.title);
+      setActivityEditInstructions(details.instructions);
+      setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
+      setActivityEditItems(details.questions.map(question=>({
+        prompt:question.prompt,context:question.context,answer_type:question.answer_type,
+        answer_options:question.answer_options??{},expected_answer:question.expected_answer,
+        notes:question.notes,alternate_answers:question.alternate_answers,
+      })));
+      invalidateCachedQueries("admin:activities:builder");
+      invalidateCachedQueries("student:learning:");
+      await refetchBuilder();
+      notify("Nova versão criada. Agora você pode ajustar o formato e as orientações de cada questão.", "success");
+    }catch(cause){
+      notify(describeSupabaseError("Criação da nova versão",cause),"error");
+    }finally{
+      setActivityEditorSaving(false);
+    }
+  }
   async function saveActivityEdit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(!activityEditor||activityEditorReadOnly||activityEditorSaving)return;
     if(!activityEditTitle.trim()){notify("Informe o título da atividade.","warning");return;}
-    if(!activityEditItems.length||activityEditItems.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as questões.","warning");return;}
+    if(!activityEditItems.length||activityEditItems.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))){notify("Preencha os enunciados e configure as alternativas ou associações de cada questão.","warning");return;}
     setActivityEditorSaving(true);
     try{
       await updateModuleActivityWithQuestions({
@@ -155,7 +359,11 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         title:activityEditTitle.trim(),
         instructions:activityEditInstructions.trim(),
         dueAt:activityEditDueAt?new Date(activityEditDueAt).toISOString():null,
-        questions:activityEditItems.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null,notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[]})),
+        questions:activityEditItems.map(item=>({
+          prompt:item.prompt.trim(),context:item.context.trim()||null,answer_type:item.answer_type,
+          answer_options:item.answer_options,expected_answer:item.expected_answer.trim()||null,
+          notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[],
+        })),
       });
       setActivityEditor(null);
       invalidateCachedQueries("admin:activities:builder");
@@ -319,7 +527,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
   }
   async function createActivity(event:FormEvent<HTMLFormElement>){
     event.preventDefault();if(!moduleId)return;
-    if(items.some(item=>!item.prompt.trim())){notify("Preencha o enunciado de todas as perguntas.","warning");return;}
+    if(items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))){notify("Preencha os enunciados e configure as alternativas ou associações de cada questão.","warning");return;}
     setCreating(true);
     try{
       await createModuleActivity({
@@ -327,9 +535,13 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         title:title.trim(),
         instructions:instructions.trim(),
         dueAt:dueAt?new Date(dueAt).toISOString():null,
-        questions:items.map(item=>({prompt:item.prompt.trim(),expected_answer:item.expected_answer.trim()||null})),
+        questions:items.map(item=>({
+          prompt:item.prompt.trim(),context:item.context.trim()||null,answer_type:item.answer_type,
+          answer_options:item.answer_options,expected_answer:item.expected_answer.trim()||null,
+          notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[],
+        })),
       });
-      setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([{prompt:"",expected_answer:""}]);
+      setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([createEmptyDraftItem()]);
       invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");
       await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);
       notify("Atividade salva no módulo. Agora selecione a turma e use “Liberar selecionadas” para disponibilizá-la ao aluno.","success");
@@ -393,10 +605,38 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     }
   }
   async function publish(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!selected||!feedback.trim())return;setSaving(true);
+    event.preventDefault();
+    if(!selected||!selectedActivity)return;
+    const questions=selectedActivity.activity_items??[];
+    const currentKeys=currentResponseAnswers;
+    const payload:ActivityItemEvaluationFeedback[]=[];
+    for(const item of questions){
+      const alreadyCorrect=selected.attempt_number>1
+        && !Object.prototype.hasOwnProperty.call(currentKeys,item.id)
+        && previousItemFeedbackById.get(item.id)?.result==="correct";
+      if(alreadyCorrect){
+        const previous=previousItemFeedbackById.get(item.id)!;
+        payload.push({activity_item_id:item.id,result:"correct",feedback:previous.feedback??""});
+        continue;
+      }
+      const itemResult=itemResults[item.id];
+      if(itemResult!=="correct"&&itemResult!=="needs_revision"){
+        notify("Marque cada questão como correta ou precisa revisar.","warning");
+        return;
+      }
+      payload.push({activity_item_id:item.id,result:itemResult,feedback:(itemComments[item.id]??"").trim()});
+    }
+    if(payload.length!==questions.length){
+      notify("Não foi possível montar a correção completa desta atividade.","error");
+      return;
+    }
+    setSaving(true);
     try{
-      await publishTeacherEvaluation(selected.id,result,feedback.trim());
-      setSelected(null);setFeedback("");invalidateCachedQueries("home:dashboard:");await refetch();notify("Correção enviada. O aluno receberá uma notificação.","success");
+      await publishTeacherEvaluation(selected.id,feedback.trim(),payload);
+      setSelected(null);setFeedback("");setItemResults({});setItemComments({});
+      invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("student:learning:");
+      await refetch();
+      notify("Correção por questão enviada. O aluno será avisado e só precisará refazer os itens marcados para revisão.","success");
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
   const sectionMeta = activitySectionMeta[section];
@@ -573,18 +813,14 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         <FormField label="Prazo" htmlFor="activity-due" optional>
           <input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
         </FormField>
-        <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,{prompt:"",expected_answer:""}]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
-        {items.map((item,index)=><article className="activity-item-editor" key={index}>
-          <div className="activity-item-editor__top"><strong>Pergunta {index+1}</strong>{items.length>1?<button className="text-button text-button--danger" type="button" onClick={()=>setItems(v=>v.filter((_,i)=>i!==index))}>Remover</button>:null}</div>
-          <FormField label="Pergunta em inglês" htmlFor={`item-prompt-${index}`}>
-            <textarea id={`item-prompt-${index}`} rows={2} value={item.prompt} onChange={e=>updateItem(index,{prompt:e.target.value})} maxLength={2000} required placeholder="Ex.: What do you usually do after work?"/>
-          </FormField>
-          <FormField label="Resposta de referência" htmlFor={`item-answer-${index}`} optional hint="Visível apenas para o professor.">
-            <textarea id={`item-answer-${index}`} rows={2} value={item.expected_answer} onChange={e=>updateItem(index,{expected_answer:e.target.value})} maxLength={4000} placeholder="Ex.: I usually go to the gym or cook dinner."/>
-          </FormField>
-        </article>)}
+        <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,createEmptyDraftItem()]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
+        {items.map((item,index)=><QuestionEditorCard
+          key={index} item={item} index={index} prefix="activity-new" 
+          onChange={patch=>updateItem(index,patch)}
+          onRemove={items.length>1?()=>setItems(current=>current.filter((_,i)=>i!==index)):undefined}
+        />)}
         <p className="form-hint">A atividade pertence ao módulo, não a uma turma. Depois, vincule o módulo às turmas e libere o conteúdo em lotes de até quatro atividades.</p>
-        <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.modules.length||!moduleId||!title.trim()||items.some(item=>!item.prompt.trim())}>Salvar atividade</Button>
+        <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.modules.length||!moduleId||!title.trim()||items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))}>Salvar atividade</Button>
         {!builderLoading&&!builderData?.modules.length?<p className="form-hint">Cadastre um módulo antes de criar atividades.</p>:null}
         </form>
       </details>
@@ -608,7 +844,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
         {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-check-circle":"fa-inbox"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="reviewed"?"Nenhuma correção enviada":"Nenhuma resposta recebida"} description={queueTab==="pending"?"As respostas recebidas dos alunos aparecerão aqui.":queueTab==="reviewed"?"As devolutivas publicadas ficam disponíveis aqui para consulta durante e depois das aulas.":"As respostas dos alunos aparecerão aqui para consulta e correção."}/>:
         <div className="student-list">{queueRows.map(r=>{
           const published=r.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at));
-          return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>{setSelected(r);setFeedback(published?.feedback??"");setResult(published?.result??"review")}}>
+          return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>selectResponse(r)}>
             <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
           </button>;
         })}</div>}
@@ -743,7 +979,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
     </div>
     {activityEditor?<Modal
       title={activityEditorReadOnly?"Visualizar atividade":"Editar atividade"}
-      description={activityEditorReadOnly?"Esta atividade já foi liberada para uma turma. O conteúdo fica bloqueado para preservar as respostas e o histórico.":"Revise o título, as orientações, as questões e o gabarito antes de liberar aos alunos."}
+      description={activityEditorReadOnly?"Esta atividade já foi liberada e possui histórico. Duplique-a para criar uma nova versão editável sem alterar as respostas existentes.":"Revise o título, as orientações, os formatos de resposta e o gabarito antes de liberar aos alunos."}
       eyebrow="CONTEÚDO DO MÓDULO"
       icon="fa-clipboard-list"
       className="activity-editor-modal"
@@ -751,7 +987,7 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       closeOnBackdrop={!activityEditorSaving}
       footer={<>
         <Button type="button" variant="secondary" disabled={activityEditorSaving} onClick={()=>setActivityEditor(null)}>Fechar</Button>
-        {!activityEditorReadOnly?<Button type="submit" form="module-activity-editor-form" isLoading={activityEditorSaving} loadingLabel="Salvando...">Salvar alterações</Button>:null}
+        {activityEditorReadOnly?<Button type="button" isLoading={activityEditorSaving} loadingLabel="Criando cópia..." onClick={()=>void duplicateActivityForEditing()}>Duplicar para editar</Button>:<Button type="submit" form="module-activity-editor-form" isLoading={activityEditorSaving} loadingLabel="Salvando...">Salvar alterações</Button>}
       </>}
     >
       {activityEditorReadOnly?<div className="activity-editor-lock"><i className="fa-solid fa-lock" aria-hidden="true"/> Conteúdo somente para consulta. Depois da primeira liberação, a edição fica bloqueada para não alterar atividades já respondidas ou em andamento.</div>:null}
@@ -770,22 +1006,13 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
             <strong>Questões e respostas de referência</strong>
             <small>{activityEditItems.length} questão(ões)</small>
           </div>
-          {activityEditItems.map((item,index)=><article className="activity-editor-question" key={activityEditor.id+"-"+index}>
-            <div className="activity-editor-question__heading">
-              <strong>Questão {index+1}</strong>
-              {!activityEditorReadOnly&&activityEditItems.length>1?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={()=>setActivityEditItems(current=>current.filter((_,i)=>i!==index))}>Remover</Button>:null}
-            </div>
-            <FormField label="Enunciado" htmlFor={"activity-edit-prompt-"+index}>
-              <textarea id={"activity-edit-prompt-"+index} rows={3} value={item.prompt} onChange={event=>updateActivityEditItem(index,{prompt:event.target.value})} maxLength={2000} required disabled={activityEditorReadOnly}/>
-            </FormField>
-            <FormField label="Resposta de referência" htmlFor={"activity-edit-answer-"+index} optional hint="Fica visível somente para o professor.">
-              <textarea id={"activity-edit-answer-"+index} rows={2} value={item.expected_answer} onChange={event=>updateActivityEditItem(index,{expected_answer:event.target.value})} maxLength={4000} disabled={activityEditorReadOnly}/>
-            </FormField>
-            <FormField label="Observação para correção" htmlFor={"activity-edit-notes-"+index} optional>
-              <textarea id={"activity-edit-notes-"+index} rows={2} value={item.notes??""} onChange={event=>updateActivityEditItem(index,{notes:event.target.value})} maxLength={2000} disabled={activityEditorReadOnly}/>
-            </FormField>
-          </article>)}
-          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,{prompt:"",expected_answer:"",notes:"",alternate_answers:[]}]:current)} disabled={activityEditItems.length>=30}>
+          {activityEditItems.map((item,index)=><QuestionEditorCard
+            key={activityEditor.id+"-"+index} item={item} index={index} prefix="activity-edit"
+            editorStyle readOnly={activityEditorReadOnly}
+            onChange={patch=>updateActivityEditItem(index,patch)}
+            onRemove={!activityEditorReadOnly&&activityEditItems.length>1?()=>setActivityEditItems(current=>current.filter((_,i)=>i!==index)):undefined}
+          />)}
+          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,createEmptyDraftItem()]:current)} disabled={activityEditItems.length>=30}>
             <i className="fa-solid fa-plus" aria-hidden="true"/> Adicionar questão
           </Button>:null}
         </div>
@@ -860,21 +1087,97 @@ export function ActivitiesPage({ section, onBack }: ActivitiesPageProps){
       className="evaluation-modal"
     >
       <p>{selectedActivity?.instructions}</p>
-      <div className="activity-answer-review">{(selectedActivity?.activity_items??[]).map((item,index)=>{const answer=answersFrom(selected.response_text)[item.id];return <article className="student-answer" key={item.id}><span>PERGUNTA {index+1}</span><strong>{item.prompt}</strong>{item.context?<small>{item.context}</small>:null}<p><b>Resposta do aluno:</b> {answer??"Não respondido"}</p>{relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {relationOne(item.answer_key)?.expected_answer}</p>:null}{relationOne(item.answer_key)?.notes?<small>Critério: {relationOne(item.answer_key)?.notes}</small>:null}</article>})}</div>
-      {selectedEvaluation?<div className="student-feedback"><strong>Feedback já enviado ao aluno</strong><span className="status-pill status-pill--active">{selectedEvaluation.result==="correct"?"Correto":selectedEvaluation.result==="almost"?"Quase lá":"Precisa revisar"}</span><p>{selectedEvaluation.feedback}</p><small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small></div>:<>
+      {selectedEvaluation&&!selectedEvaluation.item_feedback.length?<div className="student-feedback">
+        <strong>Correção anterior</strong>
+        <p>Esta devolutiva foi publicada antes da correção por questão. O histórico geral foi preservado.</p>
+        {selectedEvaluation.feedback?<p>{selectedEvaluation.feedback}</p>:null}
+      </div>:null}
+      <div className="activity-answer-review">
+        {(selectedActivity?.activity_items??[]).map((item,index)=>{
+          const answer=currentResponseAnswers[item.id];
+          const previousAnswer=previousResponseAnswers[item.id];
+          const currentEvaluation=selectedItemFeedbackById.get(item.id);
+          const previousItemFeedback=previousItemFeedbackById.get(item.id);
+          const hasCurrentAnswer=Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id);
+          const lockedCorrect=!selectedEvaluation&&selected.attempt_number>1&&!hasCurrentAnswer&&previousItemFeedback?.result==="correct";
+          const displayedAnswer=hasCurrentAnswer?answer:lockedCorrect?previousAnswer:answer;
+          return <article className={lockedCorrect?"student-answer student-answer--locked":"student-answer student-answer--review"} key={item.id}>
+            <span>PERGUNTA {index+1}</span>
+            <strong>{item.prompt}</strong>
+            {item.context?<small>{item.context}</small>:null}
+            <p><b>Resposta do aluno:</b> {displayedAnswer===undefined?"Não respondido":formatAnswerValue(displayedAnswer)}</p>
+            {relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {formatExpectedAnswer(relationOne(item.answer_key)?.expected_answer??"")}</p>:null}
+            {selectedEvaluation?(
+              currentEvaluation?<div className="activity-item-evaluation-result">
+                <span className={currentEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
+                  {currentEvaluation.result==="correct"?"Correto":"Precisa revisar"}
+                </span>
+                {currentEvaluation.feedback?<p>{currentEvaluation.feedback}</p>:null}
+              </div>:null
+            ):lockedCorrect?(
+              <div className="activity-item-evaluation-result">
+                <span className="status-pill status-pill--active">Correto — resposta mantida</span>
+                {previousItemFeedback?.feedback?<p>{previousItemFeedback.feedback}</p>:null}
+              </div>
+            ):(
+              <>
+                {previousItemFeedback?.result==="needs_revision"?<div className="activity-item-prior-feedback">
+                  <small>Orientação da correção anterior</small>
+                  <p>{previousItemFeedback.feedback||"Revise esta resposta e tente novamente."}</p>
+                </div>:null}
+                <div className="activity-item-evaluation-controls" role="group" aria-label={"Correção da questão "+(index+1)}>
+                  <button type="button"
+                    className={itemResults[item.id]==="correct"?"activity-item-evaluation-choice is-selected is-correct":"activity-item-evaluation-choice"}
+                    aria-pressed={itemResults[item.id]==="correct"}
+                    onClick={()=>setItemResults(old=>({...old,[item.id]:"correct"}))}>
+                    <i className="fa-solid fa-check" aria-hidden="true"/> Correto
+                  </button>
+                  <button type="button"
+                    className={itemResults[item.id]==="needs_revision"?"activity-item-evaluation-choice is-selected is-review":"activity-item-evaluation-choice"}
+                    aria-pressed={itemResults[item.id]==="needs_revision"}
+                    onClick={()=>setItemResults(old=>({...old,[item.id]:"needs_revision"}))}>
+                    <i className="fa-solid fa-pen" aria-hidden="true"/> Precisa revisar
+                  </button>
+                </div>
+                <FormField label="Comentário desta questão" htmlFor={"item-feedback-"+item.id} optional>
+                  <textarea id={"item-feedback-"+item.id} rows={2} value={itemComments[item.id]??""}
+                    onChange={event=>setItemComments(old=>({...old,[item.id]:event.target.value}))}
+                    maxLength={2000} placeholder="Explique o que precisa ser ajustado ou reforce o acerto."/>
+                </FormField>
+              </>
+            )}
+          </article>;
+        })}
+      </div>
+      {selectedEvaluation?(
+        <div className="student-feedback">
+          <strong>Correção publicada</strong>
+          <span className={selectedEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
+            {selectedEvaluation.result==="correct"?"Todas as questões corretas":"Há questões para revisar"}
+          </span>
+          {selectedEvaluation.feedback?<p>{selectedEvaluation.feedback}</p>:null}
+          <small>Publicado em {new Date(selectedEvaluation.published_at??selectedEvaluation.created_at).toLocaleString("pt-BR")}</small>
+        </div>
+      ):(
         <form className="evaluation-form" onSubmit={publish}>
-          <FormField label="Resultado" htmlFor="evaluation-result">
-            <select id="evaluation-result" value={result} onChange={e=>setResult(e.target.value)}><option value="correct">Correto</option><option value="almost">Quase lá</option><option value="review">Precisa revisar</option></select>
+          <FormField label="Observação geral para o aluno" htmlFor="evaluation-feedback" optional>
+            <textarea id="evaluation-feedback" rows={3} value={feedback} onChange={event=>setFeedback(event.target.value)}
+              maxLength={2000} placeholder="Uma orientação geral para complementar os comentários de cada questão."/>
           </FormField>
-          <FormField label="Feedback para o aluno" htmlFor="evaluation-feedback">
-            <textarea id="evaluation-feedback" rows={6} value={feedback} onChange={e=>setFeedback(e.target.value)} required maxLength={6000}/>
-          </FormField>
+          <div className="evaluation-form__progress">
+            {Object.keys(itemResults).filter(id=>itemResults[id]).length} de {(selectedActivity?.activity_items??[]).filter(item=>
+              !(selected.attempt_number>1&&!Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id)&&previousItemFeedbackById.get(item.id)?.result==="correct")
+            ).length} questões corrigidas
+          </div>
           <div className="modal-actions">
             <Button type="button" variant="ghost" onClick={()=>setSelected(null)}>Fechar</Button>
-            <Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={!feedback.trim()}>Enviar correção</Button>
+            <Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={(selectedActivity?.activity_items??[]).some(item=>
+              !(selected.attempt_number>1&&!Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id)&&previousItemFeedbackById.get(item.id)?.result==="correct")
+              && !itemResults[item.id]
+            )}>Enviar correção</Button>
           </div>
         </form>
-      </>}
+      )}
     </Modal>:null}
   </section>;
 }

@@ -4,18 +4,25 @@ export function relationOne<T>(value: Relation<T>): T | undefined {
   return Array.isArray(value) ? value[0] : value ?? undefined;
 }
 
-export function parseAnswerMap(value: string): Record<string, string> {
+export function parseAnswerMap(value: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(value);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return Object.fromEntries(
-        Object.entries(parsed).map(([key, answer]) => [key, String(answer ?? "")]),
-      );
+      return parsed as Record<string, unknown>;
     }
   } catch {
     // Older submissions may contain plain text instead of JSON.
   }
   return {};
+}
+
+export function formatAnswerValue(value: unknown): string {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([left, right]) => left + " → " + String(right ?? ""))
+      .join(" · ");
+  }
+  return String(value ?? "");
 }
 
 export function formatModuleNumber(position: number): string {

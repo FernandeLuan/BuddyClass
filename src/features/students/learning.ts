@@ -1,12 +1,21 @@
 import { supabase } from "../../lib/supabase";
 import { relationOne } from "../shared/domain";
 
-export type StudentLearningItem = { id:string; activity_id:string; prompt:string; context:string|null; position:number };
+export type StudentLearningAnswerType = "written" | "fill_blank" | "multiple_choice" | "matching";
+export type StudentLearningAnswerOptions = { choices?: string[]; left_items?: string[]; right_items?: string[] };
+export type StudentLearningItem = {
+  id:string; activity_id:string; prompt:string; context:string|null; position:number;
+  answer_type:StudentLearningAnswerType; answer_options:StudentLearningAnswerOptions;
+};
 export type StudentLearningResponse = {
   id:string; enrollment_id:string; activity_id:string; response_text:string; attempt_number:number; submitted_at:string;
 };
+export type StudentLearningItemFeedback = {
+  activity_item_id:string; result:"correct"|"needs_revision"; feedback:string;
+};
 export type StudentLearningEvaluation = {
   id:string; response_id:string; result:string; feedback:string; published_at:string; created_at:string;
+  item_feedback:StudentLearningItemFeedback[];
 };
 export type StudentLearningActivity = {
   id:string; title:string; instructions:string; due_at:string|null; module_id:string;
@@ -78,7 +87,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!enrollmentIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
 
   const [itemsQuery,responsesQuery]=await Promise.all([
-    client.from("activity_items").select("id,activity_id,prompt,context,position")
+    client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
       .in("activity_id",eligibleActivityIds).order("position"),
     client.from("student_responses")
       .select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
@@ -94,13 +103,34 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
       .in("response_id",responseIds).not("published_at","is",null).order("created_at",{ascending:false})
     : {data:[],error:null};
   if(evaluationsQuery.error)throw evaluationsQuery.error;
+  const evaluationRows=evaluationsQuery.data??[];
+  const evaluationIds=evaluationRows.map(evaluation=>evaluation.id);
+  const itemFeedbackQuery=evaluationIds.length
+    ? await client.from("activity_evaluation_item_feedback")
+      .select("evaluation_attempt_id,activity_item_id,result,feedback")
+      .in("evaluation_attempt_id",evaluationIds)
+    : {data:[],error:null};
+  if(itemFeedbackQuery.error)throw itemFeedbackQuery.error;
+  const itemFeedbackByEvaluation=new Map<string,StudentLearningItemFeedback[]>();
+  for(const row of itemFeedbackQuery.data??[]){
+    const current=itemFeedbackByEvaluation.get(row.evaluation_attempt_id)??[];
+    current.push({
+      activity_item_id:row.activity_item_id,
+      result:row.result as "correct"|"needs_revision",
+      feedback:row.feedback??"",
+    });
+    itemFeedbackByEvaluation.set(row.evaluation_attempt_id,current);
+  }
 
   return {
     enrollments:activeEnrollments,
     activities:eligibleActivities,
     items:(itemsQuery.data??[]) as StudentLearningItem[],
     responses:responseRows,
-    evaluations:(evaluationsQuery.data??[]) as StudentLearningEvaluation[],
+    evaluations:evaluationRows.map(evaluation=>({
+      ...evaluation,
+      item_feedback:itemFeedbackByEvaluation.get(evaluation.id)??[],
+    })) as StudentLearningEvaluation[],
     moduleReleases,
   };
 }
