@@ -76,6 +76,8 @@ jobs:
           if [[ "$QA_OPERATION" != "cleanup" ]]; then
             test -n "$QA_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD."; exit 1; }
             test -n "$QA_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD."; exit 1; }
+            [[ ${#QA_ADMIN_PASSWORD} -ge 12 ]] || { echo "QA_ADMIN_PASSWORD must contain at least 12 characters."; exit 1; }
+            [[ ${#QA_STUDENT_PASSWORD} -ge 12 ]] || { echo "QA_STUDENT_PASSWORD must contain at least 12 characters."; exit 1; }
           fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
