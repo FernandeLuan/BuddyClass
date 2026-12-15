@@ -4,7 +4,7 @@ import { useCachedQuery } from "../../../../lib/queryCache";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentFinanceData, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
+import { getStudentFinanceData, type BillingSchedule, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
 
 type StudentChargeFilter = "all" | "pending" | "overdue" | "paid";
 function formatMoney(value: number, currency: string) {
