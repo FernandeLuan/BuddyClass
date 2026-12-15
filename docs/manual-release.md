@@ -14,7 +14,7 @@ Os workflows GitHub de deploy e migrations foram alterados para aceitar somente 
 
 ## 1. Preparar o código
 
-Depois de revisar a PR #41, faça o merge para `main). Baixe a branch `main` ou clone o repositório privado:
+Depois de revisar a PR #41, faça o merge para `main`. Baixe a branch `main` ou clone o repositório privado:
 
 ```bash
 git clone https://github.com/FernandeLuan/BuddyClass.git
