@@ -10,7 +10,7 @@ export async function getStudentDirectory(): Promise<StudentDirectoryData> {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
   const [studentQuery, classQuery] = await Promise.all([
     supabase.from("student_profiles")
-      .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,email,role)")
+      .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,email,phone,role)")
       .eq("profile.role", "student").order("entry_date", { ascending: false }),
     supabase.from("classes").select("id,name").order("name"),
   ]);
@@ -70,5 +70,23 @@ export async function updateStudentAccountStatus(
   const { error } = await supabase.from("student_profiles")
     .update({ account_status: accountStatus })
     .eq("profile_id", profileId);
+  if (error) throw error;
+}
+
+export async function updateStudentDetails(
+  profileId: string,
+  input: { fullName: string; phone: string | null },
+): Promise<void> {
+  if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+  const fullName = input.fullName.trim();
+  if (fullName.length < 2 || fullName.length > 160) {
+    throw new Error("O nome completo deve ter entre 2 e 160 caracteres.");
+  }
+  if (input.phone && input.phone.length > 30) {
+    throw new Error("O telefone deve ter no máximo 30 caracteres.");
+  }
+  const { error } = await supabase.from("profiles")
+    .update({ full_name: fullName, phone: input.phone?.trim() || null })
+    .eq("id", profileId);
   if (error) throw error;
 }

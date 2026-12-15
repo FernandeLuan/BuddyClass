@@ -9,7 +9,7 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentDirectory, inviteStudent, updateStudentAccountStatus, type StudentDirectoryData } from "../../../../features/students/data";
+import { getStudentDirectory, inviteStudent, updateStudentAccountStatus, updateStudentDetails, type StudentDirectoryData } from "../../../../features/students/data";
 import { filterStudentDirectory } from "../../../../features/shared/domain";
 
 export function StudentsPage() {
@@ -33,6 +33,10 @@ export function StudentsPage() {
   const [saving, setSaving] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(null);
+  const [editingStudent, setEditingStudent] = useState(false);
+  const [editFullName, setEditFullName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [savingStudentEdit, setSavingStudentEdit] = useState(false);
   const { notify } = useFeedback();
 
   const loadError = queryError
@@ -112,6 +116,47 @@ export function StudentsPage() {
       notify(describeSupabaseError("Atualização do acesso do aluno", cause), "error");
     } finally {
       setUpdatingStudentId(null);
+    }
+  }
+
+  function openStudentEditor(row: StudentRow) {
+    setEditFullName(row.profile?.full_name ?? "");
+    setEditPhone(row.profile?.phone ?? "");
+    setEditingStudent(true);
+  }
+
+  async function saveStudentDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedStudent || savingStudentEdit) return;
+    setSavingStudentEdit(true);
+    try {
+      const fullNameValue = editFullName.trim();
+      const phoneValue = editPhone.trim() || null;
+      await updateStudentDetails(selectedStudent.profile_id, {
+        fullName: fullNameValue,
+        phone: phoneValue,
+      });
+      const updated: StudentRow = {
+        ...selectedStudent,
+        profile: {
+          full_name: fullNameValue,
+          email: selectedStudent.profile?.email ?? null,
+          phone: phoneValue,
+        },
+      };
+      setSelectedStudent(updated);
+      setEditingStudent(false);
+      invalidateCachedQueries("students:list");
+      invalidateCachedQueries("classes:detail:");
+      invalidateCachedQueries("home:dashboard:");
+      invalidateCachedQueries("admin:finance");
+      invalidateCachedQueries("admin:activities:responses");
+      await refetch();
+      notify("Cadastro do aluno atualizado.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Edição do cadastro do aluno", cause), "error");
+    } finally {
+      setSavingStudentEdit(false);
     }
   }
 
@@ -270,23 +315,62 @@ export function StudentsPage() {
             <>
               <Button
                 type="button"
+                variant="secondary"
+                disabled={updatingStudentId !== null || savingStudentEdit}
+                onClick={() => openStudentEditor(selectedStudent)}
+              >
+                <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cadastro
+              </Button>
+              <Button
+                type="button"
                 variant={selectedStudent.account_status === "inactive" ? "primary" : "danger"}
                 isLoading={updatingStudentId === selectedStudent.profile_id}
                 loadingLabel="Atualizando..."
-                disabled={updatingStudentId !== null}
+                disabled={updatingStudentId !== null || savingStudentEdit}
                 onClick={() => void changeStudentStatus(selectedStudent)}
               >
                 {selectedStudent.account_status === "active" ? "Inativar acesso" : selectedStudent.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setSelectedStudent(null)} disabled={updatingStudentId !== null}>Cancelar</Button>
+              <Button type="button" variant="secondary" onClick={() => setSelectedStudent(null)} disabled={updatingStudentId !== null || savingStudentEdit}>Fechar</Button>
             </>
           }
         >
           <div className="directory-detail">
             <div><span>E-mail</span><strong>{selectedStudent.profile?.email ?? "Não informado"}</strong></div>
+            <div><span>Telefone</span><strong>{selectedStudent.profile?.phone || "Não informado"}</strong></div>
             <div><span>Status do acesso</span><strong>{selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo"}</strong></div>
             <div><span>Cadastro desde</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
           </div>
+        </Modal>
+      ) : null}
+
+      {editingStudent && selectedStudent ? (
+        <Modal
+          title="Editar cadastro"
+          description="Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e não pode ser alterado por este formulário."
+          eyebrow="ALUNOS"
+          icon="fa-user-pen"
+          className="directory-create-modal"
+          onClose={() => { if (!savingStudentEdit) setEditingStudent(false); }}
+          closeOnBackdrop={!savingStudentEdit}
+          footer={
+            <>
+              <Button type="button" variant="secondary" onClick={() => setEditingStudent(false)} disabled={savingStudentEdit}>Cancelar</Button>
+              <Button type="submit" form="edit-student-form" isLoading={savingStudentEdit} loadingLabel="Salvando...">Salvar alterações</Button>
+            </>
+          }
+        >
+          <form id="edit-student-form" className="modal-form" onSubmit={saveStudentDetails}>
+            <FormField label="Nome completo" htmlFor="student-edit-full-name">
+              <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+            </FormField>
+            <FormField label="E-mail de acesso" htmlFor="student-edit-email" hint="Para alterar o e-mail de login, é necessário um fluxo seguro de atualização da conta.">
+              <input id="student-edit-email" type="email" value={selectedStudent.profile?.email ?? ""} disabled/>
+            </FormField>
+            <FormField label="Telefone" htmlFor="student-edit-phone" optional>
+              <input id="student-edit-phone" type="tel" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
+            </FormField>
+          </form>
         </Modal>
       ) : null}
 

@@ -7,7 +7,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
+import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
@@ -58,6 +58,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const [linkModulesOpen, setLinkModulesOpen] = useState(false);
   const [selectedModuleIds, setSelectedModuleIds] = useState<string[]>([]);
   const [linkingStudents, setLinkingStudents] = useState(false);
+  const [removingStudentId, setRemovingStudentId] = useState<string | null>(null);
   const [addStudentsOpen, setAddStudentsOpen] = useState(false);
   const [selectedStudentIds, setSelectedStudentIds] = useState<string[]>([]);
   const [studentSearch, setStudentSearch] = useState("");
@@ -298,6 +299,31 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     }
   }
 
+  async function removeStudentFromSelectedClass(student: ClassDetail["students"][number]) {
+    if (!selectedClass || student.status !== "active" || removingStudentId) return;
+    const accepted = await confirm({
+      title: "Remover aluno da turma?",
+      description: student.full_name + " deixará de ter acesso aos conteúdos e encontros desta turma. O histórico de aulas, respostas e avaliações será preservado.",
+      confirmLabel: "Remover aluno",
+      tone: "warning",
+      icon: "fa-user-minus",
+    });
+    if (!accepted) return;
+    setRemovingStudentId(student.student_id);
+    try {
+      await removeStudentFromClass(selectedClass.id, student.student_id);
+      invalidateCachedQueries("classes:detail:" + selectedClass.id);
+      invalidateCachedQueries("home:dashboard:");
+      invalidateCachedQueries("admin:activities:responses");
+      await refetchDetail();
+      notify("Aluno removido da turma. O histórico foi preservado.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Remoção do aluno da turma", cause), "error");
+    } finally {
+      setRemovingStudentId(null);
+    }
+  }
+
   function openLinkModules() {
     setSelectedModuleIds([]);
     setLinkModulesOpen(true);
@@ -501,6 +527,20 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                         <span className="class-roster-row__avatar">{student.full_name.slice(0, 1).toUpperCase()}</span>
                         <strong>{student.full_name}</strong>
                         <span className={"status-pill " + (student.status === "active" ? "status-pill--active" : "")}>{enrollmentStatusLabel(student.status)}</span>
+                        {student.status === "active" ? (
+                          <button
+                            type="button"
+                            className="class-module-chip__remove"
+                            aria-label={"Remover " + student.full_name + " da turma"}
+                            title="Remover aluno da turma"
+                            disabled={removingStudentId !== null}
+                            onClick={() => void removeStudentFromSelectedClass(student)}
+                          >
+                            {removingStudentId === student.student_id
+                              ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
+                              : <i className="fa-solid fa-user-minus" aria-hidden="true"/>}
+                          </button>
+                        ) : <span aria-hidden="true"/>}
                       </div>
                     ))}
                   </div>

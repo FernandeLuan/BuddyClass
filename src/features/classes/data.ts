@@ -158,6 +158,18 @@ export async function enrollStudentsInClass(classId: string, studentIds: string[
   if (error) throw error;
 }
 
+export async function removeStudentFromClass(classId: string, studentId: string): Promise<void> {
+  const { data, error } = await requireSupabase().from("enrollments")
+    .update({ status: "withdrawn", ended_at: new Date().toISOString() })
+    .eq("class_id", classId)
+    .eq("student_id", studentId)
+    .eq("status", "active")
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("A matrícula não está ativa ou já foi removida.");
+}
+
 export async function linkModulesToClass(
   classId: string,
   modules: { module_id: string; position: number }[],
