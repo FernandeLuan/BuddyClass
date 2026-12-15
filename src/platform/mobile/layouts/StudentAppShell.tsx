@@ -3,7 +3,8 @@ import { studentNavigation } from "../../../app/navigation";
 import type { StudentPage } from "../../../app/types";
 import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHeader";
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
-import { NotificationCenter, type NotificationRow } from "../../../components/notifications/NotificationCenter";
+import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
+import type { NotificationRow } from "../../../features/notifications/data";
 
 type StudentAppShellProps = {
   userId: string;
