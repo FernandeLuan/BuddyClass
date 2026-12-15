@@ -39,8 +39,9 @@ jobs:
               echo "Invalid branch name in cleanup manifest: $branch"
               exit 1
             fi
-            read_ref="repos/$REPOSITORY/git/ref/heads/$branch"
-            delete_ref="repos/$REPOSITORY/git/refs/heads/$branch"
+            encoded_branch="${branch//\//%2F}"
+            read_ref="repos/$REPOSITORY/git/ref/heads/$encoded_branch"
+            delete_ref="repos/$REPOSITORY/git/refs/heads/$encoded_branch"
             if gh api "$read_ref" >/dev/null 2>&1; then
               gh api --method DELETE "$delete_ref"
               echo "Deleted stale branch: $branch"
