@@ -148,7 +148,7 @@ async function seed() {
     itemId = data.id;
   }
 
-  const answerKey = await findOne("activity_item_keys", { activity_item_id: itemId });
+  const answerKey = await findOne("activity_item_keys", { activity_item_id: itemId }, "activity_item_id");
   if (!answerKey) {
     const { error } = await client.from("activity_item_keys").insert({
       activity_item_id: itemId,
