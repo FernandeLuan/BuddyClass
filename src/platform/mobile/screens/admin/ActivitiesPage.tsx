@@ -9,8 +9,7 @@ import {
   getModuleActivityForEditing,
   getActivityResponsesData,
   publishTeacherEvaluation,
-  publishModuleActivitiesToClass,
-  releaseActivityBatch,
+  releaseActivitiesToClass,
   restoreActivityCourse,
   restoreActivityModule,
   updateActivityCourse,
@@ -61,7 +60,7 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   published: {
     eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
     title: "Atividades cadastradas",
-    description: "Consulte, edite e libere cada atividade para as turmas.",
+    description: "Consulte, edite e libere cada atividade individualmente para as turmas.",
   },
 };
 
@@ -194,7 +193,7 @@ type ActivitiesPageProps = {
 };
 
 export function ActivitiesPage({ section, onBack, focusResponseId = null }: ActivitiesPageProps){
-  // Activities belong to modules; each class receives them through its own release batches.
+  // Activities belong to modules; each class receives independent releases.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
     "admin:activities:builder",getActivityBuilderData,30000,section !== "responses",
   );
@@ -209,7 +208,9 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
   const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
   const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
-  const [creating,setCreating]=useState(false); const [creatingBatchKey,setCreatingBatchKey]=useState<string|null>(null); const [releasingBatchId,setReleasingBatchId]=useState<string|null>(null); const [batchSelection,setBatchSelection]=useState<Record<string,string[]>>({});
+  const [creating,setCreating]=useState(false);
+  const [publishingSelectionKey,setPublishingSelectionKey]=useState<string|null>(null);
+  const [releaseSelection,setReleaseSelection]=useState<Record<string,string[]>>({});
   const [selected,setSelected]=useState<ResponseRow|null>(null);
   const [feedback,setFeedback]=useState("");
   const [itemResults,setItemResults]=useState<Record<string,"correct"|"needs_revision">>({});
@@ -280,8 +281,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     return classRow&&moduleRow?[{mapping,classRow,moduleRow}]:[];
   });
   const hasPublicationActivities=publicationTargets.some(({moduleRow})=>(builderData?.activities??[]).some(activity=>activity.module_id===moduleRow.id));
-  const releasedBatchIds=new Set((builderData?.batches??[]).filter(batch=>batch.status==="released").map(batch=>batch.id));
-  const releasedActivityIds=new Set((builderData?.batchItems??[]).filter(item=>releasedBatchIds.has(item.batch_id)).map(item=>item.activity_id));
+  const releasedActivityIds=new Set((builderData?.releases??[]).map(release=>release.activity_id));
   function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   function updateActivityEditItem(index:number,patch:Partial<DraftItem>){
     setActivityEditItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item));
@@ -544,19 +544,22 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([createEmptyDraftItem()]);
       invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");
       await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);
-      notify("Atividade salva no módulo. Agora selecione a turma e use “Liberar selecionadas” para disponibilizá-la ao aluno.","success");
+      notify("Atividade salva no módulo. Ela ficará disponível para seleção e liberação individual por turma.","success");
     }catch(e){notify(describeSupabaseError("Criação da atividade",e),"error")}finally{setCreating(false)}
   }
-  function toggleBatchActivity(selectionKey:string,activityId:string){
-    setBatchSelection((current)=>{
+  function toggleReleaseActivity(selectionKey:string,activityId:string){
+    setReleaseSelection(current=>{
       const selectedIds=current[selectionKey]??[];
-      if(selectedIds.includes(activityId))return {...current,[selectionKey]:selectedIds.filter(id=>id!==activityId)};
-      if(selectedIds.length>=4){notify("Cada lote pode conter no máximo quatro atividades.","warning");return current;}
-      return {...current,[selectionKey]:[...selectedIds,activityId]};
+      return {
+        ...current,
+        [selectionKey]:selectedIds.includes(activityId)
+          ? selectedIds.filter(id=>id!==activityId)
+          : [...selectedIds,activityId],
+      };
     });
   }
   async function publishSelectedActivities(classId:string,moduleId:string,selectionKey:string){
-    if(creatingBatchKey)return;
+    if(publishingSelectionKey)return;
     const targetClass=builderData?.classes.find(item=>item.id===classId);
     if(!targetClass||!["active","planned"].includes(targetClass.status)){
       notify("Turmas pausadas ou encerradas não recebem novas atividades.","warning");return;
@@ -564,44 +567,22 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     if(builderData?.modules.find(module=>module.id===moduleId)?.archived_at){
       notify("Restaure o módulo antes de liberar atividades.","warning");return;
     }
-    const activityIds=batchSelection[selectionKey]??[];
-    if(!activityIds.length||activityIds.length>4)return;
-    setCreatingBatchKey(selectionKey);
+    const activityIds=releaseSelection[selectionKey]??[];
+    if(!activityIds.length)return;
+    setPublishingSelectionKey(selectionKey);
     try{
-      const released=await publishModuleActivitiesToClass(classId,moduleId,activityIds);
-      setBatchSelection(current=>({...current,[selectionKey]:[]}));
+      const result=await releaseActivitiesToClass(classId,moduleId,activityIds);
+      setReleaseSelection(current=>({...current,[selectionKey]:[]}));
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("student:learning:");
       invalidateCachedQueries("home:dashboard:");
       await refetchBuilder();
-      notify((released?.activity_count??activityIds.length)+" atividade(s) liberada(s) para "+targetClass.name+".","success");
+      const count=result?.released_count??activityIds.length;
+      notify(count+" atividade(s) liberada(s) individualmente para "+targetClass.name+".","success");
     }catch(cause){
       notify(describeSupabaseError("Liberação das atividades",cause),"error");
     }finally{
-      setCreatingBatchKey(null);
-    }
-  }
-  async function releaseBatch(batchId:string){
-    const targetBatch=builderData?.batches.find(batch=>batch.id===batchId);
-    const targetClass=targetBatch?builderData?.classes.find(item=>item.id===targetBatch.class_id):undefined;
-    if(targetClass&&!["active","planned"].includes(targetClass.status)){
-      notify("Turmas pausadas ou encerradas não recebem novas atividades.","warning");return;
-    }
-    if(targetBatch&&builderData?.modules.find(module=>module.id===targetBatch.module_id)?.archived_at){
-      notify("Restaure o módulo antes de liberar este lote.","warning");return;
-    }
-    setReleasingBatchId(batchId);
-    try{
-      const released=await releaseActivityBatch(batchId);
-      invalidateCachedQueries("student:learning:");
-      invalidateCachedQueries("home:dashboard:");
-      await refetchBuilder();
-      const summary=released as {batch_number?:number;activity_count?:number}|null;
-      notify("Lote "+(summary?.batch_number??"")+" liberado com "+(summary?.activity_count??0)+" atividade(s).","success");
-    }catch(cause){
-      notify(describeSupabaseError("Liberação do lote",cause),"error");
-    }finally{
-      setReleasingBatchId(null);
+      setPublishingSelectionKey(null);
     }
   }
   async function publish(event:FormEvent<HTMLFormElement>){
@@ -857,120 +838,108 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           <span className="activity-accordion__copy">
             <span className="section-heading__eyebrow">PUBLICAÇÃO PARA AS TURMAS</span>
             <strong>Atividades cadastradas</strong>
-            <small>Organize os lotes e libere o conteúdo para cada turma.</small>
+            <small>Escolha individualmente quais atividades cada turma poderá acessar.</small>
           </span>
           <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
         </summary>
         <section className="activity-accordion__body activity-accordion__body--release activity-release-board">
           {builderLoading ? <ListSkeleton rows={3}/> :
-            builderError ? <p className="inline-error" role="alert">{describeSupabaseError("Lotes de atividades",builderError)}</p> :
+            builderError ? <p className="inline-error" role="alert">{describeSupabaseError("Carregamento das liberações",builderError)}</p> :
             !builderData?.classModules.length ? (
               <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado às turmas" description="Abra Turmas, escolha um grupo e vincule os módulos que ele deve receber."/>
             ) : !publicationTargets.length ? (
               <EmptyState icon="fa-triangle-exclamation" title="Não encontramos vínculos válidos" description="Revise os módulos vinculados às turmas para continuar com a publicação."/>
             ) : !hasPublicationActivities ? (
-              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre a primeira atividade em Nova atividade. Depois, selecione a turma e libere o conteúdo diretamente."/>
+              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre as atividades no módulo. Depois, escolha quais serão liberadas para cada turma."/>
             ) : (
               <div className="activity-release-board__classes">
                 {publicationTargets.map(({classRow,moduleRow}) => {
                   const selectionKey=classRow.id+":"+moduleRow.id;
-                  const pairBatches=builderData.batches
-                    .filter((batch)=>batch.class_id===classRow.id&&batch.module_id===moduleRow.id)
-                    .sort((a,b)=>a.batch_number-b.batch_number);
-                  const nextDraftId=pairBatches.find((batch)=>batch.status==="draft")?.id;
-                  const pairBatchIds=new Set(pairBatches.map((batch)=>batch.id));
-                  const assignedActivityIds=new Set(
-                    builderData.batchItems.filter((item)=>pairBatchIds.has(item.batch_id)).map((item)=>item.activity_id)
-                  );
+                  const pairReleases=builderData.releases
+                    .filter(release=>release.class_id===classRow.id&&release.module_id===moduleRow.id)
+                    .sort((a,b)=>a.released_at.localeCompare(b.released_at));
+                  const releasedIds=new Set(pairReleases.map(release=>release.activity_id));
                   const moduleArchived=Boolean(moduleRow.archived_at);
-                  const moduleActivities=builderData.activities.filter((activity)=>activity.module_id===moduleRow.id);
-                  const availableActivities=moduleArchived?[]:moduleActivities.filter((activity)=>!assignedActivityIds.has(activity.id));
-                  const selectedIds=batchSelection[selectionKey]??[];
+                  const moduleActivities=builderData.activities
+                    .filter(activity=>activity.module_id===moduleRow.id)
+                    .sort((a,b)=>a.id.localeCompare(b.id));
+                  const availableActivities=moduleArchived?[]:moduleActivities.filter(activity=>!releasedIds.has(activity.id));
+                  const selectedIds=releaseSelection[selectionKey]??[];
+                  const canPublish=["active","planned"].includes(classRow.status)&&!moduleArchived;
                   return (
                     <section className="activity-class-group activity-module-group" key={selectionKey}>
                       <div className="activity-class-group__heading">
-                        <div><strong>{moduleTopic(moduleRow.title)||"Módulo "+formatModuleNumber(moduleRow.position)}</strong><small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {formatModuleNumber(moduleRow.position)}</small></div>
+                        <div>
+                          <strong>{moduleTopic(moduleRow.title)||"Módulo "+formatModuleNumber(moduleRow.position)}</strong>
+                          <small>{classRow.name} · {builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {formatModuleNumber(moduleRow.position)}</small>
+                        </div>
                         <span className={"status-pill status-pill--"+classRow.status}>Turma {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")} · {moduleActivities.length} atividade(s)</span>
                       </div>
-                      {pairBatches.length ? (
-                        <div className="activity-batch-list">
-                          {pairBatches.map((batch)=>{
-                            const batchActivities=builderData.batchItems
-                              .filter((item)=>item.batch_id===batch.id)
-                              .sort((a,b)=>a.position-b.position)
-                              .map((item)=>builderData.activities.find((activity)=>activity.id===item.activity_id))
-                              .filter((activity):activity is ActivityRow=>Boolean(activity));
-                            const isNextDraft=batch.status==="draft"&&batch.id===nextDraftId;
-                            return (
-                              <article className="activity-batch-card" key={batch.id}>
-                                <div className="activity-batch-card__header">
-                                  <div><strong>Lote {batch.batch_number}</strong><small>{batchActivities.length} de 4 atividades</small></div>
-                                  <span className={batch.status==="released"?"activity-batch-status is-released":"activity-batch-status is-draft"}>
-                                    {batch.status==="released"?"Liberado":"Rascunho"}
-                                  </span>
-                                </div>
-                                <div className="activity-batch-items">
-                                  {batchActivities.map((activity)=><div className="activity-batch-item activity-batch-item--managed" key={activity.id}>
-                                    <span>{activity.title}</span>
-                                    <small>{batch.status==="released"?"Liberada para esta turma":"Aguardando liberação"}</small>
-                                    <Button type="button" variant="ghost" className="activity-item-view-button"
-                                      onClick={()=>void openActivityEditor(activity)}
-                                      disabled={activityEditorLoadingId===activity.id}>
-                                      {activityEditorLoadingId===activity.id?"Abrindo...":"Ver atividade"}
-                                    </Button>
-                                  </div>)}
-                                </div>
-                                {batch.status==="draft" ? (
-                                  <button type="button" className="activity-batch-release" onClick={()=>void releaseBatch(batch.id)} disabled={!isNextDraft||!batchActivities.length||releasingBatchId!==null||moduleArchived}>
-                                    {moduleArchived?"Restaure o módulo para liberar":releasingBatchId===batch.id?"Liberando...":isNextDraft?"Liberar lote para a turma":"Libere o lote anterior primeiro"}
-                                  </button>
-                                ) : <small className="activity-batch-released-at">Disponível aos alunos{batch.released_at?" desde "+new Date(batch.released_at).toLocaleDateString("pt-BR"):""}.</small>}
-                              </article>
-                            );
+
+                      {pairReleases.length ? (
+                        <div className="activity-individual-release-list">
+                          <div className="activity-individual-release-list__heading">
+                            <strong>Já liberadas</strong>
+                            <small>{pairReleases.length} atividade(s) disponíveis para esta turma</small>
+                          </div>
+                          {pairReleases.map(release=>{
+                            const activity=moduleActivities.find(item=>item.id===release.activity_id);
+                            if(!activity)return null;
+                            return <div className="activity-individual-release-item" key={release.activity_id}>
+                              <span className="activity-individual-release-item__check" aria-hidden="true"><i className="fa-solid fa-check"/></span>
+                              <span className="activity-individual-release-item__copy">
+                                <strong>{activity.title}</strong>
+                                <small>Liberada em {new Date(release.released_at).toLocaleDateString("pt-BR")}</small>
+                              </span>
+                              <Button type="button" variant="ghost" className="activity-item-view-button"
+                                onClick={()=>void openActivityEditor(activity)}
+                                disabled={activityEditorLoadingId===activity.id}>
+                                {activityEditorLoadingId===activity.id?"Abrindo...":"Ver"}
+                              </Button>
+                            </div>;
                           })}
                         </div>
-                      ) : <p className="activity-batch-empty">Nenhum lote montado para esta turma.</p>}
+                      ) : null}
+
                       {availableActivities.length ? (
                         <div className="activity-module-picklist">
                           <div className="activity-module-picklist__heading">
-                            <strong>Conteúdo do módulo ainda não liberado nesta turma</strong>
-                            <small>Selecione até quatro atividades e libere todas de uma vez. Turmas planejadas também podem receber conteúdo.</small>
+                            <strong>Atividades ainda não liberadas</strong>
+                            <small>Marque as atividades que esta turma poderá acessar. A liberação só acontece após confirmar no botão abaixo.</small>
                           </div>
-                          {["active","planned"].includes(classRow.status) ? (
-                            <>
-                              {availableActivities.map((activity)=><div className="activity-module-pick" key={activity.id}>
-                                <input type="checkbox" checked={selectedIds.includes(activity.id)} disabled={!selectedIds.includes(activity.id)&&selectedIds.length>=4}
-                                  onChange={()=>toggleBatchActivity(selectionKey,activity.id)} aria-label={"Selecionar "+activity.title}/>
-                                <span><strong>{activity.title}</strong><small>{activity.active?"Já liberada em outra turma":"Pronta para liberar"}</small></span>
-                                <Button type="button" variant="ghost" className="activity-item-view-button"
-                                  onClick={()=>void openActivityEditor(activity)}
-                                  disabled={activityEditorLoadingId===activity.id}>
-                                  {activityEditorLoadingId===activity.id?"Abrindo...":releasedActivityIds.has(activity.id)?"Ver":"Editar"}
-                                </Button>
-                              </div>)}
+                          {availableActivities.map(activity=><label className="activity-module-pick" key={activity.id}>
+                            <input type="checkbox" checked={selectedIds.includes(activity.id)}
+                              disabled={!canPublish||publishingSelectionKey!==null}
+                              onChange={()=>toggleReleaseActivity(selectionKey,activity.id)}/>
+                            <span className="activity-module-pick__copy">
+                              <strong>{activity.title}</strong>
+                              <small>{activity.active?"Disponível no catálogo · ainda não liberada nesta turma":"Rascunho do módulo · pronta para primeira liberação"}</small>
+                            </span>
+                            <Button type="button" variant="ghost" className="activity-item-view-button"
+                              onClick={event=>{event.preventDefault();event.stopPropagation();void openActivityEditor(activity);}}
+                              disabled={activityEditorLoadingId===activity.id}>
+                              {activityEditorLoadingId===activity.id?"Abrindo...":releasedActivityIds.has(activity.id)?"Ver":"Editar"}
+                            </Button>
+                          </label>)}
+                          {canPublish ? (
+                            <div className="activity-individual-release-confirm">
+                              <span>{selectedIds.length} atividade(s) selecionada(s)</span>
                               <button type="button" className="activity-batch-release"
                                 onClick={()=>void publishSelectedActivities(classRow.id,moduleRow.id,selectionKey)}
-                                disabled={!selectedIds.length||creatingBatchKey!==null||moduleArchived}>
-                                {creatingBatchKey===selectionKey?"Liberando...":"Liberar selecionadas ("+selectedIds.length+"/4)"}
+                                disabled={!selectedIds.length||publishingSelectionKey!==null}>
+                                {publishingSelectionKey===selectionKey?"Liberando...":"Confirmar liberação"}
                               </button>
-                            </>
+                            </div>
                           ) : (
-                            <>
-                              <div className="activity-batch-items">
-                                {availableActivities.map(activity=><div className="activity-batch-item activity-batch-item--managed" key={activity.id}>
-                                  <span>{activity.title}</span><small>Turma {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")}</small>
-                                  <Button type="button" variant="ghost" className="activity-item-view-button" onClick={()=>void openActivityEditor(activity)}>Ver atividade</Button>
-                                </div>)}
-                              </div>
-                              <p className="activity-batch-empty">Esta turma está {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")}. Altere a situação para Planejada ou Ativa para liberar novas atividades.</p>
-                            </>
+                            <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":"Esta turma está "+classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")+". Altere a situação para Planejada ou Ativa para liberar atividades."}</p>
                           )}
                         </div>
-                      ) : <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar novos conteúdos.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram vinculadas a esta turma."}</p>}
+                      ) : (
+                        <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram liberadas para esta turma."}</p>
+                      )}
                     </section>
                   );
                 })}
-
               </div>
             )}
         </section>
