@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { supabase } from "../../../../lib/supabase";
 import type { StudentRow } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
@@ -10,7 +9,7 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentDirectory, type StudentDirectoryData } from "../../../../features/students/data";
+import { getStudentDirectory, inviteStudent, updateStudentAccountStatus, type StudentDirectoryData } from "../../../../features/students/data";
 import { filterStudentDirectory } from "../../../../features/shared/domain";
 
 export function StudentsPage() {
@@ -65,30 +64,15 @@ export function StudentsPage() {
 
   async function createStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || saving) return;
+    if (saving) return;
     setSaving(true);
     try {
-      const { data: result, error } = await supabase.functions.invoke("invite-student", {
-        body: {
-          full_name: fullName.trim(),
-          email: email.trim().toLowerCase(),
-          phone: phone.trim() || null,
-          class_id: classId || null,
-        },
+      const result = await inviteStudent({
+        fullName: fullName.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim() || null,
+        classId: classId || null,
       });
-      if (error) {
-        let message = error.message;
-        if (error.context instanceof Response) {
-          try {
-            const payload = await error.context.json() as { error?: string };
-            if (payload.error) message = payload.error;
-          } catch {
-            // Keep the original Functions error.
-          }
-        }
-        throw new Error(message);
-      }
-      if (result?.error) throw new Error(String(result.error));
       setCreateOpen(false);
       setFullName("");
       setEmail("");
@@ -106,7 +90,7 @@ export function StudentsPage() {
   }
 
   async function changeStudentStatus(row: StudentRow) {
-    if (!supabase || updatingStudentId) return;
+    if (updatingStudentId) return;
     const nextStatus = row.account_status === "inactive" ? "active" : "inactive";
     const studentName = row.profile?.full_name ?? "este aluno";
     const isActive = row.account_status === "active";
@@ -125,10 +109,7 @@ export function StudentsPage() {
     if (!confirmed) return;
     setUpdatingStudentId(row.profile_id);
     try {
-      const { error } = await supabase.from("student_profiles")
-        .update({ account_status: nextStatus })
-        .eq("profile_id", row.profile_id);
-      if (error) throw error;
+      await updateStudentAccountStatus(row.profile_id, nextStatus);
       invalidateCachedQueries("students:list");
       invalidateCachedQueries("home:dashboard:");
       await refetch();
