@@ -104,3 +104,4 @@ Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](d
 - [Runbook de QA](docs/qa-runbook.md)
 - [Governança do repositório](docs/repository-governance.md)
 - [Auditoria técnica](docs/STATUS-AUDIT.md)
+- [Auditoria de desempenho e segurança](docs/performance-audit.md)
