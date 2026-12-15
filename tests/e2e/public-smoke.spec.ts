@@ -23,11 +23,20 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
 
-    const heroCopy = await page.locator(".auth-login__hero-copy").boundingBox();
-    const mascot = await page.locator(".auth-login__mascot").boundingBox();
-    expect(heroCopy).not.toBeNull();
-    expect(mascot).not.toBeNull();
-    expect(heroCopy!.x + heroCopy!.width).toBeLessThanOrEqual(mascot!.x + 1);
+    for (const width of [360, 390, 760, 820, 950, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      const heroCopy = await page.locator(".auth-login__hero-copy").boundingBox();
+      const mascot = await page.locator(".auth-login__mascot").boundingBox();
+      expect(heroCopy, `Hero copy ausente em viewport de ${width}px`).not.toBeNull();
+      expect(mascot, `Mascote ausente em viewport de ${width}px`).not.toBeNull();
+      expect(
+        heroCopy!.x + heroCopy!.width,
+        `Título e mascote se sobrepõem em viewport de ${width}px`,
+      ).toBeLessThanOrEqual(mascot!.x + 1);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
