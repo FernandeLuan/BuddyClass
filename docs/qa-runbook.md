@@ -17,22 +17,21 @@ No GitHub → Settings → Secrets and variables → Actions, configure:
 
 | Secret | Finalidade |
 |---|---|
-| `SUPABASE_ACCESS_TOKEN` | Ler a chave secreta do projeto no início de cada seed de QA. |
-| `SUPABASE_PROJECT_ID` | Identificar o projeto Supabase. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave server-only do projeto Supabase, usada exclusivamente pelo seed/cleanup QA. |
 | `QA_ADMIN_PASSWORD` | Senha exclusiva de `qa-admin@buddyclass.test`, mínimo 12 caracteres. |
 | `QA_STUDENT_PASSWORD` | Senha exclusiva de `qa-student@buddyclass.test`, mínimo 12 caracteres. |
 | `SENTRY_DSN` | Opcional; ativa o monitoramento remoto higienizado. |
 
-O token de Management API precisa ter permissão de leitura para API Keys e API Key Secrets. A chave service-role é obtida em tempo de execução, mascarada nos logs e nunca enviada ao navegador ou gravada no repositório. As senhas devem ser aleatórias, exclusivas e não reutilizadas em contas pessoais.
+A chave `SUPABASE_SERVICE_ROLE_KEY` deve ser copiada do painel Supabase e salva diretamente em GitHub Actions Secrets. Ela nunca é enviada ao navegador nem gravada no repositório. Não é necessário criar um token de Management API. As senhas devem ser aleatórias, exclusivas e não reutilizadas em contas pessoais.
 
 ## Execução
 
-1. Configure os quatro secrets obrigatórios.
+1. Configure os três secrets obrigatórios: `SUPABASE_SERVICE_ROLE_KEY`, `QA_ADMIN_PASSWORD` e `QA_STUDENT_PASSWORD`.
 2. Abra Actions → Buddy Class production QA → Run workflow.
 3. Selecione `seed-and-test` na primeira execução.
 4. Confira os relatórios Chromium e WebKit nos artefatos da execução.
 
-Depois da primeira configuração, o workflow executa seed idempotente e testes autenticados após cada deploy bem-sucedido e em agenda nos dias úteis. A ausência de secrets agora faz a validação falhar explicitamente; ela não apresenta mais um falso verde pulando os testes.
+Depois da primeira configuração, o workflow executa seed idempotente e testes autenticados após cada deploy bem-sucedido e em agenda nos dias úteis. Ao final de execuções automáticas e de `seed-and-test`, os registros QA e as contas técnicas são removidos mesmo quando um teste falha; `seed-only` mantém a massa para inspeção. A ausência de secrets agora faz a validação falhar explicitamente; ela não apresenta mais um falso verde pulando os testes.
 
 Operações manuais:
 - `seed-and-test`: atualiza a massa isolada e executa E2E.
