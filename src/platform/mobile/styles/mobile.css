@@ -2869,7 +2869,7 @@ a.directory-student-row__email:hover {
     padding: 34px 36px 38px;
   }
   .auth-login__hero-copy {
-    width: calc(100% - 190px);
+    width: calc(100% - 240px);
     max-width: 390px;
     padding-bottom: 18px;
   }
