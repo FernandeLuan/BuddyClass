@@ -252,6 +252,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     const timeoutId=window.setTimeout(()=>{
       const targets=Array.from(document.querySelectorAll<HTMLElement>('[id^="student-activity-'+focusActivityId+'-"]'));
       const target=targets[0];
+      const moduleCard=target?.closest("details.student-module-card") as HTMLDetailsElement|null|undefined;
+      if(moduleCard)moduleCard.open=true;
       target?.scrollIntoView({behavior:"smooth",block:"center"});
       target?.focus({preventScroll:true});
     },140);
