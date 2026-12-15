@@ -1,14 +1,13 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { supabase } from "../../../../lib/supabase";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-import { getClassCatalog, getClassDetail, type ClassCatalog, type ClassRow, type ClassDetail } from "../../../../features/classes/data";
+import { enrollStudentsInClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, type ClassCatalog, type ClassRow, type ClassDetail } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
@@ -107,7 +106,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
   async function createClass(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || saving) return;
+    if (saving) return;
     setSaving(true);
     try {
       const values = {
@@ -117,10 +116,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
         status,
         updated_at: new Date().toISOString(),
       };
-      const result = editingClass
-        ? await supabase.from("classes").update(values).eq("id", editingClass.id)
-        : await supabase.from("classes").insert(values);
-      if (result.error) throw result.error;
+      await saveClassRecord(values, editingClass?.id);
       if (editingClass && selectedClass?.id === editingClass.id) {
         setSelectedClass({ ...editingClass, ...values });
       }
@@ -155,8 +151,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     if (!accepted) return;
     setSaving(true);
     try {
-      const { error: deleteError } = await supabase.from("classes").delete().eq("id", item.id);
-      if (deleteError) throw deleteError;
+      await removeClassRecord(item.id);
       if (selectedClass?.id === item.id) setSelectedClass(null);
       setManagedClassId("");
       invalidateCachedQueries("classes:list");
@@ -184,18 +179,10 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   }
 
   async function addStudentsToClass() {
-    if (!supabase || !selectedClass || !selectedStudentIds.length || linkingStudents) return;
+    if (!selectedClass || !selectedStudentIds.length || linkingStudents) return;
     setLinkingStudents(true);
     try {
-      const rows = selectedStudentIds.map((studentId) => ({
-        class_id: selectedClass.id,
-        student_id: studentId,
-        status: "active",
-        ended_at: null,
-      }));
-      const { error: insertError } = await supabase.from("enrollments")
-        .upsert(rows, { onConflict: "class_id,student_id" });
-      if (insertError) throw insertError;
+      await enrollStudentsInClass(selectedClass.id, selectedStudentIds);
       setAddStudentsOpen(false);
       setSelectedStudentIds([]);
       invalidateCachedQueries("classes:detail:" + selectedClass.id);
@@ -222,7 +209,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   }
 
   async function linkSelectedModules() {
-    if (!supabase || !selectedClass || !selectedModuleIds.length || linkingModules) return;
+    if (!selectedClass || !selectedModuleIds.length || linkingModules) return;
     setLinkingModules(true);
     try {
       const nextPosition = Math.max(0, ...(detail?.modules ?? []).map((item) => item.position)) + 1;
@@ -230,13 +217,10 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
         .filter((module) => selectedModuleIds.includes(module.id))
         .sort((a, b) => a.course_id.localeCompare(b.course_id) || a.position - b.position);
       const rows = selectedModules.map((module, index) => ({
-        class_id: selectedClass.id,
         module_id: module.id,
         position: nextPosition + index,
       }));
-      const { error: insertError } = await supabase.from("class_modules")
-        .upsert(rows, { onConflict: "class_id,module_id" });
-      if (insertError) throw insertError;
+      await linkModulesToClass(selectedClass.id, rows);
       setLinkModulesOpen(false);
       setSelectedModuleIds([]);
       invalidateCachedQueries("admin:activities:builder");
@@ -251,7 +235,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   }
 
   async function removeModuleFromClass(moduleId: string) {
-    if (!supabase || !selectedClass || unlinkingModuleId) return;
+    if (!selectedClass || unlinkingModuleId) return;
     const module = modules.find((item) => item.id === moduleId);
     const isDefaultTitle = module ? /^m[oó]dulo\s+\d+$/i.test(module.title.trim()) : false;
     const moduleLabel = module
@@ -267,11 +251,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     if (!accepted) return;
     setUnlinkingModuleId(moduleId);
     try {
-      const { error: unlinkError } = await supabase.rpc("unlink_class_module", {
-        p_class_id: selectedClass.id,
-        p_module_id: moduleId,
-      });
-      if (unlinkError) throw unlinkError;
+      await unlinkClassModule(selectedClass.id, moduleId);
       invalidateCachedQueries("admin:activities:builder");
       invalidateCachedQueries("classes:detail:" + selectedClass.id);
       await refetchDetail();
