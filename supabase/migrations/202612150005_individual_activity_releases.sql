@@ -270,7 +270,7 @@ create or replace function public.get_student_module_activity_preview()
 returns table(
   class_id uuid,
   module_id uuid,
-  activity_position integer,
+  position integer,
   activity_id uuid,
   activity_title text,
   is_released boolean
@@ -286,7 +286,7 @@ as $$
     row_number() over (
       partition by e.class_id,cm.module_id
       order by a.position,a.id
-    )::integer as activity_position,
+    )::integer as position,
     case when r.activity_id is not null then a.id else null end as activity_id,
     case when r.activity_id is not null then a.title else null end as activity_title,
     (r.activity_id is not null) as is_released
