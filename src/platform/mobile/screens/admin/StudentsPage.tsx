@@ -208,8 +208,8 @@ export function StudentsPage() {
       <section className="feature-panel directory-list-panel">
         <div className="directory-list-heading">
           <div>
-            <strong>{statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos"}</strong>
-            <small>{statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos."}</small>
+            <h2>{statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos"}</h2>
+            <p className="form-hint">{statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos."}</p>
           </div>
           <span className="page-count">{rows.length}</span>
         </div>
