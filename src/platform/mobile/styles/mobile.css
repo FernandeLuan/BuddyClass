@@ -2845,7 +2845,61 @@ a.directory-student-row__email:hover {
   background: #e7f1f8;
   content: "";
 }
-@media (min-width: 760px) {
+@media (min-width: 760px) and (max-width: 1023px) {
+  .auth-screen.auth-login {
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(circle at 12% 10%, rgba(45,190,231,.16), transparent 28%),
+      radial-gradient(circle at 88% 90%, rgba(36,114,206,.12), transparent 30%),
+      #f1f6fb;
+  }
+  .auth-login__layout {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 620px);
+    min-height: min(760px, calc(100svh - 48px));
+    border: 1px solid rgba(211,226,238,.95);
+    border-radius: 30px;
+    box-shadow: 0 28px 80px rgba(24,67,108,.15);
+  }
+  .auth-login__hero {
+    flex: 0 0 286px;
+    min-height: 286px;
+    padding: 32px 36px 38px;
+    border-radius: 29px 29px 0 0;
+  }
+  .auth-login__hero-copy {
+    width: calc(100% - 190px);
+    max-width: 360px;
+    padding-bottom: 18px;
+  }
+  .auth-login__hero-copy h2 { font-size: 36px; }
+  .auth-login__mascot {
+    right: 5%;
+    bottom: 12px;
+    width: 190px;
+    height: 250px;
+  }
+  .auth-login__mascot .buddy-mascot {
+    width: 190px;
+    height: 250px;
+  }
+  .auth-login__panel {
+    min-height: 0;
+    margin: 0;
+    padding: 38px 36px 34px;
+    border-radius: 0 0 29px 29px;
+    box-shadow: none;
+  }
+  .auth-login__panel-inner {
+    gap: 22px;
+    max-width: 400px;
+  }
+}
+
+@media (min-width: 1024px) {
   .auth-screen.auth-login {
     display: grid;
     place-items: center;
@@ -2857,7 +2911,7 @@ a.directory-student-row__email:hover {
   }
   .auth-login__layout {
     display: grid;
-    grid-template-columns: minmax(0,1fr) minmax(390px, 440px);
+    grid-template-columns: minmax(0,1fr) minmax(360px, 400px);
     width: min(100%, 1040px);
     min-height: min(680px, calc(100svh - 64px));
     border: 1px solid rgba(211,226,238,.95);
@@ -2869,7 +2923,7 @@ a.directory-student-row__email:hover {
     padding: 34px 36px 38px;
   }
   .auth-login__hero-copy {
-    width: calc(100% - 240px);
+    width: calc(100% - 230px);
     max-width: 390px;
     padding-bottom: 18px;
   }
