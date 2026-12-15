@@ -16,10 +16,22 @@ export type ModuleRow = {
 };
 export type CourseRow = { id: string; name: string; language_code: string };
 export type ClassCatalog = { classes: ClassRow[]; courses: CourseRow[]; modules: ModuleRow[] };
+export type ClassRecurrenceRow = {
+  id: string;
+  weekday: number;
+  local_time: string;
+  duration_minutes: number;
+  timezone: string;
+  starts_on: string;
+  ends_on: string | null;
+  meet_url: string | null;
+  active: boolean;
+};
 export type ClassDetail = {
   students: { student_id: string; full_name: string; status: string; enrolled_at: string }[];
   availableStudents: { profile_id: string; full_name: string }[];
   modules: { module_id: string; position: number }[];
+  recurrences: ClassRecurrenceRow[];
 };
 type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
 
@@ -46,10 +58,10 @@ export async function getClassCatalog(): Promise<ClassCatalog> {
 }
 
 export async function getClassDetail(classId: string | null): Promise<ClassDetail> {
-  const empty: ClassDetail = { students: [], availableStudents: [], modules: [] };
+  const empty: ClassDetail = { students: [], availableStudents: [], modules: [], recurrences: [] };
   if (!classId) return empty;
   const client = requireSupabase();
-  const [enrollmentsQuery, modulesQuery, activeStudentsQuery] = await Promise.all([
+  const [enrollmentsQuery, modulesQuery, activeStudentsQuery, recurrenceQuery] = await Promise.all([
     client.from("enrollments").select("student_id,status,enrolled_at")
       .eq("class_id", classId).order("enrolled_at", { ascending: false }),
     client.from("class_modules").select("module_id,position")
@@ -58,10 +70,14 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
       .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
       .eq("account_status", "active").eq("profile.role", "student")
       .order("entry_date", { ascending: false }),
+    client.from("recurrence_rules")
+      .select("id,weekday,local_time,duration_minutes,timezone,starts_on,ends_on,meet_url,active")
+      .eq("class_id", classId).eq("active", true).order("weekday").order("local_time"),
   ]);
   if (enrollmentsQuery.error) throw enrollmentsQuery.error;
   if (modulesQuery.error) throw modulesQuery.error;
   if (activeStudentsQuery.error) throw activeStudentsQuery.error;
+  if (recurrenceQuery.error) throw recurrenceQuery.error;
 
   const enrollments = (enrollmentsQuery.data ?? []) as EnrollmentRow[];
   const studentIds = [...new Set(enrollments.map((row) => row.student_id))];
@@ -96,6 +112,7 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
     })),
     availableStudents,
     modules: (modulesQuery.data ?? []) as ClassDetail["modules"],
+    recurrences: (recurrenceQuery.data ?? []) as ClassRecurrenceRow[],
   };
 }
 
@@ -172,66 +189,60 @@ export type CreateClassSessionInput = {
   time: string;
   durationMinutes: number;
   meetUrl: string | null;
-  endsOn?: string | null;
 };
 
 export async function createClassSession(input: CreateClassSessionInput): Promise<number> {
-  const client = requireSupabase();
-  if (!input.endsOn) {
-    const { error } = await client.from("class_sessions").insert({
-      class_id: input.classId,
-      starts_at: classSessionStartsAt(input.date, input.time),
-      duration_minutes: input.durationMinutes,
-      timezone: "America/Sao_Paulo",
-      meet_url: input.meetUrl,
-    });
-    if (error) throw error;
-    return 1;
-  }
-
-  const cursor = new Date(input.date + "T12:00:00");
-  const lastDate = new Date(input.endsOn + "T12:00:00");
-  if (lastDate < cursor) throw new Error("A data final deve ser posterior à data inicial.");
-  const occurrences: string[] = [];
-  while (cursor <= lastDate && occurrences.length <= 52) {
-    const dateKey = [
-      cursor.getFullYear(),
-      String(cursor.getMonth() + 1).padStart(2, "0"),
-      String(cursor.getDate()).padStart(2, "0"),
-    ].join("-");
-    occurrences.push(classSessionStartsAt(dateKey, input.time));
-    cursor.setDate(cursor.getDate() + 7);
-  }
-  if (occurrences.length > 52) throw new Error("Limite de 52 encontros por recorrência.");
-
-  const firstDate = new Date(input.date + "T12:00:00");
-  const { data: rule, error: ruleError } = await client.from("recurrence_rules")
-    .insert({
-      class_id: input.classId,
-      weekday: firstDate.getDay(),
-      local_time: input.time + ":00",
-      duration_minutes: input.durationMinutes,
-      timezone: "America/Sao_Paulo",
-      starts_on: input.date,
-      ends_on: input.endsOn,
-      meet_url: input.meetUrl,
-      active: true,
-    })
-    .select("id")
-    .single();
-  if (ruleError) throw ruleError;
-
-  const rows = occurrences.map((starts_at) => ({
+  const { error } = await requireSupabase().from("class_sessions").insert({
     class_id: input.classId,
-    recurrence_rule_id: rule.id,
-    starts_at,
+    starts_at: classSessionStartsAt(input.date, input.time),
     duration_minutes: input.durationMinutes,
     timezone: "America/Sao_Paulo",
     meet_url: input.meetUrl,
-  }));
-  const { error: sessionsError } = await client.from("class_sessions").insert(rows);
-  if (sessionsError) throw sessionsError;
-  return occurrences.length;
+  });
+  if (error) throw error;
+  return 1;
+}
+
+export type CreateClassWeeklyScheduleInput = {
+  classId: string;
+  weekdays: number[];
+  time: string;
+  durationMinutes: number;
+  startsOn: string;
+  endsOn: string;
+  meetUrl: string | null;
+};
+
+export type CreateClassWeeklyScheduleResult = {
+  rules_created: number;
+  sessions_created: number;
+};
+
+export async function createClassWeeklySchedule(
+  input: CreateClassWeeklyScheduleInput,
+): Promise<CreateClassWeeklyScheduleResult> {
+  if (!input.weekdays.length) throw new Error("Selecione pelo menos um dia da semana.");
+  const { data, error } = await requireSupabase().rpc("create_class_weekly_schedule", {
+    p_class_id: input.classId,
+    p_weekdays: input.weekdays,
+    p_local_time: input.time,
+    p_duration_minutes: input.durationMinutes,
+    p_starts_on: input.startsOn,
+    p_ends_on: input.endsOn,
+    p_meet_url: input.meetUrl,
+  });
+  if (error) throw error;
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result) throw new Error("O agendamento não retornou um resultado válido.");
+  return result as CreateClassWeeklyScheduleResult;
+}
+
+export async function cancelClassRecurrence(ruleId: string): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("cancel_class_recurrence", {
+    p_rule_id: ruleId,
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
 }
 
 export async function rescheduleClassSession(sessionId: string, date: string, time: string): Promise<void> {

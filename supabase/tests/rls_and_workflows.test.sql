@@ -127,7 +127,61 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
+with schedule_start as (
+  select (
+    current_date
+    + ((1 - extract(dow from current_date)::integer + 7) % 7)
+    + case when extract(dow from current_date)::integer = 1 then 7 else 0 end
+    + 35
+  )::date as value
+)
+select set_config('test.class_schedule_start_date', value::text, true)
+from schedule_start;
+
+select set_config(
+  'test.class_schedule_end_date',
+  (current_setting('test.class_schedule_start_date')::date + 9)::text,
+  true
+);
+
 select extensions.is(public.is_admin(), true, 'Admin identity is resolved from the authenticated profile');
+
+select extensions.lives_ok(
+  $class_schedule_test$select * from public.create_class_weekly_schedule(
+    '00000000-0000-0000-0000-000000001001',
+    array[1,3]::smallint[],
+    '18:00'::time,
+    60,
+    current_setting('test.class_schedule_start_date')::date,
+    current_setting('test.class_schedule_end_date')::date,
+    null
+  )$class_schedule_test$,
+  'Admin can create a weekly schedule for multiple weekdays in one operation'
+);
+select extensions.is(
+  (select count(*)::integer from public.recurrence_rules where class_id='00000000-0000-0000-0000-000000001001' and active),
+  2,
+  'A multi-day schedule creates one active recurrence rule for each selected weekday'
+);
+select extensions.is(
+  (select count(*)::integer from public.class_sessions where class_id='00000000-0000-0000-0000-000000001001' and status='scheduled'),
+  4,
+  'A Monday and Wednesday schedule generates all four dates in the selected term'
+);
+select extensions.throws_ok(
+  $class_schedule_duplicate$select * from public.create_class_weekly_schedule(
+    '00000000-0000-0000-0000-000000001001',
+    array[1]::smallint[],
+    '18:30'::time,
+    60,
+    current_setting('test.class_schedule_start_date')::date,
+    current_setting('test.class_schedule_end_date')::date,
+    null
+  )$class_schedule_duplicate$,
+  '23505',
+  'Já existe uma aula recorrente sobreposta neste dia e neste horário para a turma.',
+  'The schedule RPC rejects time overlaps on the same weekday'
+);
 select extensions.is(
   (select count(*)::integer from public.activities),
   3,
@@ -361,6 +415,37 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 
 select extensions.is(public.is_admin(), false, 'A student is not treated as an administrator');
+
+select extensions.is(
+  (select count(*)::integer from public.class_sessions where class_id='00000000-0000-0000-0000-000000001001'),
+  4,
+  'An enrolled student can read the scheduled sessions for their own class'
+);
+select extensions.is(
+  (select count(*)::integer from public.recurrence_rules where class_id='00000000-0000-0000-0000-000000001001'),
+  0,
+  'Students cannot read teacher-managed recurrence rules'
+);
+select extensions.throws_ok(
+  $class_schedule_student_auth$select * from public.create_class_weekly_schedule(
+    '00000000-0000-0000-0000-000000001001',
+    array[5]::smallint[],
+    '17:00'::time,
+    60,
+    '2027-01-01'::date,
+    '2027-01-31'::date,
+    null
+  )$class_schedule_student_auth$,
+  '42501',
+  'Somente o administrador pode configurar horários de turma.',
+  'Student cannot create recurring class schedules'
+);
+select extensions.throws_ok(
+  $$select public.cancel_class_recurrence((select id from public.recurrence_rules where class_id='00000000-0000-0000-0000-000000001001' limit 1))$$,
+  '42501',
+  'Somente o administrador pode remover horários de turma.',
+  'Student cannot cancel a class recurrence'
+);
 select extensions.is(
   (select count(*)::integer from public.modules where id = '00000000-0000-0000-0000-000000003001'),
   1,
@@ -432,6 +517,27 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+
+select extensions.is(
+  public.cancel_class_recurrence((
+    select id from public.recurrence_rules
+    where class_id='00000000-0000-0000-0000-000000001001' and weekday=1
+  )),
+  2,
+  'Admin can cancel the future dates belonging to one weekday recurrence'
+);
+select extensions.is(
+  (select count(*)::integer from public.class_sessions
+   where class_id='00000000-0000-0000-0000-000000001001' and status='canceled'),
+  2,
+  'Removing one recurrence cancels only its future scheduled occurrences'
+);
+select extensions.is(
+  (select count(*)::integer from public.class_sessions
+   where class_id='00000000-0000-0000-0000-000000001001' and status='scheduled'),
+  2,
+  'Other weekdays in the same class remain scheduled'
+);
 
 select extensions.throws_ok(
   $$select public.release_activity_batch('00000000-0000-0000-0000-000000007002')$$,
@@ -506,6 +612,11 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.is(
+  (select count(*)::integer from public.class_sessions),
+  0,
+  'A student enrolled in another class cannot see this class schedule'
+);
 select extensions.is(
   (select count(*)::integer from public.activities),
   0,
