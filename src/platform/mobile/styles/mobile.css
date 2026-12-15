@@ -2871,8 +2871,8 @@ a.directory-student-row__email:hover {
     border-radius: 29px 29px 0 0;
   }
   .auth-login__hero-copy {
-    width: calc(100% - 190px);
-    max-width: 360px;
+    width: calc(100% - 250px);
+    max-width: 340px;
     padding-bottom: 18px;
   }
   .auth-login__hero-copy h2 { font-size: 36px; }
