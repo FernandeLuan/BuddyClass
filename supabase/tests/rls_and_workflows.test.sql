@@ -793,7 +793,7 @@ select extensions.lives_ok(
   'Admin can release a single selected activity directly to Class B'
 );
 select extensions.lives_ok(
-  $select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$,
+  $legacy_release_batch_test$select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$legacy_release_batch_test$,
   'Admin can release the first Class B batch'
 );
 
