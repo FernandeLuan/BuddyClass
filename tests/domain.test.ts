@@ -9,6 +9,7 @@ import {
   relationOne,
   toggleEvaluationResult,
   answerValuesMatch,
+  calculateModuleProgress,
 } from "../src/features/shared/domain.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
@@ -96,4 +97,12 @@ test("answerValuesMatch compares answer choices without case or outer-space diff
   assert.equal(answerValuesMatch("Ham and cheese", "Iced tea"), false);
   assert.equal(answerValuesMatch("", ""), false);
   assert.equal(answerValuesMatch("Food", null), false);
+});
+
+
+test("calculateModuleProgress clamps completion and handles empty modules", () => {
+  assert.deepEqual(calculateModuleProgress(10, 2), { total: 10, completed: 2, percentage: 20 });
+  assert.deepEqual(calculateModuleProgress(4, 9), { total: 4, completed: 4, percentage: 100 });
+  assert.deepEqual(calculateModuleProgress(0, 2), { total: 0, completed: 0, percentage: 0 });
+  assert.deepEqual(calculateModuleProgress(-1, -3), { total: 0, completed: 0, percentage: 0 });
 });
