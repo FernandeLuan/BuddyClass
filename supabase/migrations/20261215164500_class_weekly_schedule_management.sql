@@ -101,11 +101,12 @@ begin
       where rr.class_id = p_class_id
         and rr.active
         and rr.weekday = v_weekday
-        and rr.local_time = p_local_time
+        and extract(epoch from rr.local_time) < extract(epoch from p_local_time) + (p_duration_minutes * 60)
+        and extract(epoch from p_local_time) < extract(epoch from rr.local_time) + (rr.duration_minutes * 60)
         and (rr.ends_on is null or rr.ends_on >= p_starts_on)
         and rr.starts_on <= p_ends_on
     ) then
-      raise exception 'Já existe um horário ativo neste dia e neste horário para a turma.'
+      raise exception 'Já existe uma aula recorrente sobreposta neste dia e neste horário para a turma.'
         using errcode = '23505';
     end if;
 
