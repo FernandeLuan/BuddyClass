@@ -249,6 +249,22 @@ export async function createClassWeeklySchedule(
   return result as CreateClassWeeklyScheduleResult;
 }
 
+export async function updateClassRecurrence(
+  ruleId: string,
+  time: string,
+  durationMinutes: number,
+  meetUrl: string | null,
+): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("update_class_recurrence", {
+    p_rule_id: ruleId,
+    p_local_time: time,
+    p_duration_minutes: durationMinutes,
+    p_meet_url: meetUrl,
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function cancelClassRecurrence(ruleId: string): Promise<number> {
   const { data, error } = await requireSupabase().rpc("cancel_class_recurrence", {
     p_rule_id: ruleId,
