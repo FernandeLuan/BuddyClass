@@ -82,7 +82,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Seus módulos" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
     const moduleList = page.locator(".student-activity-list");
     await expect(moduleList).toHaveCSS("row-gap", "14px");
