@@ -39,7 +39,7 @@ O workflow `.github/workflows/branch-cleanup.yml` apaga apenas branches explicit
 
 ## Lockfile
 
-O workflow `.github/workflows/npm-lockfile-bootstrap.yml` gera `package-lock.json` usando Node definido em `.node-version` e npm 10.9.9, publica a branch `chore/npm-lockfile-bootstrap` para revisão e não abre PR automaticamente. O mantenedor deve abrir um PR dessa branch para `main`; depois do merge, os workflows passam a usar `npm ci` sem fallback.
+O workflow `.github/workflows/npm-lockfile-bootstrap.yml` gera `package-lock.json` usando Node definido em `.node-version` e npm 10.9.9, publica a branch `chore/npm-lockfile-bootstrap` e abre um PR de revisão automaticamente quando houver atualização do `package.json`. Após o lockfile inicial ser mesclado, CI, integração, E2E e deploy usam `npm ci` sem fallback.
 
 ## QA de produção
 
