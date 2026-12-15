@@ -62,7 +62,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+          npm ci
 
       - name: Validate QA credentials and provisioning secrets
         id: credentials
