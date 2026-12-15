@@ -19,13 +19,13 @@
     "refactor/mobile-architecture-cleanup",
     "refactor/domain-data-and-tests",
     "temp/buddy-mascot-hires-upload",
-    "maintenance/stabilize-qa-and-clean-architecture",
-    "fix/mascot-overflow-audit"
+    "maintenance/stabilize-qa-and-clean-architecture"
   ],
   "preserveForReview": [
     "maintenance/project-stability-performance",
     "maintenance/project-stability-audit-v2",
     "maintenance/project-stability-audit-v3",
-    "temp/buddy-mascot-asset-upload"
+    "temp/buddy-mascot-asset-upload",
+    "fix/mascot-overflow-audit"
   ]
 }
