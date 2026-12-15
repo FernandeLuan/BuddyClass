@@ -58,3 +58,26 @@ export function filterStudentDirectory<T>({
     return matchesStatus && matchesSearch;
   });
 }
+
+
+export type ItemEvaluationResult = "correct" | "needs_revision";
+
+export function toggleEvaluationResult(
+  current: Record<string, ItemEvaluationResult>,
+  itemId: string,
+  result: ItemEvaluationResult,
+): Record<string, ItemEvaluationResult> {
+  const next = { ...current };
+  if (next[itemId] === result) {
+    delete next[itemId];
+  } else {
+    next[itemId] = result;
+  }
+  return next;
+}
+
+export function answerValuesMatch(expected: unknown, actual: unknown): boolean {
+  const normalize = (value: unknown) => String(value ?? "").trim().toLocaleLowerCase("pt-BR");
+  const expectedValue = normalize(expected);
+  return expectedValue.length > 0 && expectedValue === normalize(actual);
+}

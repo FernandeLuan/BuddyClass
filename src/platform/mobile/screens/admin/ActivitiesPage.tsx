@@ -37,7 +37,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { formatAnswerValue, formatModuleNumber, relationOne } from "../../../../features/shared/domain";
+import { answerValuesMatch, formatAnswerValue, formatModuleNumber, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export type ActivitySection = "courses" | "create" | "responses" | "published";
@@ -1105,8 +1105,60 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
             <span>PERGUNTA {index+1}</span>
             <strong>{item.prompt}</strong>
             {item.context?<small>{item.context}</small>:null}
-            <p><b>Resposta do aluno:</b> {displayedAnswer===undefined?"Não respondido":formatAnswerValue(displayedAnswer)}</p>
-            {relationOne(item.answer_key)?.expected_answer?<p><b>Resposta de referência:</b> {formatExpectedAnswer(relationOne(item.answer_key)?.expected_answer??"")}</p>:null}
+            {item.answer_type==="multiple_choice"?(
+              <div className="teacher-answer-review__choices" aria-label="Alternativas, resposta do aluno e gabarito">
+                {(item.answer_options?.choices??[]).map((choice,choiceIndex)=>{
+                  const isStudentChoice=answerValuesMatch(displayedAnswer,choice);
+                  const isCorrectChoice=answerValuesMatch(relationOne(item.answer_key)?.expected_answer,choice);
+                  const stateClass=isCorrectChoice?"is-correct":isStudentChoice?"is-student-incorrect":"";
+                  return <div className={"teacher-answer-review__choice "+stateClass} key={choice}>
+                    <span className="teacher-answer-review__choice-marker" aria-hidden="true">
+                      {isCorrectChoice?<i className="fa-solid fa-check"/>:isStudentChoice?<i className="fa-solid fa-circle-dot"/>:choiceIndex+1}
+                    </span>
+                    <span className="teacher-answer-review__choice-copy">{choice}</span>
+                    <span className="teacher-answer-review__choice-labels">
+                      {isStudentChoice?<small className="is-student">Sua resposta</small>:null}
+                      {isCorrectChoice?<small className="is-correct">Resposta correta</small>:null}
+                    </span>
+                  </div>;
+                })}
+                {!relationOne(item.answer_key)?.expected_answer?<small className="teacher-answer-review__missing-key">Gabarito não cadastrado para esta questão.</small>:null}
+              </div>
+            ):item.answer_type==="matching"?(
+              <div className="teacher-answer-review__matching" aria-label="Associações respondidas e gabarito">
+                {(item.answer_options?.left_items??[]).map(left=>{
+                  const studentMatch=displayedAnswer&&typeof displayedAnswer==="object"&&!Array.isArray(displayedAnswer)
+                    ?String((displayedAnswer as Record<string,unknown>)[left]??""):"";
+                  const expectedMatch=parseMatchingAnswer(relationOne(item.answer_key)?.expected_answer??"")[left]??"";
+                  const hasExpectedMatch=Boolean(expectedMatch.trim());
+                  const isMatchCorrect=hasExpectedMatch&&answerValuesMatch(expectedMatch,studentMatch);
+                  return <div className={"teacher-answer-review__match "+(isMatchCorrect?"is-correct":hasExpectedMatch?"is-incorrect":"")} key={left}>
+                    <strong>{left}</strong>
+                    <div className="teacher-answer-review__match-values">
+                      <div>
+                        <small>Sua resposta</small>
+                        <span>{studentMatch||"Não respondido"}</span>
+                      </div>
+                      <div>
+                        <small>Resposta correta</small>
+                        <span>{expectedMatch||"Gabarito não cadastrado"}</span>
+                      </div>
+                    </div>
+                  </div>;
+                })}
+              </div>
+            ):(
+              <div className="teacher-answer-review__text">
+                <div className="teacher-answer-review__text-value is-student">
+                  <small>Resposta do aluno</small>
+                  <p>{displayedAnswer===undefined?"Não respondido":formatAnswerValue(displayedAnswer)}</p>
+                </div>
+                {relationOne(item.answer_key)?.expected_answer?<div className="teacher-answer-review__text-value is-correct">
+                  <small>Resposta correta</small>
+                  <p>{formatExpectedAnswer(relationOne(item.answer_key)?.expected_answer??"")}</p>
+                </div>:null}
+              </div>
+            )}
             {selectedEvaluation?(
               currentEvaluation?<div className="activity-item-evaluation-result">
                 <span className={currentEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
@@ -1129,13 +1181,13 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                   <button type="button"
                     className={itemResults[item.id]==="correct"?"activity-item-evaluation-choice is-selected is-correct":"activity-item-evaluation-choice"}
                     aria-pressed={itemResults[item.id]==="correct"}
-                    onClick={()=>setItemResults(old=>({...old,[item.id]:"correct"}))}>
+                    onClick={()=>setItemResults(old=>toggleEvaluationResult(old,item.id,"correct"))}>
                     <i className="fa-solid fa-check" aria-hidden="true"/> Correto
                   </button>
                   <button type="button"
                     className={itemResults[item.id]==="needs_revision"?"activity-item-evaluation-choice is-selected is-review":"activity-item-evaluation-choice"}
                     aria-pressed={itemResults[item.id]==="needs_revision"}
-                    onClick={()=>setItemResults(old=>({...old,[item.id]:"needs_revision"}))}>
+                    onClick={()=>setItemResults(old=>toggleEvaluationResult(old,item.id,"needs_revision"))}>
                     <i className="fa-solid fa-pen" aria-hidden="true"/> Precisa revisar
                   </button>
                 </div>

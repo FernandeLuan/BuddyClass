@@ -7,6 +7,8 @@ import {
   formatModuleNumber,
   parseAnswerMap,
   relationOne,
+  toggleEvaluationResult,
+  answerValuesMatch,
 } from "../src/features/shared/domain.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
@@ -75,4 +77,23 @@ test("filterStudentDirectory combines case-insensitive search and status", () =>
     }).map((row) => row.name),
     ["Maria Silva"],
   );
+});
+
+
+test("toggleEvaluationResult lets the teacher clear or replace a question mark", () => {
+  const initial = { q1: "correct" as const, q2: "needs_revision" as const };
+  assert.deepEqual(toggleEvaluationResult(initial, "q1", "correct"), { q2: "needs_revision" });
+  assert.deepEqual(toggleEvaluationResult(initial, "q1", "needs_revision"), {
+    q1: "needs_revision",
+    q2: "needs_revision",
+  });
+  assert.deepEqual(toggleEvaluationResult({}, "q3", "correct"), { q3: "correct" });
+});
+
+test("answerValuesMatch compares answer choices without case or outer-space differences", () => {
+  assert.equal(answerValuesMatch("  Iced Tea ", "iced tea"), true);
+  assert.equal(answerValuesMatch("Eat", "EAT"), true);
+  assert.equal(answerValuesMatch("Ham and cheese", "Iced tea"), false);
+  assert.equal(answerValuesMatch("", ""), false);
+  assert.equal(answerValuesMatch("Food", null), false);
 });

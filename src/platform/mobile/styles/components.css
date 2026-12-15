@@ -3161,3 +3161,166 @@
   .activity-item-evaluation-controls { grid-template-columns:1fr; }
   .student-question-feedback__top { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Teacher correction mirrors the student's answer controls while revealing the answer key. */
+.teacher-answer-review__choices,
+.teacher-answer-review__matching,
+.teacher-answer-review__text {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 2px;
+}
+.teacher-answer-review__choice {
+  display: grid;
+  grid-template-columns: 24px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+}
+.teacher-answer-review__choice.is-correct {
+  border-color: #a8d1b8;
+  background: #eff8f2;
+}
+.teacher-answer-review__choice.is-student-incorrect {
+  border-color: #e8c58d;
+  background: #fff8ee;
+}
+.teacher-answer-review__choice-marker {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+.teacher-answer-review__choice.is-correct .teacher-answer-review__choice-marker {
+  border-color: #8bc19f;
+  background: #dff1e5;
+  color: #246b46;
+}
+.teacher-answer-review__choice.is-student-incorrect .teacher-answer-review__choice-marker {
+  border-color: #dfb46e;
+  background: #ffedcf;
+  color: #8a5414;
+}
+.teacher-answer-review__choice-copy {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.teacher-answer-review__choice-labels {
+  display: grid;
+  justify-items: end;
+  gap: 3px;
+}
+.teacher-answer-review__choice-labels small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: right;
+}
+.teacher-answer-review__choice-labels .is-student { color: #8a5414; }
+.teacher-answer-review__choice-labels .is-correct { color: #246b46; }
+.teacher-answer-review__missing-key {
+  color: var(--warning, #8a5414);
+  font-size: 10px;
+  font-weight: 700;
+}
+.teacher-answer-review__match {
+  display: grid;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+.teacher-answer-review__match.is-correct {
+  border-color: #a8d1b8;
+  background: #f4faf6;
+}
+.teacher-answer-review__match.is-incorrect {
+  border-color: #e8c58d;
+  background: #fffaf2;
+}
+.teacher-answer-review__match > strong {
+  color: var(--ink);
+  font-size: 12px;
+}
+.teacher-answer-review__match-values {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+}
+.teacher-answer-review__match-values > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 9px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.78);
+}
+.teacher-answer-review__match-values small,
+.teacher-answer-review__text-value small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.teacher-answer-review__match-values span {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.teacher-answer-review__text-value {
+  display: grid;
+  gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+.teacher-answer-review__text-value.is-correct {
+  border-color: #a8d1b8;
+  background: #f4faf6;
+}
+.teacher-answer-review__text-value p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media(max-width:390px) {
+  .teacher-answer-review__choice {
+    grid-template-columns: 22px minmax(0,1fr);
+    gap: 7px;
+  }
+  .teacher-answer-review__choice-labels {
+    grid-column: 2;
+    justify-items: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 9px;
+  }
+  .teacher-answer-review__choice-labels small { text-align: left; }
+  .teacher-answer-review__match-values { grid-template-columns: 1fr; }
+}
