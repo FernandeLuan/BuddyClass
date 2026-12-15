@@ -55,11 +55,18 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
     return undefined;
   }
   const feedbackByItem=new Map((lastEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
+  const previousAttempt=attempts.length>1?attempts[attempts.length-2]:undefined;
+  const previousEvaluation=previousAttempt
+    ? evaluations.find(evaluation=>evaluation.response_id===previousAttempt.id)
+    : undefined;
+  const previousFeedbackByItem=new Map((previousEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
   const hasItemFeedback=Boolean(lastEvaluation?.item_feedback.length);
-  const itemsToAnswer=!last?items:items.filter(item=>
-    !Object.prototype.hasOwnProperty.call(currentAnswers,item.id)
-    || feedbackByItem.get(item.id)?.result==="needs_revision"
-  );
+  const itemsToAnswer=!last?items:items.filter(item=>{
+    if(Object.prototype.hasOwnProperty.call(currentAnswers,item.id)){
+      return feedbackByItem.get(item.id)?.result==="needs_revision";
+    }
+    return previousFeedbackByItem.get(item.id)?.result!=="correct";
+  });
   const canSubmit=items.length>0&&attempts.length<3&&(!last||Boolean(lastEvaluation)&&itemsToAnswer.length>0);
   const [answers,setAnswers]=useState<Record<string,string|Record<string,string>>>({});
   const [sending,setSending]=useState(false);
