@@ -1,5 +1,6 @@
 {
   "delete": [
+    "chore/npm-lockfile-bootstrap",
     "fix/finance-section-title-size",
     "chore/align-unit1-seed-script",
     "feat/activity-question-answer-types",
