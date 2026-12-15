@@ -50,12 +50,12 @@ jobs:
       QA_OPERATION: ${{ github.event.inputs.operation || 'seed-and-test' }}
     steps:
       - name: Check out the deployed commit
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -96,7 +96,7 @@ jobs:
 
       - name: Upload Playwright report and failure evidence
         if: always() && steps.credentials.outputs.ready == 'true' && ((github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run' || github.event_name == 'schedule')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: buddyclass-mobile-qa-${{ github.run_id }}
           path: |
