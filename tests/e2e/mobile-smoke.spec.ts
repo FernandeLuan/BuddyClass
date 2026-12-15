@@ -32,10 +32,19 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await expect(page.getByText(studentEmail, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp("Abrir detalhes de " + qaStudentName) }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Inativar acesso" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
     await expect(page.getByText(qaStudentName, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /Abrir cobrança de QA Aluno/ }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Recusar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aprovar" })).toBeVisible();
+    await page.getByRole("button", { name: "Fechar" }).click();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Turmas/ }).click();
