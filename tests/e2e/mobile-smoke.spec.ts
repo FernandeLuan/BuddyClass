@@ -23,6 +23,22 @@ async function signIn(page: Page, email: string, password: string | undefined) {
 }
 
 test.describe("Homologação mobile do Buddy Class", () => {
+  test("título e mascote não se sobrepõem em celular de 360px", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+
+    const copy = page.locator(".auth-login__hero-copy");
+    const mascot = page.locator(".auth-login__mascot");
+    await expect(copy).toBeVisible();
+    await expect(mascot).toBeVisible();
+
+    const copyBox = await copy.boundingBox();
+    const mascotBox = await mascot.boundingBox();
+    expect(copyBox, "O título precisa ocupar uma área mensurável").not.toBeNull();
+    expect(mascotBox, "O mascote precisa ocupar uma área mensurável").not.toBeNull();
+    expect(copyBox!.x + copyBox!.width + 8).toBeLessThanOrEqual(mascotBox!.x);
+  });
+
   test("professor acessa alunos, financeiro, turmas e conteúdo QA", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -57,7 +73,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
 
-  test("aluno vê somente atividades liberadas e nunca recebe o gabarito", async ({ page }) => {
+  test("aluno vê unidades compactas, pode expandir e não recebe conteúdo bloqueado", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -65,11 +81,22 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
-    await expect(page.getByRole("heading", { name: qaActivityTitle })).toBeVisible();
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
-    await expect(page.getByText("Atividade 2", { exact: true })).toBeVisible();
+
+    const releasedUnit = page.locator("details.student-activity-item");
+    await expect(releasedUnit).toHaveCount(1);
+    await expect(releasedUnit).not.toHaveAttribute("open", "");
+    await expect(releasedUnit.locator("summary")).toContainText("Unit 1");
+    await expect(releasedUnit.locator("summary")).toContainText(qaActivityTitle);
+    await expect(releasedUnit.locator("summary")).toContainText("Nova");
+    await expect(page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ })).toHaveCount(0);
+
+    await expect(page.getByText("Unit 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
     await expect(page.getByText(qaHiddenActivityTitle, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
+
+    await releasedUnit.locator("summary").click();
     await expect(page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ })).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 
