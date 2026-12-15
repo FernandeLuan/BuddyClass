@@ -30,10 +30,21 @@ export type PaymentSettings = {
   bank_account_type: string | null;
   payment_instructions: string | null;
 };
+export type AdminBillingSchedule = {
+  id: string;
+  student_id: string;
+  amount: number;
+  currency: string;
+  frequency: "weekly" | "biweekly" | "monthly" | "custom";
+  custom_interval_days: number | null;
+  next_due_date: string;
+  billing_day: number;
+  active: boolean;
+};
 export type FinanceData = {
   charges: Charge[];
   students: FinanceStudent[];
-  billingSchedules: { id: string; active: boolean }[];
+  billingSchedules: AdminBillingSchedule[];
 };
 export type PaymentSettingsData = {
   paymentSettings: PaymentSettings | null;
@@ -55,7 +66,7 @@ export async function getFinanceDashboard(): Promise<FinanceData> {
       .select("profile_id,account_status,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,role)")
       .eq("profile.role", "student").order("entry_date", { ascending: false }),
     client.from("billing_schedules")
-      .select("id,active")
+      .select("id,student_id,amount,currency,frequency,custom_interval_days,next_due_date,billing_day,active")
       .eq("active", true),
   ]);
   if (chargesQuery.error) throw chargesQuery.error;
@@ -64,7 +75,7 @@ export async function getFinanceDashboard(): Promise<FinanceData> {
   return {
     charges: (chargesQuery.data ?? []) as Charge[],
     students: (studentsQuery.data ?? []) as unknown as FinanceStudent[],
-    billingSchedules: (schedulesQuery.data ?? []) as { id: string; active: boolean }[],
+    billingSchedules: (schedulesQuery.data ?? []) as AdminBillingSchedule[],
   };
 }
 
@@ -110,6 +121,36 @@ export async function createChargeWithRecurrence(input: CreateChargeWithRecurren
     p_amount: input.amount,
     p_due_date: input.dueDate,
     p_frequency: input.frequency === "one_time" ? null : input.frequency,
+    p_custom_interval_days: input.frequency === "custom" ? input.customIntervalDays ?? null : null,
+  });
+  if (error) throw error;
+}
+
+export async function updatePendingCharge(input: {
+  chargeId: string;
+  amount: number;
+  dueDate: string;
+}): Promise<void> {
+  const { error } = await requireSupabase().rpc("update_pending_charge", {
+    p_charge_id: input.chargeId,
+    p_amount: input.amount,
+    p_due_date: input.dueDate,
+  });
+  if (error) throw error;
+}
+
+export async function updateBillingSchedule(input: {
+  scheduleId: string;
+  amount: number;
+  nextDueDate: string;
+  frequency: "weekly" | "biweekly" | "monthly" | "custom";
+  customIntervalDays?: number | null;
+}): Promise<void> {
+  const { error } = await requireSupabase().rpc("update_billing_schedule", {
+    p_schedule_id: input.scheduleId,
+    p_amount: input.amount,
+    p_next_due_date: input.nextDueDate,
+    p_frequency: input.frequency,
     p_custom_interval_days: input.frequency === "custom" ? input.customIntervalDays ?? null : null,
   });
   if (error) throw error;

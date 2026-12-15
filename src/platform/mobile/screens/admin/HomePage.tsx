@@ -9,7 +9,7 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
-import { Modal } from "../../../../components/ui/Modal";
+import { FormModal } from "../../../../components/ui/FormModal";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 
 type DashboardData = DashboardSummary;
@@ -42,6 +42,8 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const [meetUrl, setMeetUrl] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editTime, setEditTime] = useState("");
+  const [editDuration, setEditDuration] = useState("60");
+  const [editMeetUrl, setEditMeetUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const { confirm, notify } = useFeedback();
 
@@ -139,7 +141,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     if (!editingSession || !editDate || !editTime) return;
     setSaving(true);
     try {
-      await rescheduleClassSession(editingSession.id, editDate, editTime);
+      await rescheduleClassSession(editingSession.id, editDate, editTime, Number(editDuration), editMeetUrl.trim() || null);
       setEditingSession(null);
       setExpandedSessionId(null);
       notify("Encontro reagendado. Os outros encontros permanecem inalterados.", "success");
@@ -265,6 +267,8 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                             setEditingSession(session);
                             setEditDate(dateForInput(session.starts_at));
                             setEditTime(formatTime(session.starts_at));
+                            setEditDuration(String(session.duration_minutes));
+                            setEditMeetUrl(session.meet_url ?? "");
                             setExpandedSessionId(null);
                           }}>Reagendar</button>
                           <button type="button" className="is-danger" onClick={() => void cancelSession(session)}>Cancelar</button>
@@ -281,74 +285,78 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
       </section>
 
       {createOpen ? (
-        <Modal
+        <FormModal
           title="Novo encontro"
           description="Adicione uma aula avulsa à agenda. Para horários semanais, configure a recorrência dentro dos detalhes da turma."
           eyebrow="CALENDÁRIO"
           icon="fa-calendar-plus"
           className="agenda-create-modal"
+          formId="home-create-session-form"
+          onSubmit={createSession}
           onClose={() => { if (!saving) setCreateOpen(false); }}
-          closeOnBackdrop={!saving}
-          footer={
-            <>
-              <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
-              <Button type="submit" form="home-create-session-form" isLoading={saving} loadingLabel="Agendando..." disabled={!classes.length || classesLoading}>Adicionar encontro</Button>
-            </>
-          }
+          isSaving={saving}
+          loadingLabel="Agendando..."
+          submitLabel="Adicionar encontro"
+          disabledSubmit={!classes.length || classesLoading || !sessionClassId || !sessionDate || !sessionTime}
         >
-          <form id="home-create-session-form" className="modal-form" onSubmit={createSession}>
-            <FormField label="Turma" htmlFor="home-session-class">
-              <select id="home-session-class" value={sessionClassId} onChange={(event) => setSessionClassId(event.target.value)} required disabled={classesLoading}>
-                <option value="">Selecione uma turma</option>
-                {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
+          <FormField label="Turma" htmlFor="home-session-class">
+            <select id="home-session-class" value={sessionClassId} onChange={(event) => setSessionClassId(event.target.value)} required disabled={classesLoading}>
+              <option value="">Selecione uma turma</option>
+              {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </FormField>
+          <div className="form-datetime-grid">
+            <FormField label="Data" htmlFor="home-session-date">
+              <input id="home-session-date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} required/>
             </FormField>
-            <div className="form-datetime-grid">
-              <FormField label="Data" htmlFor="home-session-date">
-                <input id="home-session-date" type="date" value={sessionDate} onChange={(event) => setSessionDate(event.target.value)} required />
-              </FormField>
-              <FormField label="Horário" htmlFor="home-session-time">
-                <input id="home-session-time" type="time" value={sessionTime} onChange={(event) => setSessionTime(event.target.value)} required />
-              </FormField>
-            </div>
-            <FormField label="Duração" htmlFor="home-session-duration">
-              <select id="home-session-duration" value={duration} onChange={(event) => setDuration(event.target.value)}>
-                <option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option>
-                <option value="90">1h30</option><option value="120">2 horas</option>
-              </select>
+            <FormField label="Horário" htmlFor="home-session-time">
+              <input id="home-session-time" type="time" value={sessionTime} onChange={(event) => setSessionTime(event.target.value)} required/>
             </FormField>
-            <FormField label="Link do Meet" htmlFor="home-session-meet" optional>
-              <input id="home-session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
-            </FormField>
-          </form>
-        </Modal>
+          </div>
+          <FormField label="Duração" htmlFor="home-session-duration">
+            <select id="home-session-duration" value={duration} onChange={(event) => setDuration(event.target.value)}>
+              <option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option>
+              <option value="90">1h30</option><option value="120">2 horas</option>
+            </select>
+          </FormField>
+          <FormField label="Link do Meet" htmlFor="home-session-meet" optional>
+            <input id="home-session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
+          </FormField>
+        </FormModal>
       ) : null}
 
       {editingSession ? (
-        <Modal
-          title="Reagendar encontro"
-          description="Altere somente este encontro. Os demais encontros da turma permanecerão inalterados."
+        <FormModal
+          title="Editar encontro"
+          description="Altere a data, o horário, a duração ou o link deste encontro. Os demais encontros da turma não serão modificados."
           eyebrow="CALENDÁRIO"
           icon="fa-calendar-days"
+          formId="home-reschedule-session-form"
+          onSubmit={(event) => { event.preventDefault(); void rescheduleSession(); }}
           onClose={() => { if (!saving) setEditingSession(null); }}
-          closeOnBackdrop={!saving}
-          footer={
-            <>
-              <Button type="button" variant="secondary" onClick={() => setEditingSession(null)} disabled={saving}>Voltar</Button>
-              <Button type="submit" form="home-reschedule-session-form" isLoading={saving} loadingLabel="Salvando...">Salvar alteração</Button>
-            </>
-          }
+          isSaving={saving}
+          loadingLabel="Salvando..."
+          submitLabel="Salvar alteração"
+          disabledSubmit={!editDate || !editTime}
         >
-          <form id="home-reschedule-session-form" className="modal-form" onSubmit={(event) => { event.preventDefault(); void rescheduleSession(); }}>
-            <FormField label="Nova data" htmlFor="home-reschedule-date">
-              <input id="home-reschedule-date" type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} required />
-            </FormField>
-            <FormField label="Novo horário" htmlFor="home-reschedule-time">
-              <input id="home-reschedule-time" type="time" value={editTime} onChange={(event) => setEditTime(event.target.value)} required />
-            </FormField>
-          </form>
-        </Modal>
+          <FormField label="Nova data" htmlFor="home-reschedule-date">
+            <input id="home-reschedule-date" type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} required/>
+          </FormField>
+          <FormField label="Novo horário" htmlFor="home-reschedule-time">
+            <input id="home-reschedule-time" type="time" value={editTime} onChange={(event) => setEditTime(event.target.value)} required/>
+          </FormField>
+          <FormField label="Duração" htmlFor="home-reschedule-duration">
+            <select id="home-reschedule-duration" value={editDuration} onChange={(event) => setEditDuration(event.target.value)}>
+              <option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option>
+              <option value="90">1h30</option><option value="120">2 horas</option>
+            </select>
+          </FormField>
+          <FormField label="Link do Meet" htmlFor="home-reschedule-meet" optional>
+            <input id="home-reschedule-meet" type="url" value={editMeetUrl} onChange={(event) => setEditMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
+          </FormField>
+        </FormModal>
       ) : null}
+
     </div>
   );
 }

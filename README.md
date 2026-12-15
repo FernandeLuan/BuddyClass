@@ -58,7 +58,7 @@ O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mas
 
 ## Banco de dados e deploy
 
-As migrations ficam em `supabase/migrations/` e são aplicadas automaticamente pelo workflow `Apply Supabase migrations`. A única Edge Function ativa no código é `invite-student`. O workflow remove a antiga `suggest-evaluation` do projeto Supabase e apaga o secret `GEMINI_API_KEY`; nenhuma integração de IA é usada pelo produto.
+As migrations ficam em `supabase/migrations/` e devem ser aplicadas de forma revisada antes da publicação do frontend. Durante a preparação desta entrega, os workflows de deploy e migrations ficam disponíveis apenas por execução manual; o roteiro de produção está em [docs/manual-release.md](docs/manual-release.md). A única Edge Function ativa no código é `invite-student`. Nenhuma integração de IA é usada pelo produto.
 
 A migration `202612130023_unify_module_activity_model.sql` consolida o modelo ativo em atividades vinculadas a módulos e liberadas por lote, removendo tabelas, colunas e RPCs legados de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove apenas usuários, turmas, módulos, respostas e registros financeiros sintéticos do seed de demonstração. As migrations históricas permanecem versionadas para preservar o histórico do Supabase; elas não representam o schema ativo nem requisitos do produto.
 
@@ -95,7 +95,7 @@ A correção é exclusivamente manual: o professor analisa a resposta, define o 
 
 A limpeza de IA foi concluída no frontend, no repositório e no projeto Supabase: a função `suggest-evaluation` e o secret `GEMINI_API_KEY` foram removidos pelo workflow em 14/12/2026. As telas Web específicas continuam fora do escopo desta fase.
 
-Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.
+Consulte [docs/architecture.md](docs/architecture.md), [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) e [docs/manual-release.md](docs/manual-release.md) para o desenho técnico, a auditoria e o procedimento de publicação.
 
 
 ## Manutenção e qualidade

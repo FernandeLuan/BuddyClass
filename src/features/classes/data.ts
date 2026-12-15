@@ -158,6 +158,18 @@ export async function enrollStudentsInClass(classId: string, studentIds: string[
   if (error) throw error;
 }
 
+export async function removeStudentFromClass(classId: string, studentId: string): Promise<void> {
+  const { data, error } = await requireSupabase().from("enrollments")
+    .update({ status: "withdrawn", ended_at: new Date().toISOString() })
+    .eq("class_id", classId)
+    .eq("student_id", studentId)
+    .eq("status", "active")
+    .select("id")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("A matrícula não está ativa ou já foi removida.");
+}
+
 export async function linkModulesToClass(
   classId: string,
   modules: { module_id: string; position: number }[],
@@ -237,6 +249,22 @@ export async function createClassWeeklySchedule(
   return result as CreateClassWeeklyScheduleResult;
 }
 
+export async function updateClassRecurrence(
+  ruleId: string,
+  time: string,
+  durationMinutes: number,
+  meetUrl: string | null,
+): Promise<number> {
+  const { data, error } = await requireSupabase().rpc("update_class_recurrence", {
+    p_rule_id: ruleId,
+    p_local_time: time,
+    p_duration_minutes: durationMinutes,
+    p_meet_url: meetUrl,
+  });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
 export async function cancelClassRecurrence(ruleId: string): Promise<number> {
   const { data, error } = await requireSupabase().rpc("cancel_class_recurrence", {
     p_rule_id: ruleId,
@@ -245,11 +273,25 @@ export async function cancelClassRecurrence(ruleId: string): Promise<number> {
   return Number(data ?? 0);
 }
 
-export async function rescheduleClassSession(sessionId: string, date: string, time: string): Promise<void> {
-  const { error } = await requireSupabase().from("class_sessions")
-    .update({ starts_at: classSessionStartsAt(date, time) })
-    .eq("id", sessionId);
+export async function rescheduleClassSession(
+  sessionId: string,
+  date: string,
+  time: string,
+  durationMinutes: number,
+  meetUrl: string | null,
+): Promise<void> {
+  const { data, error } = await requireSupabase().from("class_sessions")
+    .update({
+      starts_at: classSessionStartsAt(date, time),
+      duration_minutes: durationMinutes,
+      meet_url: meetUrl,
+    })
+    .eq("id", sessionId)
+    .eq("status", "scheduled")
+    .select("id")
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error("Somente encontros ainda agendados podem ser editados.");
 }
 
 export async function cancelClassSession(sessionId: string): Promise<void> {
@@ -257,4 +299,28 @@ export async function cancelClassSession(sessionId: string): Promise<void> {
     .update({ status: "canceled" })
     .eq("id", sessionId);
   if (error) throw error;
+}
+
+
+export type MonthlyClassSession = {
+  id: string; class_id: string; starts_at: string; duration_minutes: number;
+  meet_url: string | null; status: string; class_name: string;
+};
+
+export async function getMonthlyClassSessions(month: Date): Promise<MonthlyClassSession[]> {
+  const start = new Date(month.getFullYear(), month.getMonth(), 1);
+  const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const { data, error } = await requireSupabase().from("class_sessions")
+    .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
+    .gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
+    .neq("status", "canceled").order("starts_at").limit(500);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const relatedClass = Array.isArray(row.class) ? row.class[0] : row.class;
+    return {
+      id: row.id, class_id: row.class_id, starts_at: row.starts_at,
+      duration_minutes: row.duration_minutes, meet_url: row.meet_url,
+      status: row.status, class_name: relatedClass?.name ?? "Turma",
+    };
+  });
 }
