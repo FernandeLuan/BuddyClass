@@ -3003,25 +3003,10 @@
   cursor:pointer;
 }
 .class-directory-card__name:focus-visible,
-.class-directory-card__open-label:focus-visible,
-.class-status-edit-pill:focus-visible {
+.class-directory-card__open-label:focus-visible {
   outline:3px solid rgba(61,120,170,.22);
   outline-offset:3px;
 }
-.class-status-edit-pill {
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  flex:0 0 auto;
-  padding:5px 8px;
-  border:1px solid currentColor;
-  font:inherit;
-  font-size:10px;
-  font-weight:800;
-  line-height:1;
-  cursor:pointer;
-}
-.class-status-edit-pill i { font-size:9px; opacity:.75; }
 .class-directory-card__open-label {
   display:inline-flex;
   align-items:center;
