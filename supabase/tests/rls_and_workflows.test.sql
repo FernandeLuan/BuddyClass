@@ -132,6 +132,7 @@ with schedule_start as (
     current_date
     + ((1 - extract(dow from current_date)::integer + 7) % 7)
     + case when extract(dow from current_date)::integer = 1 then 7 else 0 end
+    + 35
   )::date as value
 )
 select set_config('test.class_schedule_start_date', value::text, true)
