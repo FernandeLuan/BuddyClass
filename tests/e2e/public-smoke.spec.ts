@@ -8,11 +8,11 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     await expect(page).toHaveTitle(/Buddy Class/i);
-    await expect(page.getByRole("heading", { name: "Que bom ter você aqui!" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /continuar com apple/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /continuar com apple/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /continuar com google/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: /continuar com e-mail/i })).toBeVisible();
-    await page.getByRole("button", { name: /continuar com e-mail/i }).click();
+    await expect(page.getByRole("button", { name: /entrar com e-mail/i })).toBeVisible();
+    await page.getByRole("button", { name: /entrar com e-mail/i }).click();
     await expect(page.getByLabel("E-mail")).toBeVisible();
     await expect(page.locator("#login-password")).toBeVisible();
 
@@ -21,7 +21,22 @@ test.describe("Buddy Class — acesso público mobile", () => {
 
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Que bom ter você aqui!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
+
+    for (const width of [360, 390, 760, 820, 950, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+
+      const heroCopy = await page.locator(".auth-login__hero-copy").boundingBox();
+      const mascot = await page.locator(".auth-login__mascot").boundingBox();
+      expect(heroCopy, `Hero copy ausente em viewport de ${width}px`).not.toBeNull();
+      expect(mascot, `Mascote ausente em viewport de ${width}px`).not.toBeNull();
+      expect(
+        heroCopy!.x + heroCopy!.width,
+        `Título e mascote se sobrepõem em viewport de ${width}px`,
+      ).toBeLessThanOrEqual(mascot!.x + 1);
+    }
+
+    await page.setViewportSize({ width: 390, height: 844 });
 
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
