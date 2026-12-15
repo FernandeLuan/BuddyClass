@@ -6,9 +6,10 @@ import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
+import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, type Charge, type FinanceData } from "../../../../features/finance/data";
+import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "overdue" | "pending" | "paid" | "canceled";
 type RecurrenceFrequency = "one_time" | "weekly" | "biweekly" | "monthly" | "custom";
@@ -55,6 +56,14 @@ export function FinancePage() {
   const [saving, setSaving] = useState(false);
   const [busyChargeId, setBusyChargeId] = useState<string | null>(null);
   const [selectedCharge, setSelectedCharge] = useState<Charge | null>(null);
+  const [editingCharge, setEditingCharge] = useState<Charge | null>(null);
+  const [editingSchedule, setEditingSchedule] = useState<AdminBillingSchedule | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
+  const [editFrequency, setEditFrequency] = useState<"weekly" | "biweekly" | "monthly" | "custom">("monthly");
+  const [editCustomIntervalDays, setEditCustomIntervalDays] = useState("30");
+  const [editNextDueDate, setEditNextDueDate] = useState(localDateValue());
+  const [savingEdit, setSavingEdit] = useState(false);
   const { confirm, notify } = useFeedback();
 
   useEffect(() => {
@@ -168,6 +177,74 @@ export function FinancePage() {
       notify(describeSupabaseError("Registro da cobrança", cause), "error");
     } finally {
       setSaving(false);
+    }
+  }
+
+  function openChargeEditor(charge: Charge) {
+    setEditAmount(String(Number(charge.amount)));
+    setEditDueDate(charge.due_date);
+    setSelectedCharge(null);
+    setEditingCharge(charge);
+  }
+
+  function openScheduleEditor(schedule: AdminBillingSchedule) {
+    setEditAmount(String(Number(schedule.amount)));
+    setEditFrequency(schedule.frequency);
+    setEditCustomIntervalDays(String(schedule.custom_interval_days ?? 30));
+    setEditNextDueDate(schedule.next_due_date);
+    setSelectedCharge(null);
+    setEditingSchedule(schedule);
+  }
+
+  async function saveChargeEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingCharge || savingEdit) return;
+    const parsedAmount = Number(editAmount.replace(",", "."));
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || !editDueDate) {
+      notify("Informe um valor e uma data de vencimento válidos.", "warning");
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      await updatePendingCharge({ chargeId: editingCharge.id, amount: parsedAmount, dueDate: editDueDate });
+      setEditingCharge(null);
+      invalidateCachedQueries("admin:finance");
+      await refetch();
+      notify("Cobrança atualizada. O histórico de pagamentos não foi alterado.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Edição da cobrança", cause), "error");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  async function saveScheduleEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingSchedule || savingEdit) return;
+    const parsedAmount = Number(editAmount.replace(",", "."));
+    const parsedInterval = Number(editCustomIntervalDays);
+    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0 || !editNextDueDate
+      || (editFrequency === "custom" && (!Number.isInteger(parsedInterval) || parsedInterval < 1 || parsedInterval > 365))) {
+      notify("Confira o valor, a próxima data e a frequência selecionada.", "warning");
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      await updateBillingSchedule({
+        scheduleId: editingSchedule.id,
+        amount: parsedAmount,
+        nextDueDate: editNextDueDate,
+        frequency: editFrequency,
+        customIntervalDays: editFrequency === "custom" ? parsedInterval : null,
+      });
+      setEditingSchedule(null);
+      invalidateCachedQueries("admin:finance");
+      await refetch();
+      notify("Recorrência atualizada. Cobranças já registradas foram preservadas.", "success");
+    } catch (cause) {
+      notify(describeSupabaseError("Edição da recorrência", cause), "error");
+    } finally {
+      setSavingEdit(false);
     }
   }
 
@@ -354,7 +431,7 @@ export function FinancePage() {
         </>
       ) : null}
 
-      {selectedCharge ? (
+      {selectedCharge && !editingCharge && !editingSchedule ? (
         <Modal
           title="Detalhes da cobrança"
           description={studentName(selectedCharge.student_id)}
@@ -400,71 +477,149 @@ export function FinancePage() {
               <div><span>Recorrência</span><strong>Ativa</strong></div>
             ) : null}
           </div>
-          {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
-            <button className="text-button text-button--danger finance-detail__cancel-recurrence" type="button"
-              onClick={() => void cancelRecurringSchedule(selectedCharge)} disabled={busyChargeId !== null}>
-              <i className="fa-solid fa-repeat" aria-hidden="true"/> Cancelar recorrência
+          {selectedCharge.status === "pending" ? (
+            <button className="text-button finance-detail__cancel-recurrence" type="button"
+              onClick={() => openChargeEditor(selectedCharge)} disabled={busyChargeId !== null}>
+              <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cobrança
             </button>
+          ) : null}
+          {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
+            <>
+              {(() => {
+                const schedule = data?.billingSchedules.find((item) => item.id === selectedCharge.schedule_id);
+                return schedule ? (
+                  <button className="text-button finance-detail__cancel-recurrence" type="button"
+                    onClick={() => openScheduleEditor(schedule)} disabled={busyChargeId !== null}>
+                    <i className="fa-solid fa-repeat" aria-hidden="true"/> Editar recorrência
+                  </button>
+                ) : null;
+              })()}
+              <button className="text-button text-button--danger finance-detail__cancel-recurrence" type="button"
+                onClick={() => void cancelRecurringSchedule(selectedCharge)} disabled={busyChargeId !== null}>
+                <i className="fa-solid fa-repeat" aria-hidden="true"/> Cancelar recorrência
+              </button>
+            </>
           ) : null}
         </Modal>
       ) : null}
 
+      {editingCharge ? (
+        <FormModal
+          title="Editar cobrança"
+          description="Altere somente este lançamento em aberto. Se estiver ligado a uma recorrência, as próximas cobranças não serão modificadas."
+          eyebrow="FINANCEIRO"
+          icon="fa-pen-to-square"
+          className="directory-create-modal"
+          formId="edit-charge-form"
+          onSubmit={saveChargeEdit}
+          onClose={() => { if (!savingEdit) setEditingCharge(null); }}
+          isSaving={savingEdit}
+          loadingLabel="Salvando..."
+          submitLabel="Salvar alterações"
+          disabledSubmit={!editAmount || Number(editAmount.replace(",", ".")) <= 0 || !editDueDate}
+        >
+          <FormField label="Valor da cobrança" htmlFor="charge-edit-amount">
+            <div className="finance-amount-field">
+              <span>R$</span>
+              <input id="charge-edit-amount" type="number" min="0.01" step="0.01" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} required/>
+            </div>
+          </FormField>
+          <FormField label="Data de vencimento" htmlFor="charge-edit-due-date">
+            <input id="charge-edit-due-date" type="date" value={editDueDate} onChange={(event) => setEditDueDate(event.target.value)} required/>
+          </FormField>
+        </FormModal>
+      ) : null}
+
+      {editingSchedule ? (
+        <FormModal
+          title="Editar recorrência"
+          description="As alterações serão aplicadas às próximas cobranças geradas. Lançamentos existentes e pagamentos confirmados permanecem iguais."
+          eyebrow="FINANCEIRO"
+          icon="fa-repeat"
+          className="directory-create-modal"
+          formId="edit-billing-schedule-form"
+          onSubmit={saveScheduleEdit}
+          onClose={() => { if (!savingEdit) setEditingSchedule(null); }}
+          isSaving={savingEdit}
+          loadingLabel="Salvando..."
+          submitLabel="Salvar recorrência"
+          disabledSubmit={!editAmount || Number(editAmount.replace(",", ".")) <= 0 || !editNextDueDate
+            || (editFrequency === "custom" && (!Number.isInteger(Number(editCustomIntervalDays)) || Number(editCustomIntervalDays) < 1 || Number(editCustomIntervalDays) > 365))}
+        >
+          <FormField label="Valor por cobrança" htmlFor="billing-schedule-edit-amount">
+            <div className="finance-amount-field">
+              <span>R$</span>
+              <input id="billing-schedule-edit-amount" type="number" min="0.01" step="0.01" value={editAmount} onChange={(event) => setEditAmount(event.target.value)} required/>
+            </div>
+          </FormField>
+          <FormField label="Próximo vencimento" htmlFor="billing-schedule-edit-next-date">
+            <input id="billing-schedule-edit-next-date" type="date" min={today} value={editNextDueDate} onChange={(event) => setEditNextDueDate(event.target.value)} required/>
+          </FormField>
+          <FormField label="Frequência" htmlFor="billing-schedule-edit-frequency">
+            <select id="billing-schedule-edit-frequency" value={editFrequency} onChange={(event) => setEditFrequency(event.target.value as typeof editFrequency)}>
+              <option value="weekly">Semanal</option>
+              <option value="biweekly">Quinzenal</option>
+              <option value="monthly">Mensal</option>
+              <option value="custom">Intervalo personalizado</option>
+            </select>
+          </FormField>
+          {editFrequency === "custom" ? (
+            <FormField label="Intervalo em dias" htmlFor="billing-schedule-edit-interval">
+              <input id="billing-schedule-edit-interval" type="number" min="1" max="365" step="1" value={editCustomIntervalDays} onChange={(event) => setEditCustomIntervalDays(event.target.value)} required/>
+            </FormField>
+          ) : null}
+        </FormModal>
+      ) : null}
+
       {createOpen ? (
-        <Modal
+        <FormModal
           title="Registrar cobrança"
           description="Lançamento individual ou recorrente para um aluno ativo."
           eyebrow="FINANCEIRO"
           icon="fa-file-invoice-dollar"
           className="directory-create-modal"
+          formId="create-charge-form"
+          onSubmit={createCharge}
           onClose={() => { if (!saving) setCreateOpen(false); }}
-          closeOnBackdrop={!saving}
-          footer={
-            <>
-              <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
-              <Button type="submit" form="create-charge-form" isLoading={saving} loadingLabel="Registrando..." disabled={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate || (recurrence === "custom" && (!Number.isInteger(Number(customIntervalDays)) || Number(customIntervalDays) < 1 || Number(customIntervalDays) > 365))}>
-                Registrar cobrança
-              </Button>
-            </>
-          }
+          isSaving={saving}
+          loadingLabel="Registrando..."
+          submitLabel="Registrar cobrança"
+          disabledSubmit={activeStudents.length === 0 || !studentId || !amount || Number(amount.replace(",", ".")) <= 0 || !dueDate || (recurrence === "custom" && (!Number.isInteger(Number(customIntervalDays)) || Number(customIntervalDays) < 1 || Number(customIntervalDays) > 365))}
         >
-          <form id="create-charge-form" className="modal-form" onSubmit={createCharge}>
-            <FormField label="Aluno" htmlFor="charge-student">
-              <select id="charge-student" value={studentId} onChange={(event) => setStudentId(event.target.value)} required disabled={activeStudents.length === 0}>
-                <option value="">Selecione um aluno</option>
-                {activeStudents.map((student) => <option key={student.profile_id} value={student.profile_id}>{student.profile?.full_name ?? "Aluno"}</option>)}
-              </select>
+          <FormField label="Aluno" htmlFor="charge-student">
+            <select id="charge-student" value={studentId} onChange={(event) => setStudentId(event.target.value)} required disabled={activeStudents.length === 0}>
+              <option value="">Selecione um aluno</option>
+              {activeStudents.map((student) => <option key={student.profile_id} value={student.profile_id}>{student.profile?.full_name ?? "Aluno"}</option>)}
+            </select>
+          </FormField>
+          <FormField label="Valor da cobrança" htmlFor="charge-amount">
+            <div className="finance-amount-field">
+              <span>R$</span>
+              <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required/>
+            </div>
+          </FormField>
+          <FormField label="Data de vencimento" htmlFor="charge-due-date">
+            <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required/>
+          </FormField>
+          <FormField label="Recorrência" htmlFor="charge-recurrence">
+            <select id="charge-recurrence" value={recurrence} onChange={(event) => setRecurrence(event.target.value as RecurrenceFrequency)}>
+              <option value="one_time">Cobrança única</option>
+              <option value="weekly">Semanal</option>
+              <option value="biweekly">Quinzenal</option>
+              <option value="monthly">Mensal</option>
+              <option value="custom">Intervalo personalizado</option>
+            </select>
+          </FormField>
+          {recurrence === "custom" ? (
+            <FormField label="Repetir a cada quantos dias?" htmlFor="charge-custom-interval">
+              <input id="charge-custom-interval" type="number" min="1" max="365" step="1" value={customIntervalDays} onChange={(event) => setCustomIntervalDays(event.target.value)} required/>
             </FormField>
-            <FormField label="Valor da cobrança" htmlFor="charge-amount">
-              <div className="finance-amount-field">
-                <span>R$</span>
-                <input id="charge-amount" type="number" inputMode="decimal" min="0.01" step="0.01" placeholder="0,00" value={amount} onChange={(event) => setAmount(event.target.value)} required />
-              </div>
-            </FormField>
-            <FormField label="Data de vencimento" htmlFor="charge-due-date">
-              <div className="finance-date-field">
-                <input id="charge-due-date" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required />
-              </div>
-            </FormField>
-            <FormField label="Recorrência" htmlFor="charge-recurrence">
-              <select id="charge-recurrence" value={recurrence} onChange={(event) => setRecurrence(event.target.value as RecurrenceFrequency)}>
-                <option value="one_time">Cobrança única</option>
-                <option value="weekly">Semanal</option>
-                <option value="biweekly">Quinzenal</option>
-                <option value="monthly">Mensal</option>
-                <option value="custom">Intervalo personalizado</option>
-              </select>
-            </FormField>
-            {recurrence === "custom" ? (
-              <FormField label="Repetir a cada quantos dias?" htmlFor="charge-custom-interval">
-                <input id="charge-custom-interval" type="number" min="1" max="365" step="1" value={customIntervalDays} onChange={(event) => setCustomIntervalDays(event.target.value)} required/>
-              </FormField>
-            ) : null}
-            {recurrence !== "one_time" ? (
-              <p className="form-hint">A primeira cobrança será registrada na data escolhida. As próximas serão geradas automaticamente conforme a frequência, até você cancelar a recorrência.</p>
-            ) : null}
-            {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
-          </form>
-        </Modal>
+          ) : null}
+          {recurrence !== "one_time" ? (
+            <p className="form-hint">A primeira cobrança será registrada na data escolhida. As próximas serão geradas automaticamente conforme a frequência, até você cancelar a recorrência.</p>
+          ) : null}
+          {activeStudents.length === 0 ? <p className="form-hint">Não há alunos ativos para receber uma cobrança. Cadastre ou reative um aluno na área Alunos.</p> : null}
+        </FormModal>
       ) : null}
     </section>
   );
