@@ -96,3 +96,11 @@ A correção é exclusivamente manual: o professor analisa a resposta, define o 
 A limpeza de IA foi concluída no frontend, no repositório e no projeto Supabase: a função `suggest-evaluation` e o secret `GEMINI_API_KEY` foram removidos pelo workflow em 14/12/2026. As telas Web específicas continuam fora do escopo desta fase.
 
 Consulte [docs/architecture.md](docs/architecture.md) e [docs/STATUS-AUDIT.md](docs/STATUS-AUDIT.md) para o desenho técnico e o estado confirmado.
+
+
+## Manutenção e qualidade
+
+- [Arquitetura](docs/architecture.md)
+- [Runbook de QA](docs/qa-runbook.md)
+- [Governança do repositório](docs/repository-governance.md)
+- [Auditoria técnica](docs/STATUS-AUDIT.md)
