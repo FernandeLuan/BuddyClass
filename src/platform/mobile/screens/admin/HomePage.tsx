@@ -40,8 +40,6 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const [sessionTime, setSessionTime] = useState("");
   const [duration, setDuration] = useState("60");
   const [meetUrl, setMeetUrl] = useState("");
-  const [weekly, setWeekly] = useState(false);
-  const [endsOn, setEndsOn] = useState("");
   const [editDate, setEditDate] = useState("");
   const [editTime, setEditTime] = useState("");
   const [saving, setSaving] = useState(false);
@@ -104,8 +102,6 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     setSessionTime("");
     setDuration("60");
     setMeetUrl("");
-    setWeekly(false);
-    setEndsOn("");
     setCreateOpen(true);
   }
 
@@ -129,9 +125,8 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
         time: sessionTime,
         durationMinutes: Number(duration),
         meetUrl: url,
-        endsOn: weekly ? endsOn : null,
       });
-      notify(weekly ? count + " encontros adicionados à agenda." : "Encontro adicionado à agenda.", "success");
+      notify("Encontro avulso adicionado à agenda.", "success");
       setCreateOpen(false);
       await refreshSchedule();
     } catch (cause) {
@@ -289,7 +284,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
       {createOpen ? (
         <Modal
           title="Novo encontro"
-          description="Escolha a turma, a data e o horário para adicionar à agenda."
+          description="Adicione uma aula avulsa à agenda. Para horários semanais, configure a recorrência dentro dos detalhes da turma."
           eyebrow="CALENDÁRIO"
           icon="fa-calendar-plus"
           className="agenda-create-modal"
@@ -323,15 +318,6 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                 <option value="90">1h30</option><option value="120">2 horas</option>
               </select>
             </FormField>
-            <label className="agenda-repeat-toggle">
-              <input type="checkbox" checked={weekly} onChange={(event) => setWeekly(event.target.checked)} />
-              Repetir semanalmente
-            </label>
-            {weekly ? (
-              <FormField label="Repetir até" htmlFor="home-session-end-date" hint="Até 52 encontros. Cada sessão poderá ser reagendada sem alterar as demais.">
-                <input id="home-session-end-date" type="date" min={sessionDate} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} required />
-              </FormField>
-            ) : null}
             <FormField label="Link do Meet" htmlFor="home-session-meet" optional>
               <input id="home-session-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..." />
             </FormField>
