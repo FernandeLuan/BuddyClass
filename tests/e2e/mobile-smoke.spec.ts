@@ -57,6 +57,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.getByRole("heading", { name: qaActivityTitle })).toBeVisible();
+    await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: qaHiddenActivityTitle })).toHaveCount(0);
     await expect(page.getByText(qaPrompt, { exact: true })).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
