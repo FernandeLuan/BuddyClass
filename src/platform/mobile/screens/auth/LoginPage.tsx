@@ -5,7 +5,6 @@ import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 
 type LoginPageProps = { onSignedIn: () => void };
-type AuthProvider = "apple" | "google";
 
 function getLoginError(code: string, message: string) {
   if (code === "email_not_confirmed" || /email not confirmed/i.test(message)) {
@@ -23,13 +22,14 @@ function getLoginError(code: string, message: string) {
   return "Não foi possível entrar. Confira sua conexão e os dados informados.";
 }
 
+
 export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [oauthBusy, setOauthBusy] = useState<AuthProvider | null>(null);
+  const [oauthBusy, setOauthBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -65,36 +65,28 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     }
   }
 
-  async function signInWithProvider(provider: AuthProvider) {
+  async function signInWithGoogle() {
     if (!supabase || busy || oauthBusy) return;
-    setOauthBusy(provider);
+    setOauthBusy(true);
     setError("");
     setNotice("");
 
     try {
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: "google",
         options: {
           redirectTo: window.location.origin,
-          ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : {}),
+          queryParams: { prompt: "select_account" },
         },
       });
 
       if (oauthError) {
-        setError(
-          provider === "apple"
-            ? "Não foi possível entrar com Apple. Verifique se o provedor Apple está ativado no Supabase."
-            : "Não foi possível entrar com Google. Verifique se o provedor Google está ativado no Supabase.",
-        );
-        setOauthBusy(null);
+        setError("Não foi possível entrar com Google. Verifique se o provedor está ativado no Supabase.");
+        setOauthBusy(false);
       }
     } catch {
-      setError(
-        provider === "apple"
-          ? "Não foi possível iniciar o acesso com Apple. Verifique sua conexão e tente novamente."
-          : "Não foi possível iniciar o acesso com Google. Verifique sua conexão e tente novamente.",
-      );
-      setOauthBusy(null);
+      setError("Não foi possível iniciar o acesso com Google. Verifique sua conexão e tente novamente.");
+      setOauthBusy(false);
     }
   }
 
@@ -128,10 +120,6 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     <main className="auth-screen auth-login">
       <div className="auth-login__layout">
         <section className="auth-login__hero" aria-label="Apresentação do Buddy Class">
-          <div className="auth-login__sun" aria-hidden="true" />
-          <div className="auth-login__hill auth-login__hill--back" aria-hidden="true" />
-          <div className="auth-login__hill auth-login__hill--front" aria-hidden="true" />
-
           <div className="auth-login__hero-content">
             <div className="auth-login__brand">
               <span className="auth-login__brand-mark" aria-hidden="true">
@@ -142,23 +130,21 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
             <div className="auth-login__hero-copy">
               <span>APRENDA INGLÊS NO SEU RITMO</span>
-              <h2>Um passo de cada vez. Uma conquista por aula.</h2>
+              <h2>Seu inglês começa aqui.</h2>
             </div>
 
             <div className="auth-login__mascot" aria-hidden="true">
               <BuddyMascot size="large" decorative />
             </div>
-
-            <span className="auth-login__hero-caption" aria-hidden="true">Your next chapter starts here.</span>
           </div>
         </section>
 
         <section className="auth-login__panel" aria-labelledby="login-title">
           <div className="auth-login__panel-inner">
             <header className="auth-login__intro">
-              <span className="auth-login__eyebrow">BEM-VINDO AO BUDDY CLASS</span>
-              <h1 id="login-title">Que bom ter você aqui!</h1>
-              <p>Entre para continuar sua jornada de inglês.</p>
+              <span className="auth-login__eyebrow">SEU ESPAÇO DE APRENDIZADO</span>
+              <h1 id="login-title">Vamos começar?</h1>
+              <p>Entre na sua conta para acessar suas aulas.</p>
             </header>
 
             {error ? <p className="auth-error auth-login__message" role="alert">{error}</p> : null}
@@ -246,26 +232,12 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
             ) : (
               <div className="auth-login__providers">
                 <button
-                  className="auth-provider auth-provider--apple"
-                  type="button"
-                  onClick={() => void signInWithProvider("apple")}
-                  disabled={Boolean(oauthBusy)}
-                >
-                  {oauthBusy === "apple" ? (
-                    <span className="auth-provider__spinner" aria-hidden="true" />
-                  ) : (
-                    <i className="fa-brands fa-apple" aria-hidden="true" />
-                  )}
-                  <span>{oauthBusy === "apple" ? "Conectando à Apple..." : "Continuar com Apple"}</span>
-                </button>
-
-                <button
                   className="auth-provider auth-provider--google"
                   type="button"
-                  onClick={() => void signInWithProvider("google")}
-                  disabled={Boolean(oauthBusy)}
+                  onClick={() => void signInWithGoogle()}
+                  disabled={oauthBusy}
                 >
-                  {oauthBusy === "google" ? (
+                  {oauthBusy ? (
                     <span className="auth-provider__spinner" aria-hidden="true" />
                   ) : (
                     <svg className="auth-provider__google-logo" viewBox="0 0 48 48" aria-hidden="true">
@@ -275,7 +247,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                       <path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.87-6.13l-7.35-5.7c-2.04 1.37-4.65 2.17-8.52 2.17-6.26 0-11.57-4.22-13.46-9.94l-7.98 6.19C6.51 42.62 14.62 48 24 48Z" />
                     </svg>
                   )}
-                  <span>{oauthBusy === "google" ? "Conectando ao Google..." : "Continuar com Google"}</span>
+                  <span>{oauthBusy ? "Conectando ao Google..." : "Continuar com Google"}</span>
                 </button>
 
                 <div className="auth-login__divider" role="separator"><span>ou</span></div>
@@ -284,18 +256,16 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   className="auth-login__email-trigger"
                   type="button"
                   onClick={() => setShowEmailForm(true)}
-                  aria-expanded={showEmailForm}
-                  aria-controls="email-login"
                 >
                   <i className="fa-regular fa-envelope" aria-hidden="true" />
-                  <span>Continuar com e-mail</span>
+                  <span>Entrar com e-mail</span>
                   <i className="fa-solid fa-arrow-right" aria-hidden="true" />
                 </button>
               </div>
             )}
 
             <p className="auth-login__legal">
-              Acesso privado para professores e alunos. Novas contas são liberadas pelo administrador.
+              Acesso exclusivo para professores e alunos convidados.
             </p>
           </div>
         </section>
