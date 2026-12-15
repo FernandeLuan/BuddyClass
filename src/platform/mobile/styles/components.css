@@ -1868,6 +1868,75 @@
 .class-detail-empty { margin:0; color:var(--muted); font-size:11px; line-height:1.45; }
 .class-detail-footer { display:flex; justify-content:flex-end; padding-top:12px; border-top:1px solid var(--line); }
 
+/* Weekly lesson schedule managed directly from the class detail. */
+.class-schedule-list { display:grid; gap:8px; }
+.class-schedule-row {
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) 30px;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  padding:9px;
+  border:1px solid #e4eaf0;
+  border-radius:12px;
+  background:#fff;
+}
+.class-schedule-row__icon {
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+  background:#edf4fa;
+  color:var(--primary);
+  font-size:14px;
+}
+.class-schedule-row__copy { display:grid; min-width:0; gap:3px; }
+.class-schedule-row__copy strong { color:var(--ink); font-size:12px; font-weight:800; }
+.class-schedule-row__copy small,
+.class-schedule-row__copy a { color:var(--muted); font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
+.class-schedule-row__copy a { color:var(--primary); font-weight:700; text-decoration:none; }
+.class-schedule-row__remove {
+  width:30px;
+  height:30px;
+  min-height:30px;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid #f0d9d8;
+  border-radius:9px;
+  background:#fff7f6;
+  color:#b75c59;
+  cursor:pointer;
+}
+.class-schedule-row__remove:disabled { cursor:wait; opacity:.55; }
+.class-schedule-modal { width:min(540px,100%); max-width:540px; }
+.class-schedule-days-fieldset { display:grid; gap:9px; min-width:0; margin:0; padding:0; border:0; }
+.class-schedule-days-fieldset legend { margin-bottom:8px; color:var(--ink); font-size:12px; font-weight:800; }
+.class-schedule-days-fieldset > small { color:var(--muted); font-size:10px; line-height:1.4; }
+.class-schedule-days { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
+.class-schedule-day {
+  min-height:38px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  padding:6px 7px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fff;
+  color:var(--ink-soft);
+  font-size:10px;
+  font-weight:700;
+  cursor:pointer;
+}
+.class-schedule-day input { width:14px; height:14px; min-height:14px; margin:0; accent-color:var(--primary); }
+.class-schedule-day.is-selected { border-color:#9fc3de; background:#edf5fb; color:#2d6f9f; }
+@media(max-width:420px) {
+  .class-schedule-days { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .class-schedule-row { grid-template-columns:34px minmax(0,1fr) 28px; gap:8px; padding:8px; }
+}
+
 /* Module-based activity release workflow: one module's reusable content, released per class. */
 .activity-module-group { border:1px solid var(--line); border-radius:14px; background:linear-gradient(150deg,#fff,#ffffff); padding:12px; }
 .activity-module-group .activity-class-group__heading > div { display:grid; gap:3px; }
