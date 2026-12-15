@@ -2974,25 +2974,6 @@ a.directory-student-row__email:hover {
 
 
 /* Student activity modules: progress is scoped to the student's class enrollment. */
-.student-learning__section-title {
-  width: 100%;
-  margin: 0 0 1px;
-}
-.student-learning__section-title .section-heading__eyebrow {
-  color: #718ba2;
-}
-.student-learning__section-title h2 {
-  margin: 3px 0 4px;
-  color: #263f56;
-  font: 800 19px/1.2 var(--font-heading);
-  letter-spacing: -.35px;
-}
-.student-learning__section-title p {
-  margin: 0;
-  color: #7b91a5;
-  font-size: 11px;
-  line-height: 1.4;
-}
 .student-learning .student-module-card {
   overflow: hidden;
   border: 1px solid #dce6ef;
