@@ -112,7 +112,7 @@ async function seed() {
   const classModule = await findOne("class_modules", {
     class_id: classRow.id,
     module_id: moduleRow.id,
-  });
+  }, "class_id,module_id");
   if (!classModule) {
     const { error } = await client.from("class_modules").insert({
       class_id: classRow.id,
@@ -173,7 +173,7 @@ async function seed() {
   const batchItem = await findOne("activity_release_batch_items", {
     batch_id: batchRow.id,
     activity_id: activityRow.id,
-  });
+  }, "batch_id,activity_id");
   if (!batchItem) {
     const { error } = await client.from("activity_release_batch_items").insert({
       batch_id: batchRow.id,
@@ -326,7 +326,6 @@ async function cleanup() {
 
   await removeRowsIn("evaluation_attempts", "response_id", responseIds);
   await removeRowsIn("student_responses", "id", responseIds);
-  await removeRowsIn("student_preparations", "enrollment_id", enrollmentIds);
   await removeRowsIn("help_requests", "enrollment_id", enrollmentIds);
   await removeRowsIn("payment_records", "charge_id", chargeIds);
   await removeRowsIn("charges", "id", chargeIds);
