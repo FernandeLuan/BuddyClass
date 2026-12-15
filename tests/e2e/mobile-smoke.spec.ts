@@ -52,7 +52,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Cursos e módulos/ }).click();
-    await expect(page.getByText(qaCourseName, { exact: true })).toBeVisible();
+    await expect(page.getByText(qaCourseName, { exact: true }).first()).toBeVisible();
 
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
@@ -70,7 +70,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByText("Atividade 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
     await expect(page.getByText(qaHiddenActivityTitle, { exact: true })).toHaveCount(0);
-    await expect(page.getByText(qaPrompt, { exact: true })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ })).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do aluno").toEqual([]);
