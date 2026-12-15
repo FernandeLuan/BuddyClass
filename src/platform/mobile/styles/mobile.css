@@ -2770,7 +2770,7 @@ a.directory-student-row__email:hover {
   padding: 0 15px;
   border: 1px solid transparent;
   border-radius: 13px;
-  font: 700 13px/1.2 var(--font-body);
+  font: 700 13px/1.2 "DM Sans",Inter,system-ui,sans-serif;
   cursor: pointer;
   transition: transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
 }
@@ -2840,7 +2840,7 @@ a.directory-student-row__email:hover {
   border-radius: 13px;
   background: #eef8ff;
   color: #176ba8;
-  font: 800 12px/1 var(--font-body);
+  font: 800 12px/1 "DM Sans",Inter,system-ui,sans-serif;
   cursor: pointer;
   transition: background .15s ease, border-color .15s ease;
 }
@@ -2864,7 +2864,7 @@ a.directory-student-row__email:hover {
   border: 0;
   background: transparent;
   color: var(--primary);
-  font: 800 11px/1 var(--font-body);
+  font: 800 11px/1 "DM Sans",Inter,system-ui,sans-serif;
   cursor: pointer;
 }
 .auth-login__form { gap: 9px; }
