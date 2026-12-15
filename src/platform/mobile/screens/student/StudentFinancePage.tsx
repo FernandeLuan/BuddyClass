@@ -1,64 +1,12 @@
 import { useMemo, useState } from "react";
-import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useCachedQuery } from "../../../../lib/queryCache";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { getStudentFinanceData, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
 
-type ChargeStatus = "pending" | "paid" | "canceled";
 type StudentChargeFilter = "all" | "pending" | "overdue" | "paid";
-type StudentCharge = {
-  id: string;
-  amount: number;
-  currency: string;
-  due_date: string;
-  status: ChargeStatus;
-  created_at: string;
-};
-type PaymentRecord = {
-  id: string;
-  charge_id: string;
-  amount: number;
-  paid_at: string;
-  note: string | null;
-};
-type BillingProfile = {
-  amount: number;
-  currency: string;
-  due_day: number | null;
-  payment_instructions: string | null;
-  active: boolean;
-};
-type BillingSchedule = {
-  id: string;
-  amount: number;
-  currency: string;
-  frequency: "weekly" | "biweekly" | "monthly" | "custom";
-  custom_interval_days: number | null;
-  next_due_date: string;
-};
-type StudentPaymentSettings = {
-  recipient_name: string | null;
-  recipient_document: string | null;
-  pix_key: string | null;
-  pix_key_type: string | null;
-  bank_name: string | null;
-  bank_code: string | null;
-  bank_branch: string | null;
-  bank_account: string | null;
-  bank_account_digit: string | null;
-  bank_account_type: string | null;
-  payment_instructions: string | null;
-};
-type StudentFinanceData = {
-  profile: BillingProfile | null;
-  schedules: BillingSchedule[];
-  charges: StudentCharge[];
-  payments: PaymentRecord[];
-  paymentSettings: StudentPaymentSettings | null;
-};
-
 function formatMoney(value: number, currency: string) {
   try {
     return new Intl.NumberFormat("pt-BR", {
@@ -109,56 +57,7 @@ function statusLabel(status: string) {
 export function StudentFinancePage({ userId }: { userId: string }) {
   const { data, isLoading, error } = useCachedQuery<StudentFinanceData>(
     "student:finance:" + userId,
-    async () => {
-      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-
-      const [profileQuery, schedulesQuery, chargesQuery, paymentSettingsQuery] = await Promise.all([
-        supabase.from("billing_profiles")
-          .select("amount,currency,due_day,payment_instructions,active")
-          .eq("student_id", userId)
-          .maybeSingle(),
-        supabase.from("billing_schedules")
-          .select("id,amount,currency,frequency,custom_interval_days,next_due_date")
-          .eq("student_id", userId)
-          .eq("active", true)
-          .order("next_due_date", { ascending: true }),
-        supabase.from("charges")
-          .select("id,amount,currency,due_date,status,created_at")
-          .eq("student_id", userId)
-          .order("due_date", { ascending: false }),
-        supabase.from("payment_settings")
-          .select("recipient_name,recipient_document,pix_key,pix_key_type,bank_name,bank_code,bank_branch,bank_account,bank_account_digit,bank_account_type,payment_instructions")
-          .eq("id", 1)
-          .maybeSingle(),
-      ]);
-
-      if (profileQuery.error) throw profileQuery.error;
-      if (schedulesQuery.error) throw schedulesQuery.error;
-      if (chargesQuery.error) throw chargesQuery.error;
-      const paymentSettingsCode = (paymentSettingsQuery.error as { code?: string } | null)?.code;
-      if (paymentSettingsQuery.error && paymentSettingsCode !== "PGRST205" && paymentSettingsCode !== "42P01") {
-        throw paymentSettingsQuery.error;
-      }
-
-      const charges = (chargesQuery.data ?? []) as StudentCharge[];
-      const chargeIds = charges.map(charge => charge.id);
-      const paymentsQuery = chargeIds.length
-        ? await supabase.from("payment_records")
-            .select("id,charge_id,amount,paid_at,note")
-            .in("charge_id", chargeIds)
-            .order("paid_at", { ascending: false })
-        : { data: [], error: null };
-
-      if (paymentsQuery.error) throw paymentsQuery.error;
-
-      return {
-        profile: (profileQuery.data ?? null) as BillingProfile | null,
-        schedules: (schedulesQuery.data ?? []) as BillingSchedule[],
-        charges,
-        payments: (paymentsQuery.data ?? []) as PaymentRecord[],
-        paymentSettings: (paymentSettingsQuery.data ?? null) as StudentPaymentSettings | null,
-      };
-    },
+    () => getStudentFinanceData(userId),
     30_000,
   );
 
