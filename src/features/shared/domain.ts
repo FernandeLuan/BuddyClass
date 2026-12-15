@@ -81,3 +81,12 @@ export function answerValuesMatch(expected: unknown, actual: unknown): boolean {
   const expectedValue = normalize(expected);
   return expectedValue.length > 0 && expectedValue === normalize(actual);
 }
+
+
+/** Normalizes module completion counts for the student progress indicator. */
+export function calculateModuleProgress(total:number,completed:number):{total:number;completed:number;percentage:number}{
+  const safeTotal=Number.isFinite(total)?Math.max(0,Math.floor(total)):0;
+  const safeCompleted=Number.isFinite(completed)?Math.max(0,Math.floor(completed)):0;
+  const normalizedCompleted=Math.min(safeTotal,safeCompleted);
+  return {total:safeTotal,completed:normalizedCompleted,percentage:safeTotal?Math.round(normalizedCompleted/safeTotal*100):0};
+}
