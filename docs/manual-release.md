@@ -10,7 +10,7 @@ Este roteiro prepara a publicação da PR #41 sem depender do GitHub Actions. N�
 - Worker Cloudflare: `buddyclass`.
 - Branch da PR: `fix/crud-parity-students-classes`.
 
-Os workflows GitHub de deploy e migrations foram alterados para aceitar somente execução manual (`workflow_dispatch`). O CI de validação continua separado e não foi marcado como aprovado: os últimos jobs terminaram sem runner e sem etapas/logs.
+Os workflows GitHub de deploy e migrations aceitam somente execução manual (`workflow_dispatch`). O CI de validação continua separado e não foi marcado como aprovado: os últimos jobs terminaram sem runner e sem etapas/logs.
 
 ## 1. Preparar o código
 
@@ -27,15 +27,11 @@ Requisitos fixados pelo repositório:
 - Node.js: versão definida em `.node-version` (22.23.5).
 - npm: 10.9.9.
 
-Instale as dependências e valide:
+Instale as dependências:
 
 ```bash
 npm ci
-npm test
-npm run build
 ```
-
-O build executa a auditoria arquitetural, valida os estilos, roda TypeScript e gera os arquivos de produção em `dist/`. Não prossiga se algum comando falhar; registre a mensagem completa.
 
 ## 2. Configurar as variáveis públicas do frontend
 
@@ -57,7 +53,21 @@ Obtenha a chave publicável no painel do projeto Supabase. Essa chave é destina
 
 O arquivo `.env.local` é ignorado pelo Git.
 
-## 3. Aplicar a migration no Supabase
+## 3. Validar o código e o pacote de publicação
+
+Com as variáveis configuradas, execute:
+
+```bash
+npm test
+npm run build
+npm run deploy:dry-run
+```
+
+O build executa a auditoria arquitetural, valida os estilos, roda TypeScript e gera os arquivos de produção em `dist/`. O dry-run reconstrói o projeto e valida o pacote Wrangler sem publicar.
+
+Não prossiga se algum comando falhar; registre a mensagem completa. Não considere os testes aprovados antes de ver os comandos terminarem com sucesso.
+
+## 4. Aplicar a migration no Supabase
 
 Faça login no CLI:
 
@@ -87,7 +97,7 @@ O CLI pode solicitar a senha do banco e confirmação da alteração. Confirme s
 
 Depois, confira no Supabase Dashboard que `20261215180000` aparece como aplicada. Não edite migrations que já foram aplicadas.
 
-## 4. Pré-visualizar e publicar no Cloudflare
+## 5. Publicar no Cloudflare
 
 Autentique o Wrangler na conta Cloudflare que contém o Worker `buddyclass`:
 
@@ -95,23 +105,17 @@ Autentique o Wrangler na conta Cloudflare que contém o Worker `buddyclass`:
 npx wrangler login
 ```
 
-Faça um dry-run. Esse comando reconstrói o projeto e valida o pacote Wrangler sem publicar:
-
-```bash
-npm run deploy:dry-run
-```
-
-Se terminar sem erro, publique:
+Publique:
 
 ```bash
 npm run deploy
 ```
 
-O script `deploy` executa novamente `npm run build` antes de chamar `wrangler deploy`, evitando publicar uma pasta `dist/` antiga.
+O script `deploy` executa novamente `npm run build` antes de chamar `wrangler deploy`, evitando publicar uma pasta `dist/` antiga. A publicação direta pelo Wrangler não depende de um runner do GitHub Actions.
 
-A publicação direta pelo Wrangler não depende de um runner do GitHub Actions. Se houver erro, copie a saída integral do terminal; não tente contornar erros de autenticação, conta ou configuração.
+Se houver erro, copie a saída integral do terminal; não tente contornar erros de autenticação, conta ou configuração.
 
-## 5. Verificação pós-publicação
+## 6. Verificação pós-publicação
 
 No Cloudflare Dashboard, abra **Workers & Pages → buddyclass → Deployments** e confira que a versão mais recente está ativa. Use o domínio exibido em **Settings → Domains & Routes** para abrir a aplicação.
 
