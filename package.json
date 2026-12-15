@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/validate-styles.mjs && tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b",
+    "typecheck": "node scripts/validate-styles.mjs && tsc -b",
     "test": "node --experimental-strip-types --test tests/domain.test.ts",
     "deploy": "wrangler deploy",
     "test:e2e": "playwright test",
-    "test:e2e:headed": "playwright test --headed"
+    "test:e2e:headed": "playwright test --headed",
+    "audit:styles": "node scripts/validate-styles.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
