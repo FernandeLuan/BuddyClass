@@ -42,6 +42,9 @@ create index if not exists charges_student_due_date_idx
 create index if not exists charges_due_date_idx
   on public.charges (due_date asc);
 
+create index if not exists billing_schedules_student_id_idx
+  on public.billing_schedules (student_id);
+
 create index if not exists billing_schedules_student_next_due_idx
   on public.billing_schedules (student_id, next_due_date)
   where active = true;
