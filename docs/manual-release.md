@@ -12,9 +12,15 @@ Este roteiro prepara a publicação da PR #41 sem depender do GitHub Actions. N�
 
 Os workflows GitHub de deploy e migrations aceitam somente execução manual (`workflow_dispatch`). O CI de validação continua separado e não foi marcado como aprovado: os últimos jobs terminaram sem runner e sem etapas/logs.
 
-## 1. Preparar o código
+## 1. Pausar a publicação automática do Cloudflare
 
-Depois de revisar a PR #41, faça o merge para `main`. Baixe a branch `main` ou clone o repositório privado:
+Antes do merge, abra Cloudflare Dashboard → **Workers & Pages → buddyclass → Settings → Builds → Disconnect**. Isso desconecta o gatilho de build/deploy do GitHub para este Worker; não apaga o Worker nem os domínios. Depois disso, a publicação será feita diretamente pelo Wrangler, nas etapas abaixo. A documentação oficial descreve esse caminho em [Disconnecting builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+
+Se a integração permanecer conectada, um push/merge na branch configurada pode disparar build e deploy automáticos. Portanto, não faça o merge antes de desconectar essa integração caso queira manter a publicação exclusivamente manual.
+
+## 2. Preparar o código
+
+Depois de desconectar a integração, revise e faça o merge da PR #41 para `main`. Baixe a branch `main` ou clone o repositório privado:
 
 ```bash
 git clone https://github.com/FernandeLuan/BuddyClass.git
@@ -33,7 +39,7 @@ Instale as dependências:
 npm ci
 ```
 
-## 2. Configurar as variáveis públicas do frontend
+## 3. Configurar as variáveis públicas do frontend
 
 Copie `.env.example` para `.env.local` e configure:
 
@@ -53,7 +59,7 @@ Obtenha a chave publicável no painel do projeto Supabase. Essa chave é destina
 
 O arquivo `.env.local` é ignorado pelo Git.
 
-## 3. Validar o código e o pacote de publicação
+## 4. Validar o código e o pacote de publicação
 
 Com as variáveis configuradas, execute:
 
@@ -67,7 +73,7 @@ O build executa a auditoria arquitetural, valida os estilos, roda TypeScript e g
 
 Não prossiga se algum comando falhar; registre a mensagem completa. Não considere os testes aprovados antes de ver os comandos terminarem com sucesso.
 
-## 4. Aplicar a migration no Supabase
+## 5. Aplicar a migration no Supabase
 
 Faça login no CLI:
 
@@ -97,7 +103,7 @@ O CLI pode solicitar a senha do banco e confirmação da alteração. Confirme s
 
 Depois, confira no Supabase Dashboard que `20261215180000` aparece como aplicada. Não edite migrations que já foram aplicadas.
 
-## 5. Publicar no Cloudflare
+## 6. Publicar no Cloudflare
 
 Autentique o Wrangler na conta Cloudflare que contém o Worker `buddyclass`:
 
@@ -115,7 +121,7 @@ O script `deploy` executa novamente `npm run build` antes de chamar `wrangler de
 
 Se houver erro, copie a saída integral do terminal; não tente contornar erros de autenticação, conta ou configuração.
 
-## 6. Verificação pós-publicação
+## 7. Verificação pós-publicação
 
 No Cloudflare Dashboard, abra **Workers & Pages → buddyclass → Deployments** e confira que a versão mais recente está ativa. Use o domínio exibido em **Settings → Domains & Routes** para abrir a aplicação.
 
