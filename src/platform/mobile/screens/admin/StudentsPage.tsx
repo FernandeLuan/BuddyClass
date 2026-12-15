@@ -6,6 +6,7 @@ import { FormField } from "../../../../components/ui/FormField";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
+import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
@@ -345,69 +346,61 @@ export function StudentsPage() {
       ) : null}
 
       {editingStudent && selectedStudent ? (
-        <Modal
+        <FormModal
           title="Editar cadastro"
-          description="Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e não pode ser alterado por este formulário."
+          description="Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth."
           eyebrow="ALUNOS"
           icon="fa-user-pen"
           className="directory-create-modal"
+          formId="edit-student-form"
+          onSubmit={saveStudentDetails}
           onClose={() => { if (!savingStudentEdit) setEditingStudent(false); }}
-          closeOnBackdrop={!savingStudentEdit}
-          footer={
-            <>
-              <Button type="button" variant="secondary" onClick={() => setEditingStudent(false)} disabled={savingStudentEdit}>Cancelar</Button>
-              <Button type="submit" form="edit-student-form" isLoading={savingStudentEdit} loadingLabel="Salvando...">Salvar alterações</Button>
-            </>
-          }
+          isSaving={savingStudentEdit}
+          loadingLabel="Salvando..."
+          submitLabel="Salvar alterações"
         >
-          <form id="edit-student-form" className="modal-form" onSubmit={saveStudentDetails}>
-            <FormField label="Nome completo" htmlFor="student-edit-full-name">
-              <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
-            </FormField>
-            <FormField label="E-mail de acesso" htmlFor="student-edit-email" hint="Para alterar o e-mail de login, é necessário um fluxo seguro de atualização da conta.">
-              <input id="student-edit-email" type="email" value={selectedStudent.profile?.email ?? ""} disabled/>
-            </FormField>
-            <FormField label="Telefone" htmlFor="student-edit-phone" optional>
-              <input id="student-edit-phone" type="tel" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
-            </FormField>
-          </form>
-        </Modal>
+          <FormField label="Nome completo" htmlFor="student-edit-full-name">
+            <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+          </FormField>
+          <FormField label="E-mail de acesso" htmlFor="student-edit-email" hint="Para alterar o e-mail de login, é necessário atualizar a identidade no Auth.">
+            <input id="student-edit-email" type="email" value={selectedStudent.profile?.email ?? ""} disabled/>
+          </FormField>
+          <FormField label="Telefone" htmlFor="student-edit-phone" optional>
+            <input id="student-edit-phone" type="tel" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
+          </FormField>
+        </FormModal>
       ) : null}
 
       {createOpen ? (
-        <Modal
+        <FormModal
           title="Novo aluno"
           description="O aluno receberá um convite por e-mail para ativar o acesso."
           eyebrow="ALUNOS"
           icon="fa-user-plus"
           className="directory-create-modal"
+          formId="create-student-form"
+          onSubmit={createStudent}
           onClose={() => { if (!saving) setCreateOpen(false); }}
-          closeOnBackdrop={!saving}
-          footer={
-            <>
-              <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)} disabled={saving}>Cancelar</Button>
-              <Button type="submit" form="create-student-form" isLoading={saving} loadingLabel="Enviando convite...">Cadastrar aluno</Button>
-            </>
-          }
+          isSaving={saving}
+          loadingLabel="Enviando convite..."
+          submitLabel="Cadastrar aluno"
         >
-          <form id="create-student-form" className="modal-form" onSubmit={createStudent}>
-            <FormField label="Nome completo" htmlFor="student-full-name">
-              <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno" />
-            </FormField>
-            <FormField label="E-mail de acesso" htmlFor="student-email">
-              <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com" />
-            </FormField>
-            <FormField label="Telefone" htmlFor="student-phone" optional>
-              <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000" />
-            </FormField>
-            <FormField label="Vincular a uma turma" htmlFor="student-class" optional>
-              <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
-                <option value="">Sem turma por enquanto</option>
-                {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </FormField>
-          </form>
-        </Modal>
+          <FormField label="Nome completo" htmlFor="student-full-name">
+            <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+          </FormField>
+          <FormField label="E-mail de acesso" htmlFor="student-email">
+            <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com"/>
+          </FormField>
+          <FormField label="Telefone" htmlFor="student-phone" optional>
+            <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
+          </FormField>
+          <FormField label="Vincular a uma turma" htmlFor="student-class" optional>
+            <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
+              <option value="">Sem turma por enquanto</option>
+              {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </FormField>
+        </FormModal>
       ) : null}
     </section>
   );

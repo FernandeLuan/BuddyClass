@@ -273,11 +273,25 @@ export async function cancelClassRecurrence(ruleId: string): Promise<number> {
   return Number(data ?? 0);
 }
 
-export async function rescheduleClassSession(sessionId: string, date: string, time: string): Promise<void> {
-  const { error } = await requireSupabase().from("class_sessions")
-    .update({ starts_at: classSessionStartsAt(date, time) })
-    .eq("id", sessionId);
+export async function rescheduleClassSession(
+  sessionId: string,
+  date: string,
+  time: string,
+  durationMinutes: number,
+  meetUrl: string | null,
+): Promise<void> {
+  const { data, error } = await requireSupabase().from("class_sessions")
+    .update({
+      starts_at: classSessionStartsAt(date, time),
+      duration_minutes: durationMinutes,
+      meet_url: meetUrl,
+    })
+    .eq("id", sessionId)
+    .eq("status", "scheduled")
+    .select("id")
+    .maybeSingle();
   if (error) throw error;
+  if (!data) throw new Error("Somente encontros ainda agendados podem ser editados.");
 }
 
 export async function cancelClassSession(sessionId: string): Promise<void> {
