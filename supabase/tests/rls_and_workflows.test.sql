@@ -570,7 +570,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"answer":"good morning"}'
@@ -584,6 +584,36 @@ reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+select extensions.throws_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    'not-json'
+  )$$,
+  '22023',
+  'Responses must be sent as a JSON object keyed by question id',
+  'Student responses must be valid JSON objects'
+);
+select extensions.throws_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"00000000-0000-0000-0000-000000006001":"good morning","wrong-question-id":"good afternoon"}'
+  )$$,
+  '22023',
+  'A submitted question is not part of the current attempt',
+  'Student cannot submit answers for question IDs outside the attempt'
+);
+select extensions.throws_ok(
+  $$select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004001',
+    '00000000-0000-0000-0000-000000005001',
+    '{"00000000-0000-0000-0000-000000006001":123,"00000000-0000-0000-0000-000000006004":"good afternoon"}'
+  )$$,
+  '22023',
+  'Unsupported answer value',
+  'Student answer values must use supported string or matching-object shapes'
+);
 select extensions.lives_ok(
   $$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
@@ -615,7 +645,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"answer":"another answer"}'
@@ -666,7 +696,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006001":"good morning again","00000000-0000-0000-0000-000000006004":"good afternoon"}'
@@ -716,7 +746,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"00000000-0000-0000-0000-000000006004":"good afternoon"}'
@@ -760,7 +790,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004001',
     '00000000-0000-0000-0000-000000005001',
     '{"answer":"fourth attempt"}'
@@ -792,6 +822,23 @@ select extensions.lives_ok(
   )$release_activity_test$,
   'Admin can release a single selected activity directly to Class B'
 );
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.throws_ok(
+  $edit_released_activity_test$select public.update_module_activity_with_questions(
+    '00000000-0000-0000-0000-000000005003',
+    'Attempted edit after individual release',
+    'This edit must be rejected.',
+    null,
+    '[{"prompt":"Question after release","answer_type":"written","expected_answer":"Cannot change"}]'::jsonb
+  )$edit_released_activity_test$,
+  '22023',
+  'Esta atividade já foi liberada ou respondida. Para preservar o histórico, não é possível editar seu conteúdo.',
+  'Admin cannot edit an activity after its individual class release'
+);
+
 select extensions.lives_ok(
   $legacy_release_batch_test$select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$legacy_release_batch_test$,
   'Admin can release the first Class B batch'
