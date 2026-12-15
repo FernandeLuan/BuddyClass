@@ -477,6 +477,23 @@ select extensions.is(
   'Student A can read prompts belonging to a released activity'
 );
 select extensions.is(
+  (select count(*)::integer from public.get_student_module_activity_preview()),
+  3,
+  'Student A can preview all three activity positions in the assigned module'
+);
+select extensions.is(
+  (select count(*)::integer from public.get_student_module_activity_preview()
+   where is_released and activity_title is not null and activity_id is not null),
+  1,
+  'Student A receives activity metadata only for the individually released activity'
+);
+select extensions.is(
+  (select count(*)::integer from public.get_student_module_activity_preview()
+   where not is_released and activity_title is null and activity_id is null),
+  2,
+  'Unreleased activities expose their positions but not their titles or IDs'
+);
+select extensions.is(
   (select count(*)::integer from public.activity_release_batches),
   1,
   'Student A can read only their released class batch'
@@ -505,6 +522,11 @@ select extensions.is(
   (select count(*)::integer from public.activities),
   0,
   'An inactive student profile cannot read released activities'
+);
+select extensions.is(
+  (select count(*)::integer from public.get_student_module_activity_preview()),
+  0,
+  'An inactive student profile cannot access activity previews'
 );
 select extensions.is(
   (select count(*)::integer from public.modules),
