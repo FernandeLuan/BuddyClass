@@ -2,14 +2,9 @@ name: Buddy Class database integration
 
 on:
   pull_request:
-    paths:
-      - "supabase/**"
-      - ".github/workflows/database-integration.yml"
+    branches: [main]
   push:
     branches: [main]
-    paths:
-      - "supabase/**"
-      - ".github/workflows/database-integration.yml"
 
 permissions:
   contents: read
