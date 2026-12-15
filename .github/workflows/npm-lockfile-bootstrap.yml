@@ -54,4 +54,4 @@ jobs:
             gh pr view "$branch" --json url --jq .url
           else
             gh pr create --base main --head "$branch" --title "build: add reproducible npm dependency lockfile" --body "Generated with npm 10.9.9 from the current package.json. This PR enables npm ci in CI and deployment workflows; normal validation must pass before merge."
-          fii
+          fi
