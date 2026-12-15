@@ -27,6 +27,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install application dependencies
+        run: |
+          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
         with:
@@ -82,6 +91,27 @@ jobs:
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/03-cleanup-qa-test-data.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-qa-cleanup.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --command "delete from auth.users where email in ('qa-admin@buddyclass.invalid', 'qa-student@buddyclass.invalid')"
+
+      - name: Export local Supabase API credentials for QA seeder
+        shell: bash
+        run: |
+          set -euo pipefail
+          source <(supabase status --output env)
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "QA_ADMIN_PASSWORD=Local-QA-Admin-Only-123!"
+            echo "QA_STUDENT_PASSWORD=Local-QA-Student-Only-123!"
+          } >> "$GITHUB_ENV"
+
+      - name: Validate JavaScript QA seeder idempotency and cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/qa/seed-test-data.mjs
+          node scripts/qa/seed-test-data.mjs
+          node scripts/qa/seed-test-data.mjs --cleanup
 
       - name: Run database and RLS integration tests
         run: supabase test db
