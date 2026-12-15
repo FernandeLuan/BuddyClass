@@ -13,6 +13,10 @@ const qaHiddenActivityTitle = "[QA] Atividade não liberada - Deve ficar oculta"
 const qaPrompt = "QA: What is your name and what do you enjoy doing?";
 const hiddenAnswerKey = "QA_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
+function dateInputValue(date:Date){
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+
 async function signIn(page: Page, email: string, password: string | undefined) {
   if (!password) throw new Error("Configure E2E_ADMIN_PASSWORD e E2E_STUDENT_PASSWORD nos secrets do GitHub.");
   await page.goto("/");
@@ -66,6 +70,32 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Turmas/ }).click();
     await expect(page.getByRole("button", { name: qaClassName, exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: qaClassName, exact: true }).click();
+    await expect(page.locator(".class-detail-modal")).toBeVisible();
+    await page.getByRole("button", { name: "Adicionar horário recorrente" }).click();
+    await expect(page.locator(".class-schedule-modal")).toBeVisible();
+    await page.getByLabel("Segunda").check();
+    await page.getByLabel("Quarta").check();
+    await page.locator("#class-schedule-time").fill("18:30");
+
+    const scheduleStart = new Date();
+    scheduleStart.setDate(scheduleStart.getDate()+1);
+    const scheduleEnd = new Date(scheduleStart);
+    scheduleEnd.setDate(scheduleEnd.getDate()+13);
+    await page.locator("#class-schedule-start").fill(dateInputValue(scheduleStart));
+    await page.locator("#class-schedule-end").fill(dateInputValue(scheduleEnd));
+    await page.getByRole("button", { name: "Salvar horários", exact: true }).click();
+    await expect(page.locator(".class-schedule-row")).toHaveCount(2);
+    await expect(page.locator(".class-schedule-row").filter({ hasText: "Segunda" })).toContainText("18:30");
+    await expect(page.locator(".class-schedule-row").filter({ hasText: "Quarta" })).toContainText("18:30");
+
+    await page.locator(".class-detail-modal").getByRole("button", { name: "Fechar", exact: true }).click();
+    await page.getByRole("button", { name: "Início", exact: true }).click();
+    await page.getByRole("button", { name: "Adicionar novo encontro" }).click();
+    await expect(page.getByRole("heading", { name: "Novo encontro" })).toBeVisible();
+    await expect(page.getByText("Repetir semanalmente", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Cancelar", exact: true }).click();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Cursos e módulos/ }).click();
