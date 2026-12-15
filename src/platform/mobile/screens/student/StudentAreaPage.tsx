@@ -430,13 +430,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
-          <header className="student-learning__section-title">
-            <div>
-              <span className="section-heading__eyebrow">SUA JORNADA</span>
-              <h2>Seus módulos</h2>
-              <p>Acompanhe as atividades liberadas e seu progresso em cada módulo.</p>
-            </div>
-          </header>
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
