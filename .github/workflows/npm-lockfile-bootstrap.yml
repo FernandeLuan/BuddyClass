@@ -9,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: buddyclass-npm-lockfile-bootstrap
@@ -32,9 +31,7 @@ jobs:
       - name: Generate lockfile from declared package ranges
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Open lockfile review PR
-        env:
-          GH_TOKEN: \${{ github.token }}
+      - name: Push lockfile branch for review
         shell: bash
         run: |
           set -euo pipefail
