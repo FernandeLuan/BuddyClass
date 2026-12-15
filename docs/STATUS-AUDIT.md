@@ -75,4 +75,15 @@ Build, deploy Cloudflare, migrations Supabase e testes automatizados de banco/RL
 - **Repositório:** PRs mesclados e branches temporárias estão listados em `.github/branch-cleanup.json`; o workflow de limpeza remove essas refs após a atualização do manifesto chegar à `main`. As branches de manutenção antigas foram revisadas: os índices úteis foram incorporados à migration atual, a auditoria foi preservada em `docs/performance-audit.md` e o restante foi classificado como obsoleto. O manifesto remove essas refs após o merge.
 - **Lockfile:** workflow dedicado gera `package-lock.json` e abre PR de revisão; após aprovação, CI e deploy passam a usar `npm ci`.
 - **Governança:** a regra de proteção da `main` exige configuração manual em GitHub Settings → Rulesets. O procedimento e os checks recomendados estão em `docs/repository-governance.md`.
-- **Supabase advisors:** a verificação remota identificou 15 funções SECURITY DEFINER acessíveis ao papel authenticated (com validação interna de papel/identidade em parte dos RPCs), 16 ocorrências de políticas permissivas sobrepostas, 11 FKs sem índice, quatro índices sem uso observado e proteção contra senhas vazadas desativada. Não foram removidos grants, policies ou índices automaticamente: cada alteração precisa de revisão de autorização/consulta e evidência de uso para evitar regressão de acesso.
+- **Supabase advisors:** a verificação remota identificou 14 funções SECURITY DEFINER acessíveis ao papel authenticated (com validação interna de papel/identidade em parte dos RPCs), 16 ocorrências de políticas permissivas sobrepostas, uma FK sem índice (payment_settings.updated_by, em tabela singleton, intencionalmente sem índice) e 18 índices sem uso observado após a criação dos novos índices e proteção contra senhas vazadas desativada. Não foram removidos grants, policies ou índices automaticamente: cada alteração precisa de revisão de autorização/consulta e evidência de uso para evitar regressão de acesso.
+
+
+## Verificação pós-migration — 15/12/2026
+
+- A migration `202612150001_remove_legacy_rpc_and_index_foreign_keys.sql` foi aplicada em produção.
+- O RPC legado `create_activity_with_items` não existe mais; os RPCs de avaliação e envio de atividade continuam presentes.
+- Os 13 índices planejados foram encontrados no banco após o deploy.
+- O Advisor agora aponta 14 funções SECURITY DEFINER executáveis por authenticated, nenhuma por anon; as funções foram inspecionadas e mantêm verificações internas de identidade/papel. Permanecem 16 sobreposições de policies permissivas, uma FK sem índice na tabela singleton `payment_settings`, 18 índices sem uso observado e proteção contra senhas vazadas desativada.
+- Os índices recém-criados aparecem como sem uso porque o projeto ainda tem pouco tráfego real; não removê-los com base apenas nessa métrica.
+- QA autenticado pós-deploy foi ignorado por ausência dos secrets obrigatórios. O pipeline de PR e a integração local foram aprovados; a ativação do QA de produção depende da configuração manual dos secrets.
+- A limpeza removeu 20 branches antigas. Cinco branches com trabalho/ativos ainda não integrados foram preservadas; as branches de lockfile e Node typings serão removidas após o PR de lockfile ser mesclado.
