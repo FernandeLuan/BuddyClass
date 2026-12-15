@@ -1,0 +1,60 @@
+name: Bootstrap deterministic npm lockfile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - ".github/workflows/npm-lockfile-bootstrap.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: buddyclass-npm-lockfile-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  generate-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Generate lockfile from declared package ranges
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Open lockfile review PR
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="chore/npm-lockfile-bootstrap"
+          git switch -C "$branch"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already up to date."
+            exit 0
+          fi
+          git commit -m "build: add reproducible npm dependency lockfile"
+          git push --force origin "$branch"
+          if gh pr list --head "$branch" --base main --state open --json number --jq 'length' | grep -qx '0'; then
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "build: add reproducible npm dependency lockfile" \
+              --body "Generated package-lock.json from package.json on a clean GitHub Actions runner. CI validates the lockfile using npm ci."
+          else
+            echo "An open lockfile PR already exists; updated its branch."
+          fi
