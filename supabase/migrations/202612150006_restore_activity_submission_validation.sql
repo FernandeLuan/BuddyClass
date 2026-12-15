@@ -380,6 +380,7 @@ declare
   v_match_key text;
   v_match_value jsonb;
   v_left_item_count integer;
+  v_match_count integer;
 begin
   if v_student_id is null then
     raise exception 'Authentication required' using errcode='28000';
@@ -521,7 +522,10 @@ begin
       select count(*)::integer into v_left_item_count
       from jsonb_array_elements_text(coalesce(v_item_answer_options->'left_items','[]'::jsonb));
 
-      if jsonb_object_length(v_value)<>v_left_item_count then
+      select count(*)::integer into v_match_count
+      from jsonb_object_keys(v_value);
+
+      if v_match_count<>v_left_item_count then
         raise exception 'Submit one matching choice for every item' using errcode='22023';
       end if;
 
