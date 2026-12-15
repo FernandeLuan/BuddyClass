@@ -21,6 +21,8 @@ on:
   workflow_run:
     workflows: ["Deploy BuddyClass to Cloudflare Workers"]
     types: [completed]
+  schedule:
+    - cron: "37 10 * * 1-5"
 
 permissions:
   contents: read
@@ -32,26 +34,26 @@ concurrency:
 jobs:
   qa:
     name: Seeded QA and mobile browser checks
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
       SUPABASE_URL: https://nbtyuqpuwxlqzjmemgcf.supabase.co
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
-      QA_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
-      QA_STUDENT_PASSWORD: ${{ secrets.QA_STUDENT_PASSWORD }}
+      SUPABASE_ACCESS_TOKEN: \${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: \${{ secrets.SUPABASE_PROJECT_ID }}
+      QA_ADMIN_PASSWORD: \${{ secrets.QA_ADMIN_PASSWORD }}
+      QA_STUDENT_PASSWORD: \${{ secrets.QA_STUDENT_PASSWORD }}
       E2E_ADMIN_EMAIL: qa-admin@buddyclass.test
       E2E_STUDENT_EMAIL: qa-student@buddyclass.test
-      E2E_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
-      E2E_STUDENT_PASSWORD: ${{ secrets.QA_STUDENT_PASSWORD }}
-      E2E_BASE_URL: ${{ github.event.inputs.base_url || vars.E2E_BASE_URL || 'https://buddyclass.luan-fernande2001.workers.dev' }}
-      QA_OPERATION: ${{ github.event.inputs.operation || 'test-only' }}
+      E2E_ADMIN_PASSWORD: \${{ secrets.QA_ADMIN_PASSWORD }}
+      E2E_STUDENT_PASSWORD: \${{ secrets.QA_STUDENT_PASSWORD }}
+      E2E_BASE_URL: \${{ github.event.inputs.base_url || vars.E2E_BASE_URL || 'https://buddyclass.luan-fernande2001.workers.dev' }}
+      QA_OPERATION: \${{ github.event.inputs.operation || 'seed-and-test' }}
     steps:
       - name: Check out the deployed commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: \${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -59,38 +61,34 @@ jobs:
           node-version: 22
 
       - name: Install dependencies
-        run: npm install
+        run: |
+          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
 
-      - name: Validate QA secrets
+      - name: Validate QA credentials and provisioning secrets
         id: credentials
         shell: bash
         run: |
           set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_run" ]]; then
-            if [[ -n "$E2E_ADMIN_PASSWORD" && -n "$E2E_STUDENT_PASSWORD" ]]; then
-              echo "ready=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "ready=false" >> "$GITHUB_OUTPUT"
-              echo "QA secrets are not configured yet; skipping post-deploy browser tests."
-            fi
-          else
-            if [[ "$QA_OPERATION" == "cleanup" || "$QA_OPERATION" == "seed-only" || "$QA_OPERATION" == "seed-and-test" ]]; then
-              test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
-              test -n "$SUPABASE_PROJECT_ID" || { echo "Missing SUPABASE_PROJECT_ID"; exit 1; }
-            fi
-            if [[ "$QA_OPERATION" != "cleanup" ]]; then
-              test -n "$E2E_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD"; exit 1; }
-              test -n "$E2E_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD"; exit 1; }
-            fi
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]]; then
+            test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN; post-deploy QA cannot seed its isolated fixtures."; exit 1; }
+            test -n "$SUPABASE_PROJECT_ID" || { echo "Missing SUPABASE_PROJECT_ID."; exit 1; }
+          elif [[ "$QA_OPERATION" == "cleanup" || "$QA_OPERATION" == "seed-only" || "$QA_OPERATION" == "seed-and-test" ]]; then
+            test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN."; exit 1; }
+            test -n "$SUPABASE_PROJECT_ID" || { echo "Missing SUPABASE_PROJECT_ID."; exit 1; }
           fi
 
+          if [[ "$QA_OPERATION" != "cleanup" ]]; then
+            test -n "$QA_ADMIN_PASSWORD" || { echo "Missing QA_ADMIN_PASSWORD."; exit 1; }
+            test -n "$QA_STUDENT_PASSWORD" || { echo "Missing QA_STUDENT_PASSWORD."; exit 1; }
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
       - name: Resolve server-only Supabase key
-        if: github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only' || env.QA_OPERATION == 'cleanup')
+        if: github.event_name != 'workflow_dispatch' || env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only' || env.QA_OPERATION == 'cleanup'
         shell: bash
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_ACCESS_TOKEN: \${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: \${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           set -euo pipefail
           response="$(curl --fail --silent --show-error \
@@ -102,14 +100,14 @@ jobs:
             // empty
           ')"
           if [[ -z "$secret_key" ]]; then
-            echo "Could not read a Supabase secret/service_role API key. The SUPABASE_ACCESS_TOKEN needs API Keys read and API Key Secrets read permissions."
+            echo "Could not read a Supabase secret/service_role API key. SUPABASE_ACCESS_TOKEN needs API Keys read and API Key Secrets read permissions."
             exit 1
           fi
           echo "::add-mask::$secret_key"
           echo "SUPABASE_SERVICE_ROLE_KEY=$secret_key" >> "$GITHUB_ENV"
 
       - name: Create or refresh marked QA fixtures
-        if: github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only')
+        if: github.event_name != 'workflow_dispatch' || env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'seed-only'
         run: node scripts/qa/seed-test-data.mjs
 
       - name: Remove marked QA fixtures
@@ -117,18 +115,18 @@ jobs:
         run: node scripts/qa/seed-test-data.mjs --cleanup
 
       - name: Install mobile browser engines
-        if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only') && steps.credentials.outputs.ready == 'true') || (github.event_name == 'workflow_run' && steps.credentials.outputs.ready == 'true')
+        if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run' || github.event_name == 'schedule'
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Run read-only mobile E2E checks
-        if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only') && steps.credentials.outputs.ready == 'true') || (github.event_name == 'workflow_run' && steps.credentials.outputs.ready == 'true')
+      - name: Run authenticated mobile E2E checks
+        if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run' || github.event_name == 'schedule'
         run: npm run test:e2e
 
       - name: Upload Playwright report and failure evidence
-        if: always() && steps.credentials.outputs.ready == 'true' && ((github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run')
+        if: always() && steps.credentials.outputs.ready == 'true' && ((github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run' || github.event_name == 'schedule')
         uses: actions/upload-artifact@v4
         with:
-          name: buddyclass-mobile-qa-${{ github.run_id }}
+          name: buddyclass-mobile-qa-\${{ github.run_id }}
           path: |
             playwright-report/
             test-results/
