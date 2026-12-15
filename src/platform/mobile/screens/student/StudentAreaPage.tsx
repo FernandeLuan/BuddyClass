@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { supabase } from "../../../../lib/supabase";
-import { getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
@@ -16,7 +15,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, parseAnswerMap, relationOne } from "../../../../features/shared/domain";
+import { formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null};
 
@@ -206,33 +205,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     error:calendarError,
   }=useCachedQuery<CalendarSession[]>(
     "student:calendar:"+userId+":"+monthKey+":"+enrolledClassIds.join(","),
-    async()=>{
-      if(!supabase)throw new Error("Supabase não configurado.");
-      if(!enrolledClassIds.length)return [];
-      const start=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
-      const end=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);
-      const {data:rows,error:calendarQueryError}=await supabase.from("class_sessions")
-        .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
-        .in("class_id",enrolledClassIds)
-        .gte("starts_at",start.toISOString())
-        .lt("starts_at",end.toISOString())
-        .neq("status","canceled")
-        .order("starts_at")
-        .limit(300);
-      if(calendarQueryError)throw calendarQueryError;
-      return (rows??[]).map(row=>{
-        const relatedClass=relationOne(row.class as {name:string}|Array<{name:string}>|null);
-        return {
-          id:row.id,
-          class_id:row.class_id,
-          starts_at:row.starts_at,
-          duration_minutes:row.duration_minutes,
-          meet_url:row.meet_url,
-          status:row.status,
-          class_name:relatedClass?.name??"Sua turma",
-        } satisfies CalendarSession;
-      });
-    },
+    () => getStudentCalendarSessions(enrolledClassIds, calendarMonth),
     60_000,
   );
 

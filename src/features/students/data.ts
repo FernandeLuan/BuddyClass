@@ -21,3 +21,54 @@ export async function getStudentDirectory(): Promise<StudentDirectoryData> {
     classes: (classQuery.data ?? []) as { id: string; name: string }[],
   };
 }
+
+
+export type InviteStudentInput = {
+  fullName: string;
+  email: string;
+  phone: string | null;
+  classId: string | null;
+};
+
+export type InviteStudentResult = {
+  message?: string;
+  warnings?: string[];
+  error?: string;
+};
+
+export async function inviteStudent(input: InviteStudentInput): Promise<InviteStudentResult> {
+  if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+  const { data, error } = await supabase.functions.invoke("invite-student", {
+    body: {
+      full_name: input.fullName,
+      email: input.email,
+      phone: input.phone,
+      class_id: input.classId,
+    },
+  });
+  if (error) {
+    let message = error.message;
+    if (error.context instanceof Response) {
+      try {
+        const payload = await error.context.json() as { error?: string };
+        if (payload.error) message = payload.error;
+      } catch {
+        // Keep the original Functions error.
+      }
+    }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(String(data.error));
+  return (data ?? {}) as InviteStudentResult;
+}
+
+export async function updateStudentAccountStatus(
+  profileId: string,
+  accountStatus: "active" | "inactive",
+): Promise<void> {
+  if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+  const { error } = await supabase.from("student_profiles")
+    .update({ account_status: accountStatus })
+    .eq("profile_id", profileId);
+  if (error) throw error;
+}

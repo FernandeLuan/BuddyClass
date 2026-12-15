@@ -1,0 +1,53 @@
+name: Bootstrap deterministic npm lockfile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - ".github/workflows/npm-lockfile-bootstrap.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buddyclass-npm-lockfile-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  generate-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          package-manager-cache: false
+          node-version-file: .node-version
+
+      - name: Pin npm version
+        run: npm install --global npm@10.9.9
+
+      - name: Generate lockfile from declared package ranges
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Push lockfile branch for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="chore/npm-lockfile-bootstrap"
+          git switch -C "$branch"
+          git add package-lock.json
+          if git diff --cached --quiet; then
+            echo "package-lock.json is already up to date."
+            exit 0
+          fi
+          git commit -m "build: add reproducible npm dependency lockfile"
+          git push --force origin "$branch"
+          echo "Pushed $branch with the generated package-lock.json for a normal GitHub App review PR."

@@ -2,7 +2,8 @@ import { useState, type FormEvent } from "react";
 import type { AdminPage } from "../../../../app/types";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import { useMonthlyClassSessions } from "../../../../lib/useMonthlyClassSessions";
-import { supabase } from "../../../../lib/supabase";
+import { getClassOptions, createClassSession, rescheduleClassSession, cancelClassSession } from "../../../../features/classes/data";
+import { getDashboardSummary, type DashboardSummary } from "../../../../features/dashboard/data";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
@@ -11,11 +12,7 @@ import { FormField } from "../../../../components/ui/FormField";
 import { Modal } from "../../../../components/ui/Modal";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 
-type DashboardData = {
-  lessonsToday: number;
-  pendingCorrections: number;
-  activeStudents: number;
-};
+type DashboardData = DashboardSummary;
 type ClassOption = { id: string; name: string; meet_url: string | null };
 type HomePageProps = { displayName: string; onNavigate: (page: AdminPage) => void };
 
@@ -57,35 +54,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     refetch: refetchDashboard,
   } = useCachedQuery<DashboardData>(
     "home:dashboard:" + dayKey,
-    async () => {
-      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const todayStart = new Date(currentDate);
-      todayStart.setHours(0, 0, 0, 0);
-      const tomorrowStart = new Date(todayStart);
-      tomorrowStart.setDate(tomorrowStart.getDate() + 1);
-
-      const [todayResult, studentsResult, pendingCorrectionsResult] = await Promise.all([
-        supabase.from("class_sessions").select("id", { count: "exact", head: true })
-          .gte("starts_at", todayStart.toISOString())
-          .lt("starts_at", tomorrowStart.toISOString())
-          .neq("status", "canceled"),
-        supabase.from("student_profiles")
-          .select("profile_id,profile:profiles!student_profiles_profile_id_fkey!inner(role)", { count: "exact", head: true })
-          .eq("account_status", "active")
-          .eq("profile.role", "student"),
-        supabase.from("student_responses")
-          .select("id,evaluation_attempts!left(id)", { count: "exact", head: true })
-          .is("evaluation_attempts.id", null),
-      ]);
-      for (const result of [todayResult, studentsResult, pendingCorrectionsResult]) {
-        if (result.error) throw result.error;
-      }
-      return {
-        lessonsToday: todayResult.count ?? 0,
-        pendingCorrections: pendingCorrectionsResult.count ?? 0,
-        activeStudents: studentsResult.count ?? 0,
-      };
-    },
+    () => getDashboardSummary(currentDate),
     60_000,
   );
 
@@ -93,12 +62,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     useMonthlyClassSessions(calendarMonth);
   const { data: classes = [], isLoading: classesLoading, error: classesError } = useCachedQuery<ClassOption[]>(
     "classes:select-options",
-    async () => {
-      if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
-      const { data, error } = await supabase.from("classes").select("id,name,meet_url").order("name");
-      if (error) throw error;
-      return (data ?? []) as ClassOption[];
-    },
+    getClassOptions,
     60_000,
   );
 
@@ -145,12 +109,6 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     setCreateOpen(true);
   }
 
-  function localStartsAt(date: string, time: string) {
-    const value = new Date(date + "T" + time + ":00-03:00");
-    if (Number.isNaN(value.getTime())) throw new Error("Informe uma data e um horário válidos.");
-    return value.toISOString();
-  }
-
   async function refreshSchedule() {
     invalidateCachedQueries("home:dashboard:");
     invalidateCachedQueries("calendar:month:");
@@ -159,61 +117,21 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
 
   async function createSession(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || !sessionClassId || !sessionDate || !sessionTime) return;
+    if (!sessionClassId || !sessionDate || !sessionTime) return;
     setSaving(true);
     try {
       const selectedClass = classes.find((item) => item.id === sessionClassId);
       const url = meetUrl.trim() || selectedClass?.meet_url || null;
-      if (!weekly) {
-        const { error: saveError } = await supabase.from("class_sessions").insert({
-          class_id: sessionClassId,
-          starts_at: localStartsAt(sessionDate, sessionTime),
-          duration_minutes: Number(duration),
-          timezone: "America/Sao_Paulo",
-          meet_url: url,
-        });
-        if (saveError) throw saveError;
-        notify("Encontro adicionado à agenda.", "success");
-      } else {
-        if (!endsOn) throw new Error("Informe a data final da recorrência.");
-        const cursor = new Date(sessionDate + "T12:00:00");
-        const lastDate = new Date(endsOn + "T12:00:00");
-        if (lastDate < cursor) throw new Error("A data final deve ser posterior à data inicial.");
-        const occurrences: string[] = [];
-        while (cursor <= lastDate && occurrences.length <= 52) {
-          const dateKey = [cursor.getFullYear(), String(cursor.getMonth() + 1).padStart(2, "0"), String(cursor.getDate()).padStart(2, "0")].join("-");
-          occurrences.push(localStartsAt(dateKey, sessionTime));
-          cursor.setDate(cursor.getDate() + 7);
-        }
-        if (occurrences.length > 52) throw new Error("Limite de 52 encontros por recorrência.");
-        const firstDate = new Date(sessionDate + "T12:00:00");
-        const { data: rule, error: ruleError } = await supabase.from("recurrence_rules")
-          .insert({
-            class_id: sessionClassId,
-            weekday: firstDate.getDay(),
-            local_time: sessionTime + ":00",
-            duration_minutes: Number(duration),
-            timezone: "America/Sao_Paulo",
-            starts_on: sessionDate,
-            ends_on: endsOn,
-            meet_url: url,
-            active: true,
-          })
-          .select("id")
-          .single();
-        if (ruleError) throw ruleError;
-        const rows = occurrences.map((starts_at) => ({
-          class_id: sessionClassId,
-          recurrence_rule_id: rule.id,
-          starts_at,
-          duration_minutes: Number(duration),
-          timezone: "America/Sao_Paulo",
-          meet_url: url,
-        }));
-        const { error: sessionsError } = await supabase.from("class_sessions").insert(rows);
-        if (sessionsError) throw sessionsError;
-        notify(occurrences.length + " encontros adicionados à agenda.", "success");
-      }
+      if (weekly && !endsOn) throw new Error("Informe a data final da recorrência.");
+      const count = await createClassSession({
+        classId: sessionClassId,
+        date: sessionDate,
+        time: sessionTime,
+        durationMinutes: Number(duration),
+        meetUrl: url,
+        endsOn: weekly ? endsOn : null,
+      });
+      notify(weekly ? count + " encontros adicionados à agenda." : "Encontro adicionado à agenda.", "success");
       setCreateOpen(false);
       await refreshSchedule();
     } catch (cause) {
@@ -224,13 +142,10 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   }
 
   async function rescheduleSession() {
-    if (!supabase || !editingSession || !editDate || !editTime) return;
+    if (!editingSession || !editDate || !editTime) return;
     setSaving(true);
     try {
-      const { error: saveError } = await supabase.from("class_sessions")
-        .update({ starts_at: localStartsAt(editDate, editTime) })
-        .eq("id", editingSession.id);
-      if (saveError) throw saveError;
+      await rescheduleClassSession(editingSession.id, editDate, editTime);
       setEditingSession(null);
       setExpandedSessionId(null);
       notify("Encontro reagendado. Os outros encontros permanecem inalterados.", "success");
@@ -243,7 +158,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   }
 
   async function cancelSession(session: CalendarSession) {
-    if (!supabase || saving) return;
+    if (saving) return;
     const confirmed = await confirm({
       title: "Cancelar encontro?",
       description: "O encontro de " + session.class_name + " será cancelado. Esta ação não altera os outros encontros da turma.",
@@ -254,10 +169,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
     if (!confirmed) return;
     setSaving(true);
     try {
-      const { error: saveError } = await supabase.from("class_sessions")
-        .update({ status: "canceled" })
-        .eq("id", session.id);
-      if (saveError) throw saveError;
+      await cancelClassSession(session.id);
       setExpandedSessionId(null);
       notify("Encontro cancelado.", "success");
       await refreshSchedule();

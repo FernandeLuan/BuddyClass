@@ -112,7 +112,7 @@ async function seed() {
   const classModule = await findOne("class_modules", {
     class_id: classRow.id,
     module_id: moduleRow.id,
-  });
+  }, "class_id,module_id");
   if (!classModule) {
     const { error } = await client.from("class_modules").insert({
       class_id: classRow.id,
@@ -148,7 +148,7 @@ async function seed() {
     itemId = data.id;
   }
 
-  const answerKey = await findOne("activity_item_keys", { activity_item_id: itemId });
+  const answerKey = await findOne("activity_item_keys", { activity_item_id: itemId }, "activity_item_id");
   if (!answerKey) {
     const { error } = await client.from("activity_item_keys").insert({
       activity_item_id: itemId,
@@ -173,7 +173,7 @@ async function seed() {
   const batchItem = await findOne("activity_release_batch_items", {
     batch_id: batchRow.id,
     activity_id: activityRow.id,
-  });
+  }, "batch_id,activity_id");
   if (!batchItem) {
     const { error } = await client.from("activity_release_batch_items").insert({
       batch_id: batchRow.id,
@@ -209,24 +209,29 @@ async function seed() {
     check(error, "Reativar matrícula QA");
   }
 
-  const sessionWindow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const sessionEnd = new Date(sessionWindow.getTime() + 14 * 24 * 60 * 60 * 1000);
   const { data: sessions, error: sessionQueryError } = await client.from("class_sessions")
     .select("id")
     .eq("class_id", classRow.id)
-    .gte("starts_at", sessionWindow.toISOString())
-    .lt("starts_at", sessionEnd.toISOString())
     .neq("status", "canceled")
+    .order("starts_at", { ascending: false })
     .limit(1);
   check(sessionQueryError, "Consultar encontro QA");
 
-  if (!sessions?.length) {
+  const sessionValues = {
+    starts_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+    duration_minutes: 60,
+    timezone: "America/Sao_Paulo",
+    status: "scheduled",
+  };
+  if (sessions?.length) {
+    const { error } = await client.from("class_sessions")
+      .update(sessionValues)
+      .eq("id", sessions[0].id);
+    check(error, "Atualizar encontro QA");
+  } else {
     const { error } = await client.from("class_sessions").insert({
       class_id: classRow.id,
-      starts_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-      duration_minutes: 60,
-      timezone: "America/Sao_Paulo",
-      status: "scheduled",
+      ...sessionValues,
     });
     check(error, "Criar encontro QA");
   }
@@ -236,10 +241,13 @@ async function seed() {
     student_id: studentId,
     amount: 149.9,
     currency: "BRL",
-    due_date: dueDate,
-    status: "pending",
   });
-  if (!existingCharge) {
+  if (existingCharge) {
+    const { error } = await client.from("charges")
+      .update({ due_date: dueDate, status: "pending" })
+      .eq("id", existingCharge.id);
+    check(error, "Atualizar cobrança QA");
+  } else {
     const { error } = await client.from("charges").insert({
       student_id: studentId,
       amount: 149.9,
@@ -287,45 +295,59 @@ async function cleanup() {
 
   const classRow = await findOne("classes", { name: CLASS_NAME });
   const courseRow = await findOne("courses", { name: COURSE_NAME });
-  const moduleRows = courseRow
-    ? (await client.from("modules").select("id").eq("course_id", courseRow.id)).data ?? []
-    : [];
-  const moduleIds = moduleRows.map((row) => row.id);
-  const activityRows = moduleIds.length
-    ? (await client.from("activities").select("id").in("module_id", moduleIds)).data ?? []
-    : [];
-  const activityIds = activityRows.map((row) => row.id);
-  const itemRows = activityIds.length
-    ? (await client.from("activity_items").select("id").in("activity_id", activityIds)).data ?? []
-    : [];
-  const itemIds = itemRows.map((row) => row.id);
-  const batchRows = classRow
-    ? (await client.from("activity_release_batches").select("id").eq("class_id", classRow.id)).data ?? []
-    : [];
-  const batchIds = batchRows.map((row) => row.id);
-  const enrollments = classRow && studentId
-    ? (await client.from("enrollments").select("id").eq("class_id", classRow.id).eq("student_id", studentId)).data ?? []
-    : [];
-  const enrollmentIds = enrollments.map((row) => row.id);
-  const responseRows = enrollmentIds.length
-    ? (await client.from("student_responses").select("id").in("enrollment_id", enrollmentIds)).data ?? []
-    : [];
-  const responseIds = responseRows.map((row) => row.id);
-  const chargeRows = studentId
-    ? (await client.from("charges").select("id").eq("student_id", studentId)).data ?? []
-    : [];
-  const chargeIds = chargeRows.map((row) => row.id);
+  const { data: moduleRows, error: moduleQueryError } = courseRow
+    ? await client.from("modules").select("id").eq("course_id", courseRow.id)
+    : { data: [], error: null };
+  check(moduleQueryError, "Localizar módulo QA");
+  const moduleIds = (moduleRows ?? []).map((row) => row.id);
+
+  const { data: activityRows, error: activityQueryError } = moduleIds.length
+    ? await client.from("activities").select("id").in("module_id", moduleIds).eq("title", ACTIVITY_TITLE)
+    : { data: [], error: null };
+  check(activityQueryError, "Localizar atividade QA");
+  const activityIds = (activityRows ?? []).map((row) => row.id);
+
+  const { data: itemRows, error: itemQueryError } = activityIds.length
+    ? await client.from("activity_items").select("id").in("activity_id", activityIds)
+    : { data: [], error: null };
+  check(itemQueryError, "Localizar questões QA");
+  const itemIds = (itemRows ?? []).map((row) => row.id);
+
+  const { data: batchRows, error: batchQueryError } = classRow
+    ? await client.from("activity_release_batches").select("id").eq("class_id", classRow.id)
+    : { data: [], error: null };
+  check(batchQueryError, "Localizar lotes QA");
+  const batchIds = (batchRows ?? []).map((row) => row.id);
+
+  const { data: enrollments, error: enrollmentQueryError } = classRow && studentId
+    ? await client.from("enrollments").select("id").eq("class_id", classRow.id).eq("student_id", studentId)
+    : { data: [], error: null };
+  check(enrollmentQueryError, "Localizar matrícula QA");
+  const enrollmentIds = (enrollments ?? []).map((row) => row.id);
+
+  const { data: responseRows, error: responseQueryError } = enrollmentIds.length
+    ? await client.from("student_responses").select("id").in("enrollment_id", enrollmentIds)
+    : { data: [], error: null };
+  check(responseQueryError, "Localizar respostas QA");
+  const responseIds = (responseRows ?? []).map((row) => row.id);
+
+  const { data: chargeRows, error: chargeQueryError } = studentId
+    ? await client.from("charges").select("id").eq("student_id", studentId)
+    : { data: [], error: null };
+  check(chargeQueryError, "Localizar cobranças QA");
+  const chargeIds = (chargeRows ?? []).map((row) => row.id);
 
   await removeRowsIn("evaluation_attempts", "response_id", responseIds);
   await removeRowsIn("student_responses", "id", responseIds);
-  await removeRowsIn("student_preparations", "enrollment_id", enrollmentIds);
   await removeRowsIn("help_requests", "enrollment_id", enrollmentIds);
   await removeRowsIn("payment_records", "charge_id", chargeIds);
   await removeRowsIn("charges", "id", chargeIds);
   if (studentId) {
     await removeRows("billing_schedules", { student_id: studentId });
     await removeRows("billing_profiles", { student_id: studentId });
-    await removeRows("notifications", { recipient_id: studentId });
+  }
+  for (const userId of userIds) {
+    await removeRows("notifications", { recipient_id: userId });
   }
   await removeRowsIn("audit_logs", "actor_id", userIds);
   await removeRowsIn("activity_item_keys", "activity_item_id", itemIds);

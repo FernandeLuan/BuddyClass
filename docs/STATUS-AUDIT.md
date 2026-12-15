@@ -37,7 +37,7 @@ O objetivo desta etapa foi concluir o fluxo pedagógico do BuddyClass sem duplic
 As migrations históricas permanecem versionadas para preservar a integridade do histórico Supabase. A migration `202612130023_unify_module_activity_model.sql` estabelece o schema ativo do fluxo de atividades por módulo e remove as estruturas legadas de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove registros sintéticos identificados pelo marcador de seed, preservando contas e registros não-demo.
 
 - A migration de consolidação do modelo atual é `202612130023_unify_module_activity_model.sql`; o workflow de migrations aplicou as pendências com sucesso em 14/12/2026.
-- O CI executou testes unitários, `tsc -b`, `vite build` e validação do bundle Cloudflare com sucesso.
+- O CI executa testes unitários, TypeScript estrito, validação estrutural de CSS, build e validação do bundle Cloudflare. A integração Supabase local executa seed/cleanup idempotentes e pgTAP.
 - O workflow de deploy Cloudflare concluiu com sucesso e publicou o Worker.
 
 ## Correção manual
@@ -46,11 +46,11 @@ A correção é feita integralmente pelo professor. A chamada de IA, o tipo de s
 
 ## Limitações e validações ainda necessárias
 
-1. Ainda falta um teste ponta a ponta com credenciais reais e duas contas distintas, uma de professor e outra de aluno.
+1. Os testes autenticados Playwright usam duas contas técnicas isoladas de professor e aluno. A automação pós-deploy exige os secrets correspondentes; sem eles, a validação falha explicitamente.
 2. Testar a experiência de Realtime, responsividade e acessibilidade em Safari/iPhone.
 3. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
 4. A central de notificações exibe as 20 notificações mais recentes; implementar paginação conforme necessidade.
-5. A configuração de planos por aluno via `billing_profiles` e os testes E2E de navegador permanecem etapas futuras. A recorrência de cobranças via `billing_schedules` e a geração diária automática já estão implementadas.
+5. A configuração de planos por aluno via `billing_profiles` e a validação física em aparelhos, OAuth Google e entrega de e-mails permanecem etapas manuais. A recorrência de cobranças via `billing_schedules` e a geração diária automática já estão implementadas.
 
 ## Observação
 
@@ -63,4 +63,16 @@ Build, deploy Cloudflare, migrations Supabase e testes automatizados de banco/RL
 - **Código morto:** o TypeScript está em modo `strict`, com `noUnusedLocals` e `noUnusedParameters`, e o build executa `tsc -b`. Isso detecta imports/variáveis locais não usados, mas não prova ausência de CSS morto ou exports públicos sem consumidores. Migrations históricas, placeholders da futura plataforma Web e assets sem referência comprovadamente obsoleta foram preservados.
 - **IA:** não há pacote de IA no `package.json`, chamada de modelo no frontend nem Edge Function de IA no repositório. A única Edge Function local é `invite-student`. A remoção da função remota `suggest-evaluation` e do secret `GEMINI_API_KEY` foi confirmada pelo workflow Supabase em 14/12/2026.
 - **Dados:** os principais padrões e limites de consultas estão documentados em `docs/architecture.md`. O banco remoto não foi submetido a `EXPLAIN ANALYZE` nesta revisão, pois isso exige acesso SQL ao projeto.
-- **Testes:** existem testes unitários de domínio e testes automatizados pgTAP de integração/RLS, executados com Supabase local; a execução mais recente concluiu com sucesso em 14/12/2026. Ainda não há E2E de navegador nem validação manual completa com contas reais.
+- **Testes:** existem testes unitários de domínio e testes automatizados pgTAP de integração/RLS, executados com Supabase local; a execução mais recente concluiu com sucesso em 14/12/2026. Os testes Playwright cobrem smoke público do build candidato e produção, além de navegação autenticada de leitura para contas técnicas. A suíte pgTAP cobre os fluxos transacionais e permissões de banco.
+
+
+## Estabilização técnica — 15/12/2026
+
+- **QA:** a pipeline de PR executa testes unitários, TypeScript, build, smoke mobile em Chromium/WebKit e integração Supabase local em todas as PRs. O QA autenticado de produção roda após deploy bem-sucedido e em agenda nos dias úteis; usa contas técnicas exclusivas e remove a massa após execuções automáticas e `seed-and-test`. Sem os três secrets obrigatórios, a etapa falha explicitamente em vez de apresentar um falso verde.
+- **Limite operacional do QA:** `SUPABASE_SERVICE_ROLE_KEY`, `QA_ADMIN_PASSWORD` e `QA_STUDENT_PASSWORD` precisam ser cadastrados manualmente em GitHub → Settings → Secrets and variables → Actions. A conexão atual não permite gravar secrets no repositório.
+- **Fronteira de dados:** mutações de turmas, vínculos de alunos/módulos, agenda, dashboard, convites, status de acesso e financeiro do aluno foram extraídas para `src/features/*`. As telas de negócio não devem acessar Supabase diretamente; a validação de arquitetura é executada no build.
+- **Qualidade estática:** o build valida imports CSS, balanceamento de regras e seletores essenciais, além de TypeScript estrito. O script `scripts/validate-architecture.mjs` bloqueia consultas Supabase dentro das telas de negócio.
+- **Repositório:** PRs mesclados e branches temporárias estão listados em `.github/branch-cleanup.json`; o workflow de limpeza remove essas refs após a atualização do manifesto chegar à `main`. As branches de manutenção antigas foram revisadas: os índices úteis foram incorporados à migration atual, a auditoria foi preservada em `docs/performance-audit.md` e o restante foi classificado como obsoleto. O manifesto remove essas refs após o merge.
+- **Lockfile:** workflow dedicado gera `package-lock.json` e abre PR de revisão; após aprovação, CI e deploy passam a usar `npm ci`.
+- **Governança:** a regra de proteção da `main` exige configuração manual em GitHub Settings → Rulesets. O procedimento e os checks recomendados estão em `docs/repository-governance.md`.
+- **Supabase advisors:** a verificação remota identificou 15 funções SECURITY DEFINER acessíveis ao papel authenticated (com validação interna de papel/identidade em parte dos RPCs), 16 ocorrências de políticas permissivas sobrepostas, 11 FKs sem índice, quatro índices sem uso observado e proteção contra senhas vazadas desativada. Não foram removidos grants, policies ou índices automaticamente: cada alteração precisa de revisão de autorização/consulta e evidência de uso para evitar regressão de acesso.

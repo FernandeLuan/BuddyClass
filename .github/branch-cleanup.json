@@ -1,0 +1,31 @@
+{
+  "delete": [
+    "fix/finance-section-title-size",
+    "chore/align-unit1-seed-script",
+    "feat/activity-question-answer-types",
+    "fix/class-activity-management-flow",
+    "fix/show-planned-class-activities",
+    "security/restrict-internal-definer-functions",
+    "qa/mobile-e2e-smoke",
+    "feature/recurring-charges-and-status-colors",
+    "feature/class-actions-and-payment-settings-page",
+    "ui/remove-filter-modal-eyebrow",
+    "ui/finance-summary-number-size",
+    "ui/remove-more-heading",
+    "ui/activities-direct-nav-finance-in-more",
+    "ui/finance-bottom-nav-activities-in-more",
+    "refactor/activities-data-layer",
+    "refactor/domain-data-layer-tests",
+    "refactor/mobile-architecture-cleanup",
+    "refactor/domain-data-and-tests",
+    "temp/buddy-mascot-hires-upload",
+    "maintenance/stabilize-qa-and-clean-architecture"
+  ],
+  "preserveForReview": [
+    "maintenance/project-stability-performance",
+    "maintenance/project-stability-audit-v2",
+    "maintenance/project-stability-audit-v3",
+    "temp/buddy-mascot-asset-upload",
+    "fix/mascot-overflow-audit"
+  ]
+}

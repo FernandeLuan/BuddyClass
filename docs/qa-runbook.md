@@ -1,59 +1,49 @@
-# Homologação do Buddy Class
+# Homologação automatizada do Buddy Class
 
-## Escopo
+## Fluxo único de QA
 
-A homologação roda contra o Worker de produção, conforme decisão do proprietário do projeto. Os testes E2E são somente de leitura: não enviam respostas, não confirmam/cancelam cobranças e não excluem registros de negócio.
-
-A rotina de massa de dados cria registros identificados por `[QA]` e duas contas fixas no domínio reservado `buddyclass.test`:
+A homologação autenticada usa exclusivamente as duas contas técnicas `buddyclass.test`, criadas e atualizadas pelo script `scripts/qa/seed-test-data.mjs`:
 
 - `qa-admin@buddyclass.test`
 - `qa-student@buddyclass.test`
 
-A massa contém uma turma ativa, um curso, um módulo, uma atividade liberada com gabarito privado, um encontro futuro e uma cobrança pendente. A execução é idempotente: pode ser repetida sem duplicar os registros principais.
+O script cria uma turma, curso, módulo, atividade liberada, gabarito privado, encontro e cobrança identificados com `[QA]`. A execução é idempotente. Não usa contas reais de alunos e não envia respostas nem confirma pagamentos nos testes de navegador atuais.
 
-## Configurar secrets no GitHub
+O workflow de referência é `.github/workflows/production-qa.yml`. O workflow `.github/workflows/mobile-e2e.yml` fica restrito ao smoke público: testa o build candidato nas PRs e a URL de produção em agenda/manual. Não há um segundo fluxo de autenticação em `.invalid`.
 
-No repositório `FernandeLuan/BuddyClass`, acesse **Settings → Secrets and variables → Actions → New repository secret** e configure:
+## Secrets necessários
 
-| Secret | Uso |
+No GitHub → Settings → Secrets and variables → Actions, configure:
+
+| Secret | Finalidade |
 |---|---|
-| `SUPABASE_ACCESS_TOKEN` e `SUPABASE_PROJECT_ID` | Reutiliza os secrets já usados pelas migrations. O workflow busca temporariamente a chave secreta do Supabase pela Management API, mascara-a nos logs e a utiliza apenas no runner. |
-| `QA_ADMIN_PASSWORD` | Senha exclusiva da conta `qa-admin@buddyclass.test` (mínimo 12 caracteres). |
-| `QA_STUDENT_PASSWORD` | Senha exclusiva da conta `qa-student@buddyclass.test` (mínimo 12 caracteres). |
-| `SENTRY_DSN` | Opcional: DSN do projeto Sentry para ativar monitoramento remoto de erros do frontend. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave server-only do projeto Supabase, usada exclusivamente pelo seed/cleanup QA. |
+| `QA_ADMIN_PASSWORD` | Senha exclusiva de `qa-admin@buddyclass.test`, mínimo 12 caracteres. |
+| `QA_STUDENT_PASSWORD` | Senha exclusiva de `qa-student@buddyclass.test`, mínimo 12 caracteres. |
+| `SENTRY_DSN` | Opcional; ativa o monitoramento remoto higienizado. |
 
-As senhas de QA devem ser exclusivas, aleatórias e não reutilizadas em contas pessoais. A chave secreta do Supabase é obtida em tempo de execução pelo token de Management API, nunca é gravada no repositório nem enviada ao navegador. O token precisa ter permissão de leitura para API Keys e API Key Secrets.
+A chave `SUPABASE_SERVICE_ROLE_KEY` deve ser copiada do painel Supabase e salva diretamente em GitHub Actions Secrets. Ela nunca é enviada ao navegador nem gravada no repositório. Não é necessário criar um token de Management API. As senhas devem ser aleatórias, exclusivas e não reutilizadas em contas pessoais.
 
-## Criar a massa de QA e executar os testes
+## Execução
 
-1. Abra **Actions → Buddy Class production QA → Run workflow**.
-2. Selecione `seed-and-test`.
-3. Use a URL padrão do Worker ou informe outra URL do ambiente.
-4. Execute o workflow.
+1. Configure os três secrets obrigatórios: `SUPABASE_SERVICE_ROLE_KEY`, `QA_ADMIN_PASSWORD` e `QA_STUDENT_PASSWORD`.
+2. Abra Actions → Buddy Class production QA → Run workflow.
+3. Selecione `seed-and-test` na primeira execução.
+4. Confira os relatórios Chromium e WebKit nos artefatos da execução.
 
-A rotina cria/atualiza as duas contas, a turma, o curso, o módulo, a atividade e a cobrança. Em seguida, o Playwright executa os mesmos cenários em Chromium mobile e WebKit (motor utilizado pelo Safari).
+Depois da primeira configuração, o workflow executa seed idempotente e testes autenticados após cada deploy bem-sucedido e em agenda nos dias úteis. Ao final de execuções automáticas e de `seed-and-test`, os registros QA e as contas técnicas são removidos mesmo quando um teste falha; `seed-only` mantém a massa para inspeção. A ausência de secrets agora faz a validação falhar explicitamente; ela não apresenta mais um falso verde pulando os testes.
 
-## Operações disponíveis
+Operações manuais:
+- `seed-and-test`: atualiza a massa isolada e executa E2E.
+- `seed-only`: atualiza a massa sem navegador.
+- `test-only`: executa E2E usando a massa já criada.
+- `cleanup`: remove somente as contas e os registros QA identificados pelo script.
 
-- `seed-and-test`: cria/atualiza a massa e executa os E2E.
-- `seed-only`: cria/atualiza a massa sem iniciar navegador.
-- `test-only`: executa os E2E usando a massa já criada.
-- `cleanup`: remove somente as duas contas e os registros pertencentes à massa QA identificada no script.
+## Cobertura atual e limites
 
-Depois que a massa existir e as senhas de QA estiverem configuradas, cada deploy bem-sucedido do Worker dispara a suíte E2E em modo `test-only`. Se os secrets não estiverem configurados, a verificação automática pós-deploy será ignorada e não bloqueará a publicação.
+- Playwright público: abertura do login, controles essenciais, ausência de erros fatais de JavaScript e rolagem horizontal. Em PR, valida o build candidato servido localmente; por agenda/manual, valida o Worker publicado.
+- Playwright autenticado: navegação do professor por Alunos, Financeiro, Turmas e Cursos/Módulos; acesso do aluno às atividades liberadas; ausência de atividade em rascunho e proteção do gabarito.
+- Supabase local/pgTAP: RLS, matrícula, liberação, resposta, tentativas, feedback individual por questão, revisão parcial, notificações e operações financeiras.
+- Não automatizados: OAuth Google, entrega real de e-mails, recuperação de senha, gestos nativos e validação visual em aparelhos físicos. Esses pontos exigem homologação manual.
 
-## Monitoramento de erros
-
-O SDK Sentry está integrado com coleta de dados pessoais desativada. Antes do envio, o evento é higienizado: usuário, URL com query string, cabeçalhos, corpo da requisição, breadcrumbs e mensagem original da exceção são removidos. O stack trace técnico permanece para permitir diagnóstico.
-
-O monitoramento remoto só fica ativo depois de configurar `SENTRY_DSN` no GitHub. Sem DSN, o aplicativo continua funcionando normalmente, mas não envia eventos para um serviço externo.
-
-## Evidências
-
-Cada execução Playwright salva relatório HTML, screenshots e traces de falhas no artefato `buddyclass-mobile-qa-<run_id>`, disponível por 14 dias na execução do GitHub Actions.
-
-## Limitações conhecidas
-
-- Testes OAuth Google dependem de interação externa e não são automatizados nesta primeira suíte.
-- Os cenários usam e-mail/senha exclusivos de QA; não substituem a homologação manual de OAuth, e-mail de convite e redefinição de senha.
-- A automação roda em largura de iPhone, simulando Chromium e WebKit. O Safari e os gestos nativos ainda precisam de conferência no aparelho físico.
+Os relatórios Playwright, screenshots e traces são armazenados como artefatos do GitHub Actions por 14 dias. O Sentry não envia eventos até `SENTRY_DSN` estar configurado no ambiente de build.

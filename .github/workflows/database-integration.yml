@@ -2,20 +2,15 @@ name: Buddy Class database integration
 
 on:
   pull_request:
-    paths:
-      - "supabase/**"
-      - ".github/workflows/database-integration.yml"
+    branches: [main]
   push:
     branches: [main]
-    paths:
-      - "supabase/**"
-      - ".github/workflows/database-integration.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: buddy-class-database-integration-${{ github.ref }}-${{ github.sha }}
+  group: buddyclass-database-integration-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,7 +20,17 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          package-manager-cache: false
+          node-version-file: .node-version
+
+      - name: Install application dependencies
+        run: |
+          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
@@ -54,7 +59,28 @@ jobs:
             fi
           done
 
-          supabase start
+          supabase start --ignore-health-check --exclude studio,storage-api,realtime,edge-runtime,logflare,vector,imgproxy,supavisor,mailpit,postgres-meta
+
+          # Validate only the services this integration job uses. This avoids
+          # waiting on excluded optional services while still failing if DB,
+          # Auth, or PostgREST is unavailable.
+          source <(supabase status --output env)
+          ready=false
+          for attempt in $(seq 1 90); do
+            if supabase db query "select 1" --local >/dev/null 2>&1; then
+              auth_status="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/auth/v1/health" || true)"
+              rest_status="$(curl -sS -o /dev/null -w '%{http_code}' -H "apikey: $ANON_KEY" "$API_URL/rest/v1/" || true)"
+              if [[ "$auth_status" == "200" && ( "$rest_status" == "200" || "$rest_status" == "401" ) ]]; then
+                ready=true
+                break
+              fi
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != "true" ]]; then
+            echo "Supabase local DB/Auth/PostgREST did not become ready in 180 seconds."
+            exit 1
+          fi
 
       - name: Bootstrap local CI administrator
         run: supabase db query --local --file supabase/ci/bootstrap-admin.sql
@@ -82,6 +108,27 @@ jobs:
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/operations/03-cleanup-qa-test-data.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-qa-cleanup.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --command "delete from auth.users where email in ('qa-admin@buddyclass.invalid', 'qa-student@buddyclass.invalid')"
+
+      - name: Export local Supabase API credentials for QA seeder
+        shell: bash
+        run: |
+          set -euo pipefail
+          source <(supabase status --output env)
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+            echo "QA_ADMIN_PASSWORD=Local-QA-Admin-Only-123!"
+            echo "QA_STUDENT_PASSWORD=Local-QA-Student-Only-123!"
+          } >> "$GITHUB_ENV"
+
+      - name: Validate JavaScript QA seeder idempotency and cleanup
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/qa/seed-test-data.mjs
+          node scripts/qa/seed-test-data.mjs
+          node scripts/qa/seed-test-data.mjs --cleanup
 
       - name: Run database and RLS integration tests
         run: supabase test db
