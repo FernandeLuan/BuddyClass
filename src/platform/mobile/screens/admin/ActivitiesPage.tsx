@@ -61,7 +61,7 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   published: {
     eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
     title: "Atividades cadastradas",
-    description: "Consulte, edite e libere cada atividade para as turmas.",
+    description: "Libere os próximos conteúdos para cada turma no momento certo.",
   },
 };
 
@@ -857,11 +857,12 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           <span className="activity-accordion__copy">
             <span className="section-heading__eyebrow">PUBLICAÇÃO PARA AS TURMAS</span>
             <strong>Atividades cadastradas</strong>
-            <small>Organize os lotes e libere o conteúdo para cada turma.</small>
+            <small>Libere manualmente o próximo conteúdo após cada aula.</small>
           </span>
           <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
         </summary>
         <section className="activity-accordion__body activity-accordion__body--release activity-release-board">
+          <p className="activity-release-board__hint">A liberação é manual e por turma: depois da aula, selecione as atividades do próximo lote e publique. O aluno só verá o conteúdo depois dessa confirmação.</p>
           {builderLoading ? <ListSkeleton rows={3}/> :
             builderError ? <p className="inline-error" role="alert">{describeSupabaseError("Lotes de atividades",builderError)}</p> :
             !builderData?.classModules.length ? (
