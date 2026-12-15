@@ -135,3 +135,105 @@ export async function cancelChargeRecord(chargeId: string): Promise<void> {
   const { error } = await requireSupabase().rpc("cancel_charge", { p_charge_id: chargeId });
   if (error) throw error;
 }
+
+
+export type StudentChargeStatus = "pending" | "paid" | "canceled";
+export type StudentCharge = {
+  id: string;
+  amount: number;
+  currency: string;
+  due_date: string;
+  status: StudentChargeStatus;
+  created_at: string;
+};
+export type PaymentRecord = {
+  id: string;
+  charge_id: string;
+  amount: number;
+  paid_at: string;
+  note: string | null;
+};
+export type BillingProfile = {
+  amount: number;
+  currency: string;
+  due_day: number | null;
+  payment_instructions: string | null;
+  active: boolean;
+};
+export type BillingSchedule = {
+  id: string;
+  amount: number;
+  currency: string;
+  frequency: "weekly" | "biweekly" | "monthly" | "custom";
+  custom_interval_days: number | null;
+  next_due_date: string;
+};
+export type StudentPaymentSettings = {
+  recipient_name: string | null;
+  recipient_document: string | null;
+  pix_key: string | null;
+  pix_key_type: string | null;
+  bank_name: string | null;
+  bank_code: string | null;
+  bank_branch: string | null;
+  bank_account: string | null;
+  bank_account_digit: string | null;
+  bank_account_type: string | null;
+  payment_instructions: string | null;
+};
+export type StudentFinanceData = {
+  profile: BillingProfile | null;
+  schedules: BillingSchedule[];
+  charges: StudentCharge[];
+  payments: PaymentRecord[];
+  paymentSettings: StudentPaymentSettings | null;
+};
+
+export async function getStudentFinanceData(studentId: string): Promise<StudentFinanceData> {
+  const client = requireSupabase();
+  const [profileQuery, schedulesQuery, chargesQuery, paymentSettingsQuery] = await Promise.all([
+    client.from("billing_profiles")
+      .select("amount,currency,due_day,payment_instructions,active")
+      .eq("student_id", studentId)
+      .maybeSingle(),
+    client.from("billing_schedules")
+      .select("id,amount,currency,frequency,custom_interval_days,next_due_date")
+      .eq("student_id", studentId)
+      .eq("active", true)
+      .order("next_due_date", { ascending: true }),
+    client.from("charges")
+      .select("id,amount,currency,due_date,status,created_at")
+      .eq("student_id", studentId)
+      .order("due_date", { ascending: false }),
+    client.from("payment_settings")
+      .select("recipient_name,recipient_document,pix_key,pix_key_type,bank_name,bank_code,bank_branch,bank_account,bank_account_digit,bank_account_type,payment_instructions")
+      .eq("id", 1)
+      .maybeSingle(),
+  ]);
+
+  if (profileQuery.error) throw profileQuery.error;
+  if (schedulesQuery.error) throw schedulesQuery.error;
+  if (chargesQuery.error) throw chargesQuery.error;
+  const settingsCode = (paymentSettingsQuery.error as { code?: string } | null)?.code;
+  if (paymentSettingsQuery.error && settingsCode !== "PGRST205" && settingsCode !== "42P01") {
+    throw paymentSettingsQuery.error;
+  }
+
+  const charges = (chargesQuery.data ?? []) as StudentCharge[];
+  const chargeIds = charges.map((charge) => charge.id);
+  const paymentsQuery = chargeIds.length
+    ? await client.from("payment_records")
+        .select("id,charge_id,amount,paid_at,note")
+        .in("charge_id", chargeIds)
+        .order("paid_at", { ascending: false })
+    : { data: [], error: null };
+  if (paymentsQuery.error) throw paymentsQuery.error;
+
+  return {
+    profile: (profileQuery.data ?? null) as BillingProfile | null,
+    schedules: (schedulesQuery.data ?? []) as BillingSchedule[],
+    charges,
+    payments: (paymentsQuery.data ?? []) as PaymentRecord[],
+    paymentSettings: (paymentSettingsQuery.data ?? null) as StudentPaymentSettings | null,
+  };
+}
