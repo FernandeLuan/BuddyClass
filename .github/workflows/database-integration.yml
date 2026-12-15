@@ -33,6 +33,7 @@ jobs:
           npm ci
 
       - name: Set up Supabase CLI
+        id: setup-supabase-cli
         uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
@@ -134,5 +135,5 @@ jobs:
         run: supabase test db
 
       - name: Stop local Supabase
-        if: always()
+        if: always() && steps.setup-supabase-cli.outcome == 'success'
         run: supabase stop --no-backup
