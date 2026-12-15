@@ -440,7 +440,7 @@ select extensions.throws_ok(
   'Student cannot create recurring class schedules'
 );
 select extensions.throws_ok(
-  $select public.cancel_class_recurrence((select id from public.recurrence_rules where class_id='00000000-0000-0000-0000-000000001001' limit 1))$,
+  $$select public.cancel_class_recurrence((select id from public.recurrence_rules where class_id='00000000-0000-0000-0000-000000001001' limit 1))$$,
   '42501',
   'Somente o administrador pode remover horários de turma.',
   'Student cannot cancel a class recurrence'
