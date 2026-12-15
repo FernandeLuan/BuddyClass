@@ -14,19 +14,19 @@ Os workflows GitHub de deploy e migrations aceitam somente execução manual (`w
 
 ## 1. Pausar a publicação automática do Cloudflare
 
-Antes do merge, abra Cloudflare Dashboard → **Workers & Pages → buddyclass → Settings → Builds → Disconnect**. Isso desconecta o gatilho de build/deploy do GitHub para este Worker; não apaga o Worker nem os domínios. Depois disso, a publicação será feita diretamente pelo Wrangler, nas etapas abaixo. A documentação oficial descreve esse caminho em [Disconnecting builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+Antes do merge, abra Cloudflare Dashboard → **Workers & Pages → buddyclass → Settings → Builds → Disconnect**. Isso desconecta o gatilho de build/deploy do GitHub para este Worker; não apaga o Worker nem os domínios. Depois disso, a publicação será feita diretamente pelo Wrangler. A documentação oficial descreve esse caminho em [Disconnecting builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
 
 Se a integração permanecer conectada, um push/merge na branch configurada pode disparar build e deploy automáticos. Portanto, não faça o merge antes de desconectar essa integração caso queira manter a publicação exclusivamente manual.
 
-## 2. Preparar o código
+## 2. Preparar e validar a branch da PR
 
-Depois de desconectar a integração, revise e faça o merge da PR #41 para `main`. Baixe a branch `main` ou clone o repositório privado:
+Em um computador, clone o repositório privado e entre na branch da PR, sem mesclar ainda:
 
 ```bash
 git clone https://github.com/FernandeLuan/BuddyClass.git
 cd BuddyClass
-git checkout main
-git pull
+git fetch origin fix/crud-parity-students-classes
+git checkout fix/crud-parity-students-classes
 ```
 
 Requisitos fixados pelo repositório:
@@ -73,7 +73,20 @@ O build executa a auditoria arquitetural, valida os estilos, roda TypeScript e g
 
 Não prossiga se algum comando falhar; registre a mensagem completa. Não considere os testes aprovados antes de ver os comandos terminarem com sucesso.
 
-## 5. Aplicar a migration no Supabase
+## 5. Mesclar a PR validada
+
+Depois dos comandos locais concluírem sem erros, abra [PR #41](https://github.com/FernandeLuan/BuddyClass/pull/41) e faça o merge para `main`.
+
+Os checks do GitHub continuam vermelhos porque os jobs recentes não receberam runner. Se uma regra de proteção impedir o merge por causa desses checks, não marque os checks manualmente como aprovados. Pare e compartilhe a mensagem de bloqueio para avaliarmos a regra apropriada.
+
+Depois do merge, atualize a cópia local:
+
+```bash
+git checkout main
+git pull
+```
+
+## 6. Aplicar a migration no Supabase
 
 Faça login no CLI:
 
@@ -103,7 +116,7 @@ O CLI pode solicitar a senha do banco e confirmação da alteração. Confirme s
 
 Depois, confira no Supabase Dashboard que `20261215180000` aparece como aplicada. Não edite migrations que já foram aplicadas.
 
-## 6. Publicar no Cloudflare
+## 7. Publicar no Cloudflare
 
 Autentique o Wrangler na conta Cloudflare que contém o Worker `buddyclass`:
 
@@ -121,7 +134,7 @@ O script `deploy` executa novamente `npm run build` antes de chamar `wrangler de
 
 Se houver erro, copie a saída integral do terminal; não tente contornar erros de autenticação, conta ou configuração.
 
-## 7. Verificação pós-publicação
+## 8. Verificação pós-publicação
 
 No Cloudflare Dashboard, abra **Workers & Pages → buddyclass → Deployments** e confira que a versão mais recente está ativa. Use o domínio exibido em **Settings → Domains & Routes** para abrir a aplicação.
 
@@ -138,4 +151,4 @@ Para testar gravações, use registros de QA controlados; não altere pagamentos
 - Se a versão do Worker apresentar falha, use **Deployments** no Cloudflare para reativar uma versão anterior conhecida como boa.
 - A migration de banco é uma alteração versionada e não deve ser desfeita apagando linhas do histórico. Uma reversão SQL exige uma migration corretiva revisada.
 - Não habilite planos pagos, não aumente orçamento e não publique uma chave administrativa no frontend para contornar os bloqueios de CI.
-- O Cloudflare Workers Builds conectado ao Git pode continuar exibindo uma tentativa automática separada. A publicação manual só deve ser considerada concluída depois que o Wrangler retornar sucesso e a versão ativa for conferida no Dashboard.
+- A publicação manual só deve ser considerada concluída depois que o Wrangler retornar sucesso e a versão ativa for conferida no Dashboard.
