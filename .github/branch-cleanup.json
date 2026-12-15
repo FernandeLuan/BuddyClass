@@ -22,7 +22,9 @@
     "maintenance/stabilize-qa-and-clean-architecture",
     "fix/node22-types-peer-dependency",
     "feat/immersive-login-experience",
-    "chore/cleanup-merged-branches"
+    "chore/cleanup-merged-branches",
+    "chore/npm-lockfile-bootstrap",
+    "chore/cleanup-lockfile-ref"
   ],
   "preserveForReview": [
     "maintenance/project-stability-performance",
