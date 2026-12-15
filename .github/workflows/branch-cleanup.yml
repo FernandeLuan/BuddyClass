@@ -1,0 +1,49 @@
+name: Clean merged and temporary branches
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/branch-cleanup.json"
+      - ".github/workflows/branch-cleanup.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buddyclass-branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout cleanup manifest
+        uses: actions/checkout@v4
+
+      - name: Delete only explicitly approved refs
+        env:
+          GH_TOKEN: \${{ github.token }}
+          REPOSITORY: \${{ github.repository }}
+          DEFAULT_BRANCH: \${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t branches < <(jq -r '.delete[]' .github/branch-cleanup.json)
+          for branch in "\${branches[@]}"; do
+            if [[ -z "$branch" || "$branch" == "$DEFAULT_BRANCH" || "$branch" == "main" ]]; then
+              echo "Refusing to delete protected/default branch: $branch"
+              exit 1
+            fi
+            if [[ ! "$branch" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+              echo "Invalid branch name in cleanup manifest: $branch"
+              exit 1
+            fi
+            ref="repos/$REPOSITORY/git/ref/heads/$branch"
+            if gh api "$ref" >/dev/null 2>&1; then
+              gh api --method DELETE "$ref"
+              echo "Deleted stale branch: $branch"
+            else
+              echo "Branch already absent: $branch"
+            fi
+          done
