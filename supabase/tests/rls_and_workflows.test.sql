@@ -640,7 +640,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $select public.publish_teacher_evaluation(
+  $$select public.publish_teacher_evaluation(
     (select id from public.student_responses
      where enrollment_id='00000000-0000-0000-0000-000000004001'
        and activity_id='00000000-0000-0000-0000-000000005001'
@@ -683,7 +683,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $select public.publish_teacher_evaluation(
+  $$select public.publish_teacher_evaluation(
     (select id from public.student_responses
      where enrollment_id='00000000-0000-0000-0000-000000004001'
        and activity_id='00000000-0000-0000-0000-000000005001'
