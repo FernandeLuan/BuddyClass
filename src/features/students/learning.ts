@@ -23,7 +23,7 @@ export type StudentLearningActivity = {
 export type StudentLearningModule = {id:string;title:string;position:number};
 export type StudentModuleAssignment = {class_id:string;module_id:string};
 export type StudentModuleActivityPreview = {
-  class_id:string;module_id:string;position:number;activity_id:string|null;activity_title:string|null;is_released:boolean;
+  class_id:string;module_id:string;activity_position:number;activity_id:string|null;activity_title:string|null;is_released:boolean;
 };
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
