@@ -35,7 +35,7 @@ A fila de correção mantém limite explícito de 150 respostas e a central de n
 
 - O RPC legado `create_activity_with_items` foi removido porque ainda referenciava `unit_versions`, tabela já removida, e não tinha consumidor no frontend. O fluxo ativo usa `create_module_activity_with_questions`.
 - Migrations históricas permanecem versionadas para preservar o histórico do banco.
-- Os quatro índices sem uso observado pelo Advisor não foram removidos: o ambiente ainda tem pouco tráfego e estatísticas de uso não são representativas.
+- Os 18 índices sem uso observado pelo Advisor (incluindo os recém-criados, ainda sem tráfego suficiente) não foram removidos: o ambiente ainda tem pouco tráfego e estatísticas de uso não são representativas.
 - As policies RLS permissivas sobrepostas não foram consolidadas automaticamente, pois podem representar caminhos distintos de leitura de aluno e administração.
 - Os RPCs SECURITY DEFINER acessíveis a authenticated foram inspecionados: operações de professor verificam `is_admin()`; envio de resposta valida `auth.uid()`, matrícula, liberação e tentativas. Nenhum desses RPCs é executável por `anon`.
 - A proteção contra senhas vazadas permanece uma configuração de Auth a ser habilitada no painel Supabase.
@@ -43,3 +43,8 @@ A fila de correção mantém limite explícito de 150 respostas e a central de n
 ## Limites da análise
 
 O build valida TypeScript estrito, integridade CSS e fronteira de dados. A suíte Supabase local executa migrations e pgTAP; Playwright valida navegação mobile em Chromium e WebKit. Não foram medidos ganhos de latência nem executado EXPLAIN ANALYZE com volume representativo. A auditoria de CSS não remove seletores automaticamente, pois classes dinâmicas e estados condicionais podem gerar falsos positivos.
+
+
+## Advisor pós-deploy — 15/12/2026
+
+Após a migration, o Advisor identifica 14 funções SECURITY DEFINER executáveis por authenticated (nenhuma por anon), 16 sobreposições de policies permissivas, uma FK sem índice em `payment_settings.updated_by` e 18 índices sem uso observado. A FK singleton permanece sem índice por baixa seletividade. Os índices novos ainda não aparecem como usados porque o ambiente tem pouco tráfego; manter até haver métricas representativas. A proteção contra senhas vazadas deve ser habilitada manualmente em Supabase Auth.

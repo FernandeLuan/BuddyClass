@@ -33,13 +33,14 @@ O workflow de integração do banco foi configurado para executar em todas as PR
 GitHub → Settings → Actions → General:
 - Workflow permissions: Read and write permissions.
 - Permitir que Actions crie e atualize branches.
+- Habilitar **Allow GitHub Actions to create and approve pull requests** para o workflow de lockfile.
 - Manter o token padrão em Read and write permissions; os workflows limitam explicitamente os escopos de cada job.
 
 O workflow `.github/workflows/branch-cleanup.yml` apaga apenas branches explicitamente listadas em `.github/branch-cleanup.json`, após merge de PR ou alteração do manifesto na `main`. A lista atual contém branches de PRs já mesclados e experimentos antigos revisados; a branch padrão nunca é removida.
 
 ## Lockfile
 
-O workflow `.github/workflows/npm-lockfile-bootstrap.yml` gera `package-lock.json` usando Node definido em `.node-version` e npm 10.9.9, publica a branch `chore/npm-lockfile-bootstrap` para revisão e não abre PR automaticamente. O mantenedor deve abrir um PR dessa branch para `main`; depois do merge, os workflows passam a usar `npm ci` sem fallback.
+O workflow `.github/workflows/npm-lockfile-bootstrap.yml` gera `package-lock.json` usando Node definido em `.node-version` e npm 10.9.9, publica a branch `chore/npm-lockfile-bootstrap` e abre um PR de revisão automaticamente quando houver atualização do `package.json`. Após o lockfile inicial ser mesclado, CI, integração, E2E e deploy usam `npm ci` sem fallback.
 
 ## QA de produção
 

@@ -36,7 +36,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+          npm ci
 
       - name: Build candidate assets
         run: npm run build
@@ -97,7 +97,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+          npm ci
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps ${{ matrix.browser }}

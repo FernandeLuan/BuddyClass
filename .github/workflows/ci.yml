@@ -26,7 +26,7 @@ jobs:
           node-version-file: .node-version
       - name: Install dependencies
         run: |
-          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+          npm ci
       - name: Unit tests
         run: npm test
       - name: Build production assets

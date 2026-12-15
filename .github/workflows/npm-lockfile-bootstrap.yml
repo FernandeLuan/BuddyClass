@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: buddyclass-npm-lockfile-bootstrap
@@ -37,6 +38,8 @@ jobs:
 
       - name: Push lockfile branch for review
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -50,4 +53,12 @@ jobs:
           fi
           git commit -m "build: add reproducible npm dependency lockfile"
           git push --force origin "$branch"
-          echo "Pushed $branch with the generated package-lock.json for a normal GitHub App review PR."
+          if gh pr view "$branch" --json number >/dev/null 2>&1; then
+            gh pr view "$branch" --json url --jq .url
+          else
+            gh pr create \
+              --base main \
+              --head "$branch" \
+              --title "build: add reproducible npm dependency lockfile" \
+              --body "Adds the npm lockfile and enables deterministic npm ci installs after normal CI validation."
+          fi

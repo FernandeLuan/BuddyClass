@@ -19,7 +19,8 @@
     "refactor/mobile-architecture-cleanup",
     "refactor/domain-data-and-tests",
     "temp/buddy-mascot-hires-upload",
-    "maintenance/stabilize-qa-and-clean-architecture"
+    "maintenance/stabilize-qa-and-clean-architecture",
+    "fix/node22-types-peer-dependency"
   ],
   "preserveForReview": [
     "maintenance/project-stability-performance",
