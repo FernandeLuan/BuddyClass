@@ -220,7 +220,7 @@ export function FinancePage() {
   }
 
   async function cancelCharge(charge: Charge) {
-    if (!supabase || busyChargeId) return;
+    if (busyChargeId) return;
     const confirmed = await confirm({
       title: "Cancelar cobrança?",
       description: "A cobrança de " + formatMoney(Number(charge.amount), charge.currency) + " para " + studentName(charge.student_id) + " será cancelada. O registro permanecerá no histórico financeiro.",
