@@ -13,10 +13,13 @@ concurrency:
 
 jobs:
   cleanup:
+    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
     steps:
       - name: Checkout cleanup manifest
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Delete only explicitly approved refs
         env:
