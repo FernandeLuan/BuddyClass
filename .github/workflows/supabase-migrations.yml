@@ -1,12 +1,8 @@
 name: Apply Supabase migrations
 
+# Production database changes are intentionally manual during the current
+# release. Use the reviewed runbook in docs/manual-release.md.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/migrations/**"
-      - "supabase/functions/**"
-      - ".github/workflows/supabase-migrations.yml"
   workflow_dispatch:
 
 permissions:
@@ -30,9 +26,7 @@ jobs:
         with:
           version: 3.6.0
 
-      # Remote db push uses the database password and does not require
-      # Supabase Management API project-admin permissions.
-      - name: Push pending migrations
+      - name: Preview pending migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -41,37 +35,16 @@ jobs:
           set -euo pipefail
           test -n "$SUPABASE_DB_PASSWORD" || { echo "Missing SUPABASE_DB_PASSWORD"; exit 1; }
           test -n "$SUPABASE_PROJECT_REF" || { echo "Missing SUPABASE_PROJECT_ID"; exit 1; }
+          supabase db push --remote "$SUPABASE_PROJECT_REF" --dry-run
+
+      - name: Apply pending migrations
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
+        run: |
+          set -euo pipefail
           supabase db push --remote "$SUPABASE_PROJECT_REF" --yes
-
-      - name: Remove retired AI correction function (idempotent)
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
-          test -n "$SUPABASE_PROJECT_REF" || { echo "Missing SUPABASE_PROJECT_ID"; exit 1; }
-          function_list="$(supabase functions list --project-ref "$SUPABASE_PROJECT_REF")"
-          if printf '%s\\n' "$function_list" | grep -Fq "suggest-evaluation"; then
-            supabase functions delete suggest-evaluation --project-ref "$SUPABASE_PROJECT_REF" --yes
-          else
-            echo "suggest-evaluation is not deployed; nothing to remove."
-          fi
-
-      - name: Remove unused Gemini API secret (idempotent)
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_ID }}
-        run: |
-          set -euo pipefail
-          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN"; exit 1; }
-          test -n "$SUPABASE_PROJECT_REF" || { echo "Missing SUPABASE_PROJECT_ID"; exit 1; }
-          secrets_list="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF")"
-          if printf '%s\\n' "$secrets_list" | grep -Fq "GEMINI_API_KEY"; then
-            supabase secrets unset GEMINI_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes
-          else
-            echo "GEMINI_API_KEY is not configured; nothing to remove."
-          fi
 
       - name: Deploy student invitation function
         env:
