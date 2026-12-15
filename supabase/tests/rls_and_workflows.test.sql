@@ -476,6 +476,21 @@ select extensions.is(
   2,
   'Student A can read prompts belonging to a released activity'
 );
+select extensions.ok(
+  (select count(*)::integer from public.get_student_module_activity_preview()) >= 3,
+  'Student A can preview every activity position in the assigned module'
+);
+select extensions.is(
+  (select count(*)::integer from public.get_student_module_activity_preview()
+   where is_released and activity_title is not null and activity_id is not null),
+  1,
+  'Student A receives activity metadata only for the individually released activity'
+);
+select extensions.ok(
+  (select count(*)::integer from public.get_student_module_activity_preview()
+   where not is_released and activity_title is null and activity_id is null) >= 2,
+  'Unreleased activities expose their positions but not their titles or IDs'
+);
 select extensions.is(
   (select count(*)::integer from public.activity_release_batches),
   1,
@@ -505,6 +520,11 @@ select extensions.is(
   (select count(*)::integer from public.activities),
   0,
   'An inactive student profile cannot read released activities'
+);
+select extensions.is(
+  (select count(*)::integer from public.get_student_module_activity_preview()),
+  0,
+  'An inactive student profile cannot access activity previews'
 );
 select extensions.is(
   (select count(*)::integer from public.modules),
@@ -765,7 +785,15 @@ select extensions.lives_ok(
   'Admin can release the second Class A batch after the first'
 );
 select extensions.lives_ok(
-  $$select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$$,
+  $release_activity_test$select public.release_activities_to_class(
+    '00000000-0000-0000-0000-000000001002',
+    '00000000-0000-0000-0000-000000003001',
+    array['00000000-0000-0000-0000-000000005003'::uuid]
+  )$release_activity_test$,
+  'Admin can release a single selected activity directly to Class B'
+);
+select extensions.lives_ok(
+  $legacy_release_batch_test$select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$legacy_release_batch_test$,
   'Admin can release the first Class B batch'
 );
 

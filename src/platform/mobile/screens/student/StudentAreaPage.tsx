@@ -182,20 +182,30 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const moduleGroups=useMemo(()=>{
     if(!data)return [];
     const groups=new Map<string,{
-      key:string;moduleId:string;moduleTitle:string;modulePosition:number;enrollmentId:string;activities:Activity[];
+      key:string;moduleId:string;moduleTitle:string;modulePosition:number;enrollmentId:string;
+      previewItems:LearningData["modulePreviews"];activities:Activity[];
     }>();
-    for(const release of data.moduleReleases){
-      const enrollment=data.enrollments.find(item=>item.class_id===release.class_id);
-      const activity=data.activities.find(item=>item.id===release.activity_id);
-      const module=data.modules.find(item=>item.id===release.module_id);
-      if(!enrollment||!activity||!module)continue;
-      const key=enrollment.id+":"+module.id;
-      let group=groups.get(key);
-      if(!group){
-        group={key,moduleId:module.id,moduleTitle:module.title,modulePosition:module.position,enrollmentId:enrollment.id,activities:[]};
-        groups.set(key,group);
-      }
-      if(!group.activities.some(item=>item.id===activity.id))group.activities.push(activity);
+    for(const assignment of data.moduleAssignments){
+      const enrollment=data.enrollments.find(item=>item.class_id===assignment.class_id);
+      if(!enrollment)continue;
+      const module=data.modules.find(item=>item.id===assignment.module_id);
+      const key=enrollment.id+":"+assignment.module_id;
+      if(groups.has(key))continue;
+      const previewItems=data.modulePreviews
+        .filter(item=>item.class_id===assignment.class_id&&item.module_id===assignment.module_id)
+        .sort((a,b)=>a.activity_position-b.activity_position);
+      const releasedIds=new Set(previewItems
+        .filter(item=>item.is_released&&item.activity_id)
+        .map(item=>item.activity_id as string));
+      groups.set(key,{
+        key,
+        moduleId:assignment.module_id,
+        moduleTitle:module?.title??"Módulo",
+        modulePosition:module?.position??0,
+        enrollmentId:enrollment.id,
+        previewItems,
+        activities:data.activities.filter(activity=>releasedIds.has(activity.id)),
+      });
     }
     return [...groups.values()]
       .sort((a,b)=>a.modulePosition-b.modulePosition)
@@ -203,13 +213,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         const submittedIds=new Set(data.responses
           .filter(response=>response.enrollment_id===group.enrollmentId)
           .map(response=>response.activity_id));
-        const activities=[...group.activities].sort((a,b)=>
-          data.activities.findIndex(item=>item.id===a.id)-data.activities.findIndex(item=>item.id===b.id));
+        const completedCount=group.activities.filter(activity=>submittedIds.has(activity.id)).length;
         return {
           ...group,
-          activities,
-          completedCount:activities.filter(activity=>submittedIds.has(activity.id)).length,
-          totalCount:Math.max(data.moduleActivityCounts[group.moduleId]??0,activities.length),
+          completedCount,
+          totalCount:group.previewItems.length,
         };
       });
   },[data]);
@@ -389,19 +397,20 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <div className="student-empty-panel">
                 <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui."/>
               </div>
-            ) : visibleActivities.length===0 ? (
+            ) : moduleGroups.length===0 ? (
               <div className="student-empty-panel">
-                <EmptyState icon="fa-list-check" title="Nenhuma atividade liberada" description="Não há atividades disponibilizadas para suas turmas no momento. Quando o professor liberar uma atividade, ela aparecerá aqui."/>
+                <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado" description="O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui."/>
               </div>
             ) : (
               moduleGroups.map((group,index)=>{
                 const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
+                const releasedCount=group.previewItems.filter(item=>item.is_released).length;
                 return <details className="student-module-card" key={group.key} open={index===0}>
                   <summary className="student-module-card__summary">
                     <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
                     <span className="student-module-card__identity">
                       <strong>{group.moduleTitle}</strong>
-                      <small>{group.activities.length} de {group.totalCount} atividades liberadas</small>
+                      <small>{releasedCount} de {group.totalCount} atividades liberadas</small>
                     </span>
                     <span className="student-module-card__progress-copy">
                       <strong>{group.completedCount} de {group.totalCount}</strong>
@@ -414,9 +423,24 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
                   </summary>
                   <div className="student-module-card__activities">
-                    {group.activities.map(activity=><StudentActivity key={activity.id+group.enrollmentId} activity={activity}
-                      enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                      responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)}
+                    {group.previewItems.length===0?<div className="student-module-empty">Ainda não há atividades cadastradas neste módulo.</div>:null}
+                    {group.previewItems.map(preview=>{
+                      const activity=preview.activity_id
+                        ? group.activities.find(item=>item.id===preview.activity_id)
+                        : undefined;
+                      return activity&&preview.is_released
+                        ? <StudentActivity key={activity.id+group.enrollmentId} activity={activity}
+                            enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                            responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
+                        : <article className="student-activity-preview" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
+                            <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
+                            <span className="student-activity-preview__copy">
+                              <strong>Atividade {preview.activity_position}</strong>
+                              <small>Ainda não liberada</small>
+                            </span>
+                            <span className="student-activity-preview__status">Bloqueada</span>
+                          </article>;
+                    })}
                   </div>
                 </details>;
               })

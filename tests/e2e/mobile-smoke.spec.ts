@@ -32,10 +32,19 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await expect(page.getByText(studentEmail, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: new RegExp("Abrir detalhes de " + qaStudentName) }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Inativar acesso" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancelar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
     await expect(page.getByText(qaStudentName, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /Abrir cobrança de QA Aluno/ }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Recusar" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Aprovar" })).toBeVisible();
+    await page.getByRole("button", { name: "Fechar" }).click();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Turmas/ }).click();
@@ -58,7 +67,9 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.getByRole("heading", { name: qaActivityTitle })).toBeVisible();
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: qaHiddenActivityTitle })).toHaveCount(0);
+    await expect(page.getByText("Atividade 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
+    await expect(page.getByText(qaHiddenActivityTitle, { exact: true })).toHaveCount(0);
     await expect(page.getByText(qaPrompt, { exact: true })).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 

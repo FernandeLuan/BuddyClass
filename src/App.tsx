@@ -1,4 +1,4 @@
-import { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { NotificationRow } from "./components/notifications/NotificationCenter";
 import { supabase } from "./lib/supabase";
@@ -214,6 +214,17 @@ export default function App() {
   }, []);
 
   const sessionUserId = session?.user.id ?? null;
+
+  useLayoutEffect(() => {
+    const scrollToTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      const content = document.getElementById("main-content");
+      content?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    };
+    scrollToTop();
+    const frame = window.requestAnimationFrame(scrollToTop);
+    return () => window.cancelAnimationFrame(frame);
+  }, [sessionUserId, profile?.role, page, studentPage]);
 
   useEffect(() => {
     if (!supabase || !sessionUserId) {

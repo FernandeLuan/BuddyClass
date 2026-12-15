@@ -54,7 +54,7 @@ export const moreNavigation: NavigationItem[] = [
     label: "Atividades cadastradas",
     icon: "fa-list-check",
     eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
-    description: "Organize os lotes e libere o conteúdo para cada turma.",
+    description: "Selecione e libere cada atividade individualmente para cada turma.",
   },
 ];
 
@@ -67,9 +67,15 @@ let fallbackTransitionSequence = 0;
 export function navigateWithTransition(update: () => void) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const documentWithTransitions = document as ViewTransitionDocument;
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    const content = document.getElementById("main-content");
+    content?.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  };
   const commit = () => {
     update();
-    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    scrollToTop();
+    window.requestAnimationFrame(scrollToTop);
   };
 
   const animateFallback = () => {
