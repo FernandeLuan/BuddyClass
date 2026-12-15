@@ -991,5 +991,99 @@ select extensions.is(
   'Student B cannot read Student A payment records'
 );
 
+
+-- Direct API submissions must match each question's configured answer type and options.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+select extensions.lives_ok(
+  $select public.release_activities_to_class(
+    '00000000-0000-0000-0000-000000001002',
+    '00000000-0000-0000-0000-000000003001',
+    array[(select id from public.activities where title='Question answer types integration test updated')::uuid]
+  )$,
+  'Admin can individually release the typed activity to Class B'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+
+select extensions.throws_ok(
+  $select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004002',
+    (select id from public.activities where title='Question answer types integration test updated'),
+    (jsonb_build_object(
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of coffee.'), 'Eu bebo uma xícara de café.',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee'), jsonb_build_object('choice','Drink'),
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of _____.'), 'coffee',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee and Bread'), jsonb_build_object('Coffee','Drink','Bread','Food')
+    )::text)
+  )$,
+  '22023',
+  'Multiple-choice answers must be a selected choice',
+  'Multiple-choice questions reject object payloads'
+);
+select extensions.throws_ok(
+  $select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004002',
+    (select id from public.activities where title='Question answer types integration test updated'),
+    (jsonb_build_object(
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of coffee.'), 'Eu bebo uma xícara de café.',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee'), 'Dessert',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of _____.'), 'coffee',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee and Bread'), jsonb_build_object('Coffee','Drink','Bread','Food')
+    )::text)
+  )$,
+  '22023',
+  'A submitted choice is not available for this question',
+  'Multiple-choice questions accept only configured choices'
+);
+select extensions.throws_ok(
+  $select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004002',
+    (select id from public.activities where title='Question answer types integration test updated'),
+    (jsonb_build_object(
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of coffee.'), 'Eu bebo uma xícara de café.',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee'), 'Drink',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of _____.'), 'coffee',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee and Bread'), jsonb_build_object('Coffee','Drink','Cake','Food')
+    )::text)
+  )$,
+  '22023',
+  'A matching answer contains an unknown item',
+  'Matching answers reject unknown left-side keys'
+);
+select extensions.throws_ok(
+  $select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004002',
+    (select id from public.activities where title='Question answer types integration test updated'),
+    (jsonb_build_object(
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of coffee.'), 'Eu bebo uma xícara de café.',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee'), 'Drink',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of _____.'), 'coffee',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee and Bread'), jsonb_build_object('Coffee','Dessert','Bread','Food')
+    )::text)
+  )$,
+  '22023',
+  'A matching answer contains an unavailable choice',
+  'Matching answers accept only configured right-side choices'
+);
+select extensions.lives_ok(
+  $select public.submit_student_response(
+    '00000000-0000-0000-0000-000000004002',
+    (select id from public.activities where title='Question answer types integration test updated'),
+    (jsonb_build_object(
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of coffee.'), 'Eu bebo uma xícara de café.',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee'), 'Drink',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='I drink a cup of _____.'), 'coffee',
+      (select i.id::text from public.activity_items i where i.activity_id=(select id from public.activities where title='Question answer types integration test updated') and i.prompt='Coffee and Bread'), jsonb_build_object('Coffee','Drink','Bread','Food')
+    )::text)
+  )$,
+  'Student can submit valid written, fill-blank, multiple-choice, and matching answers'
+);
+
 select * from extensions.finish();
 rollback;
