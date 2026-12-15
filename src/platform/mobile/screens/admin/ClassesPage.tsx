@@ -140,7 +140,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   }
 
   async function deleteClass(item: ClassRow) {
-    if (!supabase || saving) return;
+    if (saving) return;
     const accepted = await confirm({
       title: "Excluir turma?",
       description: "A turma “" + item.name + "” será removida. Se houver matrículas, aulas, atividades ou histórico vinculados, o banco bloqueará a exclusão para preservar esses registros.",
