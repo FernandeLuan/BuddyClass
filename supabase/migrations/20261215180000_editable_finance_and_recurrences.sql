@@ -4,7 +4,7 @@
 begin;
 
 create or replace function public.update_pending_charge(p_charge_id uuid, p_amount numeric, p_due_date date)
-returns void language plpgsql security definer set search_path = ''
+returns void language plpgsql security invoker set search_path = pg_catalog, public
 as $$
 declare v_charge public.charges;
 begin
@@ -27,7 +27,7 @@ create or replace function public.update_billing_schedule(
   p_schedule_id uuid, p_amount numeric, p_next_due_date date, p_frequency text,
   p_custom_interval_days integer default null
 )
-returns void language plpgsql security definer set search_path = ''
+returns void language plpgsql security invoker set search_path = pg_catalog, public
 as $$
 declare v_schedule public.billing_schedules; v_frequency public.billing_frequency;
 begin
