@@ -375,6 +375,11 @@ declare
   v_received_count integer := 0;
   v_key text;
   v_value jsonb;
+  v_item_answer_type text;
+  v_item_answer_options jsonb;
+  v_match_key text;
+  v_match_value jsonb;
+  v_left_item_count integer;
 begin
   if v_student_id is null then
     raise exception 'Authentication required' using errcode='28000';
@@ -481,21 +486,70 @@ begin
       raise exception 'A submitted question is not part of the current attempt' using errcode='22023';
     end if;
 
-    if jsonb_typeof(v_value) = 'string' then
-      if char_length(trim(v_value#>>'{}')) = 0 then
+    select coalesce(i.answer_type,'written'),coalesce(i.answer_options,'{}'::jsonb)
+      into v_item_answer_type,v_item_answer_options
+    from public.activity_items i
+    where i.id=v_key::uuid and i.activity_id=p_activity_id;
+
+    if not found then
+      raise exception 'A submitted question is not part of the current activity' using errcode='22023';
+    end if;
+
+    if v_item_answer_type in ('written','fill_blank') then
+      if jsonb_typeof(v_value) is distinct from 'string' then
+        raise exception 'Text answers must be strings' using errcode='22023';
+      end if;
+      if char_length(trim(v_value#>>'{}'))=0 then
         raise exception 'Every submitted answer must contain a value' using errcode='22023';
       end if;
-    elsif jsonb_typeof(v_value) = 'object' then
-      if not exists (select 1 from jsonb_each(v_value))
-         or exists (
-           select 1 from jsonb_each(v_value) pair
-           where jsonb_typeof(pair.value) <> 'string'
-              or char_length(trim(pair.value#>>'{}')) = 0
-         ) then
-        raise exception 'Every matching answer must contain a selected value' using errcode='22023';
+    elsif v_item_answer_type='multiple_choice' then
+      if jsonb_typeof(v_value) is distinct from 'string' then
+        raise exception 'Multiple-choice answers must be a selected choice' using errcode='22023';
       end if;
+      if not exists (
+        select 1
+        from jsonb_array_elements_text(coalesce(v_item_answer_options->'choices','[]'::jsonb)) as choice(value)
+        where choice.value=v_value#>>'{}'
+      ) then
+        raise exception 'A submitted choice is not available for this question' using errcode='22023';
+      end if;
+    elsif v_item_answer_type='matching' then
+      if jsonb_typeof(v_value) is distinct from 'object' then
+        raise exception 'Matching answers must be an object keyed by left item' using errcode='22023';
+      end if;
+
+      select count(*)::integer into v_left_item_count
+      from jsonb_array_elements_text(coalesce(v_item_answer_options->'left_items','[]'::jsonb));
+
+      if jsonb_object_length(v_value)<>v_left_item_count then
+        raise exception 'Submit one matching choice for every item' using errcode='22023';
+      end if;
+
+      for v_match_key,v_match_value in select key,value from jsonb_each(v_value)
+      loop
+        if not exists (
+          select 1
+          from jsonb_array_elements_text(coalesce(v_item_answer_options->'left_items','[]'::jsonb)) as left_item(value)
+          where left_item.value=v_match_key
+        ) then
+          raise exception 'A matching answer contains an unknown item' using errcode='22023';
+        end if;
+
+        if jsonb_typeof(v_match_value) is distinct from 'string'
+           or char_length(trim(v_match_value#>>'{}'))=0 then
+          raise exception 'Every matching answer must contain a selected value' using errcode='22023';
+        end if;
+
+        if not exists (
+          select 1
+          from jsonb_array_elements_text(coalesce(v_item_answer_options->'right_items','[]'::jsonb)) as right_item(value)
+          where right_item.value=v_match_value#>>'{}'
+        ) then
+          raise exception 'A matching answer contains an unavailable choice' using errcode='22023';
+        end if;
+      end loop;
     else
-      raise exception 'Unsupported answer value' using errcode='22023';
+      raise exception 'Unsupported question answer type' using errcode='22023';
     end if;
   end loop;
 
