@@ -21,13 +21,13 @@ function classStatusLabel(status:string){
 }
 
 const CLASS_WEEKDAYS = [
-  { value: 1, label: "Segunda" },
-  { value: 2, label: "Terça" },
-  { value: 3, label: "Quarta" },
-  { value: 4, label: "Quinta" },
-  { value: 5, label: "Sexta" },
-  { value: 6, label: "Sábado" },
-  { value: 0, label: "Domingo" },
+  { value: 1, label: "Segunda", short: "S" },
+  { value: 2, label: "Terça", short: "T" },
+  { value: 3, label: "Quarta", short: "Q" },
+  { value: 4, label: "Quinta", short: "Q" },
+  { value: 5, label: "Sexta", short: "S" },
+  { value: 6, label: "Sábado", short: "S" },
+  { value: 0, label: "Domingo", short: "D" },
 ] as const;
 
 function dateInputValue(date:Date){
@@ -678,9 +678,18 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               <legend>Dias da semana</legend>
               <div className="class-schedule-days">
                 {CLASS_WEEKDAYS.map((day)=>(
-                  <label className={"class-schedule-day"+(scheduleDays.includes(day.value)?" is-selected":"")} key={day.value}>
-                    <input type="checkbox" checked={scheduleDays.includes(day.value)} onChange={()=>toggleScheduleDay(day.value)}/>
-                    <span>{day.label}</span>
+                  <label
+                    className={"class-schedule-day"+(scheduleDays.includes(day.value)?" is-selected":"")}
+                    key={day.value}
+                    title={day.label}
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={day.label}
+                      checked={scheduleDays.includes(day.value)}
+                      onChange={()=>toggleScheduleDay(day.value)}
+                    />
+                    <span aria-hidden="true">{day.short}</span>
                   </label>
                 ))}
               </div>
