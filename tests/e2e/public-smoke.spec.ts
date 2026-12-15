@@ -23,6 +23,12 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
 
+    const heroCopy = await page.locator(".auth-login__hero-copy").boundingBox();
+    const mascot = await page.locator(".auth-login__mascot").boundingBox();
+    expect(heroCopy).not.toBeNull();
+    expect(mascot).not.toBeNull();
+    expect(heroCopy!.x + heroCopy!.width).toBeLessThanOrEqual(mascot!.x + 1);
+
     const dimensions = await page.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       content: document.documentElement.scrollWidth,
