@@ -787,7 +787,15 @@ select extensions.lives_ok(
   'Admin can release the second Class A batch after the first'
 );
 select extensions.lives_ok(
-  $$select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$$,
+  $select public.release_activities_to_class(
+    '00000000-0000-0000-0000-000000001002',
+    '00000000-0000-0000-0000-000000003001',
+    array['00000000-0000-0000-0000-000000005003'::uuid]
+  )$,
+  'Admin can release a single selected activity directly to Class B'
+);
+select extensions.lives_ok(
+  $select public.release_activity_batch('00000000-0000-0000-0000-000000007003')$,
   'Admin can release the first Class B batch'
 );
 
