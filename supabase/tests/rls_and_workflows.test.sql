@@ -45,13 +45,19 @@ insert into public.enrollments (id, class_id, student_id, status) values
 insert into public.courses (id, name)
 values ('00000000-0000-0000-0000-000000002001', 'Integration Course');
 
-insert into public.modules (id, course_id, title, position)
-values (
-  '00000000-0000-0000-0000-000000003001',
-  '00000000-0000-0000-0000-000000002001',
-  'Integration Module',
-  1
-);
+insert into public.modules (id, course_id, title, position) values
+  (
+    '00000000-0000-0000-0000-000000003001',
+    '00000000-0000-0000-0000-000000002001',
+    'Integration Module',
+    1
+  ),
+  (
+    '00000000-0000-0000-0000-000000003002',
+    '00000000-0000-0000-0000-000000002001',
+    'Unassigned Integration Module',
+    2
+  );
 
 insert into public.class_modules (class_id, module_id, position) values
   ('00000000-0000-0000-0000-000000001001',
