@@ -23,14 +23,14 @@ jobs:
 
       - name: Delete only explicitly approved refs
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
-          DEFAULT_BRANCH: \${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         shell: bash
         run: |
           set -euo pipefail
           mapfile -t branches < <(jq -r '.delete[]' .github/branch-cleanup.json)
-          for branch in "\${branches[@]}"; do
+          for branch in "${branches[@]}"; do
             if [[ -z "$branch" || "$branch" == "$DEFAULT_BRANCH" || "$branch" == "main" ]]; then
               echo "Refusing to delete protected/default branch: $branch"
               exit 1
