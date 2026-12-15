@@ -56,9 +56,10 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   }
   const feedbackByItem=new Map((lastEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
   const hasItemFeedback=Boolean(lastEvaluation?.item_feedback.length);
-  const itemsToAnswer=!last?items:hasItemFeedback
-    ? items.filter(item=>feedbackByItem.get(item.id)?.result==="needs_revision")
-    : lastEvaluation?items:[];
+  const itemsToAnswer=!last?items:items.filter(item=>
+    !Object.prototype.hasOwnProperty.call(currentAnswers,item.id)
+    || feedbackByItem.get(item.id)?.result==="needs_revision"
+  );
   const canSubmit=items.length>0&&attempts.length<3&&(!last||Boolean(lastEvaluation)&&itemsToAnswer.length>0);
   const [answers,setAnswers]=useState<Record<string,string|Record<string,string>>>({});
   const [sending,setSending]=useState(false);
@@ -468,7 +469,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                               <strong>Unit {preview.activity_position}</strong>
                               <small>Ainda não liberada</small>
                             </span>
-                            <span className="student-activity-preview__status">Bloqueada</span>
                           </article>;
                     })}
                   </div>
