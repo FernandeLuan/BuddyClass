@@ -3056,3 +3056,348 @@ a.directory-student-row__email:hover {
     padding-top: clamp(8px, 2svh, 24px);
   }
 }
+
+
+/* Shared directory headings: Alunos and Financeiro use the same title rhythm. */
+.directory-list-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.directory-list-heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.directory-list-heading h2 {
+  margin: 0;
+  color: #263f56;
+  font: 800 16px/1.25 var(--font-heading);
+  letter-spacing: -.2px;
+}
+.directory-list-heading p,
+.directory-list-heading .form-hint {
+  margin: 0;
+  color: #8497a9;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+@media (max-width: 390px) {
+  .directory-list-heading h2 { font-size: 15px; }
+  .directory-list-heading p,
+  .directory-list-heading .form-hint { font-size: 11px; }
+}
+
+/* Clickable directory rows open the same detail modal instead of inline icon actions. */
+.directory-student-row--button,
+.charge-row--interactive {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: rgba(61,120,170,.08);
+}
+.directory-student-row--button {
+  align-items: center;
+  gap: 12px;
+  padding: 14px 13px;
+  border: 1px solid #e0e9f1;
+  border-radius: 17px;
+  background: #fff;
+}
+.directory-student-row--button:hover,
+.directory-student-row--button:focus-visible,
+.charge-row--interactive:hover,
+.charge-row--interactive:focus-visible {
+  border-color: #bfd8eb;
+  background: #f9fcff;
+  outline: none;
+}
+.directory-student-row--button:disabled,
+.charge-row--interactive:disabled {
+  cursor: wait;
+  opacity: .72;
+}
+.directory-student-row--button .student-row__copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 4px;
+}
+.directory-student-row--button .student-row__copy > strong {
+  color: #263f56;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.directory-student-row--button .directory-student-row__email {
+  color: #7b91a5;
+  font-size: 11px;
+}
+.directory-student-row--button .student-row__footer { margin: 0; }
+.directory-student-row--button .directory-student-row__date {
+  flex: 0 0 auto;
+  color: #8799aa;
+  font-size: 10px;
+}
+.directory-student-row__chevron,
+.charge-row__chevron {
+  flex: 0 0 auto;
+  color: #9aabba;
+  font-size: 12px;
+}
+.directory-detail {
+  display: grid;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #e0e9f1;
+  border-radius: 15px;
+  background: #f9fbfd;
+}
+.directory-detail > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e7edf3;
+}
+.directory-detail > div:last-child { border-bottom: 0; }
+.directory-detail > div > span {
+  color: #8497a9;
+  font-size: 10px;
+  font-weight: 700;
+}
+.directory-detail > div > strong {
+  color: #263f56;
+  font-size: 13px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.finance-detail__cancel-recurrence { margin-top: 12px; }
+
+/* Finance rows are full-width, tappable surfaces; approval happens only in the modal. */
+.finance-charges .charge-row--interactive {
+  display: grid;
+  gap: 10px;
+  padding: 15px;
+  border: 1px solid #e0e9f1;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 2px 9px rgba(37,69,98,.035);
+}
+.finance-charges .charge-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.finance-charges .charge-row__identity {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.finance-charges .charge-row__identity strong {
+  color: #263f56;
+  font-size: 14px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.finance-charges .charge-row__amount {
+  flex: 0 0 auto;
+  color: #263f56;
+  font-size: 18px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+.finance-charges .charge-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 9px;
+  color: #7b91a5;
+  font-size: 11px;
+}
+.finance-charges .charge-row__chevron { margin-left: auto; }
+
+/* Individual class release: checkboxes remain independent and confirmation is explicit. */
+.activity-individual-release-list,
+.activity-module-picklist {
+  display: grid;
+  gap: 10px;
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid #e1eaf2;
+  border-radius: 16px;
+  background: #fbfdff;
+}
+.activity-individual-release-list__heading,
+.activity-module-picklist__heading {
+  display: grid;
+  gap: 4px;
+}
+.activity-individual-release-list__heading strong,
+.activity-module-picklist__heading strong {
+  color: #304b62;
+  font-size: 13px;
+  font-weight: 800;
+}
+.activity-individual-release-list__heading small,
+.activity-module-picklist__heading small {
+  color: #8497a9;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.activity-individual-release-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #dce9e2;
+  border-radius: 13px;
+  background: #f6fbf8;
+}
+.activity-individual-release-item__check {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  border-radius: 10px;
+  background: #e4f3e9;
+  color: #27825c;
+}
+.activity-individual-release-item__copy,
+.activity-module-pick__copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+.activity-individual-release-item__copy strong,
+.activity-module-pick__copy strong {
+  color: #30475d;
+  font-size: 12px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.activity-individual-release-item__copy small,
+.activity-module-pick__copy small {
+  color: #8497a9;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.activity-module-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #e1eaf2;
+  border-radius: 13px;
+  background: #fff;
+}
+.activity-module-pick input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  accent-color: #3479ad;
+}
+.activity-module-pick__copy { cursor: pointer; }
+.activity-module-pick .activity-item-view-button { flex: 0 0 auto; }
+.activity-individual-release-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 5px;
+}
+.activity-individual-release-confirm > span {
+  color: #6f8498;
+  font-size: 11px;
+  font-weight: 700;
+}
+.activity-individual-release-confirm .activity-batch-release {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: #3479ad;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+.activity-individual-release-confirm .activity-batch-release:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* Student module preview: locked activities show position only, never hidden content. */
+.student-activity-preview {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px dashed #d4e0ea;
+  border-radius: 15px;
+  background: #f8fafc;
+  color: #8496a7;
+}
+.student-activity-preview__icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 11px;
+  background: #eef2f6;
+  color: #8295a8;
+  font-size: 13px;
+}
+.student-activity-preview__copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+.student-activity-preview__copy strong {
+  color: #60758a;
+  font-size: 12px;
+  font-weight: 750;
+}
+.student-activity-preview__copy small {
+  color: #91a0ae;
+  font-size: 10px;
+}
+.student-activity-preview__status {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 99px;
+  background: #edf1f5;
+  color: #8292a2;
+  font-size: 9px;
+  font-weight: 800;
+}
+.student-module-empty {
+  padding: 13px;
+  border: 1px dashed #d9e4ed;
+  border-radius: 13px;
+  color: #8294a5;
+  font-size: 12px;
+  text-align: center;
+}
+@media (max-width:390px) {
+  .directory-student-row--button { gap: 8px; padding: 12px 10px; }
+  .directory-student-row--button .directory-student-row__date { max-width: 76px; white-space: normal; text-align: right; }
+  .finance-charges .charge-row--interactive { padding: 13px; }
+  .finance-charges .charge-row__amount { font-size: 16px; }
+  .activity-module-pick { gap: 8px; padding: 9px; }
+  .activity-module-pick .activity-item-view-button { padding-inline: 7px; font-size: 10px; }
+  .activity-individual-release-confirm { align-items: stretch; flex-direction: column; }
+  .activity-individual-release-confirm .activity-batch-release { width: 100%; }
+  .student-activity-preview { padding: 11px; }
+  .student-activity-preview__status { font-size: 8px; }
+}
