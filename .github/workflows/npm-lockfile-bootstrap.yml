@@ -49,4 +49,4 @@ jobs:
           fi
           git commit -m "build: add reproducible npm dependency lockfile"
           git push --force origin "$branch"
-          echo "Pushed $branch with the generated package-lock.json. The repository review PR will be opened after this workflow completes."
+          echo "Pushed $branch with the generated package-lock.json for repository review."
