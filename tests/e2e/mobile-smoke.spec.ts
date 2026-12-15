@@ -93,6 +93,8 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await expect(page.getByText("Unit 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
+    await expect(page.locator(".student-activity-preview--locked")).toHaveCount(1);
+    await expect(page.getByText("Bloqueada", { exact: true })).toHaveCount(0);
     await expect(page.getByText(qaHiddenActivityTitle, { exact: true })).toHaveCount(0);
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 

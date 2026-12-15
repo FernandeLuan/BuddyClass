@@ -39,18 +39,13 @@ import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { answerValuesMatch, formatAnswerValue, formatModuleNumber, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
-export type ActivitySection = "courses" | "create" | "responses" | "published";
+export type ActivitySection = "courses" | "responses" | "published";
 
 const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: string; description: string }> = {
   courses: {
     eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
     title: "Cursos e módulos",
     description: "Crie a estrutura onde suas atividades serão organizadas.",
-  },
-  create: {
-    eyebrow: "CRIAR CONTEÚDO",
-    title: "Nova atividade",
-    description: "Cadastre perguntas e respostas de referência.",
   },
   responses: {
     eyebrow: "ACOMPANHAMENTO",
@@ -201,14 +196,12 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   const {data,isLoading,error,refetch}=useCachedQuery<ActivityResponsesData>(
     "admin:activities:responses",getActivityResponsesData,30000,section === "responses",
   );
-  const [title,setTitle]=useState(""); const [instructions,setInstructions]=useState(""); const [moduleId,setModuleId]=useState(""); const [dueAt,setDueAt]=useState("");
-  const [items,setItems]=useState<DraftItem[]>([createEmptyDraftItem()]);
+  const [moduleId,setModuleId]=useState("");
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
   const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [creatingCourse,setCreatingCourse]=useState(false);
   const [editingCourse,setEditingCourse]=useState<CourseRow|null>(null); const [courseEditName,setCourseEditName]=useState(""); const [savingCourseEdit,setSavingCourseEdit]=useState(false);
   const [editingModule,setEditingModule]=useState<ModuleRow|null>(null); const [moduleEditTitle,setModuleEditTitle]=useState(""); const [savingModuleEdit,setSavingModuleEdit]=useState(false);
   const [showArchived,setShowArchived]=useState(false); const [archivingId,setArchivingId]=useState<string|null>(null);
-  const [creating,setCreating]=useState(false);
   const [publishingSelectionKey,setPublishingSelectionKey]=useState<string|null>(null);
   const [releaseSelection,setReleaseSelection]=useState<Record<string,string[]>>({});
   const [selected,setSelected]=useState<ResponseRow|null>(null);
@@ -282,7 +275,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   });
   const hasPublicationActivities=publicationTargets.some(({moduleRow})=>(builderData?.activities??[]).some(activity=>activity.module_id===moduleRow.id));
   const releasedActivityIds=new Set((builderData?.releases??[]).map(release=>release.activity_id));
-  function updateItem(index:number,patch:Partial<DraftItem>){setItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item))}
   function updateActivityEditItem(index:number,patch:Partial<DraftItem>){
     setActivityEditItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item));
   }
@@ -525,28 +517,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       notify(describeSupabaseError("Criação do módulo",cause),"error");
     }finally{setCreatingModule(false)}
   }
-  async function createActivity(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!moduleId)return;
-    if(items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))){notify("Preencha os enunciados e configure as alternativas ou associações de cada questão.","warning");return;}
-    setCreating(true);
-    try{
-      await createModuleActivity({
-        moduleId,
-        title:title.trim(),
-        instructions:instructions.trim(),
-        dueAt:dueAt?new Date(dueAt).toISOString():null,
-        questions:items.map(item=>({
-          prompt:item.prompt.trim(),context:item.context.trim()||null,answer_type:item.answer_type,
-          answer_options:item.answer_options,expected_answer:item.expected_answer.trim()||null,
-          notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[],
-        })),
-      });
-      setTitle("");setInstructions("");setDueAt("");setModuleId("");setItems([createEmptyDraftItem()]);
-      invalidateCachedQueries("student:learning:");invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("admin:activities:builder");
-      await Promise.all([refetchBuilder(),refetch().catch(()=>undefined)]);
-      notify("Atividade salva no módulo. Ela ficará disponível para seleção e liberação individual por turma.","success");
-    }catch(e){notify(describeSupabaseError("Criação da atividade",e),"error")}finally{setCreating(false)}
-  }
   function toggleReleaseActivity(selectionKey:string,activityId:string){
     setReleaseSelection(current=>{
       const selectedIds=current[selectionKey]??[];
@@ -764,48 +734,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         </div>
       </details>
       ) : null}
-      {section === "create" ? (
-      <details className="activity-accordion" open>
-        <summary className="activity-accordion__summary">
-          <span className="activity-accordion__copy">
-            <span className="section-heading__eyebrow">CRIAR CONTEÚDO</span>
-            <strong>Nova atividade</strong>
-            <small>Cadastre perguntas e respostas de referência.</small>
-          </span>
-          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
-        </summary>
-        <form className="activity-accordion__body activity-builder" onSubmit={createActivity}>
-        <FormField label="Título da atividade" htmlFor="activity-title">
-          <input id="activity-title" value={title} onChange={e=>setTitle(e.target.value)} maxLength={160} required placeholder="Ex.: Talking about your weekend"/>
-        </FormField>
-        <FormField label="Orientação geral" htmlFor="activity-instructions" optional>
-          <textarea id="activity-instructions" rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)} maxLength={3000} placeholder="Ex.: Answer each question using complete sentences in English."/>
-        </FormField>
-        <FormField label="Módulo" htmlFor="activity-module">
-          <select id="activity-module" value={moduleId} onChange={e=>setModuleId(e.target.value)} required>
-            <option value="">Selecione o módulo</option>
-            {activeModules.map(module=>{
-              const course=activeCourses.find(item=>item.id===module.course_id);
-              const topic=moduleTopic(module.title);
-              return <option key={module.id} value={module.id}>{course?.name??"Curso"} · {formatModuleNumber(module.position)}{topic?" — "+topic:""}</option>;
-            })}
-          </select>
-        </FormField>
-        <FormField label="Prazo" htmlFor="activity-due" optional>
-          <input id="activity-due" type="datetime-local" value={dueAt} onChange={e=>setDueAt(e.target.value)}/>
-        </FormField>
-        <div className="activity-items-heading"><strong>Perguntas</strong><button type="button" className="text-button" onClick={()=>setItems(v=>v.length<30?[...v,createEmptyDraftItem()]:v)} disabled={items.length>=30}><i className="fa-solid fa-plus"/> Adicionar pergunta</button></div>
-        {items.map((item,index)=><QuestionEditorCard
-          key={index} item={item} index={index} prefix="activity-new" 
-          onChange={patch=>updateItem(index,patch)}
-          onRemove={items.length>1?()=>setItems(current=>current.filter((_,i)=>i!==index)):undefined}
-        />)}
-        <p className="form-hint">A atividade pertence ao módulo, não a uma turma. Depois, vincule o módulo às turmas e selecione individualmente o que cada turma poderá acessar.</p>
-        <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.modules.length||!moduleId||!title.trim()||items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))}>Salvar atividade</Button>
-        {!builderLoading&&!builderData?.modules.length?<p className="form-hint">Cadastre um módulo antes de criar atividades.</p>:null}
-        </form>
-      </details>
-      ) : null}
       {section === "responses" ? (
       <details className="activity-accordion" open>
         <summary className="activity-accordion__summary">
@@ -850,7 +778,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
             ) : !publicationTargets.length ? (
               <EmptyState icon="fa-triangle-exclamation" title="Não encontramos vínculos válidos" description="Revise os módulos vinculados às turmas para continuar com a publicação."/>
             ) : !hasPublicationActivities ? (
-              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="Cadastre as atividades no módulo. Depois, escolha quais serão liberadas para cada turma."/>
+              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="As atividades preparadas para este módulo aparecerão aqui. Depois, escolha quais serão liberadas para cada turma."/>
             ) : (
               <div className="activity-release-board__classes">
                 {publicationTargets.map(({classRow,moduleRow}) => {
@@ -938,7 +866,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                           )}
                         </div>
                       ) : (
-                        <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":moduleActivities.length===0?"Nenhuma atividade cadastrada neste módulo. Abra Nova atividade para adicionar conteúdo.":"Todas as atividades deste módulo já foram liberadas para esta turma."}</p>
+                        <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":moduleActivities.length===0?"Ainda não há atividades neste módulo. O conteúdo será incluído na sequência de preparação do curso.":"Todas as atividades deste módulo já foram liberadas para esta turma."}</p>
                       )}
                     </section>
                   );

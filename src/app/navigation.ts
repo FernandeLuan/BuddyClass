@@ -33,14 +33,7 @@ export const moreNavigation: NavigationItem[] = [
     label: "Cursos e módulos",
     icon: "fa-book-open",
     eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
-    description: "Crie a estrutura onde suas atividades serão organizadas.",
-  },
-  {
-    page: "Nova atividade",
-    label: "Nova atividade",
-    icon: "fa-file-circle-plus",
-    eyebrow: "CRIAR CONTEÚDO",
-    description: "Cadastre perguntas e respostas de referência.",
+    description: "Consulte os cursos e gerencie a organização dos módulos."
   },
   {
     page: "Respostas dos alunos",
