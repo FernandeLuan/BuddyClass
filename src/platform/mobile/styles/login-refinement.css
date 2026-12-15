@@ -1,0 +1,81 @@
+/* Compact login composition for small screens: one centered card, no oversized empty panel. */
+@media (max-width: 759px) {
+  .auth-screen.auth-login {
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    min-height: 100dvh;
+    padding: max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    background:
+      radial-gradient(circle at 8% 8%, rgba(131,189,215,.2), transparent 32%),
+      radial-gradient(circle at 94% 92%, rgba(61,120,170,.12), transparent 34%),
+      var(--page);
+  }
+  .auth-login__layout {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: min(100%,470px);
+    min-height: 0;
+    margin: auto;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .auth-login__hero {
+    flex: 0 0 205px;
+    min-height: 205px;
+    padding: max(20px,env(safe-area-inset-top)) 21px 26px;
+  }
+  .auth-login__hero-copy {
+    width: calc(100% - 126px);
+    margin-top: auto;
+    padding-bottom: 2px;
+  }
+  .auth-login__hero-copy h2 {
+    font-size: clamp(25px,6vw,31px);
+  }
+  .auth-login__mascot {
+    right: 2px;
+    bottom: 0;
+    width: 124px;
+    height: 174px;
+  }
+  .auth-login__mascot .buddy-mascot {
+    width: 124px;
+    height: 174px;
+  }
+  .auth-login__panel {
+    flex: 0 0 auto;
+    min-height: 0;
+    margin-top: -14px;
+    padding: 23px 21px max(23px,env(safe-area-inset-bottom));
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -7px 18px rgba(15,57,101,.055);
+  }
+  .auth-login__panel-inner {
+    justify-content: flex-start;
+    gap: 17px;
+  }
+  .auth-login__intro { gap: 6px; }
+  .auth-login__intro h1 { font-size: clamp(23px,5.5vw,27px); }
+  .auth-login__providers { gap: 10px; }
+  .auth-provider,
+  .auth-login__email-trigger {
+    min-height: 50px;
+    border-radius: 13px;
+    font-size: 13px;
+  }
+  .auth-login__legal { margin-top: 1px; }
+}
+@media (max-width: 360px) {
+  .auth-login__hero { flex-basis: 192px; min-height: 192px; }
+  .auth-login__mascot,
+  .auth-login__mascot .buddy-mascot { width: 112px; height: 160px; }
+  .auth-login__hero-copy { width: calc(100% - 112px); }
+  .auth-login__panel { padding-right: 16px; padding-left: 16px; }
+}
