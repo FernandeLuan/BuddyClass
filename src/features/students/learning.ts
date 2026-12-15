@@ -81,18 +81,17 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   const eligibleActivities=(activitiesQuery.data??[]) as StudentLearningActivity[];
   const eligibleActivityIds=eligibleActivities.map(activity=>activity.id);
   const moduleIds=[...new Set(moduleReleases.map(release=>release.module_id))];
-  const [modulesQuery,moduleCounts]=await Promise.all([
+  const [modulesQuery,moduleCountsQuery]=await Promise.all([
     client.from("modules").select("id,title,position").in("id",moduleIds).order("position"),
-    Promise.all(moduleIds.map(async moduleId=>{
-      const {count,error}=await client.from("activities").select("id",{count:"exact",head:true})
-        .eq("module_id",moduleId).eq("active",true);
-      if(error)throw error;
-      return [moduleId,count??0] as const;
-    })),
+    client.rpc("get_student_module_activity_counts"),
   ]);
   if(modulesQuery.error)throw modulesQuery.error;
+  if(moduleCountsQuery.error)throw moduleCountsQuery.error;
   const modules=(modulesQuery.data??[]) as StudentLearningData["modules"];
-  const moduleActivityCounts=Object.fromEntries(moduleCounts);
+  const moduleActivityCounts=Object.fromEntries(
+    ((moduleCountsQuery.data??[]) as {module_id:string;activity_count:number}[])
+      .map(row=>[row.module_id,row.activity_count]),
+  );
   if(!eligibleActivityIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
 
   const releaseKeys=new Set(moduleReleases.map(release=>release.activity_id+":"+release.class_id));
