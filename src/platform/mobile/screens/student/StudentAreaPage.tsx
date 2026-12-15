@@ -21,8 +21,8 @@ type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;foc
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSubmitted}:{ 
-  activity:Activity;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
+function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted}:{ 
+  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
 }){
   const attempts=responses
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
@@ -31,7 +31,7 @@ function StudentActivity({activity,enrollmentId,items,responses,evaluations,onSu
   const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
   const activityDetailsRef=useRef<HTMLDetailsElement>(null);
   const unitMatch=activity.title.match(/^(Unit\s+\d+)\b/i);
-  const unitLabel=unitMatch?.[1]??("Unit "+activity.position);
+  const unitLabel=unitMatch?.[1]??("Unit "+unitNumber);
   const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
   const activityStatus=lastEvaluation
     ? resultLabel(lastEvaluation.result)
@@ -468,6 +468,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         : undefined;
                       return activity&&preview.is_released
                         ? <StudentActivity key={activity.id+group.enrollmentId} activity={activity}
+                            unitNumber={preview.activity_position}
                             enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
                             responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
                         : <article className="student-activity-preview student-activity-preview--locked" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
