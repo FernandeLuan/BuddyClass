@@ -155,15 +155,15 @@ select extensions.throws_ok(
   $class_schedule_duplicate$select * from public.create_class_weekly_schedule(
     '00000000-0000-0000-0000-000000001001',
     array[1]::smallint[],
-    '18:00'::time,
+    '18:30'::time,
     60,
     '2027-01-04'::date,
     '2027-01-13'::date,
     null
   )$class_schedule_duplicate$,
   '23505',
-  'Já existe um horário ativo neste dia e neste horário para a turma.',
-  'The schedule RPC rejects overlapping duplicate day and time rules'
+  'Já existe uma aula recorrente sobreposta neste dia e neste horário para a turma.',
+  'The schedule RPC rejects time overlaps on the same weekday'
 );
 select extensions.is(
   (select count(*)::integer from public.activities),
