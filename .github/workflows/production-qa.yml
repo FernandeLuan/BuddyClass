@@ -86,10 +86,6 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && env.QA_OPERATION == 'cleanup'
         run: node scripts/qa/seed-test-data.mjs --cleanup
 
-      - name: Clean up fixtures after automated production QA
-        if: always() && steps.credentials.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || env.QA_OPERATION == 'seed-and-test')
-        run: node scripts/qa/seed-test-data.mjs --cleanup
-
       - name: Install mobile browser engines
         if: (github.event_name == 'workflow_dispatch' && (env.QA_OPERATION == 'seed-and-test' || env.QA_OPERATION == 'test-only')) || github.event_name == 'workflow_run' || github.event_name == 'schedule'
         run: npx playwright install --with-deps chromium webkit
@@ -108,3 +104,7 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Clean up fixtures after automated production QA
+        if: always() && steps.credentials.outputs.ready == 'true' && (github.event_name != 'workflow_dispatch' || env.QA_OPERATION == 'seed-and-test')
+        run: node scripts/qa/seed-test-data.mjs --cleanup
