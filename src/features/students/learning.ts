@@ -143,3 +143,45 @@ export async function submitStudentActivityResponse(
   });
   if(error)throw error;
 }
+
+
+export type StudentCalendarSession = {
+  id: string;
+  class_id: string;
+  starts_at: string;
+  duration_minutes: number;
+  meet_url: string | null;
+  status: string;
+  class_name: string;
+};
+
+export async function getStudentCalendarSessions(
+  classIds: string[],
+  month: Date,
+): Promise<StudentCalendarSession[]> {
+  if (!classIds.length) return [];
+  if (!supabase) throw new Error("Supabase não configurado.");
+  const start = new Date(month.getFullYear(), month.getMonth(), 1);
+  const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const { data, error } = await supabase.from("class_sessions")
+    .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
+    .in("class_id", classIds)
+    .gte("starts_at", start.toISOString())
+    .lt("starts_at", end.toISOString())
+    .neq("status", "canceled")
+    .order("starts_at")
+    .limit(300);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const relatedClass = relationOne(row.class as { name: string } | Array<{ name: string }> | null);
+    return {
+      id: row.id,
+      class_id: row.class_id,
+      starts_at: row.starts_at,
+      duration_minutes: row.duration_minutes,
+      meet_url: row.meet_url,
+      status: row.status,
+      class_name: relatedClass?.name ?? "Sua turma",
+    };
+  });
+}
