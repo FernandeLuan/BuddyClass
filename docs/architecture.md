@@ -75,7 +75,7 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 ## Limites conhecidos
 
 - A suíte pgTAP em `supabase/tests/rls_and_workflows.test.sql` cobre permissões positivas/negativas, matrícula, liberação, respostas, tentativas, feedback, notificações e financeiro. Ela é executada pelo workflow `.github/workflows/database-integration.yml` com Supabase local.
-- Ainda faltam testes E2E de navegador e uma validação ponta a ponta com contas reais distintas de professor e aluno nos dispositivos-alvo.
+- Os testes E2E de navegador cobrem o smoke público do build candidato e da produção, além de cenários autenticados de leitura para professor e aluno. Os fluxos de escrita e RLS (resposta, correção item a item, tentativas parciais, notificações e financeiro) permanecem cobertos pela suíte pgTAP local. O teste autenticado de produção depende das credenciais isoladas documentadas em `docs/qa-runbook.md`.
 - A fila de correção (150) e notificações (20) ainda precisam de paginação incremental quando o volume justificar.
 - A fase Web não começou; a pasta reservada contém apenas documentação e não deve receber fluxos agora.
 
@@ -92,10 +92,10 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 
 ### Achados que permanecem como dívida técnica
 
-1. **Camada de dados parcialmente centralizada:** leituras de Atividades, Turmas, Financeiro e diretório de Alunos já usam `features/*/data`, mas algumas mutações e consultas de calendário/Financeiro do aluno ainda vivem nas telas. Extrair essas operações para os módulos de domínio existentes conforme forem tocadas, sem criar outra arquitetura de repositórios ou mover pastas.
+1. **Camada de dados parcialmente centralizada:** leituras de Atividades, Turmas, Financeiro e diretório de Alunos usam `features/*/data`. As mutações principais de cobrança, confirmação de pagamento e cancelamento financeiro foram extraídas para `features/finance/data`; ainda há operações de calendário e alguns fluxos de tela que podem ser extraídos conforme forem alterados, sem criar outra arquitetura de repositórios.
 2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. Extrair por fluxo de negócio quando houver alteração, sem fragmentar componentes visuais pequenos.
-3. **Cobertura automatizada parcial:** o CI executa testes unitários, TypeScript e build. O workflow de integração inicia Supabase local, aplica as migrations e executa a suíte pgTAP de RLS e fluxos. Ainda faltam E2E de navegador e validação manual ponta a ponta com contas reais.
-4. **Instalação não determinística:** não há `package-lock.json` versionado, e os workflows usam `npm install`. Gerar e revisar o lockfile antes de migrar para `npm ci`.
+3. **Cobertura automatizada:** o CI executa testes unitários, TypeScript estrito, validação estrutural de CSS e build. O workflow de integração inicia Supabase local, aplica migrations, verifica seed/cleanup idempotentes e executa pgTAP de RLS e fluxos. Playwright valida o build candidato em PR, a produção em agenda/manual e fluxos autenticados de leitura após deploy.
+4. **Instalação em transição:** os workflows preferem `npm ci` quando o lockfile existe e mantêm fallback para `npm install` até a geração automatizada e revisão do `package-lock.json`.
 5. **Consultas de histórico limitadas:** a fila de correção carrega 150 respostas e as notificações 20 registros; implementar paginação quando o volume justificar.
 
 ## Revisão de consultas — 14/12/2026
