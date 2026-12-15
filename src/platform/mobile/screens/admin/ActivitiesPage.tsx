@@ -439,7 +439,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     if(archivingId)return;
     const accepted=await confirm({
       title:"Excluir curso?",
-      description:"O curso será arquivado e deixará de aparecer na biblioteca ativa. Módulos, atividades, lotes liberados, respostas e devolutivas dos alunos serão preservados e poderão ser restaurados.",
+      description:"O curso será arquivado e deixará de aparecer na biblioteca ativa. Módulos, atividades, liberações por turma, respostas e devolutivas dos alunos serão preservados e poderão ser restaurados.",
       confirmLabel:"Excluir curso",
       tone:"warning",
       icon:"fa-box-archive",
@@ -476,7 +476,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     if(archivingId)return;
     const accepted=await confirm({
       title:"Arquivar módulo?",
-      description:"“"+(moduleTopic(module.title)||"Módulo "+module.position)+"” deixará de aparecer para novas atividades e vínculos. Atividades, lotes já liberados e histórico dos alunos serão preservados.",
+      description:"“"+(moduleTopic(module.title)||"Módulo "+module.position)+"” deixará de aparecer para novas atividades e vínculos. Atividades, liberações já realizadas e histórico dos alunos serão preservados.",
       confirmLabel:"Arquivar módulo",
       tone:"warning",
       icon:"fa-box-archive",
@@ -800,7 +800,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           onChange={patch=>updateItem(index,patch)}
           onRemove={items.length>1?()=>setItems(current=>current.filter((_,i)=>i!==index)):undefined}
         />)}
-        <p className="form-hint">A atividade pertence ao módulo, não a uma turma. Depois, vincule o módulo às turmas e libere o conteúdo em lotes de até quatro atividades.</p>
+        <p className="form-hint">A atividade pertence ao módulo, não a uma turma. Depois, vincule o módulo às turmas e selecione individualmente o que cada turma poderá acessar.</p>
         <Button type="submit" isLoading={creating} loadingLabel="Salvando..." disabled={!builderData?.modules.length||!moduleId||!title.trim()||items.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))}>Salvar atividade</Button>
         {!builderLoading&&!builderData?.modules.length?<p className="form-hint">Cadastre um módulo antes de criar atividades.</p>:null}
         </form>
@@ -907,20 +907,23 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                             <strong>Atividades ainda não liberadas</strong>
                             <small>Marque as atividades que esta turma poderá acessar. A liberação só acontece após confirmar no botão abaixo.</small>
                           </div>
-                          {availableActivities.map(activity=><label className="activity-module-pick" key={activity.id}>
-                            <input type="checkbox" checked={selectedIds.includes(activity.id)}
-                              disabled={!canPublish||publishingSelectionKey!==null}
-                              onChange={()=>toggleReleaseActivity(selectionKey,activity.id)}/>
-                            <span className="activity-module-pick__copy">
-                              <strong>{activity.title}</strong>
-                              <small>{activity.active?"Disponível no catálogo · ainda não liberada nesta turma":"Rascunho do módulo · pronta para primeira liberação"}</small>
-                            </span>
-                            <Button type="button" variant="ghost" className="activity-item-view-button"
-                              onClick={event=>{event.preventDefault();event.stopPropagation();void openActivityEditor(activity);}}
-                              disabled={activityEditorLoadingId===activity.id}>
-                              {activityEditorLoadingId===activity.id?"Abrindo...":releasedActivityIds.has(activity.id)?"Ver":"Editar"}
-                            </Button>
-                          </label>)}
+                          {availableActivities.map(activity=>{
+                            const checkboxId="release-"+selectionKey.replace(/[^a-zA-Z0-9_-]/g,"-")+"-"+activity.id;
+                            return <div className="activity-module-pick" key={activity.id}>
+                              <input id={checkboxId} type="checkbox" checked={selectedIds.includes(activity.id)}
+                                disabled={!canPublish||publishingSelectionKey!==null}
+                                onChange={()=>toggleReleaseActivity(selectionKey,activity.id)}/>
+                              <label htmlFor={checkboxId} className="activity-module-pick__copy">
+                                <strong>{activity.title}</strong>
+                                <small>{activity.active?"Disponível no catálogo · ainda não liberada nesta turma":"Rascunho do módulo · pronta para primeira liberação"}</small>
+                              </label>
+                              <Button type="button" variant="ghost" className="activity-item-view-button"
+                                onClick={()=>void openActivityEditor(activity)}
+                                disabled={activityEditorLoadingId===activity.id}>
+                                {activityEditorLoadingId===activity.id?"Abrindo...":releasedActivityIds.has(activity.id)?"Ver":"Editar"}
+                              </Button>
+                            </div>;
+                          })}
                           {canPublish ? (
                             <div className="activity-individual-release-confirm">
                               <span>{selectedIds.length} atividade(s) selecionada(s)</span>
