@@ -52,7 +52,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.getByRole("button", { name: /Cursos e módulos/ }).click();
-    await expect(page.getByText(qaCourseName, { exact: true }).first()).toBeVisible();
+    await expect(page.locator("small").filter({ hasText: qaCourseName })).toBeVisible();
 
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
