@@ -520,9 +520,9 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 </Button>
               </div>
               {detailLoading ? <ListSkeleton rows={2}/> :
-                detail?.recurrences.length ? (
+                (detail?.recurrences ?? []).length ? (
                   <div className="class-schedule-list">
-                    {detail.recurrences.map((rule)=>(
+                    {(detail?.recurrences ?? []).map((rule)=>(
                       <article className="class-schedule-row" key={rule.id}>
                         <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
                         <div className="class-schedule-row__copy">
