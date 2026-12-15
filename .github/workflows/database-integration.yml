@@ -30,7 +30,7 @@ jobs:
 
       - name: Install application dependencies
         run: |
-          if [[ -f package-lock.json ]]; then npm ci; else npm install; fi
+          npm ci
 
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@v3
