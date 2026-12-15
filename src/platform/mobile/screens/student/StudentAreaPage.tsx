@@ -179,6 +179,40 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     30000,
   );
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
+  const moduleGroups=useMemo(()=>{
+    if(!data)return [];
+    const groups=new Map<string,{
+      key:string;moduleId:string;moduleTitle:string;modulePosition:number;enrollmentId:string;activities:Activity[];
+    }>();
+    for(const release of data.moduleReleases){
+      const enrollment=data.enrollments.find(item=>item.class_id===release.class_id);
+      const activity=data.activities.find(item=>item.id===release.activity_id);
+      const module=data.modules.find(item=>item.id===release.module_id);
+      if(!enrollment||!activity||!module)continue;
+      const key=enrollment.id+":"+module.id;
+      let group=groups.get(key);
+      if(!group){
+        group={key,moduleId:module.id,moduleTitle:module.title,modulePosition:module.position,enrollmentId:enrollment.id,activities:[]};
+        groups.set(key,group);
+      }
+      if(!group.activities.some(item=>item.id===activity.id))group.activities.push(activity);
+    }
+    return [...groups.values()]
+      .sort((a,b)=>a.modulePosition-b.modulePosition)
+      .map(group=>{
+        const submittedIds=new Set(data.responses
+          .filter(response=>response.enrollment_id===group.enrollmentId)
+          .map(response=>response.activity_id));
+        const activities=[...group.activities].sort((a,b)=>
+          data.activities.findIndex(item=>item.id===a.id)-data.activities.findIndex(item=>item.id===b.id));
+        return {
+          ...group,
+          activities,
+          completedCount:activities.filter(activity=>submittedIds.has(activity.id)).length,
+          totalCount:Math.max(data.moduleActivityCounts[group.moduleId]??0,activities.length),
+        };
+      });
+  },[data]);
   const publishedResponseIds=useMemo(
     ()=>new Set((data?.evaluations??[]).map(evaluation=>evaluation.response_id)),
     [data?.evaluations],
@@ -360,11 +394,32 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <EmptyState icon="fa-list-check" title="Nenhuma atividade liberada" description="Não há atividades disponibilizadas para suas turmas no momento. Quando o professor liberar uma atividade, ela aparecerá aqui."/>
               </div>
             ) : (
-              visibleActivities.flatMap(activity=>
-                data.enrollments
-                  .filter(enrollment=>data.moduleReleases.some(release=>release.activity_id===activity.id&&release.class_id===enrollment.class_id))
-                  .map(enrollment=><StudentActivity key={activity.id+enrollment.id} activity={activity} enrollmentId={enrollment.id} items={data.items.filter(i=>i.activity_id===activity.id)} responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)
-              )
+              moduleGroups.map((group,index)=>{
+                const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
+                return <details className="student-module-card" key={group.key} open={index===0}>
+                  <summary className="student-module-card__summary">
+                    <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
+                    <span className="student-module-card__identity">
+                      <strong>{group.moduleTitle}</strong>
+                      <small>{group.activities.length} de {group.totalCount} atividades liberadas</small>
+                    </span>
+                    <span className="student-module-card__progress-copy">
+                      <strong>{group.completedCount} de {group.totalCount}</strong>
+                      <small>concluídas</small>
+                    </span>
+                    <span className="student-module-card__progress" role="progressbar" aria-label={"Progresso de "+group.moduleTitle}
+                      aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
+                      <span style={{width:progress+"%"}}/>
+                    </span>
+                    <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
+                  </summary>
+                  <div className="student-module-card__activities">
+                    {group.activities.map(activity=><StudentActivity key={activity.id+group.enrollmentId} activity={activity}
+                      enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                      responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>)}
+                  </div>
+                </details>;
+              })
             )
           }
         </section>
