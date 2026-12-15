@@ -141,12 +141,11 @@ async function seed() {
     title: ACTIVITY_TITLE,
     instructions: "Responda à pergunta em inglês. Este conteúdo é fictício e serve apenas para homologação.",
     position: 9001,
-    active: true,
+    active: false,
   });
 
-  // Keep this activity active in the module catalog, but deliberately exclude
-  // it from the released batch below. Students should count it in module
-  // progress while never receiving its content.
+  // Keep this activity as a draft in the module. The safe preview should show
+  // its position, but must not disclose its title or any question content.
   await ensureRecord("activities", {
     module_id: moduleRow.id,
     title: HIDDEN_ACTIVITY_TITLE,
@@ -155,7 +154,7 @@ async function seed() {
     title: HIDDEN_ACTIVITY_TITLE,
     instructions: "Conteúdo reservado para validar a liberação por etapas.",
     position: 9002,
-    active: true,
+    active: false,
   });
 
   const questionRow = await findOne("activity_items", {
@@ -183,40 +182,20 @@ async function seed() {
     check(error, "Criar gabarito QA");
   }
 
-  const batchRow = await ensureRecord("activity_release_batches", {
+  const releasedAt = new Date().toISOString();
+  const { error: releaseError } = await client.from("activity_releases").upsert({
     class_id: classRow.id,
     module_id: moduleRow.id,
-    batch_number: 1,
-  }, {
-    class_id: classRow.id,
-    module_id: moduleRow.id,
-    batch_number: 1,
-    status: "released",
-    released_at: new Date().toISOString(),
-  });
-
-  const batchItem = await findOne("activity_release_batch_items", {
-    batch_id: batchRow.id,
     activity_id: activityRow.id,
-  }, "batch_id,activity_id");
-  if (!batchItem) {
-    const { error } = await client.from("activity_release_batch_items").insert({
-      batch_id: batchRow.id,
-      activity_id: activityRow.id,
-      position: 1,
-    });
-    check(error, "Incluir atividade no lote QA");
-  }
-
-  const { error: releaseError } = await client.from("activity_release_batches")
-    .update({ status: "released", released_at: new Date().toISOString() })
-    .eq("id", batchRow.id);
-  check(releaseError, "Liberar lote QA");
+    released_by: adminId,
+    released_at: releasedAt,
+  }, { onConflict: "class_id,activity_id" });
+  check(releaseError, "Liberar atividade QA para a turma");
 
   const { error: activityError } = await client.from("activities")
     .update({ active: true })
     .eq("id", activityRow.id);
-  check(activityError, "Ativar atividade QA");
+  check(activityError, "Ativar atividade QA liberada");
 
   const enrollment = await findOne("enrollments", {
     class_id: classRow.id,
@@ -378,6 +357,7 @@ async function cleanup() {
   await removeRowsIn("audit_logs", "actor_id", userIds);
   await removeRowsIn("activity_item_keys", "activity_item_id", itemIds);
   await removeRowsIn("activity_items", "id", itemIds);
+  if (classRow) await removeRows("activity_releases", { class_id: classRow.id });
   await removeRowsIn("activity_release_batch_items", "batch_id", batchIds);
   if (classRow) {
     await removeRows("class_sessions", { class_id: classRow.id });
