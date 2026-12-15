@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { supabase } from "../../../../lib/supabase";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { Button } from "../../../../components/ui/Button";
@@ -9,7 +8,7 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getFinanceDashboard, type Charge, type FinanceData } from "../../../../features/finance/data";
+import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "overdue" | "pending" | "paid" | "canceled";
 type RecurrenceFrequency = "one_time" | "weekly" | "biweekly" | "monthly" | "custom";
@@ -130,7 +129,7 @@ export function FinancePage() {
 
   async function createCharge(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase || saving) return;
+    if (saving) return;
     const parsedAmount = Number(amount.replace(",", "."));
     const parsedInterval = Number(customIntervalDays);
     if (
@@ -145,14 +144,13 @@ export function FinancePage() {
     }
     setSaving(true);
     try {
-      const { error: insertError } = await supabase.rpc("create_charge_with_recurrence", {
-        p_student_id: studentId,
-        p_amount: parsedAmount,
-        p_due_date: dueDate,
-        p_frequency: recurrence === "one_time" ? null : recurrence,
-        p_custom_interval_days: recurrence === "custom" ? parsedInterval : null,
+      await createChargeWithRecurrence({
+        studentId,
+        amount: parsedAmount,
+        dueDate,
+        frequency: recurrence,
+        customIntervalDays: recurrence === "custom" ? parsedInterval : null,
       });
-      if (insertError) throw insertError;
       setCreateOpen(false);
       setAmount("");
       setDueDate(localDateValue());
@@ -174,7 +172,7 @@ export function FinancePage() {
   }
 
   async function cancelRecurringSchedule(charge: Charge) {
-    if (!supabase || !charge.schedule_id || busyChargeId) return;
+    if (!charge.schedule_id || busyChargeId) return;
     const confirmed = await confirm({
       title: "Cancelar recorrência?",
       description: "As próximas cobranças automáticas para " + studentName(charge.student_id) + " deixarão de ser geradas. O histórico e as cobranças já registradas serão preservados.",
@@ -185,11 +183,7 @@ export function FinancePage() {
     if (!confirmed) return;
     setBusyChargeId(charge.id);
     try {
-      const { error: updateError } = await supabase.from("billing_schedules")
-        .update({ active: false })
-        .eq("id", charge.schedule_id)
-        .eq("active", true);
-      if (updateError) throw updateError;
+      await deactivateBillingSchedule(charge.schedule_id);
       invalidateCachedQueries("admin:finance");
       await refetch();
       setExpandedChargeId(null);
@@ -202,7 +196,7 @@ export function FinancePage() {
   }
 
   async function confirmPayment(charge: Charge) {
-    if (!supabase || busyChargeId) return;
+    if (busyChargeId) return;
     const confirmed = await confirm({
       title: "Confirmar pagamento?",
       description: "Registrar o recebimento de " + formatMoney(Number(charge.amount), charge.currency) + " de " + studentName(charge.student_id) + "?",
@@ -213,8 +207,7 @@ export function FinancePage() {
     if (!confirmed) return;
     setBusyChargeId(charge.id);
     try {
-      const { error: paymentError } = await supabase.rpc("confirm_charge_payment", { p_charge_id: charge.id, p_note: null });
-      if (paymentError) throw paymentError;
+      await confirmChargePayment(charge.id);
       invalidateCachedQueries("admin:finance");
       await refetch();
       setExpandedChargeId(null);
@@ -238,8 +231,7 @@ export function FinancePage() {
     if (!confirmed) return;
     setBusyChargeId(charge.id);
     try {
-      const { error: cancelError } = await supabase.rpc("cancel_charge", { p_charge_id: charge.id });
-      if (cancelError) throw cancelError;
+      await cancelChargeRecord(charge.id);
       invalidateCachedQueries("admin:finance");
       await refetch();
       setExpandedChargeId(null);
