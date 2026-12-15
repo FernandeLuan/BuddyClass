@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { mobileNavigation } from "../../../app/navigation";
 import type { AdminPage } from "../../../app/types";
-import { NotificationCenter, type NotificationRow } from "../../../components/notifications/NotificationCenter";
+import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
+import type { NotificationRow } from "../../../features/notifications/data";
 import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHeader";
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
 
