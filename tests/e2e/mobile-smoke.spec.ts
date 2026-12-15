@@ -31,6 +31,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     const mascot = page.locator(".auth-login__mascot");
     await expect(copy).toBeVisible();
     await expect(mascot).toBeVisible();
+    await expect(page.locator(".auth-login__panel-inner")).toHaveCSS("justify-content", "center");
 
     const copyBox = await copy.boundingBox();
     const mascotBox = await mascot.boundingBox();
@@ -81,7 +82,11 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Seus módulos" })).toBeVisible();
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
+    const moduleList = page.locator(".student-activity-list");
+    await expect(moduleList).toHaveCSS("row-gap", "14px");
+    await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");
 
     const releasedUnit = page.locator("details.student-activity-item");
     await expect(releasedUnit).toHaveCount(1);
