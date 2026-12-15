@@ -59,7 +59,28 @@ jobs:
             fi
           done
 
-          supabase start --exclude studio,storage-api,realtime,edge-runtime,logflare,vector,imgproxy,supavisor,mailpit
+          supabase start --ignore-health-check --exclude studio,storage-api,realtime,edge-runtime,logflare,vector,imgproxy,supavisor,mailpit,postgres-meta
+
+          # Validate only the services this integration job uses. This avoids
+          # waiting on excluded optional services while still failing if DB,
+          # Auth, or PostgREST is unavailable.
+          source <(supabase status --output env)
+          ready=false
+          for attempt in $(seq 1 90); do
+            if supabase db query "select 1" --local >/dev/null 2>&1; then
+              auth_status="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/auth/v1/health" || true)"
+              rest_status="$(curl -sS -o /dev/null -w '%{http_code}' -H "apikey: $ANON_KEY" "$API_URL/rest/v1/" || true)"
+              if [[ "$auth_status" == "200" && ( "$rest_status" == "200" || "$rest_status" == "401" ) ]]; then
+                ready=true
+                break
+              fi
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != "true" ]]; then
+            echo "Supabase local DB/Auth/PostgREST did not become ready in 180 seconds."
+            exit 1
+          fi
 
       - name: Bootstrap local CI administrator
         run: supabase db query --local --file supabase/ci/bootstrap-admin.sql
