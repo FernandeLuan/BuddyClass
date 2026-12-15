@@ -92,7 +92,7 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 
 ### Achados que permanecem como dívida técnica
 
-1. **Camada de dados parcialmente centralizada:** leituras de Atividades, Turmas, Financeiro e diretório de Alunos usam `features/*/data`. As mutações principais de cobrança, confirmação de pagamento e cancelamento financeiro foram extraídas para `features/finance/data`; ainda há operações de calendário e alguns fluxos de tela que podem ser extraídos conforme forem alterados, sem criar outra arquitetura de repositórios.
+1. **Camada de dados centralizada por domínio:** consultas e mutações de atividades, turmas, agenda, dashboard, financeiro e diretório/aluno estão em `src/features/*`. As telas de negócio não importam o cliente Supabase diretamente. Login, recuperação de senha e ciclo global de sessão permanecem como exceções intencionais.
 2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. Extrair por fluxo de negócio quando houver alteração, sem fragmentar componentes visuais pequenos.
 3. **Cobertura automatizada:** o CI executa testes unitários, TypeScript estrito, validação estrutural de CSS e build. O workflow de integração inicia Supabase local, aplica migrations, verifica seed/cleanup idempotentes e executa pgTAP de RLS e fluxos. Playwright valida o build candidato em PR, a produção em agenda/manual e fluxos autenticados de leitura após deploy.
 4. **Instalação em transição:** os workflows preferem `npm ci` quando o lockfile existe e mantêm fallback para `npm install` até a geração automatizada e revisão do `package-lock.json`.
@@ -120,7 +120,7 @@ Esses pontos não devem ser resolvidos aplicando limites menores e escondendo hi
 
 ### Organização de acesso a dados
 
-As leituras mais importantes já estão parcialmente extraídas para `src/features/*/data.ts`. Algumas operações de escrita e leituras específicas permanecem nas telas. Não foi criado diretório de repositórios nem movida a estrutura: o próximo refactor deve ampliar os módulos de domínio existentes, preservando a fronteira `platform/mobile` e contratos atuais.
+As operações de domínio estão centralizadas em `src/features/*/data.ts` e `src/features/students/learning.ts`. As telas mobile cuidam de estado de interface, validação de formulário, confirmação, feedback e navegação; não executam consultas ou mutações do Supabase. A exceção fica restrita às telas de autenticação e ao `src/App.tsx`, que gerencia sessão e perfil global. O script `scripts/validate-architecture.mjs` verifica essa fronteira no build para impedir regressões. Não foi criado diretório de repositórios adicional.
 
 ### O que foi deliberadamente preservado
 
