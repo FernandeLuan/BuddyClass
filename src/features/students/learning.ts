@@ -18,12 +18,18 @@ export type StudentLearningEvaluation = {
   item_feedback:StudentLearningItemFeedback[];
 };
 export type StudentLearningActivity = {
-  id:string; title:string; instructions:string; due_at:string|null; module_id:string;
+  id:string; title:string; instructions:string; due_at:string|null; module_id:string; position:number;
 };
 export type StudentLearningModule = {id:string;title:string;position:number};
+export type StudentModuleAssignment = {class_id:string;module_id:string};
+export type StudentModuleActivityPreview = {
+  class_id:string;module_id:string;position:number;activity_id:string|null;activity_title:string|null;is_released:boolean;
+};
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
   modules:StudentLearningModule[];
+  moduleAssignments:StudentModuleAssignment[];
+  modulePreviews:StudentModuleActivityPreview[];
   moduleActivityCounts:Record<string,number>;
   activities:StudentLearningActivity[];
   items:StudentLearningItem[];
@@ -39,9 +45,9 @@ function requireSupabase(){
 
 function emptyLearningData(
   enrollments:StudentLearningData["enrollments"],
-  moduleReleases:StudentLearningData["moduleReleases"]=[],
 ):StudentLearningData{
-  return {enrollments,modules:[],moduleActivityCounts:{},activities:[],items:[],responses:[],evaluations:[],moduleReleases};
+  return {enrollments,modules:[],moduleAssignments:[],modulePreviews:[],moduleActivityCounts:{},
+    activities:[],items:[],responses:[],evaluations:[],moduleReleases:[]};
 }
 
 /**
@@ -58,48 +64,61 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!activeEnrollments.length)return emptyLearningData([]);
 
   const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
-  const batchItemsQuery=await client.from("activity_release_batch_items")
-    .select("activity_id,batch:activity_release_batches!activity_release_batch_items_batch_id_fkey!inner(class_id,module_id,status)")
-    .in("batch.class_id",enrolledClassIds).eq("batch.status","released");
-  if(batchItemsQuery.error)throw batchItemsQuery.error;
+  const [assignmentsQuery,previewQuery]=await Promise.all([
+    client.from("class_modules").select("class_id,module_id").in("class_id",enrolledClassIds),
+    client.rpc("get_student_module_activity_preview"),
+  ]);
+  if(assignmentsQuery.error)throw assignmentsQuery.error;
+  if(previewQuery.error)throw previewQuery.error;
 
-  const moduleReleases=(batchItemsQuery.data??[]).flatMap(row=>{
-    const batch=relationOne(row.batch as
-      | {class_id:string;module_id:string;status:string}
-      | Array<{class_id:string;module_id:string;status:string}>
-      | null);
-    return batch?[{activity_id:row.activity_id,class_id:batch.class_id,module_id:batch.module_id}]:[];
-  });
+  const moduleAssignments=(assignmentsQuery.data??[]) as StudentLearningData["moduleAssignments"];
+  const modulePreviews=(previewQuery.data??[]) as StudentLearningData["modulePreviews"];
+  const moduleIds=[...new Set(moduleAssignments.map(assignment=>assignment.module_id))];
+  if(!moduleIds.length)return {...emptyLearningData(activeEnrollments),moduleAssignments,modulePreviews};
 
+  const modulesQuery=await client.from("modules").select("id,title,position")
+    .in("id",moduleIds).order("position");
+  if(modulesQuery.error)throw modulesQuery.error;
+  const modules=(modulesQuery.data??[]) as StudentLearningData["modules"];
+  const moduleActivityCounts=modulePreviews.reduce<Record<string,number>>((counts,preview)=>{
+    counts[preview.module_id]=(counts[preview.module_id]??0)+1;
+    return counts;
+  },{});
+
+  // The preview RPC returns IDs and titles only for released activities.
+  // Unreleased activities are represented by position-only placeholders.
+  const moduleReleases=modulePreviews
+    .filter(preview=>preview.is_released&&preview.activity_id)
+    .map(preview=>({
+      activity_id:preview.activity_id as string,
+      class_id:preview.class_id,
+      module_id:preview.module_id,
+    }));
   const activityIds=[...new Set(moduleReleases.map(release=>release.activity_id))];
-  if(!activityIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
+  if(!activityIds.length){
+    return {
+      ...emptyLearningData(activeEnrollments),
+      modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
+    };
+  }
 
   const activitiesQuery=await client.from("activities")
-    .select("id,title,instructions,due_at,module_id")
+    .select("id,title,instructions,due_at,module_id,position")
     .in("id",activityIds).eq("active",true).order("position");
   if(activitiesQuery.error)throw activitiesQuery.error;
   const eligibleActivities=(activitiesQuery.data??[]) as StudentLearningActivity[];
   const eligibleActivityIds=eligibleActivities.map(activity=>activity.id);
-  const moduleIds=[...new Set(moduleReleases.map(release=>release.module_id))];
-  const [modulesQuery,moduleCountsQuery]=await Promise.all([
-    client.from("modules").select("id,title,position").in("id",moduleIds).order("position"),
-    client.rpc("get_student_module_activity_counts"),
-  ]);
-  if(modulesQuery.error)throw modulesQuery.error;
-  if(moduleCountsQuery.error)throw moduleCountsQuery.error;
-  const modules=(modulesQuery.data??[]) as StudentLearningData["modules"];
-  const moduleActivityCounts=Object.fromEntries(
-    ((moduleCountsQuery.data??[]) as {module_id:string;activity_count:number}[])
-      .map(row=>[row.module_id,row.activity_count]),
-  );
-  if(!eligibleActivityIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
-
   const releaseKeys=new Set(moduleReleases.map(release=>release.activity_id+":"+release.class_id));
   const eligibleEnrollments=activeEnrollments.filter(enrollment=>
     eligibleActivityIds.some(activityId=>releaseKeys.has(activityId+":"+enrollment.class_id)),
   );
   const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
-  if(!enrollmentIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
+  if(!enrollmentIds.length){
+    return {
+      ...emptyLearningData(activeEnrollments),
+      modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
+    };
+  }
 
   const [itemsQuery,responsesQuery]=await Promise.all([
     client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
@@ -139,8 +158,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
 
   return {
     enrollments:activeEnrollments,
-    modules,
-    moduleActivityCounts,
+    modules,moduleAssignments,modulePreviews,moduleActivityCounts,
     activities:eligibleActivities,
     items:(itemsQuery.data??[]) as StudentLearningItem[],
     responses:responseRows,
@@ -151,7 +169,6 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
     moduleReleases,
   };
 }
-
 export async function submitStudentActivityResponse(
   enrollmentId:string,activityId:string,responseText:string,
 ):Promise<void>{
