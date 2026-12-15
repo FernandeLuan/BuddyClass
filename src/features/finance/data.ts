@@ -93,3 +93,45 @@ export async function savePaymentSettings(input: PaymentSettingsInput): Promise<
   }, { onConflict: "id" });
   if (error) throw error;
 }
+
+export type ChargeRecurrenceFrequency = "one_time" | "weekly" | "biweekly" | "monthly" | "custom";
+
+export type CreateChargeWithRecurrenceInput = {
+  studentId: string;
+  amount: number;
+  dueDate: string;
+  frequency: ChargeRecurrenceFrequency;
+  customIntervalDays?: number | null;
+};
+
+export async function createChargeWithRecurrence(input: CreateChargeWithRecurrenceInput): Promise<void> {
+  const { error } = await requireSupabase().rpc("create_charge_with_recurrence", {
+    p_student_id: input.studentId,
+    p_amount: input.amount,
+    p_due_date: input.dueDate,
+    p_frequency: input.frequency === "one_time" ? null : input.frequency,
+    p_custom_interval_days: input.frequency === "custom" ? input.customIntervalDays ?? null : null,
+  });
+  if (error) throw error;
+}
+
+export async function deactivateBillingSchedule(scheduleId: string): Promise<void> {
+  const { error } = await requireSupabase().from("billing_schedules")
+    .update({ active: false })
+    .eq("id", scheduleId)
+    .eq("active", true);
+  if (error) throw error;
+}
+
+export async function confirmChargePayment(chargeId: string, note: string | null = null): Promise<void> {
+  const { error } = await requireSupabase().rpc("confirm_charge_payment", {
+    p_charge_id: chargeId,
+    p_note: note,
+  });
+  if (error) throw error;
+}
+
+export async function cancelChargeRecord(chargeId: string): Promise<void> {
+  const { error } = await requireSupabase().rpc("cancel_charge", { p_charge_id: chargeId });
+  if (error) throw error;
+}
