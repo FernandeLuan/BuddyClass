@@ -1,0 +1,47 @@
+import { supabase } from "../../lib/supabase";
+
+export type NotificationRow = {
+  id: string; title: string; body: string; notification_type: string;
+  related_entity_type: string | null; related_entity_id: string | null;
+  is_read: boolean; created_at: string;
+};
+
+function requireSupabase() {
+  if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
+  return supabase;
+}
+
+export async function getNotifications(userId: string): Promise<NotificationRow[]> {
+  const { data, error } = await requireSupabase().from("notifications")
+    .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
+    .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(20);
+  if (error) throw error;
+  return (data ?? []) as NotificationRow[];
+}
+
+export async function markNotificationRead(notificationId: string, userId: string): Promise<void> {
+  const { error } = await requireSupabase().from("notifications").update({ is_read: true })
+    .eq("id", notificationId).eq("recipient_id", userId).eq("is_read", false);
+  if (error) throw error;
+}
+
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  const { error } = await requireSupabase().from("notifications").update({ is_read: true })
+    .eq("recipient_id", userId).eq("is_read", false);
+  if (error) throw error;
+}
+
+export function subscribeToNotifications(userId: string, onInsert: (notification: NotificationRow) => void): () => void {
+  if (!supabase || !userId) return () => undefined;
+  const client = supabase;
+  const channel = client.channel("notifications:" + userId)
+    .on("postgres_changes", {
+      event: "INSERT", schema: "public", table: "notifications",
+      filter: "recipient_id=eq." + userId,
+    }, (payload) => {
+      const inserted = payload.new as NotificationRow;
+      if (inserted?.id) onInsert(inserted);
+    })
+    .subscribe();
+  return () => { void client.removeChannel(channel); };
+}

@@ -1,17 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { supabase } from "../../lib/supabase";
+import {
+  getNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+  subscribeToNotifications,
+  type NotificationRow,
+} from "../../features/notifications/data";
 
-export type NotificationRow = {
-  id: string;
-  title: string;
-  body: string;
-  notification_type: string;
-  related_entity_type: string | null;
-  related_entity_id: string | null;
-  is_read: boolean;
-  created_at: string;
-};
 type NotificationCenterProps = { userId: string; onSelect?: (notification: NotificationRow) => void };
 
 export function NotificationCenter({ userId, onSelect }: NotificationCenterProps) {
@@ -28,20 +24,14 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   const unread = items.filter((item) => !item.is_read).length;
 
   async function load() {
-    if (!supabase || !userId) return;
+    if (!userId) return;
     if (loadingRequestRef.current) return loadingRequestRef.current;
 
     const request = (async () => {
       setLoading(true);
       setLoadError("");
       try {
-        const { data, error } = await supabase.from("notifications")
-          .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
-          .eq("recipient_id", userId)
-          .order("created_at", { ascending: false })
-          .limit(20);
-        if (error) throw error;
-        const fetched = (data ?? []) as NotificationRow[];
+        const fetched = await getNotifications(userId);
         setItems((current) => {
           const byId = new Map<string, NotificationRow>(fetched.map((item) => [item.id, item] as const));
           for (const item of current) {
@@ -70,28 +60,19 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   }
 
   useEffect(() => {
-    if (!supabase || !userId) return;
+    if (!userId) return;
     void load();
-    const channel = supabase.channel("notifications:" + userId)
-      .on("postgres_changes", {
-        event: "INSERT",
-        schema: "public",
-        table: "notifications",
-        filter: "recipient_id=eq." + userId,
-      }, (payload) => {
-        const inserted = payload.new as NotificationRow;
-        if (!inserted?.id) return;
-        setItems((current) => [
-          inserted,
-          ...current.filter((item) => item.id !== inserted.id),
-        ].slice(0, 20));
-      })
-      .subscribe();
+    const unsubscribe = subscribeToNotifications(userId, (inserted) => {
+      setItems((current) => [
+        inserted,
+        ...current.filter((item) => item.id !== inserted.id),
+      ].slice(0, 20));
+    });
     const onFocus = () => { void load(); };
     window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
-      void supabase?.removeChannel(channel);
+      unsubscribe();
     };
   }, [userId]);
 
@@ -138,18 +119,15 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   }, [open, panelId]);
 
   async function markRead(item: NotificationRow) {
-    if (!supabase || !userId || item.is_read) return;
-    const { error } = await supabase.from("notifications")
-      .update({ is_read: true })
-      .eq("id", item.id)
-      .eq("recipient_id", userId);
-    if (error) {
+    if (!userId || item.is_read) return;
+    try {
+      await markNotificationRead(item.id, userId);
+      setItems((old) => old.map((notification) =>
+        notification.id === item.id ? { ...notification, is_read: true } : notification,
+      ));
+    } catch {
       setLoadError("Não foi possível atualizar esta notificação.");
-      return;
     }
-    setItems((old) => old.map((notification) =>
-      notification.id === item.id ? { ...notification, is_read: true } : notification,
-    ));
   }
 
   async function selectNotification(item: NotificationRow) {
@@ -160,14 +138,10 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   }
 
   async function markAllRead() {
-    if (!supabase || !userId || markingAll || unread === 0) return;
+    if (!userId || markingAll || unread === 0) return;
     setMarkingAll(true);
     try {
-      const { error } = await supabase.from("notifications")
-        .update({ is_read: true })
-        .eq("recipient_id", userId)
-        .eq("is_read", false);
-      if (error) throw error;
+      await markAllNotificationsRead(userId);
       setItems((old) => old.map((item) => ({ ...item, is_read: true })));
     } catch {
       setLoadError("Não foi possível marcar todas como lidas.");

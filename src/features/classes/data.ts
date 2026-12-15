@@ -270,3 +270,27 @@ export async function cancelClassSession(sessionId: string): Promise<void> {
     .eq("id", sessionId);
   if (error) throw error;
 }
+
+
+export type MonthlyClassSession = {
+  id: string; class_id: string; starts_at: string; duration_minutes: number;
+  meet_url: string | null; status: string; class_name: string;
+};
+
+export async function getMonthlyClassSessions(month: Date): Promise<MonthlyClassSession[]> {
+  const start = new Date(month.getFullYear(), month.getMonth(), 1);
+  const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const { data, error } = await requireSupabase().from("class_sessions")
+    .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
+    .gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString())
+    .neq("status", "canceled").order("starts_at").limit(500);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const relatedClass = Array.isArray(row.class) ? row.class[0] : row.class;
+    return {
+      id: row.id, class_id: row.class_id, starts_at: row.starts_at,
+      duration_minutes: row.duration_minutes, meet_url: row.meet_url,
+      status: row.status, class_name: relatedClass?.name ?? "Turma",
+    };
+  });
+}

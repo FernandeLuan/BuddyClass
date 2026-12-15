@@ -1,24 +1,40 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 
-const dataDrivenScreens = [
-  "src/platform/mobile/screens/admin/ActivitiesPage.tsx",
-  "src/platform/mobile/screens/admin/ClassesPage.tsx",
-  "src/platform/mobile/screens/admin/FinancePage.tsx",
-  "src/platform/mobile/screens/admin/HomePage.tsx",
-  "src/platform/mobile/screens/admin/PaymentSettingsPage.tsx",
-  "src/platform/mobile/screens/admin/StudentsPage.tsx",
-  "src/platform/mobile/screens/student/StudentAreaPage.tsx",
-  "src/platform/mobile/screens/student/StudentFinancePage.tsx",
+const scanRoots = [
+  "src/platform/mobile/screens",
+  "src/platform/mobile/layouts",
+  "src/components",
+  "src/lib",
 ];
 
-const errors = [];
-for (const file of dataDrivenScreens) {
-  const source = readFileSync(file, "utf8");
-  if (/from\s+["'][^"']*\/lib\/supabase(?:\.ts)?["']/.test(source)) {
-    errors.push(file + ": screen imports the Supabase client directly; move data access to src/features.");
+const allowedDirectAccess = new Set([
+  "src/lib/supabase.ts",
+  "src/platform/mobile/screens/auth/LoginPage.tsx",
+  "src/platform/mobile/screens/auth/PasswordRecoveryPage.tsx",
+]);
+
+function collectTypeScriptFiles(directory) {
+  const files = [];
+  for (const entry of readdirSync(directory)) {
+    const path = join(directory, entry);
+    if (statSync(path).isDirectory()) {
+      files.push(...collectTypeScriptFiles(path));
+    } else if (/\.(?:ts|tsx)$/.test(entry) && !/\.d\.ts$/.test(entry)) {
+      files.push(path.replaceAll("\\", "/"));
+    }
   }
-  if (/\bsupabase\s*\.\s*(?:from|rpc|functions)\s*\(/.test(source)) {
-    errors.push(file + ": screen performs a Supabase query or mutation directly.");
+  return files;
+}
+
+const errors = [];
+const files = scanRoots.flatMap(collectTypeScriptFiles);
+for (const file of files) {
+  if (allowedDirectAccess.has(file)) continue;
+  const source = readFileSync(file, "utf8");
+  if (/from\s+["'][^"']*\/lib\/supabase(?:\.ts)?["']/.test(source)
+    || /\bsupabase\s*\.\s*(?:from|rpc|channel|functions)\s*\(/.test(source)) {
+    errors.push(file + ": UI/platform code performs direct Supabase access; move the operation to src/features.");
   }
 }
 
@@ -27,5 +43,5 @@ if (errors.length) {
   for (const error of errors) console.error(" - " + error);
   process.exitCode = 1;
 } else {
-  console.log("Validated " + dataDrivenScreens.length + " data-driven screens: database access stays in feature data modules.");
+  console.log("Validated " + files.length + " UI/platform files: Supabase access stays in feature data modules or explicit auth/session boundaries.");
 }
