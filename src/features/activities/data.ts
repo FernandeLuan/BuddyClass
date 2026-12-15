@@ -26,15 +26,12 @@ export type CourseRow = { id: string; name: string; archived_at: string | null }
 export type ModuleRow = { id: string; title: string; position: number; course_id: string; archived_at: string | null };
 export type ClassModuleRow = { class_id: string; module_id: string; position: number };
 export type ActivityRow = { id: string; title: string; module_id: string; active: boolean };
-export type ActivityBatchRow = {
-  id: string; class_id: string; module_id: string; batch_number: number;
-  status: "draft" | "released"; released_at: string | null;
+export type ActivityReleaseRow = {
+  class_id: string; module_id: string; activity_id: string; released_by: string | null; released_at: string;
 };
-export type ActivityBatchItemRow = { batch_id: string; activity_id: string; position: number };
 export type ActivityBuilderData = {
   classes: { id: string; name: string; status: string }[]; courses: CourseRow[]; modules: ModuleRow[];
-  classModules: ClassModuleRow[]; activities: ActivityRow[];
-  batches: ActivityBatchRow[]; batchItems: ActivityBatchItemRow[];
+  classModules: ClassModuleRow[]; activities: ActivityRow[]; releases: ActivityReleaseRow[];
 };
 export type ActivityResponsesData = {
   responses: ActivityResponseRow[]; students: { id: string; full_name: string }[];
@@ -44,7 +41,7 @@ export type ActivityQuestionInput = {
   answer_options?: ActivityAnswerOptions; expected_answer: string | null;
   notes?: string | null; alternate_answers?: string[];
 };
-export type ReleasedActivityBatchSummary = { batch_number?: number; activity_count?: number };
+export type ReleasedActivitiesSummary = { released_count?: number; selected_count?: number; released_at?: string };
 
 function requireSupabase() {
   if (!supabase) throw new Error("Supabase não configurado.");
@@ -53,16 +50,15 @@ function requireSupabase() {
 
 export async function getActivityBuilderData(): Promise<ActivityBuilderData> {
   const client = requireSupabase();
-  const [classes, courses, modules, activities, batches, classModules, batchItems] = await Promise.all([
+  const [classes, courses, modules, activities, classModules, releases] = await Promise.all([
     client.from("classes").select("id,name,status").order("name"),
     client.from("courses").select("id,name,archived_at").order("name"),
     client.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
     client.from("activities").select("id,title,module_id,active").order("position"),
-    client.from("activity_release_batches").select("id,class_id,module_id,batch_number,status,released_at").order("batch_number"),
     client.from("class_modules").select("class_id,module_id,position").order("position"),
-    client.from("activity_release_batch_items").select("batch_id,activity_id,position").order("position"),
+    client.from("activity_releases").select("class_id,module_id,activity_id,released_by,released_at").order("released_at"),
   ]);
-  for (const query of [classes, courses, modules, activities, batches, classModules, batchItems]) {
+  for (const query of [classes, courses, modules, activities, classModules, releases]) {
     if (query.error) throw query.error;
   }
   return {
@@ -70,9 +66,8 @@ export async function getActivityBuilderData(): Promise<ActivityBuilderData> {
     courses: (courses.data ?? []) as CourseRow[],
     modules: (modules.data ?? []) as ModuleRow[],
     activities: (activities.data ?? []) as ActivityRow[],
-    batches: (batches.data ?? []) as ActivityBatchRow[],
     classModules: (classModules.data ?? []) as ClassModuleRow[],
-    batchItems: (batchItems.data ?? []) as ActivityBatchItemRow[],
+    releases: (releases.data ?? []) as ActivityReleaseRow[],
   };
 }
 
@@ -289,31 +284,19 @@ export async function updateModuleActivityWithQuestions(input: {
   if (error) throw error;
 }
 
-export async function publishModuleActivitiesToClass(
+export async function releaseActivitiesToClass(
   classId: string,
   moduleId: string,
   activityIds: string[],
-): Promise<ReleasedActivityBatchSummary | null> {
-  const { data, error } = await requireSupabase().rpc("publish_module_activities_to_class", {
+): Promise<ReleasedActivitiesSummary | null> {
+  if (!activityIds.length) return null;
+  const { data, error } = await requireSupabase().rpc("release_activities_to_class", {
     p_class_id: classId,
     p_module_id: moduleId,
     p_activity_ids: activityIds,
   });
   if (error) throw error;
-  return data as ReleasedActivityBatchSummary | null;
-}
-export async function createActivityBatch(
-  classId: string, moduleId: string, activityIds: string[],
-): Promise<void> {
-  const { error } = await requireSupabase().rpc("create_module_activity_batch", {
-    p_class_id: classId, p_module_id: moduleId, p_activity_ids: activityIds,
-  });
-  if (error) throw error;
-}
-export async function releaseActivityBatch(batchId: string): Promise<ReleasedActivityBatchSummary | null> {
-  const { data, error } = await requireSupabase().rpc("release_activity_batch", { p_batch_id: batchId });
-  if (error) throw error;
-  return data as ReleasedActivityBatchSummary | null;
+  return data as ReleasedActivitiesSummary | null;
 }
 export async function publishTeacherEvaluation(
   responseId: string,
