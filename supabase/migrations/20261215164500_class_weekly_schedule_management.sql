@@ -44,9 +44,9 @@ begin
     raise exception 'Os dias da semana devem estar entre 0 e 6.' using errcode = '22023';
   end if;
 
-  select count(distinct day_value)::integer
+  select count(distinct days.weekday)::integer
     into v_unique_weekdays
-  from unnest(p_weekdays) as day_value;
+  from unnest(p_weekdays) as days(weekday);
 
   if v_unique_weekdays <> cardinality(p_weekdays) then
     raise exception 'Não repita o mesmo dia da semana.' using errcode = '22023';
@@ -78,14 +78,14 @@ begin
   end if;
 
   for v_weekday in
-    select day_value
-    from unnest(p_weekdays) as day_value
-    order by day_value
+    select days.weekday
+    from unnest(p_weekdays) as days(weekday)
+    order by days.weekday
   loop
     select count(*)::integer
       into v_occurrence_count
-    from generate_series(p_starts_on::timestamp, p_ends_on::timestamp, interval '1 day') as day_value
-    where extract(dow from day_value)::smallint = v_weekday;
+    from generate_series(p_starts_on::timestamp, p_ends_on::timestamp, interval '1 day') as days(day_start)
+    where extract(dow from days.day_start)::smallint = v_weekday;
 
     if v_occurrence_count = 0 then
       raise exception 'O período selecionado não contém o dia escolhido.' using errcode = '22023';
@@ -134,8 +134,8 @@ begin
       'America/Sao_Paulo',
       coalesce(nullif(trim(p_meet_url), ''), v_class_meet_url),
       'scheduled'
-    from generate_series(p_starts_on::timestamp, p_ends_on::timestamp, interval '1 day') as day_value
-    where extract(dow from day_value)::smallint = v_weekday;
+    from generate_series(p_starts_on::timestamp, p_ends_on::timestamp, interval '1 day') as days(day_start)
+    where extract(dow from days.day_start)::smallint = v_weekday;
 
     get diagnostics v_inserted = row_count;
     v_sessions_created := v_sessions_created + v_inserted;
