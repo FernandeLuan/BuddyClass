@@ -45,8 +45,6 @@ function AdminPageContent({
       return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} focusResponseId={focusResponseId} />;
     case "Cursos e módulos":
       return <ActivitiesPage section="courses" onBack={() => onNavigate("Mais")} />;
-    case "Nova atividade":
-      return <ActivitiesPage section="create" onBack={() => onNavigate("Mais")} />;
     case "Respostas dos alunos":
       return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} focusResponseId={focusResponseId} />;
     case "Atividades cadastradas":
