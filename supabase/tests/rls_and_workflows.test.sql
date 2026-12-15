@@ -998,7 +998,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 select extensions.lives_ok(
-  $$select public.release_activities_to_class(
+  $$$select public.release_activities_to_class(
     '00000000-0000-0000-0000-000000001002',
     '00000000-0000-0000-0000-000000003001',
     array[(select id from public.activities where title='Question answer types integration test updated')::uuid]
@@ -1012,7 +1012,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
 
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004002',
     (select id from public.activities where title='Question answer types integration test updated'),
     (jsonb_build_object(
@@ -1027,7 +1027,7 @@ select extensions.throws_ok(
   'Multiple-choice questions reject object payloads'
 );
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004002',
     (select id from public.activities where title='Question answer types integration test updated'),
     (jsonb_build_object(
@@ -1042,7 +1042,7 @@ select extensions.throws_ok(
   'Multiple-choice questions accept only configured choices'
 );
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004002',
     (select id from public.activities where title='Question answer types integration test updated'),
     (jsonb_build_object(
@@ -1057,7 +1057,7 @@ select extensions.throws_ok(
   'Matching answers reject unknown left-side keys'
 );
 select extensions.throws_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004002',
     (select id from public.activities where title='Question answer types integration test updated'),
     (jsonb_build_object(
@@ -1072,7 +1072,7 @@ select extensions.throws_ok(
   'Matching answers accept only configured right-side choices'
 );
 select extensions.lives_ok(
-  $$select public.submit_student_response(
+  $$$select public.submit_student_response(
     '00000000-0000-0000-0000-000000004002',
     (select id from public.activities where title='Question answer types integration test updated'),
     (jsonb_build_object(
