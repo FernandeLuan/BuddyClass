@@ -21,12 +21,11 @@
     "refactor/domain-data-and-tests",
     "temp/buddy-mascot-asset-upload",
     "temp/buddy-mascot-hires-upload",
-    "maintenance/stabilize-qa-and-clean-architecture"
-  ],
-  "preserveForReview": [
+    "maintenance/stabilize-qa-and-clean-architecture",
     "maintenance/project-stability-audit-v2",
     "maintenance/project-stability-audit-v3",
     "maintenance/project-stability-performance",
     "fix/mascot-overflow-audit"
-  ]
+  ],
+  "preserveForReview": []
 }
