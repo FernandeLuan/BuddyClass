@@ -443,11 +443,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                   <div className="class-directory-card__body">
                     <div className="class-directory-card__top">
                       <button type="button" className="class-directory-card__name" onClick={() => openClass(item)}>{item.name}</button>
-                      <button type="button" className={`status-pill status-pill--${item.status} class-status-edit-pill`}
-                        onClick={() => openEditClass(item)} aria-label={"Alterar situação da turma " + item.name}
-                        title="Alterar situação">
-                        {classStatusLabel(item.status)} <i className="fa-solid fa-pen" aria-hidden="true"/>
-                      </button>
+
                     </div>
                     <p>{item.description || "Sem descrição adicional."}</p>
                     <div className="class-directory-card__meta">
