@@ -89,6 +89,16 @@ async function ensureRecord(table, filters, values, columns = "id") {
 }
 
 async function seed() {
+  // Validate both credentials before creating either Auth user to avoid partial fixtures.
+  for (const [email, password] of [
+    [ADMIN_EMAIL, process.env.QA_ADMIN_PASSWORD],
+    [STUDENT_EMAIL, process.env.QA_STUDENT_PASSWORD],
+  ]) {
+    if (!password || password.length < 12) {
+      throw new Error("A senha de " + email + " deve ter pelo menos 12 caracteres.");
+    }
+  }
+
   const adminId = await ensureAuthUser(ADMIN_EMAIL, process.env.QA_ADMIN_PASSWORD, ADMIN_NAME);
   const studentId = await ensureAuthUser(STUDENT_EMAIL, process.env.QA_STUDENT_PASSWORD, STUDENT_NAME);
 
