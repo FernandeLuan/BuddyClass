@@ -301,7 +301,7 @@ export function StudentsPage() {
           )}
       </section>
 
-      {selectedStudent ? (
+      {selectedStudent && !editingStudent ? (
         <Modal
           title={selectedStudent.profile?.full_name ?? "Detalhes do aluno"}
           description="Gerencie o acesso deste aluno ao Buddy Class. O histórico das aulas e das atividades é preservado."
