@@ -20,8 +20,11 @@ export type StudentLearningEvaluation = {
 export type StudentLearningActivity = {
   id:string; title:string; instructions:string; due_at:string|null; module_id:string;
 };
+export type StudentLearningModule = {id:string;title:string;position:number};
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
+  modules:StudentLearningModule[];
+  moduleActivityCounts:Record<string,number>;
   activities:StudentLearningActivity[];
   items:StudentLearningItem[];
   responses:StudentLearningResponse[];
@@ -38,7 +41,7 @@ function emptyLearningData(
   enrollments:StudentLearningData["enrollments"],
   moduleReleases:StudentLearningData["moduleReleases"]=[],
 ):StudentLearningData{
-  return {enrollments,activities:[],items:[],responses:[],evaluations:[],moduleReleases};
+  return {enrollments,modules:[],moduleActivityCounts:{},activities:[],items:[],responses:[],evaluations:[],moduleReleases};
 }
 
 /**
@@ -77,6 +80,18 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(activitiesQuery.error)throw activitiesQuery.error;
   const eligibleActivities=(activitiesQuery.data??[]) as StudentLearningActivity[];
   const eligibleActivityIds=eligibleActivities.map(activity=>activity.id);
+  const moduleIds=[...new Set(moduleReleases.map(release=>release.module_id))];
+  const [modulesQuery,moduleActivityQuery]=await Promise.all([
+    client.from("modules").select("id,title,position").in("id",moduleIds).order("position"),
+    client.from("activities").select("id,module_id").in("module_id",moduleIds).eq("active",true),
+  ]);
+  if(modulesQuery.error)throw modulesQuery.error;
+  if(moduleActivityQuery.error)throw moduleActivityQuery.error;
+  const modules=(modulesQuery.data??[]) as StudentLearningData["modules"];
+  const moduleActivityCounts=(moduleActivityQuery.data??[]).reduce<Record<string,number>>((counts,row)=>{
+    counts[row.module_id]=(counts[row.module_id]??0)+1;
+    return counts;
+  },{});
   if(!eligibleActivityIds.length)return emptyLearningData(activeEnrollments,moduleReleases);
 
   const releaseKeys=new Set(moduleReleases.map(release=>release.activity_id+":"+release.class_id));
@@ -124,6 +139,8 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
 
   return {
     enrollments:activeEnrollments,
+    modules,
+    moduleActivityCounts,
     activities:eligibleActivities,
     items:(itemsQuery.data??[]) as StudentLearningItem[],
     responses:responseRows,
