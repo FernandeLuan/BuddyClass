@@ -10,6 +10,7 @@ const CLASS_NAME = "[QA] Turma E2E - Buddy Class";
 const COURSE_NAME = "[QA] Curso E2E - Buddy Class";
 const MODULE_NAME = "[QA] Módulo E2E";
 const ACTIVITY_TITLE = "[QA] Atividade E2E - Apresentação pessoal";
+const HIDDEN_ACTIVITY_TITLE = "[QA] Atividade não liberada - Deve ficar oculta";
 const ACTIVITY_PROMPT = "QA: What is your name and what do you enjoy doing?";
 const EXPECTED_ANSWER = "QA_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
@@ -140,6 +141,20 @@ async function seed() {
     title: ACTIVITY_TITLE,
     instructions: "Responda à pergunta em inglês. Este conteúdo é fictício e serve apenas para homologação.",
     position: 9001,
+    active: true,
+  });
+
+  // Keep this activity active in the module catalog, but deliberately exclude
+  // it from the released batch below. Students should count it in module
+  // progress while never receiving its content.
+  await ensureRecord("activities", {
+    module_id: moduleRow.id,
+    title: HIDDEN_ACTIVITY_TITLE,
+  }, {
+    module_id: moduleRow.id,
+    title: HIDDEN_ACTIVITY_TITLE,
+    instructions: "Conteúdo reservado para validar a liberação por etapas.",
+    position: 9002,
     active: true,
   });
 
@@ -312,7 +327,8 @@ async function cleanup() {
   const moduleIds = (moduleRows ?? []).map((row) => row.id);
 
   const { data: activityRows, error: activityQueryError } = moduleIds.length
-    ? await client.from("activities").select("id").in("module_id", moduleIds).eq("title", ACTIVITY_TITLE)
+    ? await client.from("activities").select("id").in("module_id", moduleIds)
+      .in("title", [ACTIVITY_TITLE, HIDDEN_ACTIVITY_TITLE])
     : { data: [], error: null };
   check(activityQueryError, "Localizar atividade QA");
   const activityIds = (activityRows ?? []).map((row) => row.id);

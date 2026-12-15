@@ -45,13 +45,19 @@ insert into public.enrollments (id, class_id, student_id, status) values
 insert into public.courses (id, name)
 values ('00000000-0000-0000-0000-000000002001', 'Integration Course');
 
-insert into public.modules (id, course_id, title, position)
-values (
-  '00000000-0000-0000-0000-000000003001',
-  '00000000-0000-0000-0000-000000002001',
-  'Integration Module',
-  1
-);
+insert into public.modules (id, course_id, title, position) values
+  (
+    '00000000-0000-0000-0000-000000003001',
+    '00000000-0000-0000-0000-000000002001',
+    'Integration Module',
+    1
+  ),
+  (
+    '00000000-0000-0000-0000-000000003002',
+    '00000000-0000-0000-0000-000000002001',
+    'Unassigned Integration Module',
+    2
+  );
 
 insert into public.class_modules (class_id, module_id, position) values
   ('00000000-0000-0000-0000-000000001001',
@@ -356,6 +362,16 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 
 select extensions.is(public.is_admin(), false, 'A student is not treated as an administrator');
 select extensions.is(
+  (select count(*)::integer from public.modules where id = '00000000-0000-0000-0000-000000003001'),
+  1,
+  'Active student can read module metadata assigned to their class before any activity is released'
+);
+select extensions.is(
+  (select count(*)::integer from public.modules where id = '00000000-0000-0000-0000-000000003002'),
+  0,
+  'Active student cannot read a module that is not assigned to their class'
+);
+select extensions.is(
   (select count(*)::integer from public.activities),
   0,
   'Student cannot see draft activities'
@@ -491,6 +507,11 @@ select extensions.is(
   'An inactive student profile cannot read released activities'
 );
 select extensions.is(
+  (select count(*)::integer from public.modules),
+  0,
+  'An inactive student profile cannot read assigned module metadata'
+);
+select extensions.is(
   (select count(*)::integer from public.payment_settings),
   0,
   'An inactive student profile cannot read payment instructions'
@@ -511,6 +532,11 @@ select extensions.is(
   (select count(*)::integer from public.student_profiles where profile_id = '00000000-0000-0000-0000-000000000005'),
   0,
   'An uninvited Auth identity does not receive a student profile'
+);
+select extensions.is(
+  (select count(*)::integer from public.modules),
+  0,
+  'An uninvited Auth identity cannot read module metadata'
 );
 select extensions.is(
   (select count(*)::integer from public.activities),
