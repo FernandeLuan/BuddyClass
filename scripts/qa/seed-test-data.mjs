@@ -209,24 +209,29 @@ async function seed() {
     check(error, "Reativar matrícula QA");
   }
 
-  const sessionWindow = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const sessionEnd = new Date(sessionWindow.getTime() + 14 * 24 * 60 * 60 * 1000);
   const { data: sessions, error: sessionQueryError } = await client.from("class_sessions")
     .select("id")
     .eq("class_id", classRow.id)
-    .gte("starts_at", sessionWindow.toISOString())
-    .lt("starts_at", sessionEnd.toISOString())
     .neq("status", "canceled")
+    .order("starts_at", { ascending: false })
     .limit(1);
   check(sessionQueryError, "Consultar encontro QA");
 
-  if (!sessions?.length) {
+  const sessionValues = {
+    starts_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+    duration_minutes: 60,
+    timezone: "America/Sao_Paulo",
+    status: "scheduled",
+  };
+  if (sessions?.length) {
+    const { error } = await client.from("class_sessions")
+      .update(sessionValues)
+      .eq("id", sessions[0].id);
+    check(error, "Atualizar encontro QA");
+  } else {
     const { error } = await client.from("class_sessions").insert({
       class_id: classRow.id,
-      starts_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-      duration_minutes: 60,
-      timezone: "America/Sao_Paulo",
-      status: "scheduled",
+      ...sessionValues,
     });
     check(error, "Criar encontro QA");
   }
@@ -236,10 +241,13 @@ async function seed() {
     student_id: studentId,
     amount: 149.9,
     currency: "BRL",
-    due_date: dueDate,
-    status: "pending",
   });
-  if (!existingCharge) {
+  if (existingCharge) {
+    const { error } = await client.from("charges")
+      .update({ due_date: dueDate, status: "pending" })
+      .eq("id", existingCharge.id);
+    check(error, "Atualizar cobrança QA");
+  } else {
     const { error } = await client.from("charges").insert({
       student_id: studentId,
       amount: 149.9,
