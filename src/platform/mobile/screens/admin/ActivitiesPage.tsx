@@ -921,6 +921,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     </Modal>:null}
     {createCourseOpen?(
       <FormModal
+        formClassName="activity-course-form"
         title="Novo curso"
         description="Crie um curso para organizar os módulos e as atividades."
         eyebrow="BIBLIOTECA"
@@ -941,6 +942,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
 
     {editingCourse?(
       <FormModal
+        formClassName="activity-course-form"
         title="Editar curso"
         description="Atualize o nome do curso sem alterar os módulos e o histórico já criado."
         eyebrow="BIBLIOTECA"
@@ -961,6 +963,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
 
     {editingModule?(
       <FormModal
+        formClassName="activity-course-form"
         title="Editar módulo"
         description={"Altere o tema do módulo "+formatModuleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
         eyebrow="BIBLIOTECA"
