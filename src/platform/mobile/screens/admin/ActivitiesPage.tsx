@@ -22,8 +22,6 @@ import type {
   CourseRow,
   ModuleRow,
   ModuleActivityEditorData,
-  ActivityAnswerType,
-  ActivityAnswerOptions,
   ActivityItemEvaluationFeedback,
 } from "../../../../features/activities/data";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
@@ -58,10 +56,6 @@ const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: str
   },
 };
 
-type DraftItem = {
-  prompt:string; context:string; answer_type:ActivityAnswerType; answer_options:ActivityAnswerOptions;
-  expected_answer:string; notes?:string; alternate_answers?:string[];
-};
 function parseMatchingAnswer(value:string):Record<string,string>{
   try{
     const parsed:unknown=JSON.parse(value);
