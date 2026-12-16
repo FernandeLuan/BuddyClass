@@ -3459,3 +3459,16 @@
   .class-schedule-modal .class-schedule-day { min-height: 38px; border-radius: 10px; font-size: 13px; }
   .class-schedule-modal .form-datetime-grid { gap: 10px; }
 }
+
+
+/* The system page stacks its eyebrow, title and description on narrow screens. */
+.system-version-page__heading {
+  display:grid;
+  align-items:start;
+  justify-content:start;
+  justify-items:start;
+  gap:5px;
+  width:100%;
+}
+.system-version-page__heading h1 { margin:0; }
+.system-version-page__heading p { max-width:100%; }
