@@ -3458,6 +3458,7 @@ a.directory-student-row__email:hover {
 .activity-release-module__body {
   display: grid;
   gap: 12px;
+  padding-top: 12px;
 }
 .activity-module-pick__actions {
   display: flex;
@@ -3498,6 +3499,21 @@ a.directory-student-row__email:hover {
 
 /* Application version and system information. */
 .system-version-page { display: grid; gap: 14px; }
+.system-version-page > .page-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  justify-content: initial;
+  gap: 7px;
+}
+.system-version-page > .page-heading .page-title {
+  justify-content: flex-start;
+  margin: 0;
+}
+.system-version-page > .page-heading > p {
+  max-width: 560px;
+  margin: 0;
+}
 .system-version-card {
   display: grid;
   gap: 16px;
