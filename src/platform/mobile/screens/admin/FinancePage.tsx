@@ -447,7 +447,7 @@ export function FinancePage() {
           <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">
             <div className="directory-list-heading">
               <div>
-                <h2 id="finance-charges-title">{filter === "pending" ? "Cobranças em aberto" : filter === "overdue" ? "Cobranças em atraso" : filter === "paid" ? "Cobranças pagas" : filter === "canceled" ? "Cobranças canceladas" : "Cobranças registradas"}</h2>
+                <h2 id="finance-charges-title">{filter === "pending" ? "Cobranças em aberto" : filter === "overdue" ? "Cobranças em atraso" : filter === "future" ? "Cobranças futuras" : filter === "paid" ? "Cobranças pagas" : filter === "canceled" ? "Cobranças canceladas" : "Cobranças registradas"}</h2>
                 <p className="form-hint">{visibleCharges.length} de {charges.length} lançamento(s)</p>
               </div>
               <span className="page-count">{charges.length}</span>
