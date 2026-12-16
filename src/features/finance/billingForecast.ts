@@ -48,3 +48,36 @@ export function getUpcomingBillingDates(schedule: BillingScheduleForecast, count
 
   return dates;
 }
+
+export type BillingForecastOccurrence = {
+  id: string;
+  schedule_id: string;
+  due_date: string;
+  amount: number;
+  currency: string;
+};
+
+/** Builds preview rows without duplicating installments already materialized as charges. */
+export function getUnmaterializedBillingForecasts(
+  schedules: Array<BillingScheduleForecast & { id: string }>,
+  existingCharges: Array<{ schedule_id: string | null; due_date: string }>,
+  count = 12,
+): BillingForecastOccurrence[] {
+  const materialized = new Set(
+    existingCharges
+      .filter((charge) => charge.schedule_id)
+      .map((charge) => charge.schedule_id + ":" + charge.due_date),
+  );
+
+  return schedules.flatMap((schedule) =>
+    getUpcomingBillingDates(schedule, count)
+      .filter((dueDate) => !materialized.has(schedule.id + ":" + dueDate))
+      .map((dueDate) => ({
+        id: schedule.id + ":" + dueDate,
+        schedule_id: schedule.id,
+        due_date: dueDate,
+        amount: Number(schedule.amount) || 0,
+        currency: schedule.currency,
+      })),
+  );
+}
