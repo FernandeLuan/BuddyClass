@@ -126,8 +126,14 @@ export default function App() {
   const [adminFocusResponseId, setAdminFocusResponseId] = useState<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
   const receivedAuthEventRef = useRef(false);
-  const navigate = (nextPage: AdminPage) => navigateWithTransition(() => setPage(nextPage));
-  const navigateStudent = (nextPage: StudentPage) => navigateWithTransition(() => setStudentPage(nextPage));
+  const navigate = (nextPage: AdminPage) => {
+    if (nextPage === page) return;
+    navigateWithTransition(() => setPage(nextPage));
+  };
+  const navigateStudent = (nextPage: StudentPage) => {
+    if (nextPage === studentPage) return;
+    navigateWithTransition(() => setStudentPage(nextPage));
+  };
   const handleStudentNotification = (notification: NotificationRow) => {
     if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");

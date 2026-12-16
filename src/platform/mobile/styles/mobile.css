@@ -3566,3 +3566,28 @@ a.directory-student-row__email:hover {
 @media (max-width:390px) {
   .activity-release-module__body { padding:12px 9px 14px; }
 }
+
+
+
+/* Billing forecasts are informational; only dated charges affect open/overdue totals. */
+.student-finance-schedule {
+  display:grid;
+  align-items:stretch;
+  gap:10px;
+}
+.student-finance-schedule > div:first-child {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.student-finance-schedule > div:first-child small {
+  text-align:right;
+}
+.finance-overview__value--future { color:#326d9f !important; }
+@media(max-width:760px) {
+  .mobile-shell--admin .dashboard-metrics.finance-overview,
+  .mobile-shell--student .overview-stat-grid--4 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}

@@ -1,4 +1,7 @@
 import { supabase } from "../../lib/supabase";
+import type { BillingScheduleForecast } from "./billingForecast";
+export { getUpcomingBillingDates } from "./billingForecast";
+export type { BillingScheduleForecast } from "./billingForecast";
 
 export type ChargeStatus = "pending" | "paid" | "canceled";
 export type Charge = {
@@ -30,15 +33,9 @@ export type PaymentSettings = {
   bank_account_type: string | null;
   payment_instructions: string | null;
 };
-export type AdminBillingSchedule = {
+export type AdminBillingSchedule = BillingScheduleForecast & {
   id: string;
   student_id: string;
-  amount: number;
-  currency: string;
-  frequency: "weekly" | "biweekly" | "monthly" | "custom";
-  custom_interval_days: number | null;
-  next_due_date: string;
-  billing_day: number;
   active: boolean;
 };
 export type FinanceData = {
@@ -201,13 +198,8 @@ export type BillingProfile = {
   payment_instructions: string | null;
   active: boolean;
 };
-export type BillingSchedule = {
+export type BillingSchedule = BillingScheduleForecast & {
   id: string;
-  amount: number;
-  currency: string;
-  frequency: "weekly" | "biweekly" | "monthly" | "custom";
-  custom_interval_days: number | null;
-  next_due_date: string;
 };
 export type StudentPaymentSettings = {
   recipient_name: string | null;
@@ -238,7 +230,7 @@ export async function getStudentFinanceData(studentId: string): Promise<StudentF
       .eq("student_id", studentId)
       .maybeSingle(),
     client.from("billing_schedules")
-      .select("id,amount,currency,frequency,custom_interval_days,next_due_date")
+      .select("id,amount,currency,frequency,custom_interval_days,next_due_date,billing_day")
       .eq("student_id", studentId)
       .eq("active", true)
       .order("next_due_date", { ascending: true }),

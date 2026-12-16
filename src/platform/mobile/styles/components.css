@@ -3472,3 +3472,186 @@
 }
 .system-version-page__heading h1 { margin:0; }
 .system-version-page__heading p { max-width:100%; }
+
+
+
+/* Clear separation between real charges and future recurrence forecasts. */
+.status-pill--future {
+  border:1px solid #d7e7f4;
+  background:#edf5fb;
+  color:#326d9f;
+}
+.finance-overview {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.overview-stat-grid--4 {
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.finance-forecast {
+  display:grid;
+  gap:12px;
+}
+.finance-forecast__schedules {
+  display:grid;
+  gap:9px;
+}
+.finance-forecast__schedule {
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:#fbfdff;
+}
+.finance-forecast__schedule > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:58px;
+  padding:11px 12px;
+  list-style:none;
+  cursor:pointer;
+}
+.finance-forecast__schedule > summary::-webkit-details-marker { display:none; }
+.finance-forecast__schedule > summary > span {
+  display:grid;
+  gap:3px;
+  min-width:0;
+}
+.finance-forecast__schedule > summary > span strong {
+  color:var(--ink);
+  font-size:12px;
+}
+.finance-forecast__schedule > summary small {
+  color:var(--muted);
+  font-size:10px;
+}
+.finance-forecast__schedule > summary > strong {
+  color:var(--ink);
+  font-size:13px;
+  white-space:nowrap;
+}
+.finance-forecast__schedule > summary > i {
+  flex:0 0 auto;
+  color:var(--muted);
+  font-size:11px;
+  transition:transform .15s ease;
+}
+.finance-forecast__schedule[open] > summary > i { transform:rotate(180deg); }
+.finance-forecast__dates {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+  margin:0;
+  padding:0 10px 11px;
+  list-style:none;
+}
+.finance-forecast__dates li {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:center;
+  gap:3px 7px;
+  padding:8px;
+  border:1px solid #e2ebf3;
+  border-radius:10px;
+  background:#fff;
+}
+.finance-forecast__dates li > span:first-child {
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+}
+.finance-forecast__dates time {
+  color:var(--ink);
+  font-size:10px;
+  font-weight:700;
+  text-align:right;
+}
+.finance-forecast__dates .status-pill {
+  grid-column:1 / -1;
+  justify-self:start;
+  padding:3px 7px;
+  font-size:9px;
+}
+.student-finance-schedule__dates {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;
+  width:100%;
+  margin-top:10px;
+}
+.student-finance-schedule__date {
+  display:grid;
+  gap:3px;
+  min-width:0;
+  padding:8px 7px;
+  border:1px solid #dce8f2;
+  border-radius:10px;
+  background:#fbfdff;
+}
+.student-finance-schedule__date > span {
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+}
+.student-finance-schedule__date time {
+  color:var(--ink);
+  font-size:10px;
+  font-weight:800;
+}
+.student-finance-schedule__date small {
+  color:#326d9f;
+  font-size:9px;
+  font-weight:700;
+}
+
+/* Make meeting access unmistakable on the student calendar and class list. */
+.student-learning .home-calendar__event {
+  grid-template-columns:48px minmax(0,1fr) 88px;
+}
+.student-learning .home-calendar__event .home-calendar__event-join {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  width:88px;
+  min-height:40px;
+  padding:0 8px;
+  border:1px solid #cfe1ef;
+  border-radius:11px;
+  background:linear-gradient(145deg,#3e7eae,#2e6796);
+  color:#fff;
+  box-shadow:0 3px 9px rgba(38,91,135,.18);
+  font-size:10px;
+  font-weight:800;
+  text-decoration:none;
+}
+.student-learning .home-calendar__event-join i { font-size:14px; }
+.student-class-session__join {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-width:82px;
+  min-height:42px;
+  padding:0 12px;
+  border:1px solid #cfe1ef;
+  border-radius:11px;
+  background:linear-gradient(145deg,#3e7eae,#2e6796);
+  color:#fff;
+  box-shadow:0 3px 9px rgba(38,91,135,.16);
+  font-size:11px;
+  font-weight:800;
+  text-decoration:none;
+}
+.student-class-session__join i { font-size:15px; }
+
+@media(max-width:760px) {
+  .finance-overview,
+  .overview-stat-grid--4 {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:390px) {
+  .student-finance-schedule__dates { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .finance-forecast__dates { grid-template-columns:1fr; }
+}
