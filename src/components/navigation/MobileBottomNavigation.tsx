@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from "react";
-import { useFeedback } from "../feedback/FeedbackProvider";
 
 type NavigationItem = {
   page: string;
@@ -20,8 +18,6 @@ export function MobileBottomNavigation({
   onNavigate,
   onSignOut,
 }: MobileBottomNavigationProps) {
-  const [isCompact, setIsCompact] = useState(false);
-  const lastScrollY = useRef(0);
   const { confirm } = useFeedback();
 
   async function confirmSignOut() {
@@ -35,23 +31,9 @@ export function MobileBottomNavigation({
     if (accepted) onSignOut();
   }
 
-  useEffect(() => {
-    lastScrollY.current = window.scrollY;
-    const handleScroll = () => {
-      const currentY = Math.max(window.scrollY, document.documentElement.scrollTop);
-      const delta = currentY - lastScrollY.current;
-      if (currentY <= 28) setIsCompact(false);
-      else if (delta > 3) setIsCompact(true);
-      else if (delta < -7) setIsCompact(false);
-      lastScrollY.current = currentY;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
   return (
     <nav
-      className={isCompact ? "mobile-bottom-nav is-compact" : "mobile-bottom-nav"}
+      className="mobile-bottom-nav"
       aria-label="Navegação principal"
       style={{ gridTemplateColumns: "repeat(" + (items.length + 1) + ", minmax(0, 1fr))" }}
     >
