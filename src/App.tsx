@@ -12,6 +12,7 @@ import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
 import { MorePage } from "./platform/mobile/screens/admin/MorePage";
 import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
 import { PaymentSettingsPage } from "./platform/mobile/screens/admin/PaymentSettingsPage";
+import { SystemPage } from "./platform/mobile/screens/admin/SystemPage";
 import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
 import { StudentAreaPage } from "./platform/mobile/screens/student/StudentAreaPage";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
@@ -53,6 +54,8 @@ function AdminPageContent({
       return <FinancePage />;
     case "Dados para recebimento":
       return <PaymentSettingsPage onBack={() => onNavigate("Mais")} />;
+    case "Sistema":
+      return <SystemPage />;
     default:
       return null;
   }

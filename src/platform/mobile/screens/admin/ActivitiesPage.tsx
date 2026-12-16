@@ -913,6 +913,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                       </div>
                     </details>
                   );
+                })}
               </div>
             )}
         </section>
