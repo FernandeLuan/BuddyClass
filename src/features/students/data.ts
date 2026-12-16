@@ -28,13 +28,25 @@ export type InviteStudentInput = {
   email: string;
   phone: string | null;
   classId: string | null;
+  linkExistingAccount?: boolean;
 };
 
 export type InviteStudentResult = {
   message?: string;
   warnings?: string[];
   error?: string;
+  linked_existing_account?: boolean;
 };
+
+export class InviteStudentError extends Error {
+  readonly code?: string;
+
+  constructor(message: string, code?: string) {
+    super(message);
+    this.name = "InviteStudentError";
+    this.code = code;
+  }
+}
 
 export async function inviteStudent(input: InviteStudentInput): Promise<InviteStudentResult> {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
@@ -44,21 +56,29 @@ export async function inviteStudent(input: InviteStudentInput): Promise<InviteSt
       email: input.email,
       phone: input.phone,
       class_id: input.classId,
+      link_existing_account: input.linkExistingAccount === true,
     },
   });
   if (error) {
     let message = error.message;
+    let code: string | undefined;
     if (error.context instanceof Response) {
       try {
-        const payload = await error.context.json() as { error?: string };
+        const payload = await error.context.json() as { error?: string; code?: string };
         if (payload.error) message = payload.error;
+        if (payload.code) code = payload.code;
       } catch {
         // Keep the original Functions error.
       }
     }
-    throw new Error(message);
+    throw new InviteStudentError(message, code);
   }
-  if (data?.error) throw new Error(String(data.error));
+  if (data?.error) {
+    throw new InviteStudentError(
+      String(data.error),
+      typeof data.code === "string" ? data.code : undefined,
+    );
+  }
   return (data ?? {}) as InviteStudentResult;
 }
 
