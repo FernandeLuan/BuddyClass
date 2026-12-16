@@ -250,22 +250,24 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                       <div className="home-calendar__event">
                         <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
                         <span className="home-calendar__event-title">
-                          <span className="home-calendar__event-name">{session.class_name}</span>
-                          {session.status !== "completed" ? (
-                            <button
-                              type="button"
-                              className="home-calendar__event-edit"
-                              aria-label={"Editar encontro de " + session.class_name}
-                              aria-expanded={expandedSessionId===session.id}
-                              onClick={()=>setExpandedSessionId(current=>current===session.id?null:session.id)}
-                            >
-                              <i className="fa-solid fa-pen" aria-hidden="true"/>
-                            </button>
-                          ) : null}
+                          <span className="home-calendar__event-title-main">
+                            <span className="home-calendar__event-name">{session.class_name}</span>
+                            {session.status !== "completed" ? (
+                              <button
+                                type="button"
+                                className="home-calendar__event-edit"
+                                aria-label={"Editar encontro de " + session.class_name}
+                                aria-expanded={expandedSessionId===session.id}
+                                onClick={()=>setExpandedSessionId(current=>current===session.id?null:session.id)}
+                              >
+                                <i className="fa-solid fa-pen" aria-hidden="true"/>
+                              </button>
+                            ) : null}
+                          </span>
+                          <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
                         </span>
-                        <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
                         {session.meet_url && session.status === "scheduled" ? (
-                          <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Entrar na aula de " + session.class_name}>
+                          <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noopener noreferrer" aria-label={"Entrar no encontro de " + session.class_name}>
                             <i className="fa-solid fa-video" aria-hidden="true"/><span>Entrar</span>
                           </a>
                         ) : <span aria-hidden="true"/>}
