@@ -146,7 +146,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do aluno").toEqual([]);
   });
 
-  test("professor envia pedido de revisão e a atividade muda para Enviadas", async ({ page }) => {
+  test("professor devolve a atividade para ajustes e aguarda o aluno", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -169,10 +169,10 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.locator("#evaluation-feedback").fill("Há um ajuste necessário. Envie a atividade novamente.");
     await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
 
-    await page.getByRole("button", { name: /Enviadas/ }).click();
+    await page.getByRole("button", { name: /Aguardando aluno/ }).click();
     const sentRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
     await expect(sentRow).toContainText(qaStudentName);
-    await expect(sentRow).toContainText("Ajustes enviados");
+    await expect(sentRow).toContainText("Aguardando aluno");
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo de correção").toEqual([]);
   });
 
