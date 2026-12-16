@@ -75,18 +75,24 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     return map;
   }, [data?.payments]);
 
-  const totals = useMemo(() => charges.reduce(
-    (result, charge) => {
-      const amount = Number(charge.amount) || 0;
-      const state = chargeState(charge, today);
-      if (state === "overdue") result.overdue += amount;
-      else if (state === "future") result.future += amount;
-      else if (state === "pending") result.open += amount;
-      else if (state === "paid") result.paid += amount;
-      return result;
-    },
-    { open: 0, future: 0, paid: 0, overdue: 0 },
-  ), [charges, today]);
+  const totals = useMemo(() => {
+    const result = charges.reduce(
+      (totalsByState, charge) => {
+        const amount = Number(charge.amount) || 0;
+        const state = chargeState(charge, today);
+        if (state === "overdue") totalsByState.overdue += amount;
+        else if (state === "future") totalsByState.future += amount;
+        else if (state === "pending") totalsByState.open += amount;
+        else if (state === "paid") totalsByState.paid += amount;
+        return totalsByState;
+      },
+      { open: 0, future: 0, paid: 0, overdue: 0 },
+    );
+    for (const schedule of data?.schedules ?? []) {
+      result.future += (Number(schedule.amount) || 0) * getUpcomingBillingDates(schedule, 12).length;
+    }
+    return result;
+  }, [charges, today, data?.schedules]);
 
   const paymentSettings = data?.paymentSettings;
   const visibleCharges = useMemo(
