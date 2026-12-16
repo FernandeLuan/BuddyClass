@@ -19,22 +19,29 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   const [loadError, setLoadError] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
+  const [realtimeStatus, setRealtimeStatus] = useState("Conectando às notificações...");
+  const activeUserIdRef = useRef(userId);
   const titleId = useId();
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const loadingRequestRef = useRef<Promise<void> | null>(null);
+  const loadingRequestRef = useRef<{ userId: string; promise: Promise<void> } | null>(null);
   const unread = items.filter((item) => !item.is_read).length;
 
   async function load() {
-    if (!userId) return;
-    if (loadingRequestRef.current) return loadingRequestRef.current;
+    const requestedUserId = userId;
+    if (!requestedUserId) return;
+    const pendingRequest = loadingRequestRef.current;
+    if (pendingRequest?.userId === requestedUserId) return pendingRequest.promise;
 
     const request = (async () => {
-      setLoading(true);
-      setLoadError("");
+      if (activeUserIdRef.current === requestedUserId) {
+        setLoading(true);
+        setLoadError("");
+      }
       try {
-        const fetched = await getNotifications(userId);
+        const fetched = await getNotifications(requestedUserId);
+        if (activeUserIdRef.current !== requestedUserId) return;
         setItems((current) => {
           const byId = new Map<string, NotificationRow>(fetched.map((item) => [item.id, item] as const));
           for (const item of current) {
@@ -48,39 +55,70 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
             .slice(0, 20);
         });
       } catch {
-        setLoadError("Não foi possível carregar as notificações.");
+        if (activeUserIdRef.current === requestedUserId) {
+          setLoadError("Não foi possível carregar as notificações.");
+        }
       } finally {
-        setLoading(false);
+        if (activeUserIdRef.current === requestedUserId) setLoading(false);
       }
     })();
 
-    loadingRequestRef.current = request;
+    loadingRequestRef.current = { userId: requestedUserId, promise: request };
     try {
       await request;
     } finally {
-      if (loadingRequestRef.current === request) loadingRequestRef.current = null;
+      if (loadingRequestRef.current?.promise === request) loadingRequestRef.current = null;
     }
   }
 
   useEffect(() => {
+    activeUserIdRef.current = userId;
+    loadingRequestRef.current = null;
+    setItems([]);
+    setLoadError("");
+    setRealtimeStatus("Conectando às notificações...");
     if (!userId) return;
+
+    let active = true;
     void load();
     const unsubscribe = subscribeToNotifications(userId, (inserted) => {
+      if (!active || activeUserIdRef.current !== userId) return;
       setItems((current) => [
         inserted,
         ...current.filter((item) => item.id !== inserted.id),
-      ].slice(0, 20));
+      ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 20));
+      setLoadError("");
+    }, (status) => {
+      if (!active || activeUserIdRef.current !== userId) return;
+      if (status === "SUBSCRIBED") {
+        setRealtimeStatus("Atualizações em tempo real conectadas.");
+        void load();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        setRealtimeStatus("Conexão ao vivo instável. A lista será atualizada automaticamente.");
+        void load();
+      }
     });
     const onFocus = () => { void load(); };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
+      active = false;
+      window.clearInterval(poll);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       unsubscribe();
     };
   }, [userId]);
 
   useEffect(() => {
     if (!open) return;
+    void load();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const frame = window.requestAnimationFrame(() => closeRef.current?.focus());
@@ -195,6 +233,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
               <div>
                 <strong id={titleId}>Notificações</strong>
                 <small>{unread ? unread + " não lida(s)" : "Tudo em dia"}</small>
+                <small className="notification-realtime-status" role="status">{realtimeStatus}</small>
               </div>
               <div className="notification-popover__actions">
                 {unread > 0 ? (

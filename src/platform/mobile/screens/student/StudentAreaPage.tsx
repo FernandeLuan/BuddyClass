@@ -15,7 +15,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
+import { formatAnswerValue, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
 import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
@@ -252,12 +252,17 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         };
       });
   },[data]);
-  const publishedResponseIds=useMemo(
-    ()=>new Set((data?.evaluations??[]).map(evaluation=>evaluation.response_id)),
-    [data?.evaluations],
+  const latestResponses=useMemo(
+    ()=>getLatestActivitySubmissions(data?.responses??[]),
+    [data?.responses],
   );
-  const pendingCorrections=(data?.responses??[]).filter(response=>!publishedResponseIds.has(response.id)).length;
-  const publishedFeedback=(data?.evaluations??[]).length;
+  const latestResponseIds=useMemo(()=>new Set(latestResponses.map(response=>response.id)),[latestResponses]);
+  const publishedResponseIds=useMemo(
+    ()=>new Set((data?.evaluations??[]).filter(evaluation=>latestResponseIds.has(evaluation.response_id)).map(evaluation=>evaluation.response_id)),
+    [data?.evaluations,latestResponseIds],
+  );
+  const pendingCorrections=latestResponses.filter(response=>!publishedResponseIds.has(response.id)).length;
+  const publishedFeedback=publishedResponseIds.size;
   const firstName=fullName.trim().split(/\s+/)[0]||"Aluno";
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
@@ -271,6 +276,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(now.getFullYear(),now.getMonth(),1);
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
+  const [expandedUpcomingClassIds,setExpandedUpcomingClassIds]=useState<string[]>([]);
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const {
     data:calendarSessions=[],
@@ -283,6 +289,13 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   );
 
   const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
+  const [showAllSessions,setShowAllSessions]=useState(false);
+  const visibleSessions=showAllSessions?selectedSessions:selectedSessions.slice(0,1);
+
+  useEffect(()=>{
+    setShowAllSessions(false);
+    if(section!=="Turma")setExpandedUpcomingClassIds([]);
+  },[selectedDate,section]);
   const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString("pt-BR",{
     weekday:"long",day:"numeric",month:"long",
   });
@@ -402,8 +415,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p>:
                   calendarLoading ? <p className="home-calendar__empty">Carregando aulas...</p>:
                   selectedSessions.length ? (
+                    <div className="home-calendar__events-wrap">
                     <div className="home-calendar__events">
-                      {selectedSessions.map(session=>(
+                      {visibleSessions.map(session=>(
                         <article className="home-calendar__event-card" key={session.id}>
                           <div className="home-calendar__event">
                             <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
@@ -421,6 +435,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           {session.status==="completed" ? <small className="home-calendar__completed">Aula concluída</small>:null}
                         </article>
                       ))}
+                    </div>
+                    {selectedSessions.length>1?(
+                      <button type="button" className="home-calendar__show-more"
+                        aria-expanded={showAllSessions}
+                        onClick={()=>setShowAllSessions(current=>!current)}>
+                        {showAllSessions?"Ver menos":"Ver mais ("+(selectedSessions.length-1)+")"}
+                        <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                      </button>
+                    ):null}
                     </div>
                   ) : (
                     <p className="home-calendar__empty">Nenhuma aula programada para este dia.</p>
@@ -441,7 +464,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
           ) : (
             <div className="student-class-area__list">
-              {data.classes.map(classRow=>(
+              {data.classes.map(classRow=>{
+                const showAllUpcoming=expandedUpcomingClassIds.includes(classRow.class_id);
+                const visibleUpcomingSessions=showAllUpcoming
+                  ? classRow.upcoming_sessions
+                  : classRow.upcoming_sessions.slice(0,1);
+                return (
                 <article className="student-class-card" key={classRow.class_id}>
                   <header className="student-class-card__header">
                     <span className="student-class-card__icon" aria-hidden="true"><i className="fa-solid fa-chalkboard-user"/></span>
@@ -475,7 +503,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     </div>
                     {classRow.upcoming_sessions.length ? (
                       <div className="student-class-sessions">
-                        {classRow.upcoming_sessions.map(session=>(
+                        {visibleUpcomingSessions.map(session=>(
                           <article className="student-class-session" key={session.id}>
                             <span className="student-class-session__date">
                               <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{day:"2-digit"})}</strong>
@@ -494,7 +522,20 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         ))}
                       </div>
                     ) : <p className="student-class-card__empty">Ainda não há encontros futuros agendados.</p>}
-                    {classRow.meet_url ? <a className="student-class-card__meet-link" href={classRow.meet_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-video" aria-hidden="true"/> Abrir sala da turma</a> : null}
+                    {classRow.upcoming_sessions.length>1 ? (
+                      <button type="button" className="home-calendar__show-more"
+                        aria-expanded={showAllUpcoming}
+                        onClick={()=>setExpandedUpcomingClassIds(current=>
+                          showAllUpcoming
+                            ? current.filter(id=>id!==classRow.class_id)
+                            : [...current,classRow.class_id]
+                        )}>
+                        {showAllUpcoming
+                          ? "Ver menos"
+                          : "Ver mais ("+(classRow.upcoming_sessions.length-1)+")"}
+                        <i className={"fa-solid "+(showAllUpcoming?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                      </button>
+                    ) : null}
                   </section>
                   <section className="student-class-card__section student-class-material">
                     <div className="student-class-card__section-title">
@@ -518,7 +559,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     </Button>
                   </footer>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

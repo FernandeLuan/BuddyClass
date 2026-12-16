@@ -9,6 +9,8 @@ import {
   relationOne,
   toggleEvaluationResult,
   answerValuesMatch,
+  getLatestActivitySubmissions,
+  getActivitySubmissionWorkflowState,
 } from "../src/features/shared/domain.ts";
 import { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "../src/features/finance/billingForecast.ts";
 
@@ -186,4 +188,50 @@ test("billing forecast deduplication keeps same-date installments from different
   assert.deepEqual(forecasts.map((item) => [item.schedule_id, item.due_date]), [
     ["schedule-2", "2027-01-15"],
   ]);
+});
+
+test("activity submission queue keeps only the newest attempt per student and activity", () => {
+  const oldAttempt = {
+    id: "response-old",
+    activity_id: "activity-1",
+    enrollment_id: "enrollment-1",
+    attempt_number: 1,
+    submitted_at: "2026-12-10T10:00:00Z",
+    evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "needs_revision" }],
+  };
+  const newestAttempt = {
+    ...oldAttempt,
+    id: "response-new",
+    attempt_number: 2,
+    submitted_at: "2026-12-11T10:00:00Z",
+    evaluation_attempts: [],
+  };
+  const otherStudent = {
+    ...oldAttempt,
+    id: "response-other-student",
+    enrollment_id: "enrollment-2",
+    submitted_at: "2026-12-09T10:00:00Z",
+  };
+  assert.deepEqual(
+    getLatestActivitySubmissions([oldAttempt, newestAttempt, otherStudent]).map((row) => row.id),
+    ["response-new", "response-other-student"],
+  );
+});
+
+test("activity submission workflow separates pending, sent for revision, and completed", () => {
+  const base = {
+    activity_id: "activity-1",
+    enrollment_id: "enrollment-1",
+    attempt_number: 1,
+    submitted_at: "2026-12-10T10:00:00Z",
+  };
+  assert.equal(getActivitySubmissionWorkflowState({ ...base, evaluation_attempts: [] }), "pending");
+  assert.equal(getActivitySubmissionWorkflowState({
+    ...base,
+    evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "needs_revision" }],
+  }), "sent");
+  assert.equal(getActivitySubmissionWorkflowState({
+    ...base,
+    evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "correct" }],
+  }), "completed");
 });

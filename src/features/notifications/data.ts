@@ -31,7 +31,11 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
   if (error) throw error;
 }
 
-export function subscribeToNotifications(userId: string, onInsert: (notification: NotificationRow) => void): () => void {
+export function subscribeToNotifications(
+  userId: string,
+  onInsert: (notification: NotificationRow) => void,
+  onStatus?: (status: string) => void,
+): () => void {
   if (!supabase || !userId) return () => undefined;
   const client = supabase;
   const channel = client.channel("notifications:" + userId)
@@ -42,6 +46,6 @@ export function subscribeToNotifications(userId: string, onInsert: (notification
       const inserted = payload.new as NotificationRow;
       if (inserted?.id) onInsert(inserted);
     })
-    .subscribe();
+    .subscribe((status) => onStatus?.(String(status)));
   return () => { void client.removeChannel(channel); };
 }

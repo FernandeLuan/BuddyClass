@@ -56,9 +56,11 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.getByRole("button", { name: new RegExp("Abrir detalhes de " + qaStudentName) }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("button", { name: "Inativar acesso" })).toBeVisible();
-    await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await page.getByRole("button", { name: "Fechar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
+    await expect(page.locator(".finance-overview .metric-card")).toHaveCount(3);
+    await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
     await expect(page.getByText(qaStudentName, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: /Abrir cobrança de QA Aluno/ }).click();
@@ -111,6 +113,10 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await signIn(page, studentEmail, studentPassword);
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
+    await page.getByRole("button", { name: "Financeiro", exact: true }).click();
+    await expect(page.locator(".finance-overview .overview-stat")).toHaveCount(3);
+    await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/Registrada em/)).toHaveCount(0);
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
@@ -146,7 +152,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do aluno").toEqual([]);
   });
 
-  test("professor corrige e publica a resposta enviada pelo aluno QA", async ({ page }) => {
+  test("professor devolve a atividade para ajustes e aguarda o aluno", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
@@ -158,9 +164,56 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     const responseRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
     await expect(responseRow).toContainText(qaStudentName);
+    await expect(responseRow).toContainText("Tentativa 1");
     await responseRow.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByText("My name is QA Student and I enjoy learning English.", { exact: true })).toBeVisible();
+
+    const questionControls = page.locator(".activity-item-evaluation-controls").first();
+    await questionControls.getByRole("button", { name: "Precisa revisar", exact: true }).click();
+    await page.getByLabel("Comentário desta questão").fill("Revise a frase e envie uma nova tentativa.");
+    await page.locator("#evaluation-feedback").fill("Há um ajuste necessário. Envie a atividade novamente.");
+    await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
+
+    await page.getByRole("button", { name: /Enviadas/ }).click();
+    const sentRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
+    await expect(sentRow).toContainText(qaStudentName);
+    await expect(sentRow).toContainText("Aguardando aluno");
+    expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo de correção").toEqual([]);
+  });
+
+  test("aluno recebe o pedido de revisão e envia uma nova tentativa", async ({ page }) => {
+    await signIn(page, studentEmail, studentPassword);
+    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Atividades", exact: true }).click();
+    const releasedUnit = page.locator("details.student-activity-item");
+    await expect(releasedUnit).toHaveCount(1);
+    await expect(releasedUnit.locator("summary")).toContainText("Precisa revisar");
+
+    await releasedUnit.locator("summary").click();
+    await expect(page.getByText("Há um ajuste necessário. Envie a atividade novamente.")).toBeVisible();
+    await expect(page.getByText("Revise a frase e envie uma nova tentativa.")).toBeVisible();
+    const answerField = page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ });
+    await answerField.fill("My name is QA Student. I enjoy learning English.");
+    await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
+    await expect(page.getByText("Sua resposta foi enviada. O professor ainda está corrigindo.")).toBeVisible();
+    await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
+  });
+
+  test("professor conclui a atividade após o reenvio do aluno", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
+
+    await signIn(page, adminEmail, adminPassword);
+    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await page.getByRole("button", { name: "Mais", exact: true }).click();
+    await page.getByRole("button", { name: /Respostas dos alunos/ }).click();
+
+    const responseRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
+    await expect(responseRow).toContainText("Tentativa 2");
+    await responseRow.click();
+    await expect(page.getByText("My name is QA Student. I enjoy learning English.", { exact: true })).toBeVisible();
 
     const questionControls = page.locator(".activity-item-evaluation-controls").first();
     await questionControls.getByRole("button", { name: "Correto", exact: true }).click();
@@ -168,14 +221,14 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.locator("#evaluation-feedback").fill("Devolutiva publicada pelo fluxo automatizado de QA.");
     await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
 
-    await page.getByRole("button", { name: /Enviadas/ }).click();
-    const reviewedRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
-    await expect(reviewedRow).toContainText(qaStudentName);
-    await expect(reviewedRow).toContainText("Enviada");
-    expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo de correção").toEqual([]);
+    await page.getByRole("button", { name: /Concluídas/ }).click();
+    const completedRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
+    await expect(completedRow).toContainText(qaStudentName);
+    await expect(completedRow).toContainText("Concluída");
+    expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo de conclusão").toEqual([]);
   });
 
-  test("aluno recebe e visualiza a devolutiva do professor QA", async ({ page }) => {
+  test("aluno visualiza a devolutiva final da atividade concluída", async ({ page }) => {
     await signIn(page, studentEmail, studentPassword);
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
