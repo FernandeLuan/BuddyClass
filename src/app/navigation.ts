@@ -49,6 +49,13 @@ export const moreNavigation: NavigationItem[] = [
     eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
     description: "Selecione e libere cada atividade individualmente para cada turma.",
   },
+  {
+    page: "Sistema",
+    label: "Sistema",
+    icon: "fa-laptop-code",
+    eyebrow: "VERSÃO E ATUALIZAÇÕES",
+    description: "Consulte a versão instalada, o último commit e atualizações disponíveis.",
+  },
 ];
 
 type ViewTransitionDocument = Document & {
