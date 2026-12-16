@@ -63,24 +63,6 @@
 .mobile-bottom-nav__item--signout { color:#bd5962; }
 .mobile-bottom-nav__item--signout:hover { background:#fff2f2; color:#ae3f4b; }
 
-/* Instagram-like compact dock: contracts while scrolling down and expands on scroll-up. */
-.mobile-bottom-nav.is-compact {
-  width: min(calc(100% - 56px), 540px);
-  min-height: 56px;
-  padding: 4px;
-  border-radius: 18px;
-  transform: translateY(2px) scale(.98);
-  box-shadow: 0 7px 20px rgba(22,55,86,.15);
-}
-.mobile-bottom-nav.is-compact .mobile-bottom-nav__item {
-  min-height: 44px;
-  gap: 2px;
-  border-radius: 12px;
-  padding: 3px 1px;
-  font-size: 8px;
-}
-.mobile-bottom-nav.is-compact .mobile-bottom-nav__item i { font-size: 14px; }
-
 /* Mobile login: compact single-column composition and iOS safe areas. */
 .auth-screen--mobile { min-height: 100svh; display: grid; place-items: center; padding: max(18px,env(safe-area-inset-top)) 13px max(18px,env(safe-area-inset-bottom)); }
 .auth-experience--mobile { width: min(100%, 470px); display: block; margin: 0 auto; }
