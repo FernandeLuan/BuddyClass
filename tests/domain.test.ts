@@ -10,7 +10,7 @@ import {
   toggleEvaluationResult,
   answerValuesMatch,
 } from "../src/features/shared/domain.ts";
-import { getUpcomingBillingDates } from "../src/features/finance/data.ts";
+import { getUpcomingBillingDates } from "../src/features/finance/billingForecast.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
   assert.deepEqual(relationOne({ id: "a" }), { id: "a" });
