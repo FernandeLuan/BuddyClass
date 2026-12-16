@@ -371,11 +371,10 @@ async function cleanup() {
   if (classRow) await removeRows("classes", { id: classRow.id });
   if (courseRow) await removeRows("courses", { id: courseRow.id });
 
-  for (const userId of [studentId, adminId].filter(Boolean)) {
-    const { error } = await client.auth.admin.deleteUser(userId);
-    check(error, "Excluir conta QA " + userId);
-  }
-
+  // Keep dedicated QA Auth identities. They may still be referenced by
+  // historical or manually-created enrollments outside the QA fixture class.
+  // Deleting the Auth user can break those foreign keys and must never be used
+  // as a cleanup strategy for test data.
   console.log(JSON.stringify({
     cleaned: true,
     accounts: [ADMIN_EMAIL, STUDENT_EMAIL],
