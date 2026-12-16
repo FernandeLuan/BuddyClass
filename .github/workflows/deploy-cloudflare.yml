@@ -126,6 +126,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://nbtyuqpuwxlqzjmemgcf.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_WEB_PUSH_PUBLIC_KEY: ${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_APP_VERSION: ${{ needs.gate.outputs.commit_sha }}
 
