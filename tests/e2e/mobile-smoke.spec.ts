@@ -29,7 +29,20 @@ async function signIn(page: Page, email: string, password: string | undefined) {
 test.describe("Homologação mobile do Buddy Class", () => {
   test("cadastro explica conflito de conta Google e permite vinculá-la após confirmação", async ({ page }) => {
     let invitationAttempts = 0;
-    await page.route("**/functions/v1/invite-student", async (route) => {
+    await page.route("**/functions/v1/invite-student*", async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        const origin = route.request().headers().origin ?? "*";
+        await route.fulfill({
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+            "Vary": "Origin",
+          },
+        });
+        return;
+      }
       invitationAttempts += 1;
       const payload = route.request().postDataJSON() as { link_existing_account?: boolean };
       if (invitationAttempts === 1) {
