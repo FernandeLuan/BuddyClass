@@ -17,7 +17,7 @@
     "audit:architecture": "node scripts/validate-architecture.mjs"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.57.0",
+    "@supabase/supabase-js": "^2.105.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "@sentry/react": "^10.78.0"

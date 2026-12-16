@@ -9,6 +9,14 @@ import "./platform/mobile/styles/index.css";
 
 initializeErrorMonitoring();
 
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {
+      // Push and offline enhancements remain optional; app navigation still works without a worker.
+    });
+  }, { once: true });
+}
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppErrorBoundary>

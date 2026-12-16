@@ -16,8 +16,9 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
+import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 
-type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null};
+type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
@@ -202,7 +203,7 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
   </details>;
 }
 
-export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId}:StudentHomePageProps){
+export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
     "student:learning:"+userId,
     ()=>getStudentLearningData(userId),
@@ -427,7 +428,104 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               </div>
             </div>
           </section>
+          <PasskeyManager />
         </>
+      ) : section==="Turma" ? (
+        <section className="student-class-area">
+          <header className="student-class-area__heading">
+            <span className="section-heading__eyebrow">SUA TURMA</span>
+            <h1>Turma</h1>
+            <p>Veja quem estuda com você, seus próximos encontros e o material de apoio da aula.</p>
+          </header>
+          {isLoading ? <ListSkeleton rows={3}/> : error ? (
+            <p className="inline-error" role="alert">{describeSupabaseError("Turmas",error)}</p>
+          ) : !data?.classes.length ? (
+            <div className="student-empty-panel">
+              <EmptyState icon="fa-chalkboard-user" title="Você ainda não está vinculado a uma turma" description="Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui."/>
+            </div>
+          ) : (
+            <div className="student-class-area__list">
+              {data.classes.map(classRow=>(
+                <article className="student-class-card" key={classRow.class_id}>
+                  <header className="student-class-card__header">
+                    <span className="student-class-card__icon" aria-hidden="true"><i className="fa-solid fa-chalkboard-user"/></span>
+                    <div>
+                      <h2>{classRow.class_name}</h2>
+                      <p>{classRow.class_description||"Sua turma de inglês no Buddy Class."}</p>
+                    </div>
+                    <span className="status-pill status-pill--active">Ativa</span>
+                  </header>
+                  <section className="student-class-card__section">
+                    <div className="student-class-card__section-title">
+                      <strong>Alunos da turma</strong>
+                      <span>{classRow.classmates.length} participante(s)</span>
+                    </div>
+                    {classRow.classmates.length ? (
+                      <div className="student-classmates">
+                        {classRow.classmates.map((student,index)=>(
+                          <div className="student-classmate" key={student.full_name+"-"+index}>
+                            <span className="student-classmate__avatar" aria-hidden="true">{student.full_name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"A"}</span>
+                            <strong>{student.full_name}</strong>
+                            {student.is_self?<small>Você</small>:null}
+                          </div>
+                        ))}
+                      </div>
+                    ) : <p className="student-class-card__empty">Nenhum aluno listado.</p>}
+                  </section>
+                  <section className="student-class-card__section">
+                    <div className="student-class-card__section-title">
+                      <strong>Próximos encontros</strong>
+                      <span>{classRow.upcoming_sessions.length}</span>
+                    </div>
+                    {classRow.upcoming_sessions.length ? (
+                      <div className="student-class-sessions">
+                        {classRow.upcoming_sessions.map(session=>(
+                          <article className="student-class-session" key={session.id}>
+                            <span className="student-class-session__date">
+                              <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{day:"2-digit"})}</strong>
+                              <small>{new Date(session.starts_at).toLocaleDateString("pt-BR",{month:"short"})}</small>
+                            </span>
+                            <div className="student-class-session__copy">
+                              <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{weekday:"long"})}</strong>
+                              <small>{new Date(session.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {session.duration_minutes} min</small>
+                            </div>
+                            {session.meet_url ? (
+                              <a className="student-class-session__join" href={session.meet_url} target="_blank" rel="noopener noreferrer" aria-label={"Entrar no encontro de "+classRow.class_name}>
+                                <i className="fa-solid fa-video" aria-hidden="true"/> Entrar
+                              </a>
+                            ) : <span className="student-class-session__no-link">Sem link</span>}
+                          </article>
+                        ))}
+                      </div>
+                    ) : <p className="student-class-card__empty">Ainda não há encontros futuros agendados.</p>}
+                    {classRow.meet_url ? <a className="student-class-card__meet-link" href={classRow.meet_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-video" aria-hidden="true"/> Abrir sala da turma</a> : null}
+                  </section>
+                  <section className="student-class-card__section student-class-material">
+                    <div className="student-class-card__section-title">
+                      <strong>Conteúdo auxiliar da aula</strong>
+                      <i className="fa-solid fa-book-open" aria-hidden="true"/>
+                    </div>
+                    {classRow.auxiliary_content_url ? (
+                      <div className="student-class-material__link">
+                        <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
+                        <div>
+                          <strong>{classRow.auxiliary_content_title||"Material de apoio"}</strong>
+                          <small>Conteúdo disponibilizado pelo professor</small>
+                        </div>
+                        <a href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">Acessar <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a>
+                      </div>
+                    ) : <p className="student-class-card__empty">O professor ainda não disponibilizou um link de apoio para esta turma.</p>}
+                  </section>
+                  <footer className="student-class-card__footer">
+                    <Button type="button" onClick={()=>onNavigate("Atividades")}>
+                      <i className="fa-solid fa-list-check" aria-hidden="true"/> Ver atividades da turma
+                    </Button>
+                  </footer>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:

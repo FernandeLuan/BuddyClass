@@ -1,3 +1,16 @@
+export type TeacherEvaluationState = {
+  evaluator: string;
+  published_at?: string | null;
+};
+
+export function hasPublishedTeacherEvaluation(
+  evaluations: readonly TeacherEvaluationState[] | null | undefined,
+): boolean {
+  return Boolean(evaluations?.some(
+    (evaluation) => evaluation.evaluator === "teacher" && Boolean(evaluation.published_at),
+  ));
+}
+
 export type Relation<T> = T | T[] | null | undefined;
 
 export function relationOne<T>(value: Relation<T>): T | undefined {

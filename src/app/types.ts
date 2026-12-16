@@ -1,4 +1,4 @@
-export type StudentPage = "Início" | "Atividades" | "Financeiro";
+export type StudentPage = "Início" | "Turma" | "Atividades" | "Financeiro";
 
 export type AdminPage =
   | "Início"

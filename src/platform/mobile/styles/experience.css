@@ -341,3 +341,78 @@
 ::view-transition-new(buddy-mobile-navigation) {
   animation: none;
 }
+
+
+/* Student class hub: roster, upcoming lessons and auxiliary material. */
+.student-class-area { display:grid; gap:16px; }
+.student-class-area__heading { display:grid; gap:6px; }
+.student-class-area__heading h1 { margin:0; color:var(--ink); font-size:clamp(1.65rem,6vw,2rem); letter-spacing:-.035em; }
+.student-class-area__heading p { margin:0; color:var(--ink-soft); line-height:1.55; }
+.student-class-area__list { display:grid; gap:14px; }
+.student-class-card { display:grid; gap:15px; padding:16px; border:1px solid var(--line); border-radius:22px; background:var(--surface); box-shadow:var(--shadow-card,0 8px 26px rgba(34,67,96,.06)); }
+.student-class-card__header { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+.student-class-card__icon { display:grid; flex:0 0 46px; width:46px; height:46px; place-items:center; border-radius:15px; color:var(--primary); background:var(--primary-soft); font-size:20px; }
+.student-class-card__header > div { flex:1; min-width:0; }
+.student-class-card__header h2 { margin:0 0 4px; color:var(--ink); font-size:17px; }
+.student-class-card__header p { margin:0; color:var(--ink-soft); font-size:12px; line-height:1.45; }
+.student-class-card__section { display:grid; gap:10px; padding-top:13px; border-top:1px solid var(--line); }
+.student-class-card__section-title { display:flex; align-items:center; justify-content:space-between; gap:8px; color:var(--ink); font-size:13px; }
+.student-class-card__section-title span { color:var(--ink-soft); font-size:11px; }
+.student-classmates { display:grid; gap:8px; }
+.student-classmate { display:flex; align-items:center; gap:9px; min-height:42px; color:var(--ink); }
+.student-classmate__avatar { display:grid; width:32px; height:32px; flex:0 0 32px; place-items:center; border-radius:50%; background:#e7f2fc; color:#2f6f9e; font-weight:800; }
+.student-classmate strong { flex:1; min-width:0; font-size:12px; }
+.student-classmate small { color:var(--primary); font-size:10px; font-weight:800; }
+.student-class-sessions { display:grid; gap:8px; }
+.student-class-session { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--line); border-radius:14px; background:var(--surface-muted,#f8fbfe); }
+.student-class-session__date { display:grid; width:42px; flex:0 0 42px; place-items:center; padding:5px 0; border-radius:10px; background:#e7f2fc; color:#2f6f9e; }
+.student-class-session__date strong { font-size:16px; line-height:1.1; }
+.student-class-session__date small { font-size:9px; text-transform:uppercase; }
+.student-class-session__copy { display:grid; flex:1; min-width:0; gap:3px; }
+.student-class-session__copy strong { color:var(--ink); font-size:12px; text-transform:capitalize; }
+.student-class-session__copy small { color:var(--ink-soft); font-size:11px; }
+.student-class-session__join { display:flex; align-items:center; gap:5px; padding:9px 11px; border-radius:11px; color:#fff; background:var(--primary); font-size:11px; font-weight:800; text-decoration:none; }
+.student-class-session__no-link { color:var(--ink-soft); font-size:10px; text-align:right; }
+.student-class-card__meet-link { display:inline-flex; align-items:center; gap:8px; color:var(--primary); font-size:12px; font-weight:800; text-decoration:none; }
+.student-class-card__empty { margin:0; color:var(--ink-soft); font-size:12px; line-height:1.5; }
+.student-class-material__link { display:flex; align-items:center; gap:10px; padding:12px; border:1px solid #dce8f1; border-radius:14px; background:#f6faff; }
+.student-class-material__icon { display:grid; flex:0 0 38px; width:38px; height:38px; place-items:center; border-radius:11px; background:#e2eef8; color:#326f9e; }
+.student-class-material__link > div { display:grid; flex:1; min-width:0; gap:3px; }
+.student-class-material__link strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+.student-class-material__link small { color:var(--ink-soft); font-size:10px; }
+.student-class-material__link a { display:inline-flex; align-items:center; gap:5px; color:var(--primary); font-size:11px; font-weight:800; text-decoration:none; }
+.student-class-card__footer { padding-top:2px; }
+.student-class-card__footer .ui-button { width:100%; min-height:48px; justify-content:center; }
+@media (max-width:380px) {
+  .student-class-card__header { flex-wrap:wrap; }
+  .student-class-session { gap:7px; padding:8px; }
+  .student-class-session__join { padding:8px; }
+  .student-class-material__link { flex-wrap:wrap; }
+  .student-class-material__link a { margin-left:48px; }
+}
+
+
+/* Passkey settings explain device-local biometric protection and offer clear actions. */
+.passkey-manager { display:grid; gap:12px; padding:18px; border:1px solid var(--line); border-radius:20px; background:var(--surface); }
+.passkey-manager__heading { display:flex; align-items:flex-start; gap:12px; }
+.passkey-manager__icon { display:grid; width:44px; height:44px; flex:0 0 44px; place-items:center; border-radius:14px; background:#e7f2fc; color:#2f6f9e; font-size:19px; }
+.passkey-manager__heading h2 { margin:0 0 4px; color:var(--ink); font-size:15px; }
+.passkey-manager__heading p,.passkey-manager__privacy { margin:0; color:var(--ink-soft); font-size:12px; line-height:1.5; }
+.passkey-manager__privacy { padding:10px 12px; border-radius:12px; background:#f4f8fc; }
+.passkey-manager__status { margin:0; color:var(--ink-soft); font-size:12px; }
+.passkey-manager__notice { margin:0; color:#23845d; font-size:12px; font-weight:700; }
+.passkey-manager__list { display:grid; gap:8px; }
+.passkey-manager__item { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--line); border-radius:12px; }
+.passkey-manager__item > span { color:var(--primary); }
+.passkey-manager__item > div { display:grid; flex:1; min-width:0; gap:3px; }
+.passkey-manager__item strong { color:var(--ink); font-size:12px; }
+.passkey-manager__item small { color:var(--ink-soft); font-size:10px; }
+.passkey-manager__item button { width:38px; height:38px; border:0; border-radius:10px; color:#b34e59; background:#fff1f2; }
+.passkey-manager__action { width:100%; justify-content:center; }
+.auth-provider--passkey > i { font-size:18px; color:#2f6f9e; }
+
+
+.notification-push-settings { display:grid; gap:7px; padding:13px; border:1px solid var(--line); border-radius:14px; background:#f7fbff; }
+.notification-push-settings strong { color:var(--ink); font-size:12px; }
+.notification-push-settings p { margin:0; color:var(--ink-soft); font-size:11px; line-height:1.45; }
+.notification-push-settings small { color:var(--primary); font-size:10px; line-height:1.4; }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { enableDevicePushNotifications } from "../../features/notifications/push";
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -16,6 +17,8 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushStatus, setPushStatus] = useState("");
   const titleId = useId();
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -150,6 +153,20 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
     }
   }
 
+  async function activateDevicePush() {
+    if (pushBusy) return;
+    setPushBusy(true);
+    setPushStatus("");
+    try {
+      await enableDevicePushNotifications(userId);
+      setPushStatus("Notificações do dispositivo ativadas. Este aparelho poderá receber alertas mesmo com o Buddy Class fechado.");
+    } catch (cause) {
+      setPushStatus(cause instanceof Error ? cause.message : "Não foi possível ativar as notificações neste aparelho.");
+    } finally {
+      setPushBusy(false);
+    }
+  }
+
   function closePanel() {
     setOpen(false);
     window.requestAnimationFrame(() => triggerRef.current?.focus());
@@ -212,6 +229,14 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
                     ))}
                   </div>
                 )}
+            </div>
+            <div className="notification-push-settings">
+              <strong>Notificações fora do aplicativo</strong>
+              <p>Permita que este aparelho receba avisos do Buddy Class mesmo quando o app estiver fechado.</p>
+              <button type="button" className="notification-refresh" onClick={() => void activateDevicePush()} disabled={pushBusy}>
+                {pushBusy ? "Ativando..." : "Ativar neste aparelho"}
+              </button>
+              {pushStatus ? <small role="status">{pushStatus}</small> : null}
             </div>
             <button type="button" className="notification-refresh" onClick={() => void load()} disabled={loading}>
               {loading ? "Atualizando..." : "Atualizar notificações"}
