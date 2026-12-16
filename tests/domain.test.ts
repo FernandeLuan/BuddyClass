@@ -10,7 +10,7 @@ import {
   toggleEvaluationResult,
   answerValuesMatch,
 } from "../src/features/shared/domain.ts";
-import { getUpcomingBillingDates } from "../src/features/finance/billingForecast.ts";
+import { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "../src/features/finance/billingForecast.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
   assert.deepEqual(relationOne({ id: "a" }), { id: "a" });
@@ -143,4 +143,47 @@ test("custom billing forecast uses the configured interval and returns up to twe
   });
   assert.equal(dates.length, 12);
   assert.deepEqual(dates.slice(0, 4), ["2026-12-16", "2026-12-26", "2027-01-05", "2027-01-15"]);
+});
+
+test("unmaterialized billing forecasts exclude installments that already have a real charge", () => {
+  const schedule = {
+    id: "schedule-1",
+    amount: 200,
+    currency: "BRL",
+    frequency: "monthly" as const,
+    custom_interval_days: null,
+    next_due_date: "2027-01-15",
+    billing_day: 15,
+  };
+  const forecasts = getUnmaterializedBillingForecasts(
+    [schedule],
+    [
+      { schedule_id: "schedule-1", due_date: "2027-01-15" },
+      { schedule_id: null, due_date: "2027-02-01" },
+    ],
+    3,
+  );
+  assert.deepEqual(forecasts.map((item) => item.due_date), ["2027-02-15", "2027-03-15"]);
+  assert.equal(forecasts.reduce((sum, item) => sum + item.amount, 0), 400);
+});
+
+test("billing forecast deduplication keeps same-date installments from different schedules", () => {
+  const first = {
+    id: "schedule-1",
+    amount: 200,
+    currency: "BRL",
+    frequency: "monthly" as const,
+    custom_interval_days: null,
+    next_due_date: "2027-01-15",
+    billing_day: 15,
+  };
+  const second = { ...first, id: "schedule-2", amount: 150 };
+  const forecasts = getUnmaterializedBillingForecasts(
+    [first, second],
+    [{ schedule_id: "schedule-1", due_date: "2027-01-15" }],
+    1,
+  );
+  assert.deepEqual(forecasts.map((item) => [item.schedule_id, item.due_date]), [
+    ["schedule-2", "2027-01-15"],
+  ]);
 });

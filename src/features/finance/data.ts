@@ -1,7 +1,7 @@
 import { supabase } from "../../lib/supabase";
 import type { BillingScheduleForecast } from "./billingForecast";
-export { getUpcomingBillingDates } from "./billingForecast";
-export type { BillingScheduleForecast } from "./billingForecast";
+export { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "./billingForecast";
+export type { BillingForecastOccurrence, BillingScheduleForecast } from "./billingForecast";
 
 export type ChargeStatus = "pending" | "paid" | "canceled";
 export type Charge = {
@@ -178,6 +178,7 @@ export async function cancelChargeRecord(chargeId: string): Promise<void> {
 export type StudentChargeStatus = "pending" | "paid" | "canceled";
 export type StudentCharge = {
   id: string;
+  schedule_id: string | null;
   amount: number;
   currency: string;
   due_date: string;
@@ -235,7 +236,7 @@ export async function getStudentFinanceData(studentId: string): Promise<StudentF
       .eq("active", true)
       .order("next_due_date", { ascending: true }),
     client.from("charges")
-      .select("id,amount,currency,due_date,status,created_at")
+      .select("id,schedule_id,amount,currency,due_date,status,created_at")
       .eq("student_id", studentId)
       .order("due_date", { ascending: false }),
     client.from("payment_settings")
