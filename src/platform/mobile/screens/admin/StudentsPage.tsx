@@ -10,7 +10,7 @@ import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentDirectory, inviteStudent, updateStudentAccountStatus, updateStudentDetails, type StudentDirectoryData } from "../../../../features/students/data";
+import { getStudentDirectory, inviteStudent, InviteStudentError, updateStudentAccountStatus, updateStudentDetails, type StudentDirectoryData } from "../../../../features/students/data";
 import { filterStudentDirectory } from "../../../../features/shared/domain";
 
 export function StudentsPage() {
@@ -32,6 +32,8 @@ export function StudentsPage() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState("");
+  const [canLinkExistingAccount, setCanLinkExistingAccount] = useState(false);
   const [updatingStudentId, setUpdatingStudentId] = useState<string | null>(null);
   const [selectedStudent, setSelectedStudent] = useState<StudentRow | null>(null);
   const [editingStudent, setEditingStudent] = useState(false);
@@ -64,34 +66,57 @@ export function StudentsPage() {
     setEmail("");
     setPhone("");
     setClassId("");
+    setCreateError("");
+    setCanLinkExistingAccount(false);
     setCreateOpen(true);
   }
 
-  async function createStudent(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submitStudent(linkExistingAccount: boolean) {
     if (saving) return;
     setSaving(true);
+    setCreateError("");
+    setCanLinkExistingAccount(false);
     try {
       const result = await inviteStudent({
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim() || null,
         classId: classId || null,
+        linkExistingAccount,
       });
       setCreateOpen(false);
       setFullName("");
       setEmail("");
       setPhone("");
       setClassId("");
+      setCreateError("");
+      setCanLinkExistingAccount(false);
       invalidateCachedQueries("students:list");
       await refetch();
       const warnings = Array.isArray(result?.warnings) ? result.warnings.filter(Boolean).join(" ") : "";
       notify((result?.message ?? "Convite enviado e aluno cadastrado.") + (warnings ? " Atenção: " + warnings : ""), warnings ? "warning" : "success");
     } catch (cause) {
-      notify(describeSupabaseError("Cadastro do aluno", cause), "error");
+      const message = cause instanceof Error
+        ? cause.message
+        : describeSupabaseError("Cadastro do aluno", cause);
+      const linkAvailable = cause instanceof InviteStudentError
+        && cause.code === "AUTH_USER_EXISTS_NO_PROFILE";
+      setCreateError(message);
+      setCanLinkExistingAccount(linkAvailable);
+      if (!linkAvailable) notify(message, "error");
     } finally {
       setSaving(false);
     }
+  }
+
+  function createStudent(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void submitStudent(false);
+  }
+
+  function clearCreateError() {
+    setCreateError("");
+    setCanLinkExistingAccount(false);
   }
 
   async function changeStudentStatus(row: StudentRow) {
@@ -385,20 +410,35 @@ export function StudentsPage() {
           submitLabel="Cadastrar aluno"
         >
           <FormField label="Nome completo" htmlFor="student-full-name">
-            <input id="student-full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+            <input id="student-full-name" value={fullName} onChange={(event) => { setFullName(event.target.value); clearCreateError(); }} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
           </FormField>
           <FormField label="E-mail de acesso" htmlFor="student-email">
-            <input id="student-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} maxLength={254} autoComplete="email" required placeholder="aluno@email.com"/>
+            <input id="student-email" type="email" value={email} onChange={(event) => { setEmail(event.target.value); clearCreateError(); }} maxLength={254} autoComplete="email" required placeholder="aluno@email.com"/>
           </FormField>
           <FormField label="Telefone" htmlFor="student-phone" optional>
-            <input id="student-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
+            <input id="student-phone" type="tel" value={phone} onChange={(event) => { setPhone(event.target.value); clearCreateError(); }} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
           </FormField>
           <FormField label="Vincular a uma turma" htmlFor="student-class" optional>
-            <select id="student-class" value={classId} onChange={(event) => setClassId(event.target.value)}>
+            <select id="student-class" value={classId} onChange={(event) => { setClassId(event.target.value); clearCreateError(); }}>
               <option value="">Sem turma por enquanto</option>
               {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </FormField>
+          {createError ? (
+            <div className="student-invite-error" role="alert">
+              <p className="inline-error">{createError}</p>
+              {canLinkExistingAccount ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={saving}
+                  onClick={() => void submitStudent(true)}
+                >
+                  Vincular conta existente como aluno
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
         </FormModal>
       ) : null}
     </section>
