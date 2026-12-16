@@ -536,12 +536,12 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
             </div>
             <div className="class-status-panel__actions">
               <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
-              <Button type="button" variant="secondary" onClick={()=>{
+              <Button type="button" variant="ghost" className="class-add-student-icon" onClick={()=>{
                 const current=selectedClass;
                 setSelectedClass(null);
                 openEditClass(current);
-              }}>
-                <i className="fa-solid fa-pen" aria-hidden="true"/> Alterar situação
+              }} aria-label="Editar situação da turma" title="Editar situação da turma">
+                <i className="fa-solid fa-pen" aria-hidden="true"/>
               </Button>
             </div>
           </section>
@@ -676,9 +676,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 <p className="class-detail-empty">Todos os módulos cadastrados já estão vinculados. Você pode adicionar novos módulos na área Atividades.</p>
               ) : null}
             </section>
-          </div>
-          <div className="class-detail-footer">
-            <Button type="button" variant="secondary" onClick={() => setSelectedClass(null)}>Fechar</Button>
           </div>
         </Modal>
       ) : null}
