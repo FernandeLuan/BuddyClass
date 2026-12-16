@@ -10,6 +10,7 @@ import {
   toggleEvaluationResult,
   answerValuesMatch,
 } from "../src/features/shared/domain.ts";
+import { getUpcomingBillingDates } from "../src/features/finance/data.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
   assert.deepEqual(relationOne({ id: "a" }), { id: "a" });
@@ -96,4 +97,50 @@ test("answerValuesMatch compares answer choices without case or outer-space diff
   assert.equal(answerValuesMatch("Ham and cheese", "Iced tea"), false);
   assert.equal(answerValuesMatch("", ""), false);
   assert.equal(answerValuesMatch("Food", null), false);
+});
+
+
+test("monthly billing forecast keeps the original billing day across short months", () => {
+  assert.deepEqual(
+    getUpcomingBillingDates({
+      amount: 200,
+      currency: "BRL",
+      frequency: "monthly",
+      custom_interval_days: null,
+      next_due_date: "2027-01-31",
+      billing_day: 31,
+    }, 5),
+    ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31"],
+  );
+});
+
+test("weekly and biweekly billing forecasts advance by the expected interval", () => {
+  const common = {
+    amount: 100,
+    currency: "BRL",
+    custom_interval_days: null,
+    next_due_date: "2026-12-16",
+    billing_day: 16,
+  };
+  assert.deepEqual(
+    getUpcomingBillingDates({ ...common, frequency: "weekly" }, 3),
+    ["2026-12-16", "2026-12-23", "2026-12-30"],
+  );
+  assert.deepEqual(
+    getUpcomingBillingDates({ ...common, frequency: "biweekly" }, 3),
+    ["2026-12-16", "2026-12-30", "2027-01-13"],
+  );
+});
+
+test("custom billing forecast uses the configured interval and returns up to twelve dates", () => {
+  const dates = getUpcomingBillingDates({
+    amount: 100,
+    currency: "BRL",
+    frequency: "custom",
+    custom_interval_days: 10,
+    next_due_date: "2026-12-16",
+    billing_day: 16,
+  });
+  assert.equal(dates.length, 12);
+  assert.deepEqual(dates.slice(0, 4), ["2026-12-16", "2026-12-26", "2027-01-05", "2027-01-15"]);
 });
