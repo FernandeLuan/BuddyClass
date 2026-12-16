@@ -59,6 +59,8 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Fechar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
+    await expect(page.locator(".finance-overview .metric-card")).toHaveCount(3);
+    await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
     await expect(page.getByText(qaStudentName, { exact: true })).toBeVisible();
     await page.getByRole("button", { name: /Abrir cobrança de QA Aluno/ }).click();
@@ -111,6 +113,10 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await signIn(page, studentEmail, studentPassword);
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
+    await page.getByRole("button", { name: "Financeiro", exact: true }).click();
+    await expect(page.locator(".finance-overview .overview-stat")).toHaveCount(3);
+    await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
+    await expect(page.getByText(/Registrada em/)).toHaveCount(0);
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
