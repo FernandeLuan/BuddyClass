@@ -415,7 +415,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p>:
                   calendarLoading ? <p className="home-calendar__empty">Carregando aulas...</p>:
                   selectedSessions.length ? (
-                    <>
+                    <div className="home-calendar__events-wrap">
                     <div className="home-calendar__events">
                       {visibleSessions.map(session=>(
                         <article className="home-calendar__event-card" key={session.id}>
@@ -444,7 +444,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
                       </button>
                     ):null}
-                    </>
+                    </div>
                   ) : (
                     <p className="home-calendar__empty">Nenhuma aula programada para este dia.</p>
                   )
