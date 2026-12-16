@@ -26,7 +26,6 @@ jobs:
       (
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' &&
-        github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.head_repository.full_name == github.repository
       )
     runs-on: ubuntu-latest
@@ -41,14 +40,19 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           REF: ${{ github.ref }}
           WORKFLOW_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         shell: bash
         run: |
           set -euo pipefail
 
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REF" != "refs/heads/main" ]]; then
             echo "Manual production deployment is only allowed from main."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "workflow_run" && "$WORKFLOW_CONCLUSION" != "success" ]]; then
+            echo "Source validation workflow did not succeed ($WORKFLOW_CONCLUSION); production deployment is blocked."
+            exit 1
           fi
 
           commit_sha="$WORKFLOW_SHA"
@@ -83,7 +87,8 @@ jobs:
           echo "ready=$ready" >> "$GITHUB_OUTPUT"
 
           if [[ "$ready" != "true" ]]; then
-            echo "Deployment skipped: all three required checks have not passed for this exact commit."
+            echo "Deployment blocked: all three required checks have not passed for this exact commit."
+            exit 1
           fi
 
   deploy:
