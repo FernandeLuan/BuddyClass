@@ -78,7 +78,7 @@ export function FinancePage() {
   const paymentState = (charge: Charge): ChargeState => {
     if (charge.status !== "pending") return charge.status;
     if (charge.due_date < today) return "overdue";
-    if (charge.due_date > today) return "future";
+    if (charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
     return "pending";
   };
   const totals = useMemo(() => charges.reduce(
