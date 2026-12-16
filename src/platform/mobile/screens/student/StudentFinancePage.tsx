@@ -127,7 +127,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
   );
   const visibleFinanceRows: StudentFinanceListRow[] = chargeFilter === "future"
     ? futureRows
-    : visibleCharges.map((charge) => ({ kind: "charge", key: charge.id, charge }));
+    : visibleCharges.map((charge) => ({ kind: "charge" as const, key: charge.id, charge }));
   const toggleChargeFilter = (nextFilter: Exclude<StudentChargeFilter,"all">) => {
     setChargeFilter((current) => current === nextFilter ? "all" : nextFilter);
   };
