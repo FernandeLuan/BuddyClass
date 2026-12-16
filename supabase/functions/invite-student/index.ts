@@ -100,7 +100,7 @@ Deno.serve(async (request) => {
 
   let studentId: string;
   let linkedExistingAccount = false;
-  let inviteData: { user: { id: string } } | null = null;
+  const warnings: string[] = [];
 
   if (linkExistingAccount) {
     const { user: existingAuthUser, error: lookupError } = await findAuthUserByEmail(adminClient, email);
@@ -173,7 +173,6 @@ Deno.serve(async (request) => {
       }, 502);
     }
 
-    inviteData = data;
     studentId = data.user.id;
     if (phone) {
       const { error } = await adminClient.from("profiles").update({ phone }).eq("id", studentId);
