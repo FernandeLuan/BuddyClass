@@ -3488,3 +3488,49 @@ a.directory-student-row__email:hover {
   .student-activity-preview { padding: 11px; }
   .student-activity-preview__status { font-size: 8px; }
 }
+
+/* Admin publication modules reuse the student's collapsed module-card presentation. */
+.activity-release-module {
+  overflow: hidden;
+  border: 1px solid #dce6ef;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 3px 13px rgba(37,69,98,.045), 0 10px 24px rgba(37,69,98,.045);
+}
+.activity-release-module[open] > .student-module-card__summary {
+  border-bottom: 1px solid #e8eef3;
+}
+.activity-release-module__body {
+  display: grid;
+  gap: 12px;
+}
+.activity-release-module__body > .activity-class-group__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.activity-module-pick__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.activity-student-preview { box-shadow: none; }
+.activity-student-preview .student-question { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.activity-student-preview .student-question:last-child { border-bottom: 0; }
+.activity-student-preview :is(input,select,textarea):disabled {
+  opacity: 1;
+  color: var(--ink-soft);
+  background: #f7f9fb;
+  -webkit-text-fill-color: var(--ink-soft);
+}
+@media(max-width:520px) {
+  .activity-module-pick__actions { grid-column:2; justify-content:flex-start; }
+  .activity-release-module .student-module-card__summary {
+    grid-template-columns:36px minmax(0,1fr) auto 12px;
+    gap:9px;
+    padding:13px;
+  }
+  .activity-release-module .student-module-card__icon { width:36px; height:36px; }
+}

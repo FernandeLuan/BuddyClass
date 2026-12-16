@@ -25,7 +25,7 @@ export type ActivityResponseRow = {
 export type CourseRow = { id: string; name: string; archived_at: string | null };
 export type ModuleRow = { id: string; title: string; position: number; course_id: string; archived_at: string | null };
 export type ClassModuleRow = { class_id: string; module_id: string; position: number };
-export type ActivityRow = { id: string; title: string; module_id: string; active: boolean };
+export type ActivityRow = { id: string; title: string; module_id: string; position: number; active: boolean };
 export type ActivityReleaseRow = {
   class_id: string; module_id: string; activity_id: string; released_by: string | null; released_at: string;
 };
@@ -54,7 +54,7 @@ export async function getActivityBuilderData(): Promise<ActivityBuilderData> {
     client.from("classes").select("id,name,status").order("name"),
     client.from("courses").select("id,name,archived_at").order("name"),
     client.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
-    client.from("activities").select("id,title,module_id,active").order("position"),
+    client.from("activities").select("id,title,module_id,position,active").order("position"),
     client.from("class_modules").select("class_id,module_id,position").order("position"),
     client.from("activity_releases").select("class_id,module_id,activity_id,released_by,released_at").order("released_at"),
   ]);

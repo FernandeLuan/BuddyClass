@@ -440,10 +440,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado" description="O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui."/>
               </div>
             ) : (
-              moduleGroups.map((group,index)=>{
+              moduleGroups.map(group=>{
                 const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
                 const releasedCount=group.previewItems.filter(item=>item.is_released).length;
-                return <details className="student-module-card" key={group.key} open={index===0}>
+                return <details className="student-module-card" key={group.key}>
                   <summary className="student-module-card__summary">
                     <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
                     <span className="student-module-card__identity">
@@ -474,7 +474,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         : <article className="student-activity-preview student-activity-preview--locked" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
                             <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                             <span className="student-activity-preview__copy">
-                              <strong>Unit {preview.activity_position}</strong>
+                              <strong>Unit {preview.activity_position+((group.modulePosition-1)*15)}</strong>
                               <small>Ainda não liberada</small>
                             </span>
                           </article>;
