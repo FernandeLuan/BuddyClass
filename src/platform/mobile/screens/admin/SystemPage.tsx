@@ -15,6 +15,9 @@ export function SystemPage() {
       if (!latest) {
         setStatus("Não foi possível consultar a versão publicada. Verifique sua conexão e tente novamente.");
         setUpdateAvailable(false);
+      } else if (currentBuildInfo.commitSha === "unknown" || latest.commitSha === "unknown") {
+        setUpdateAvailable(false);
+        setStatus("Não foi possível comparar os commits deste ambiente. Gere a aplicação pelo processo normal de build para disponibilizar os metadados.");
       } else if (hasNewerBuild(latest)) {
         setUpdateAvailable(true);
         setStatus("Uma nova versão está disponível. Atualize a página para utilizá-la.");
