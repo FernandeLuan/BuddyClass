@@ -324,6 +324,7 @@ export default function App() {
           section={studentPage}
           focusEvaluationId={studentFocusEvaluationId}
           focusActivityId={studentFocusActivityId}
+          onNavigate={navigateStudent}
         />
       </StudentAppShell>
     );
