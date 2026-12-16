@@ -3268,30 +3268,13 @@ a.directory-student-row__email:hover {
 }
 .finance-charges .charge-row__chevron { margin-left: auto; }
 
-/* Class activity release: one shared list for released and unreleased cards. */
-.activity-module-picklist {
+/* Class activity release: one ordered, borderless list inside the module card. */
+.activity-release-list {
   display: grid;
   gap: 10px;
-  margin-top: 13px;
-  padding: 13px;
-  border: 1px solid #e1eaf2;
-  border-radius: 16px;
-  background: #fbfdff;
-}
-.activity-module-picklist__heading {
-  display: grid;
-  gap: 4px;
-  padding-top: 3px;
-}
-.activity-module-picklist__heading strong {
-  color: #304b62;
-  font-size: 13px;
-  font-weight: 800;
-}
-.activity-module-picklist__heading small {
-  color: #8497a9;
-  font-size: 11px;
-  line-height: 1.4;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 .activity-module-pick {
   display: flex;
@@ -3475,12 +3458,6 @@ a.directory-student-row__email:hover {
 .activity-release-module__body {
   display: grid;
   gap: 12px;
-}
-.activity-release-module__body > .activity-class-group__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
 }
 .activity-module-pick__actions {
   display: flex;
