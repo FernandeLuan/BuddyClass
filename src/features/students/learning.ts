@@ -25,8 +25,19 @@ export type StudentModuleAssignment = {class_id:string;module_id:string};
 export type StudentModuleActivityPreview = {
   class_id:string;module_id:string;activity_position:number;activity_id:string|null;activity_title:string|null;is_released:boolean;
 };
+export type StudentClassOverview = {
+  class_id:string;
+  class_name:string;
+  class_description:string|null;
+  meet_url:string|null;
+  auxiliary_content_title:string|null;
+  auxiliary_content_url:string|null;
+  classmates:{full_name:string;is_self:boolean}[];
+  upcoming_sessions:{id:string;starts_at:string;duration_minutes:number;meet_url:string|null}[];
+};
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
+  classes:StudentClassOverview[];
   modules:StudentLearningModule[];
   moduleAssignments:StudentModuleAssignment[];
   modulePreviews:StudentModuleActivityPreview[];
@@ -46,7 +57,7 @@ function requireSupabase(){
 function emptyLearningData(
   enrollments:StudentLearningData["enrollments"],
 ):StudentLearningData{
-  return {enrollments,modules:[],moduleAssignments:[],modulePreviews:[],moduleActivityCounts:{},
+  return {enrollments,classes:[],modules:[],moduleAssignments:[],modulePreviews:[],moduleActivityCounts:{},
     activities:[],items:[],responses:[],evaluations:[],moduleReleases:[]};
 }
 
@@ -64,17 +75,20 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!activeEnrollments.length)return emptyLearningData([]);
 
   const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
-  const [assignmentsQuery,previewQuery]=await Promise.all([
+  const [assignmentsQuery,previewQuery,classOverviewQuery]=await Promise.all([
     client.from("class_modules").select("class_id,module_id").in("class_id",enrolledClassIds),
     client.rpc("get_student_module_activity_preview"),
+    client.rpc("get_student_class_overview"),
   ]);
   if(assignmentsQuery.error)throw assignmentsQuery.error;
   if(previewQuery.error)throw previewQuery.error;
+  if(classOverviewQuery.error)throw classOverviewQuery.error;
 
   const moduleAssignments=(assignmentsQuery.data??[]) as StudentLearningData["moduleAssignments"];
   const modulePreviews=(previewQuery.data??[]) as StudentLearningData["modulePreviews"];
+  const classes=(classOverviewQuery.data??[]) as StudentLearningData["classes"];
   const moduleIds=[...new Set(moduleAssignments.map(assignment=>assignment.module_id))];
-  if(!moduleIds.length)return {...emptyLearningData(activeEnrollments),moduleAssignments,modulePreviews};
+  if(!moduleIds.length)return {...emptyLearningData(activeEnrollments),classes,moduleAssignments,modulePreviews};
 
   const modulesQuery=await client.from("modules").select("id,title,position")
     .in("id",moduleIds).order("position");
@@ -98,7 +112,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!activityIds.length){
     return {
       ...emptyLearningData(activeEnrollments),
-      modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
+      classes,modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
     };
   }
 
@@ -116,7 +130,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!enrollmentIds.length){
     return {
       ...emptyLearningData(activeEnrollments),
-      modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
+      classes,modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
     };
   }
 
@@ -158,6 +172,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
 
   return {
     enrollments:activeEnrollments,
+    classes,
     modules,moduleAssignments,modulePreviews,moduleActivityCounts,
     activities:eligibleActivities,
     items:(itemsQuery.data??[]) as StudentLearningItem[],
