@@ -4,7 +4,6 @@ import {
   archiveActivityModule,
   createActivityCourse,
   createActivityModule,
-  createModuleActivity,
   getActivityBuilderData,
   getModuleActivityForEditing,
   getActivityResponsesData,
@@ -63,9 +62,6 @@ type DraftItem = {
   prompt:string; context:string; answer_type:ActivityAnswerType; answer_options:ActivityAnswerOptions;
   expected_answer:string; notes?:string; alternate_answers?:string[];
 };
-function createEmptyDraftItem():DraftItem{
-  return {prompt:"",context:"",answer_type:"written",answer_options:{},expected_answer:"",notes:"",alternate_answers:[]};
-}
 function parseLines(value:string):string[]{
   return value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
 }
@@ -102,83 +98,6 @@ function classStatusLabel(status:string){return status==="active"?"Ativa":status
 function answersFrom(text:string):Record<string,unknown>{
   try{const value:unknown=JSON.parse(text);if(value&&typeof value==="object"&&!Array.isArray(value))return value as Record<string,unknown>}catch{/* legacy raw answer */}
   return {answer:text};
-}
-
-type QuestionEditorCardProps = {
-  item:DraftItem; index:number; prefix:string; readOnly?:boolean; editorStyle?:boolean;
-  onChange:(patch:Partial<DraftItem>)=>void; onRemove?:()=>void;
-};
-function QuestionEditorCard({item,index,prefix,readOnly=false,editorStyle=false,onChange,onRemove}:QuestionEditorCardProps){
-  const choices=item.answer_options.choices??[];
-  const leftItems=item.answer_options.left_items??[];
-  const rightItems=item.answer_options.right_items??[];
-  const matchingMap=parseMatchingAnswer(item.expected_answer);
-  const field=(name:string)=>prefix+"-"+name+"-"+index;
-  return <article className={editorStyle?"activity-editor-question":"activity-item-editor"}>
-    <div className={editorStyle?"activity-editor-question__heading":"activity-item-editor__top"}>
-      <strong>Questão {index+1}</strong>
-      {onRemove?<Button type="button" variant="ghost" className="activity-item-view-button" onClick={onRemove}>Remover</Button>:null}
-    </div>
-    <FormField label="Enunciado" htmlFor={field("prompt")}>
-      <textarea id={field("prompt")} rows={2} value={item.prompt} onChange={event=>onChange({prompt:event.target.value})} maxLength={2000} required disabled={readOnly} placeholder="Ex.: I drink a cup of coffee."/>
-    </FormField>
-    <FormField label="Orientação curta para o aluno" htmlFor={field("context")} optional hint="Aparece logo abaixo do enunciado, em texto menor e cinza.">
-      <input id={field("context")} value={item.context} onChange={event=>onChange({context:event.target.value})} maxLength={500} disabled={readOnly} placeholder="Ex.: Translate into English."/>
-    </FormField>
-    <FormField label="Formato da resposta" htmlFor={field("type")}>
-      <select id={field("type")} value={item.answer_type} disabled={readOnly} onChange={event=>{
-        const answer_type=event.target.value as ActivityAnswerType;
-        onChange({answer_type,answer_options:answer_type==="matching"?{left_items:[],right_items:[]}:answer_type==="multiple_choice"?{choices:[]}: {},expected_answer:""});
-      }}>
-        <option value="written">Resposta escrita</option>
-        <option value="fill_blank">Completar lacuna</option>
-        <option value="multiple_choice">Múltipla escolha</option>
-        <option value="matching">Associar colunas</option>
-      </select>
-    </FormField>
-    {item.answer_type==="multiple_choice"?<>
-      <FormField label="Alternativas" htmlFor={field("choices")} hint="Digite uma alternativa por linha.">
-        <textarea id={field("choices")} rows={3} value={choices.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,choices:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\nDrink"}/>
-      </FormField>
-      <FormField label="Alternativa correta" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
-        <select id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} disabled={readOnly}>
-          <option value="">Selecione o gabarito</option>
-          {choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}
-        </select>
-      </FormField>
-    </>:item.answer_type==="matching"?<>
-      <FormField label="Coluna A — itens" htmlFor={field("left")} hint="Digite um item por linha.">
-        <textarea id={field("left")} rows={4} value={leftItems.join("\n")} onChange={event=>{
-          const nextLeft=parseLines(event.target.value);
-          const nextMap=Object.fromEntries(nextLeft.map(value=>[value,matchingMap[value]??""]));
-          onChange({answer_options:{...item.answer_options,left_items:nextLeft},expected_answer:JSON.stringify(nextMap)});
-        }} disabled={readOnly} placeholder={"Coffee\nBread\nWater"}/>
-      </FormField>
-      <FormField label="Coluna B — opções" htmlFor={field("right")} hint="Digite as opções possíveis, uma por linha.">
-        <textarea id={field("right")} rows={3} value={rightItems.join("\n")} onChange={event=>onChange({answer_options:{...item.answer_options,right_items:parseLines(event.target.value)}})} disabled={readOnly} placeholder={"Food\nDrink"}/>
-      </FormField>
-      {leftItems.map(left=><FormField key={left} label={"Gabarito — "+left} htmlFor={field("match-"+left)} optional>
-        <select id={field("match-"+left)} value={matchingMap[left]??""} disabled={readOnly} onChange={event=>{
-          const next={...matchingMap,[left]:event.target.value};
-          onChange({expected_answer:JSON.stringify(next)});
-        }}>
-          <option value="">Selecione a correspondência</option>
-          {rightItems.map(right=><option key={right} value={right}>{right}</option>)}
-        </select>
-      </FormField>)}
-    </>:<>
-      <FormField label="Resposta de referência" htmlFor={field("answer")} optional hint="Fica visível somente para o professor.">
-        {item.answer_type==="fill_blank"
-          ?<input id={field("answer")} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} maxLength={4000} disabled={readOnly} placeholder="Palavra ou expressão esperada."/>
-          :<textarea id={field("answer")} rows={2} value={item.expected_answer} onChange={event=>onChange({expected_answer:event.target.value})} maxLength={4000} disabled={readOnly}/>}
-      </FormField>
-    </>}
-    <FormField label="Observação para correção" htmlFor={field("notes")} optional>
-      <textarea id={field("notes")} rows={2} value={item.notes??""} onChange={event=>onChange({notes:event.target.value})} maxLength={2000} disabled={readOnly}/>
-    </FormField>
-    {item.answer_type==="multiple_choice"&&!draftQuestionIsReady(item)?<small className="inline-error">Cadastre pelo menos duas alternativas e selecione a correta.</small>:null}
-    {item.answer_type==="matching"&&!draftQuestionIsReady(item)?<small className="inline-error">Configure os itens das duas colunas e o gabarito de cada associação.</small>:null}
-  </article>;
 }
 
 type ActivitiesPageProps = {
