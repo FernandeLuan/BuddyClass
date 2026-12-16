@@ -114,7 +114,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     () => charges.filter((charge) => {
       if (chargeFilter === "all") return true;
       const state = chargeState(charge, today);
-      return chargeFilter === "pending" ? state === "pending" : state === chargeFilter;
+      return chargeFilter === "pending" ? state === "pending" || state === "overdue" : state === chargeFilter;
     }),
     [charges, chargeFilter, today],
   );
@@ -177,7 +177,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
           <div className="overview-stat-grid overview-stat-grid--3 finance-overview finance-overview--three" aria-label="Resumo financeiro">
             <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
               <span className="overview-stat__copy">
-                <strong>{formatMoney(totals.open, "BRL")}</strong>
+                <strong>{formatMoney(totals.open + totals.overdue, "BRL")}</strong>
                 <small>Em aberto</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
