@@ -1,8 +1,15 @@
-import currentBuildInfo from "../../generated/buildInfo";
+import currentBuildInfoSource from "../../generated/buildInfo";
 
-export type AppBuildInfo = typeof currentBuildInfo;
+export type AppBuildInfo = {
+  version: string;
+  commitSha: string;
+  shortCommit: string;
+  commitDate: string;
+  commitMessage: string;
+  builtAt: string;
+};
 
-export { currentBuildInfo };
+export const currentBuildInfo: AppBuildInfo = currentBuildInfoSource;
 
 export async function fetchLatestBuildInfo(): Promise<AppBuildInfo | null> {
   try {
@@ -26,7 +33,7 @@ export async function fetchLatestBuildInfo(): Promise<AppBuildInfo | null> {
       commitDate: typeof value.commitDate === "string" ? value.commitDate : "",
       commitMessage: typeof value.commitMessage === "string" ? value.commitMessage : "",
       builtAt: typeof value.builtAt === "string" ? value.builtAt : "",
-    } as AppBuildInfo;
+    };
   } catch {
     return null;
   }
