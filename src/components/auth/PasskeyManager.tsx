@@ -34,7 +34,7 @@ export function PasskeyManager() {
     try {
       setPasskeys(await listCurrentPasskeys());
     } catch (cause) {
-      const issue = cause as { code?: string; message?: string };
+      const issue = cause as { code?: string; message?: string; name?: string };
       // A disabled project-level setting is expected until the Supabase
       // dashboard is configured; do not surface it as a page-load failure.
       if (issue.code !== "passkey_disabled") setError(passkeyErrorMessage(issue));
