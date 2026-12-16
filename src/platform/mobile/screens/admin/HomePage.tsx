@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { AdminPage } from "../../../../app/types";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import { useMonthlyClassSessions } from "../../../../lib/useMonthlyClassSessions";
@@ -34,6 +34,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<CalendarSession | null>(null);
   const [expandedSessionId, setExpandedSessionId] = useState<string | null>(null);
+  const [showAllSessions, setShowAllSessions] = useState(false);
   const [sessionClassId, setSessionClassId] = useState("");
   const [sessionDate, setSessionDate] = useState(dayKey);
   const [sessionTime, setSessionTime] = useState("");
@@ -76,6 +77,11 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
   const selectedSessions = calendarSessions.filter((session) =>
     localDateKey(new Date(session.starts_at)) === selectedDate,
   );
+  const visibleSessions = showAllSessions ? selectedSessions : selectedSessions.slice(0, 1);
+
+  useEffect(() => {
+    setShowAllSessions(false);
+  }, [selectedDate]);
   const selectedDateLabel = new Date(selectedDate + "T12:00:00").toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "numeric",
@@ -239,7 +245,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
             {calendarLoading ? <p className="home-calendar__empty">Carregando encontros...</p> :
               selectedSessions.length ? (
                 <div className="home-calendar__events home-calendar__events--managed">
-                  {selectedSessions.map((session) => (
+                  {visibleSessions.map((session) => (
                     <article className="home-calendar__event-card" key={session.id}>
                       <div className="home-calendar__event">
                         <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
@@ -258,7 +264,11 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                           ) : null}
                         </span>
                         <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
-                        {session.meet_url ? <a href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Abrir Meet de " + session.class_name}><i className="fa-solid fa-video" /></a> : null}
+                        {session.meet_url && session.status === "scheduled" ? (
+                          <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Entrar na aula de " + session.class_name}>
+                            <i className="fa-solid fa-video" aria-hidden="true"/><span>Entrar</span>
+                          </a>
+                        ) : <span aria-hidden="true"/>}
                       </div>
                       {session.status !== "completed" && expandedSessionId===session.id ? (
                         <div className="home-calendar__event-actions">
@@ -276,6 +286,14 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                     </article>
                   ))}
                 </div>
+                {selectedSessions.length > 1 ? (
+                  <button type="button" className="home-calendar__show-more"
+                    aria-expanded={showAllSessions}
+                    onClick={() => setShowAllSessions((current) => !current)}>
+                    {showAllSessions ? "Ver menos" : "Ver mais (" + (selectedSessions.length - 1) + ")"}
+                    <i className={"fa-solid " + (showAllSessions ? "fa-chevron-up" : "fa-chevron-down")} aria-hidden="true"/>
+                  </button>
+                ) : null}
               ) : (
                 <EmptyState icon="fa-calendar-day" title="Nenhum encontro neste dia" description="Selecione outra data ou use o botão + para adicionar um encontro." />
               )}
