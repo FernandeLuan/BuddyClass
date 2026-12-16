@@ -4,6 +4,7 @@ import type { StudentPage } from "../../../app/types";
 import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHeader";
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
 import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
+import { VersionUpdateMonitor } from "../../../components/system/VersionUpdateMonitor";
 import type { NotificationRow } from "../../../features/notifications/data";
 
 type StudentAppShellProps = {
@@ -26,8 +27,9 @@ export function StudentAppShell({
   return (
     <div className="mobile-shell mobile-shell--student">
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
+      <VersionUpdateMonitor />
       <MobileBrandHeader
-        onHome={() => onNavigate("Início")}
+        onHome={() => onNavigate("Início")
         actions={<NotificationCenter userId={userId} onSelect={onNotificationSelect}/>}
       />
       <main className="mobile-shell__content" id="main-content">
