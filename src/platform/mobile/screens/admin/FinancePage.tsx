@@ -12,6 +12,7 @@ import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUpcomingBillingDates, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "overdue" | "pending" | "future" | "paid" | "canceled";
+type ChargeState = Exclude<ChargeFilter, "all">;
 type RecurrenceFrequency = "one_time" | "weekly" | "biweekly" | "monthly" | "custom";
 
 function localDateValue() {
@@ -74,7 +75,7 @@ export function FinancePage() {
   }, [activeStudents, studentId]);
 
   const today = localDateValue();
-  const paymentState = (charge: Charge): ChargeFilter => {
+  const paymentState = (charge: Charge): ChargeState => {
     if (charge.status !== "pending") return charge.status;
     if (charge.due_date < today) return "overdue";
     if (charge.due_date > today) return "future";
