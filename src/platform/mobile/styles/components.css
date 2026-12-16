@@ -1977,7 +1977,8 @@
 .activity-builder input[type="datetime-local"] { min-height:50px; color-scheme:light; }
 
 /* Calendar meeting actions are revealed only after tapping the pencil. */
-.home-calendar__event-title { display:inline-flex; align-items:center; gap:7px; min-width:0; }
+.home-calendar__event-title { display:grid; gap:3px; min-width:0; }
+.home-calendar__event-title-main { display:flex; align-items:center; gap:7px; min-width:0; }
 .home-calendar__event-edit {
   width:27px; height:27px; flex:0 0 27px; display:grid; place-items:center;
   border:1px solid #e4edf5; border-radius:9px;
@@ -1987,6 +1988,28 @@
 .home-calendar__event-edit[aria-expanded="true"] { border-color:#d0deec; background:#edf4fa; color:#2d638f; }
 .home-calendar__event-edit:focus-visible { outline:3px solid rgba(61,120,170,.2); outline-offset:2px; }
 .home-calendar__event-actions { display:flex; flex-wrap:wrap; gap:8px; padding:8px 0 0; }
+
+.home-calendar__show-more {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  width:100%;
+  min-height:38px;
+  padding:7px 10px;
+  border:1px solid #dbe7f1;
+  border-radius:10px;
+  background:#f8fbfe;
+  color:var(--primary);
+  font-size:11px;
+  font-weight:800;
+  cursor:pointer;
+}
+.home-calendar__show-more:focus-visible {
+  outline:3px solid rgba(61,120,170,.2);
+  outline-offset:2px;
+}
+
 
 
 /* Compact pencil actions keep directory rows readable until an action is requested. */
@@ -3605,10 +3628,12 @@
 }
 
 /* Make meeting access unmistakable on the student calendar and class list. */
-.student-learning .home-calendar__event {
+.student-learning .home-calendar__event,
+.home-calendar__events--managed .home-calendar__event {
   grid-template-columns:48px minmax(0,1fr) 88px;
 }
-.student-learning .home-calendar__event .home-calendar__event-join {
+.student-learning .home-calendar__event .home-calendar__event-join,
+.home-calendar__events--managed .home-calendar__event .home-calendar__event-join {
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -3625,7 +3650,8 @@
   font-weight:800;
   text-decoration:none;
 }
-.student-learning .home-calendar__event-join i { font-size:14px; }
+.student-learning .home-calendar__event-join i,
+.home-calendar__events--managed .home-calendar__event-join i { font-size:14px; }
 .student-class-session__join {
   display:inline-flex;
   align-items:center;
