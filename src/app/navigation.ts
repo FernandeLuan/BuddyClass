@@ -9,6 +9,7 @@ export const mobileNavigation: NavigationItem[] = [
 
 export const studentNavigation: StudentNavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
+  { page: "Turma", label: "Turma", icon: "fa-chalkboard-user" },
   { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
 ];
