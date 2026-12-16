@@ -114,8 +114,8 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   const pending=latestResponses.filter(response=>getActivitySubmissionWorkflowState(response)==="pending");
   const sent=latestResponses.filter(response=>getActivitySubmissionWorkflowState(response)==="sent");
   const completed=latestResponses.filter(response=>getActivitySubmissionWorkflowState(response)==="completed");
-  const [queueTab,setQueueTab]=useState<"pending"|"sent"|"completed"|"all">("pending");
-  const queueRows=queueTab==="pending"?pending:queueTab==="sent"?sent:queueTab==="completed"?completed:latestResponses;
+  const [queueTab,setQueueTab]=useState<"pending"|"sent"|"completed">("pending");
+  const queueRows=queueTab==="pending"?pending:queueTab==="sent"?sent:completed;
   const activityPreviewAnsweredCount=activityPreview?.questions.filter(item=>{
     if(item.answer_type==="matching"){
       const leftItems=item.answer_options.left_items??[];
@@ -159,9 +159,12 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       : undefined;
     focusResponseHandledRef.current=focusResponseId;
     if(target){
-      const state=getActivitySubmissionWorkflowState(target);
+      const latestTarget=latestResponses.find(response=>
+        response.enrollment_id===target.enrollment_id&&response.activity_id===target.activity_id,
+      )??target;
+      const state=getActivitySubmissionWorkflowState(latestTarget);
       setQueueTab(state);
-      selectResponse(target);
+      selectResponse(latestTarget);
     }else{
       notify("A resposta vinculada a esta notificação não está mais na fila recente.","warning");
     }
@@ -579,17 +582,16 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
         </summary>
         <section className="activity-accordion__body activity-accordion__body--queue">
-        <div className="activity-queue-tabs" role="group" aria-label="Filtrar respostas">
+        <div className="activity-queue-tabs" role="group" aria-label="Etapa atual das atividades">
           <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>Pendentes ({pending.length})</button>
-          <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"} onClick={()=>{setQueueTab("sent");setSelected(null)}}>Enviadas ({sent.length})</button>
+          <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"} onClick={()=>{setQueueTab("sent");setSelected(null)}}>Aguardando aluno ({sent.length})</button>
           <button type="button" className={queueTab==="completed"?"is-active":""} aria-pressed={queueTab==="completed"} onClick={()=>{setQueueTab("completed");setSelected(null)}}>Concluídas ({completed.length})</button>
-          <button type="button" className={queueTab==="all"?"is-active":""} aria-pressed={queueTab==="all"} onClick={()=>{setQueueTab("all");setSelected(null)}}>Todas ({latestResponses.length})</button>
         </div>
-        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma devolutiva aguardando reenvio":queueTab==="completed"?"Nenhuma atividade concluída":"Nenhuma resposta recebida"} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":queueTab==="completed"?"As atividades com todas as questões corretas ficam aqui.":"As tentativas mais recentes de cada atividade e aluno aparecerão aqui."}/>:
+        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma atividade aguardando o aluno":"Nenhuma atividade concluída"} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":"As atividades com todas as questões corretas ficam aqui."}/>:
         <div className="student-list">{queueRows.map(r=>{
           const state=getActivitySubmissionWorkflowState(r);
           const icon=state==="completed"?"fa-solid fa-check-circle":state==="sent"?"fa-solid fa-paper-plane":"fa-solid fa-file-pen";
-          const statusLabel=state==="completed"?"Concluída":state==="sent"?"Ajustes enviados":"Corrigir";
+          const statusLabel=state==="completed"?"Concluída":state==="sent"?"Aguardando aluno":"Corrigir";
           const statusClass=state==="completed"?"status-pill status-pill--active":state==="sent"?"status-pill status-pill--warning":"status-pill";
           return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>selectResponse(r)}>
             <span className="student-row__avatar"><i className={icon}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={statusClass}>{statusLabel}</span>
