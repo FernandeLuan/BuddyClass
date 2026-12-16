@@ -16,6 +16,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
+import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
@@ -427,6 +428,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               </div>
             </div>
           </section>
+          <PasskeyManager />
         </>
       ) : section==="Turma" ? (
         <section className="student-class-area">
