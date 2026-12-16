@@ -37,11 +37,18 @@ Deno.serve(async (request: Request) => {
   if (request.method !== "POST") {
     return Response.json({ error: "method_not_allowed" }, { status: 405 });
   }
-  if (!webhookSecret || !safeEqual(request.headers.get("x-webhook-secret") ?? "", webhookSecret)) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  if (!supabaseUrl || !supabaseSecret || !vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
+  if (
+    webhookSecret.length < 32
+    || !supabaseUrl
+    || !supabaseSecret
+    || !vapidPublicKey
+    || !vapidPrivateKey
+    || !vapidSubject
+  ) {
     return Response.json({ error: "push_not_configured" }, { status: 503 });
+  }
+  if (!safeEqual(request.headers.get("x-webhook-secret") ?? "", webhookSecret)) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
   let payload: DatabaseWebhook;
