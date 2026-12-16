@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { PageTitle } from "../../../../components/ui/PageTitle";
+import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 import { currentBuildInfo, fetchLatestBuildInfo, formatBuildDate, hasNewerBuild } from "../../../../features/system/buildInfo";
 
 export function SystemPage() {
@@ -104,6 +105,7 @@ export function SystemPage() {
           </button>
         </div>
       </article>
+      <PasskeyManager />
     </section>
   );
 }
