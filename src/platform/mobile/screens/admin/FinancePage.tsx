@@ -85,7 +85,7 @@ export function FinancePage() {
   const today = localDateValue();
   const paymentState = (charge: Charge): ChargeState => {
     if (charge.status !== "pending") return charge.status;
-    if (charge.due_date > today && charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
+    if (charge.due_date > today) return "future";
     return "pending";
   };
   const futureForecasts = useMemo(
@@ -164,7 +164,7 @@ export function FinancePage() {
       const rank: Record<ChargeFilter, number> = { pending: 0, future: 1, paid: 2, canceled: 3, all: 4 };
       const stateDifference = rank[paymentState(a)] - rank[paymentState(b)];
       if (stateDifference !== 0) return stateDifference;
-      if (paymentState(a) === "overdue" || paymentState(a) === "pending" || paymentState(a) === "future") {
+      if (paymentState(a) === "pending" || paymentState(a) === "future") {
         return a.due_date.localeCompare(b.due_date);
       }
       return b.created_at.localeCompare(a.created_at);
@@ -575,7 +575,7 @@ export function FinancePage() {
             <div><span>Aluno</span><strong>{studentName(selectedCharge.student_id)}</strong></div>
             <div><span>Valor</span><strong>{formatMoney(Number(selectedCharge.amount),selectedCharge.currency)}</strong></div>
             <div><span>Vencimento</span><strong>{formatDate(selectedCharge.due_date)}</strong></div>
-            <div><span>Situação</span><strong>{paymentState(selectedCharge)==="overdue"?"Em atraso":paymentState(selectedCharge)==="pending"?"Em aberto":paymentState(selectedCharge)==="future"?"Futuro":selectedCharge.status==="paid"?"Já pago":"Cancelado"}</strong></div>
+            <div><span>Situação</span><strong>{selectedCharge.status==="pending"&&selectedCharge.due_date<today?"Vencida":paymentState(selectedCharge)==="pending"?"Em aberto":paymentState(selectedCharge)==="future"?"Futuro":selectedCharge.status==="paid"?"Já pago":"Cancelado"}</strong></div>
             {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
               <div><span>Recorrência</span><strong>Ativa</strong></div>
             ) : null}
