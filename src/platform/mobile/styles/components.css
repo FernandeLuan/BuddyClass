@@ -1866,7 +1866,6 @@
 .class-module-chip { padding:7px 10px; border:1px solid #e4eaf0; border-radius:10px; background:#f3f4ec; color:#526a80; font-size:10px; font-weight:800; }
 .class-module-link-form { display:grid; gap:9px; padding-top:10px; border-top:1px solid var(--line); }
 .class-detail-empty { margin:0; color:var(--muted); font-size:11px; line-height:1.45; }
-.class-detail-footer { display:flex; justify-content:flex-end; padding-top:12px; border-top:1px solid var(--line); }
 
 /* Weekly lesson schedule managed directly from the class detail. */
 .class-schedule-list { display:grid; gap:8px; }
@@ -1944,14 +1943,8 @@
   .class-schedule-row { grid-template-columns:34px minmax(0,1fr) 68px; gap:8px; padding:8px; }
 }
 
-/* Module-based activity release workflow: one module's reusable content, released per class. */
-.activity-module-group { border:1px solid var(--line); border-radius:14px; background:linear-gradient(150deg,#fff,#ffffff); padding:12px; }
-.activity-module-group .activity-class-group__heading > div { display:grid; gap:3px; }
-.activity-module-group .activity-class-group__heading small { color:var(--muted); font-size:10px; }
-.activity-module-picklist { display:grid; gap:8px; margin-top:12px; padding-top:11px; border-top:1px solid var(--line); }
-.activity-module-picklist__heading { display:grid; gap:3px; }
-.activity-module-picklist__heading strong { color:var(--ink); font-size:12px; }
-.activity-module-picklist__heading small { color:var(--muted); font-size:10px; }
+/* Released and pending activities share one ordered list inside each module. */
+.activity-release-list { display:grid; gap:10px; min-width:0; margin:0; padding:0; border:0; background:transparent; }
 .activity-module-pick { display:grid; grid-template-columns:20px minmax(0,1fr) auto; align-items:center; gap:9px; min-width:0; padding:9px 10px; border:1px solid #e7e2d9; border-radius:11px; background:#fbf9f4; }
 .activity-module-pick input { width:18px; height:18px; margin:0; accent-color:#3d78aa; }
 .activity-module-pick span { display:grid; gap:2px; min-width:0; }
@@ -2965,7 +2958,6 @@
 .class-status-panel > div:first-child strong { color:var(--ink); font-size:12px; }
 .class-status-panel > div:first-child small { color:var(--muted); font-size:10px; line-height:1.35; }
 .class-status-panel__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
-.class-status-panel__actions .ui-button { min-height:36px; padding:0 10px; font-size:10px; }
 
 .activity-item-view-button { min-height:30px !important; min-width:0; padding:0 8px !important; font-size:10px !important; white-space:nowrap; }
 .activity-batch-item--managed { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 9px; }
