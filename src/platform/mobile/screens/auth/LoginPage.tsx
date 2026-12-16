@@ -101,9 +101,19 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       if (passkeyError) {
         const code = String(passkeyError.code ?? "");
         if (code === "passkey_disabled") {
-          setError("O acesso por biometria ainda precisa ser habilitado nas configurações de autenticação do Buddy Class.");
+          setError("O acesso por passkey ainda não está habilitado no Buddy Class. Entre com Google ou e-mail enquanto a configuração é concluída.");
         } else if (code === "webauthn_credential_not_found") {
-          setError("Nenhuma passkey foi encontrada neste aparelho. Entre com Google ou e-mail e cadastre a biometria nas configurações de segurança.");
+          setError("Nenhuma passkey do Buddy Class foi encontrada neste aparelho. Entre com Google ou e-mail e cadastre a biometria em Mais → Sistema.");
+        } else if (code === "webauthn_challenge_expired") {
+          setError("A solicitação de biometria expirou. Toque novamente em entrar com passkey e conclua a confirmação no aparelho.");
+        } else if (code === "webauthn_verification_failed") {
+          setError("O aparelho não conseguiu confirmar esta passkey. Tente novamente ou cadastre-a outra vez nas configurações de segurança.");
+        } else if (code === "email_not_confirmed") {
+          setError("O e-mail desta conta ainda não foi confirmado. Entre pelo método tradicional e confirme o cadastro.");
+        } else if (code === "user_banned") {
+          setError("Esta conta está temporariamente bloqueada. Entre em contato com o administrador.");
+        } else if (code === "ERROR_CEREMONY_ABORTED") {
+          setError("A confirmação de biometria foi cancelada. Toque novamente para tentar.");
         } else {
           setError("Não foi possível validar a biometria neste aparelho. Tente novamente ou entre com Google/e-mail.");
         }
