@@ -22,6 +22,7 @@ export function PasskeyManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [configurationRequired, setConfigurationRequired] = useState(false);
   const supported = typeof window !== "undefined" && window.isSecureContext && "PublicKeyCredential" in window;
 
   async function loadPasskeys() {
@@ -33,11 +34,17 @@ export function PasskeyManager() {
     setError("");
     try {
       setPasskeys(await listCurrentPasskeys());
+      setConfigurationRequired(false);
     } catch (cause) {
       const issue = cause as { code?: string; message?: string };
-      // A disabled project-level setting is expected until the Supabase
-      // dashboard is configured; do not surface it as a page-load failure.
-      if (issue.code !== "passkey_disabled") setError(passkeyErrorMessage(issue));
+      // The Auth API uses this code while passkey authentication is disabled
+      // in the Supabase project settings.
+      if (issue.code === "passkey_disabled") {
+        setConfigurationRequired(true);
+      } else {
+        setConfigurationRequired(false);
+        setError(passkeyErrorMessage(issue));
+      }
       setPasskeys([]);
     } finally {
       setLoading(false);
@@ -60,7 +67,8 @@ export function PasskeyManager() {
     } catch (cause) {
       const issue = cause as { code?: string; message?: string };
       if (issue.code === "passkey_disabled") {
-        setError("Habilite Passkeys em Authentication → Passkeys no painel do Supabase antes de cadastrar.");
+        setConfigurationRequired(true);
+        setError("");
       } else if (issue.code === "webauthn_credential_exists") {
         setError("Este aparelho já possui uma passkey cadastrada para esta conta.");
       } else {
@@ -108,6 +116,22 @@ export function PasskeyManager() {
               <button type="button" onClick={()=>void removePasskey(passkey.id)} disabled={saving} aria-label="Remover passkey"><i className="fa-solid fa-trash" aria-hidden="true"/></button>
             </div>
           ))}
+        </div>
+      ) : null}
+      {configurationRequired ? (
+        <div className="passkey-manager__setup" role="status">
+          <strong>Ativação necessária no Supabase</strong>
+          <p>O Supabase ainda está recusando passkeys porque a autenticação por passkey está desativada no projeto. Ative a opção <b>Enable Passkey authentication</b> e salve estes dados:</p>
+          <dl>
+            <div><dt>Relying Party Display Name</dt><dd>Buddy Class</dd></div>
+            <div><dt>Relying Party ID</dt><dd>buddyclass.luan-fernande2001.workers.dev</dd></div>
+            <div><dt>Relying Party Origins</dt><dd>https://buddyclass.luan-fernande2001.workers.dev</dd></div>
+          </dl>
+          <a href="https://supabase.com/dashboard/project/nbtyuqpuwxlqzjmemgcf/auth/passkeys" target="_blank" rel="noreferrer">
+            Abrir configuração de Passkeys no Supabase
+            <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+          </a>
+          <small>Depois de salvar, volte ao Buddy Class e toque em “Ativar biometria neste aparelho” novamente. Não é necessário cadastrar uma nova senha.</small>
         </div>
       ) : null}
       {error ? <p className="inline-error" role="alert">{error}</p> : null}
