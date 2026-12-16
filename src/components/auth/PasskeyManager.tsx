@@ -22,15 +22,23 @@ export function PasskeyManager() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const supported = typeof window !== "undefined" && window.isSecureContext && "PublicKeyCredential" in window;
 
   async function loadPasskeys() {
+    if (!supported) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
     try {
       setPasskeys(await listCurrentPasskeys());
     } catch (cause) {
       const issue = cause as { code?: string; message?: string };
-      setError(passkeyErrorMessage(issue));
+      // A disabled project-level setting is expected until the Supabase
+      // dashboard is configured; do not surface it as a page-load failure.
+      if (issue.code !== "passkey_disabled") setError(passkeyErrorMessage(issue));
+      setPasskeys([]);
     } finally {
       setLoading(false);
     }
@@ -78,8 +86,6 @@ export function PasskeyManager() {
       setSaving(false);
     }
   }
-
-  const supported = typeof window !== "undefined" && window.isSecureContext && "PublicKeyCredential" in window;
 
   return (
     <section className="passkey-manager" aria-labelledby="passkey-manager-title">
