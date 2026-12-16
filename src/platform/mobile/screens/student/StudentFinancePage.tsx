@@ -4,9 +4,12 @@ import { useCachedQuery } from "../../../../lib/queryCache";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentFinanceData, getUpcomingBillingDates, type BillingSchedule, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
+import { getStudentFinanceData, getUpcomingBillingDates, getUnmaterializedBillingForecasts, type BillingSchedule, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
 
 type StudentChargeFilter = "all" | "pending" | "future" | "overdue" | "paid";
+type StudentFinanceListRow =
+  | { kind: "charge"; key: string; charge: StudentCharge }
+  | { kind: "forecast"; key: string; scheduleId: string; dueDate: string; amount: number; currency: string };
 function formatMoney(value: number, currency: string) {
   try {
     return new Intl.NumberFormat("pt-BR", {
@@ -75,18 +78,44 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     return map;
   }, [data?.payments]);
 
-  const totals = useMemo(() => charges.reduce(
-    (result, charge) => {
-      const amount = Number(charge.amount) || 0;
-      const state = chargeState(charge, today);
-      if (state === "overdue") result.overdue += amount;
-      else if (state === "future") result.future += amount;
-      else if (state === "pending") result.open += amount;
-      else if (state === "paid") result.paid += amount;
-      return result;
-    },
-    { open: 0, future: 0, paid: 0, overdue: 0 },
-  ), [charges, today]);
+  const futureForecasts = useMemo(
+    () => getUnmaterializedBillingForecasts(data?.schedules ?? [], charges, 12),
+    [data?.schedules, charges],
+  );
+  const totals = useMemo(() => {
+    const result = charges.reduce(
+      (totalsByState, charge) => {
+        const amount = Number(charge.amount) || 0;
+        const state = chargeState(charge, today);
+        if (state === "overdue") totalsByState.overdue += amount;
+        else if (state === "future") totalsByState.future += amount;
+        else if (state === "pending") totalsByState.open += amount;
+        else if (state === "paid") totalsByState.paid += amount;
+        return totalsByState;
+      },
+      { open: 0, future: 0, paid: 0, overdue: 0 },
+    );
+    for (const forecast of futureForecasts) result.future += forecast.amount;
+    return result;
+  }, [charges, today, futureForecasts]);
+
+  const futureRows: StudentFinanceListRow[] = [
+    ...charges
+      .filter((charge) => chargeState(charge, today) === "future")
+      .map((charge) => ({ kind: "charge" as const, key: charge.id, charge })),
+    ...futureForecasts.map((forecast) => ({
+      kind: "forecast" as const,
+      key: forecast.id,
+      scheduleId: forecast.schedule_id,
+      dueDate: forecast.due_date,
+      amount: forecast.amount,
+      currency: forecast.currency,
+    })),
+  ].sort((a, b) => {
+    const dateA = a.kind === "charge" ? a.charge.due_date : a.dueDate;
+    const dateB = b.kind === "charge" ? b.charge.due_date : b.dueDate;
+    return dateA.localeCompare(dateB);
+  });
 
   const paymentSettings = data?.paymentSettings;
   const visibleCharges = useMemo(
@@ -96,6 +125,9 @@ export function StudentFinancePage({ userId }: { userId: string }) {
     }),
     [charges, chargeFilter, today],
   );
+  const visibleFinanceRows: StudentFinanceListRow[] = chargeFilter === "future"
+    ? futureRows
+    : visibleCharges.map((charge) => ({ kind: "charge", key: charge.id, charge }));
   const toggleChargeFilter = (nextFilter: Exclude<StudentChargeFilter,"all">) => {
     setChargeFilter((current) => current === nextFilter ? "all" : nextFilter);
   };
@@ -258,7 +290,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             </section>
           ) : null}
 
-          {data.schedules.length ? (
+          {chargeFilter !== "future" && data.schedules.length ? (
             <section className="feature-panel student-finance-schedules">
               <div className="finance-section__heading">
                 <div>
@@ -290,17 +322,34 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             <div className="finance-section__heading">
               <div>
                 <h2>Minhas cobranças</h2>
-                <p className="form-hint">{visibleCharges.length} de {charges.length} lançamento(s)</p>
+                <p className="form-hint">{chargeFilter === "future"
+                  ? visibleFinanceRows.length + " de " + futureRows.length + " previsões/lançamentos futuros"
+                  : visibleFinanceRows.length + " de " + charges.length + " lançamento(s)"}</p>
               </div>
-              <span className="page-count">{charges.length}</span>
+              <span className="page-count">{chargeFilter === "future" ? futureRows.length : charges.length}</span>
             </div>
-            {visibleCharges.length ? (
+            {visibleFinanceRows.length ? (
               <div className="charge-list">
-                {visibleCharges.map(charge => {
+                {visibleFinanceRows.map(row => row.kind === "forecast" ? (
+                  <article className="charge-row" key={row.key}>
+                    <div className="charge-row__top">
+                      <div className="charge-row__identity">
+                        <strong>Previsão de recorrência</strong>
+                        <small>Parcela ainda não lançada</small>
+                      </div>
+                      <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                    </div>
+                    <div className="charge-row__meta">
+                      <span>Vencimento: {formatDate(row.dueDate)}</span>
+                      <span className="status-pill status-pill--future">Previsto</span>
+                    </div>
+                  </article>
+                ) : (() => {
+                  const charge = row.charge;
                   const state = chargeState(charge, today);
                   const payment = paymentsByCharge.get(charge.id);
                   return (
-                    <article className="charge-row" key={charge.id}>
+                    <article className="charge-row" key={row.key}>
                       <div className="charge-row__top">
                         <div className="charge-row__identity">
                           <strong>Cobrança</strong>
@@ -323,7 +372,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                       ) : null}
                     </article>
                   );
-                })}
+                })())}
               </div>
             ) : (
               <div className="finance-empty">
