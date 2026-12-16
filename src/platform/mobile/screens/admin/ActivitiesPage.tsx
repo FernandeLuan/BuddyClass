@@ -613,6 +613,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                     .sort((a,b)=>(builderData.activities.find(item=>item.id===a.activity_id)?.position??Number.MAX_SAFE_INTEGER)
                       -(builderData.activities.find(item=>item.id===b.activity_id)?.position??Number.MAX_SAFE_INTEGER));
                   const releasedIds=new Set(pairReleases.map(release=>release.activity_id));
+                  const releaseByActivityId=new Map(pairReleases.map(release=>[release.activity_id,release]));
                   const moduleArchived=Boolean(moduleRow.archived_at);
                   const moduleActivities=builderData.activities
                     .filter(activity=>activity.module_id===moduleRow.id)
@@ -629,7 +630,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                         <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
                         <span className="student-module-card__identity">
                           <strong>{moduleTopic(moduleRow.title)||"Módulo "+formatModuleNumber(moduleRow.position)}</strong>
-                          <small>{classRow.name} · {releasedCount} de {totalCount} atividades liberadas</small>
+                          <small>{releasedCount} de {totalCount} atividades liberadas</small>
                         </span>
                         <span className="student-module-card__progress-copy">
                           <strong>{totalCount}</strong>
@@ -643,24 +644,33 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                         <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
                       </summary>
                       <div className="student-module-card__activities activity-release-module__body">
-                        <div className="activity-class-group__heading">
-                          <div>
-                            <small>{builderData.courses.find(course=>course.id===moduleRow.course_id)?.name??"Curso"} · módulo {formatModuleNumber(moduleRow.position)}</small>
-                          </div>
-                          <span className={"status-pill status-pill--"+classRow.status}>Turma {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")}</span>
-                        </div>
-
                         {moduleActivities.length ? (
-                          <div className="activity-module-picklist">
-                            {pairReleases.map(release=>{
-                              const activity=moduleActivities.find(item=>item.id===release.activity_id);
-                              if(!activity)return null;
-                              return <div className="activity-module-pick activity-module-pick--released" key={release.activity_id}>
-                                <span className="activity-module-pick__check" aria-hidden="true"><i className="fa-solid fa-check"/></span>
-                                <span className="activity-module-pick__copy">
+                          <div className="activity-release-list">
+                            {moduleActivities.map(activity=>{
+                              const release=releaseByActivityId.get(activity.id);
+                              if(release){
+                                return <div className="activity-module-pick activity-module-pick--released" key={activity.id}>
+                                  <span className="activity-module-pick__check" aria-hidden="true"><i className="fa-solid fa-check"/></span>
+                                  <span className="activity-module-pick__copy">
+                                    <strong>{activity.title}</strong>
+                                    <small>Liberada em {new Date(release.released_at).toLocaleDateString("pt-BR")}</small>
+                                  </span>
+                                  <Button type="button" variant="ghost" className="activity-item-view-button"
+                                    onClick={()=>void openActivityPreview(activity)}
+                                    disabled={activityEditorLoadingId===activity.id}>
+                                    {activityEditorLoadingId===activity.id?"Abrindo...":"Ver"}
+                                  </Button>
+                                </div>;
+                              }
+                              const checkboxId="release-"+selectionKey.replace(/[^a-zA-Z0-9_-]/g,"-")+"-"+activity.id;
+                              return <div className="activity-module-pick" key={activity.id}>
+                                <input id={checkboxId} type="checkbox" checked={selectedIds.includes(activity.id)}
+                                  disabled={!canPublish||publishingSelectionKey!==null}
+                                  onChange={()=>toggleReleaseActivity(selectionKey,activity.id)}/>
+                                <label htmlFor={checkboxId} className="activity-module-pick__copy">
                                   <strong>{activity.title}</strong>
-                                  <small>Liberada em {new Date(release.released_at).toLocaleDateString("pt-BR")}</small>
-                                </span>
+                                  <small>{activity.active?"Disponível no catálogo · pronta para liberação":"Pronta para primeira liberação"}</small>
+                                </label>
                                 <Button type="button" variant="ghost" className="activity-item-view-button"
                                   onClick={()=>void openActivityPreview(activity)}
                                   disabled={activityEditorLoadingId===activity.id}>
@@ -668,46 +678,20 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                                 </Button>
                               </div>;
                             })}
-
-                            {availableActivities.length ? (
-                              <>
-                                <div className="activity-module-picklist__heading">
-                                  <strong>{pairReleases.length?"Atividades ainda não liberadas":"Atividades para liberar"}</strong>
-                                  <small>Marque as atividades que esta turma poderá acessar. A liberação só acontece após confirmar no botão abaixo.</small>
-                                </div>
-                                {availableActivities.map(activity=>{
-                                  const checkboxId="release-"+selectionKey.replace(/[^a-zA-Z0-9_-]/g,"-")+"-"+activity.id;
-                                  return <div className="activity-module-pick" key={activity.id}>
-                                    <input id={checkboxId} type="checkbox" checked={selectedIds.includes(activity.id)}
-                                      disabled={!canPublish||publishingSelectionKey!==null}
-                                      onChange={()=>toggleReleaseActivity(selectionKey,activity.id)}/>
-                                    <label htmlFor={checkboxId} className="activity-module-pick__copy">
-                                      <strong>{activity.title}</strong>
-                                      <small>{activity.active?"Disponível no catálogo · ainda não liberada nesta turma":"Pronta para primeira liberação"}</small>
-                                    </label>
-                                    <Button type="button" variant="ghost" className="activity-item-view-button"
-                                      onClick={()=>void openActivityPreview(activity)}
-                                      disabled={activityEditorLoadingId===activity.id}>
-                                      {activityEditorLoadingId===activity.id?"Abrindo...":"Ver"}
-                                    </Button>
-                                  </div>;
-                                })}
-                                {canPublish ? (
-                                  <div className="activity-individual-release-confirm">
-                                    <span>{selectedIds.length} atividade(s) selecionada(s)</span>
-                                    <button type="button" className="activity-batch-release"
-                                      onClick={()=>void publishSelectedActivities(classRow.id,moduleRow.id,selectionKey)}
-                                      disabled={!selectedIds.length||publishingSelectionKey!==null}>
-                                      {publishingSelectionKey===selectionKey?"Liberando...":"Confirmar liberação"}
-                                    </button>
-                                  </div>
-                                ) : (
-                                  <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":"Esta turma está "+classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")+". Altere a situação para Planejada ou Ativa para liberar atividades."}</p>
-                                )}
-                              </>
+                            {moduleArchived ? (
+                              <p className="activity-batch-empty">Este módulo está arquivado. Restaure-o para liberar conteúdos.</p>
+                            ) : availableActivities.length ? canPublish ? (
+                              <div className="activity-individual-release-confirm">
+                                <span>{selectedIds.length} atividade(s) selecionada(s)</span>
+                                <button type="button" className="activity-batch-release"
+                                  onClick={()=>void publishSelectedActivities(classRow.id,moduleRow.id,selectionKey)}
+                                  disabled={!selectedIds.length||publishingSelectionKey!==null}>
+                                  {publishingSelectionKey===selectionKey?"Liberando...":"Confirmar liberação"}
+                                </button>
+                              </div>
                             ) : (
-                              <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":"Todas as atividades deste módulo já foram liberadas para esta turma."}</p>
-                            )}
+                              <p className="activity-batch-empty">Esta turma está {classStatusLabel(classRow.status).toLocaleLowerCase("pt-BR")}. Altere a situação para Planejada ou Ativa para liberar atividades.</p>
+                            ) : null}
                           </div>
                         ) : (
                           <p className="activity-batch-empty">{moduleArchived?"Este módulo está arquivado. Restaure-o para liberar conteúdos.":"Ainda não há atividades cadastradas neste módulo."}</p>
@@ -731,16 +715,13 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         className="activity-editor-modal activity-student-preview-modal"
         onClose={()=>setActivityPreview(null)}
         footer={
-          <>
-            <Button type="button" variant="secondary" onClick={()=>setActivityPreview(null)}>Fechar</Button>
-            <Button
-              type="button"
-              onClick={()=>setActivityPreviewSubmitted(true)}
-              disabled={!activityPreview.questions.length||activityPreviewAnsweredCount!==activityPreview.questions.length}
-            >
-              Simular envio
-            </Button>
-          </>
+          <Button
+            type="button"
+            onClick={()=>setActivityPreviewSubmitted(true)}
+            disabled={!activityPreview.questions.length||activityPreviewAnsweredCount!==activityPreview.questions.length}
+          >
+            Simular envio
+          </Button>
         }
       >
         <article className="student-activity-card activity-student-preview">
@@ -1018,7 +999,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
             ).length} questões corrigidas
           </div>
           <div className="modal-actions">
-            <Button type="button" variant="ghost" onClick={()=>setSelected(null)}>Fechar</Button>
             <Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={(selectedActivity?.activity_items??[]).some(item=>
               !(selected.attempt_number>1&&!Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id)&&previousItemFeedbackById.get(item.id)?.result==="correct")
               && !itemResults[item.id]
