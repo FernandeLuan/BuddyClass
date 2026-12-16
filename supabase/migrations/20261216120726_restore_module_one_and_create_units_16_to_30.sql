@@ -9,7 +9,10 @@ declare
   v_moved integer;
 begin
   select id into v_course from public.courses where name='Ingles' order by id limit 1;
-  if v_course is null then raise exception 'Course Ingles not found'; end if;
+  if v_course is null then
+    raise notice 'Skipping Module 2 content setup: course Ingles has not been seeded.';
+    return;
+  end if;
 
   select id into v_module_one from public.modules
     where course_id=v_course and position=1 and archived_at is null;
@@ -17,7 +20,8 @@ begin
     where course_id=v_course and position=2 and archived_at is null;
 
   if v_module_one is null or v_module_two is null then
-    raise exception 'Both English modules must exist';
+    raise notice 'Skipping Module 2 content setup: both English modules are not present.';
+    return;
   end if;
 
   select array_agg(id order by position) into v_moved_ids
@@ -25,9 +29,13 @@ begin
   where module_id=v_module_two
     and title ~ '^Unit 0[89]|^Unit 1[0-5]';
 
-  if coalesce(cardinality(v_moved_ids),0) <> 8 then
+  if coalesce(cardinality(v_moved_ids),0) = 0 then
+    raise notice 'Skipping Unit 8–15 restoration: no seeded activities were found.';
+    return;
+  end if;
+  if cardinality(v_moved_ids) <> 8 then
     raise exception 'Expected exactly 8 moved activities (Units 08–15), found %',
-      coalesce(cardinality(v_moved_ids),0);
+      cardinality(v_moved_ids);
   end if;
 
   -- Return Units 08–15 to Module 1 without changing their IDs, answers,
@@ -78,6 +86,11 @@ begin
   select id into v_course from public.courses where name='Ingles' order by id limit 1;
   select id into v_module_two from public.modules
     where course_id=v_course and position=2 and archived_at is null;
+
+  if v_module_two is null then
+    raise notice 'Skipping Module 2 unit seed: the English Module 2 catalog row is absent.';
+    return;
+  end if;
 
   for v_unit in select value from jsonb_array_elements(v_units)
   loop
