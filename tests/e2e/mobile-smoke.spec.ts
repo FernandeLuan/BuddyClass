@@ -169,7 +169,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.locator("#evaluation-feedback").fill("Há um ajuste necessário. Envie a atividade novamente.");
     await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
 
-    await page.getByRole("button", { name: /Aguardando aluno/ }).click();
+    await page.getByRole("button", { name: /Enviadas/ }).click();
     const sentRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
     await expect(sentRow).toContainText(qaStudentName);
     await expect(sentRow).toContainText("Aguardando aluno");
