@@ -530,12 +530,11 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           onClose={() => setSelectedClass(null)}
         >
           <section className="class-status-panel">
-            <div>
-              <strong>Situação da turma</strong>
-              <small>Altere o status sem precisar procurar o menu geral de ações.</small>
-            </div>
-            <div className="class-status-panel__actions">
-              <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
+            <div className="class-status-panel__heading">
+              <div>
+                <strong>Situação da turma</strong>
+                <small>Altere o status sem precisar procurar o menu geral de ações.</small>
+              </div>
               <Button type="button" variant="ghost" className="class-add-student-icon" onClick={()=>{
                 const current=selectedClass;
                 setSelectedClass(null);
@@ -543,6 +542,9 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               }} aria-label="Editar situação da turma" title="Editar situação da turma">
                 <i className="fa-solid fa-pen" aria-hidden="true"/>
               </Button>
+            </div>
+            <div className="class-status-panel__value">
+              <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
             </div>
           </section>
           <div className="class-detail-sections">
