@@ -36,7 +36,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { answerValuesMatch, formatAnswerValue, formatModuleNumber, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
+import { answerValuesMatch, formatAnswerValue, formatModuleNumber, hasPublishedTeacherEvaluation, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export type ActivitySection = "courses" | "responses" | "published";
@@ -212,8 +212,8 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   const [activityPreview,setActivityPreview]=useState<ModuleActivityEditorData|null>(null); const [activityPreviewAnswers,setActivityPreviewAnswers]=useState<Record<string,string>>({}); const [activityPreviewSubmitted,setActivityPreviewSubmitted]=useState(false); const [activityEditorLoadingId,setActivityEditorLoadingId]=useState<string|null>(null);
   const { notify, confirm } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
-  const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
-  const reviewed=(data?.responses??[]).filter(r=>r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
+  const pending=(data?.responses??[]).filter(r=>!hasPublishedTeacherEvaluation(r.evaluation_attempts));
+  const reviewed=(data?.responses??[]).filter(r=>hasPublishedTeacherEvaluation(r.evaluation_attempts));
   const [queueTab,setQueueTab]=useState<"pending"|"reviewed"|"all">("pending");
   const queueRows=queueTab==="pending"?pending:queueTab==="reviewed"?reviewed:(data?.responses??[]);
   const activityPreviewAnsweredCount=activityPreview?.questions.filter(item=>{
