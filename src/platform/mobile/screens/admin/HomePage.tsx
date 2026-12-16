@@ -244,6 +244,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
             </div>
             {calendarLoading ? <p className="home-calendar__empty">Carregando encontros...</p> :
               selectedSessions.length ? (
+                <>
                 <div className="home-calendar__events home-calendar__events--managed">
                   {visibleSessions.map((session) => (
                     <article className="home-calendar__event-card" key={session.id}>
@@ -296,6 +297,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                     <i className={"fa-solid " + (showAllSessions ? "fa-chevron-up" : "fa-chevron-down")} aria-hidden="true"/>
                   </button>
                 ) : null}
+                </>
               ) : (
                 <EmptyState icon="fa-calendar-day" title="Nenhum encontro neste dia" description="Selecione outra data ou use o botão + para adicionar um encontro." />
               )}
