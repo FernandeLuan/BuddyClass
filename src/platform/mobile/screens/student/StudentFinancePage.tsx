@@ -291,6 +291,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
               <span className="page-count">{chargeFilter === "future" ? futureRows.length : charges.length}</span>
             </div>
             {visibleFinanceRows.length ? (
+              <>
               <div className="charge-list">
                 {displayedFinanceRows.map(row => row.kind === "forecast" ? (
                   <article className="charge-row" key={row.key}>
@@ -342,6 +343,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                   <i className={"fa-solid " + (futureRowsLimit >= visibleFinanceRows.length ? "fa-chevron-up" : "fa-chevron-down")} aria-hidden="true"/>
                 </button>
               ) : null}
+              </>
             ) : (
               <div className="finance-empty">
                 <EmptyState
