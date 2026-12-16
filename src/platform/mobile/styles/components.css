@@ -2983,8 +2983,6 @@
 .activity-editor-lock { display:flex; align-items:flex-start; gap:9px; padding:11px 12px; border:1px solid #e7e2d9; border-radius:12px; background:#fbf7ef; color:var(--muted-strong); font-size:11px; line-height:1.45; }
 .activity-editor-lock i { margin-top:2px; color:#9a6a24; }
 @media(max-width:520px) {
-  .class-status-panel { align-items:flex-start; }
-  .class-status-panel__actions { width:100%; justify-content:space-between; }
   .activity-module-pick { grid-template-columns:20px minmax(0,1fr); }
   .activity-module-pick .activity-item-view-button { grid-column:2; justify-self:start; }
   .activity-batch-item--managed { grid-template-columns:minmax(0,1fr) auto; }
