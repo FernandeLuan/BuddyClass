@@ -33,7 +33,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { answerValuesMatch, formatAnswerValue, formatModuleNumber, hasPublishedTeacherEvaluation, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
+import { answerValuesMatch, formatAnswerValue, formatModuleNumber, getActivitySubmissionWorkflowState, getLatestActivitySubmissions, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export type ActivitySection = "courses" | "responses" | "published";
@@ -107,10 +107,15 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   const [activityPreview,setActivityPreview]=useState<ModuleActivityEditorData|null>(null); const [activityPreviewAnswers,setActivityPreviewAnswers]=useState<Record<string,string>>({}); const [activityPreviewSubmitted,setActivityPreviewSubmitted]=useState(false); const [activityEditorLoadingId,setActivityEditorLoadingId]=useState<string|null>(null);
   const { notify, confirm } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
-  const pending=(data?.responses??[]).filter(r=>!hasPublishedTeacherEvaluation(r.evaluation_attempts));
-  const reviewed=(data?.responses??[]).filter(r=>hasPublishedTeacherEvaluation(r.evaluation_attempts));
-  const [queueTab,setQueueTab]=useState<"pending"|"reviewed"|"all">("pending");
-  const queueRows=queueTab==="pending"?pending:queueTab==="reviewed"?reviewed:(data?.responses??[]);
+  const latestResponses=useMemo(
+    ()=>getLatestActivitySubmissions(data?.responses??[]),
+    [data?.responses],
+  );
+  const pending=latestResponses.filter(response=>getActivitySubmissionWorkflowState(response)==="pending");
+  const sent=latestResponses.filter(response=>getActivitySubmissionWorkflowState(response)==="sent");
+  const completed=latestResponses.filter(response=>getActivitySubmissionWorkflowState(response)==="completed");
+  const [queueTab,setQueueTab]=useState<"pending"|"sent"|"completed"|"all">("pending");
+  const queueRows=queueTab==="pending"?pending:queueTab==="sent"?sent:queueTab==="completed"?completed:latestResponses;
   const activityPreviewAnsweredCount=activityPreview?.questions.filter(item=>{
     if(item.answer_type==="matching"){
       const leftItems=item.answer_options.left_items??[];
@@ -148,15 +153,19 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       return;
     }
     if(section!=="responses"||isLoading||!data?.responses.length||focusResponseHandledRef.current===focusResponseId)return;
-    const target=data.responses.find(response=>response.id===focusResponseId);
+    const notifiedResponse=data.responses.find(response=>response.id===focusResponseId);
+    const target=notifiedResponse
+      ? latestResponses.find(response=>response.activity_id===notifiedResponse.activity_id&&response.enrollment_id===notifiedResponse.enrollment_id)
+      : undefined;
     focusResponseHandledRef.current=focusResponseId;
     if(target){
-      setQueueTab(target.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at))?"reviewed":"pending");
+      const state=getActivitySubmissionWorkflowState(target);
+      setQueueTab(state);
       selectResponse(target);
     }else{
       notify("A resposta vinculada a esta notificação não está mais na fila recente.","warning");
     }
-  },[focusResponseId,section,isLoading,data?.responses]);
+  },[focusResponseId,section,isLoading,data?.responses,latestResponses]);
   const activeCourses=(builderData?.courses??[]).filter(course=>!course.archived_at);
   const archivedCourses=(builderData?.courses??[]).filter(course=>Boolean(course.archived_at));
   const archivedCourseIds=new Set(archivedCourses.map(course=>course.id));
@@ -572,14 +581,18 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         <section className="activity-accordion__body activity-accordion__body--queue">
         <div className="activity-queue-tabs" role="group" aria-label="Filtrar respostas">
           <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>Pendentes ({pending.length})</button>
-          <button type="button" className={queueTab==="reviewed"?"is-active":""} aria-pressed={queueTab==="reviewed"} onClick={()=>{setQueueTab("reviewed");setSelected(null)}}>Enviadas ({reviewed.length})</button>
-          <button type="button" className={queueTab==="all"?"is-active":""} aria-pressed={queueTab==="all"} onClick={()=>{setQueueTab("all");setSelected(null)}}>Todas ({data?.responses.length??0})</button>
+          <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"} onClick={()=>{setQueueTab("sent");setSelected(null)}}>Enviadas ({sent.length})</button>
+          <button type="button" className={queueTab==="completed"?"is-active":""} aria-pressed={queueTab==="completed"} onClick={()=>{setQueueTab("completed");setSelected(null)}}>Concluídas ({completed.length})</button>
+          <button type="button" className={queueTab==="all"?"is-active":""} aria-pressed={queueTab==="all"} onClick={()=>{setQueueTab("all");setSelected(null)}}>Todas ({latestResponses.length})</button>
         </div>
-        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-check-circle":"fa-inbox"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="reviewed"?"Nenhuma correção enviada":"Nenhuma resposta recebida"} description={queueTab==="pending"?"As respostas recebidas dos alunos aparecerão aqui.":queueTab==="reviewed"?"As devolutivas publicadas ficam disponíveis aqui para consulta durante e depois das aulas.":"As respostas dos alunos aparecerão aqui para consulta e correção."}/>:
+        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma devolutiva aguardando reenvio":queueTab==="completed"?"Nenhuma atividade concluída":"Nenhuma resposta recebida"} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":queueTab==="completed"?"As atividades com todas as questões corretas ficam aqui.":"As tentativas mais recentes de cada atividade e aluno aparecerão aqui."}/>:
         <div className="student-list">{queueRows.map(r=>{
-          const published=r.evaluation_attempts?.find(e=>e.evaluator==="teacher"&&Boolean(e.published_at));
+          const state=getActivitySubmissionWorkflowState(r);
+          const icon=state==="completed"?"fa-solid fa-check-circle":state==="sent"?"fa-solid fa-paper-plane":"fa-solid fa-file-pen";
+          const statusLabel=state==="completed"?"Concluída":state==="sent"?"Ajustes enviados":"Corrigir";
+          const statusClass=state==="completed"?"status-pill status-pill--active":state==="sent"?"status-pill status-pill--warning":"status-pill";
           return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>selectResponse(r)}>
-            <span className="student-row__avatar"><i className={published?"fa-solid fa-check":"fa-solid fa-file-pen"}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={published?"status-pill status-pill--active":"status-pill"}>{published?"Enviada":"Corrigir"}</span>
+            <span className="student-row__avatar"><i className={icon}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={statusClass}>{statusLabel}</span>
           </button>;
         })}</div>}
         </section>
