@@ -412,8 +412,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                               <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
                             </span>
                             {session.meet_url&&session.status==="scheduled" ? (
-                              <a href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Entrar na aula de "+session.class_name}>
+                              <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Entrar na aula de "+session.class_name}>
                                 <i className="fa-solid fa-video" aria-hidden="true"/>
+                                <span>Entrar</span>
                               </a>
                             ) : <span aria-hidden="true"/>}
                           </div>
@@ -432,11 +433,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         </>
       ) : section==="Turma" ? (
         <section className="student-class-area">
-          <header className="student-class-area__heading">
-            <span className="section-heading__eyebrow">SUA TURMA</span>
-            <h1>Turma</h1>
-            <p>Veja quem estuda com você, seus próximos encontros e o material de apoio da aula.</p>
-          </header>
           {isLoading ? <ListSkeleton rows={3}/> : error ? (
             <p className="inline-error" role="alert">{describeSupabaseError("Turmas",error)}</p>
           ) : !data?.classes.length ? (
