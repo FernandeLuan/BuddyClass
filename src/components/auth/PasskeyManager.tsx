@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
-
-type PasskeyRecord = {
-  id: string;
-  friendly_name?: string | null;
-  created_at: string;
-  last_used_at?: string | null;
-};
+import {
+  deleteCurrentPasskey,
+  listCurrentPasskeys,
+  registerCurrentPasskey,
+  type PasskeyRecord,
+} from "../../features/auth/passkeys";
 
 function passkeyErrorMessage(error: { code?: string; message?: string }) {
   if (error.code === "passkey_disabled") {
@@ -26,17 +24,10 @@ export function PasskeyManager() {
   const [notice, setNotice] = useState("");
 
   async function loadPasskeys() {
-    if (!supabase) {
-      setError("O acesso ao Supabase não está configurado.");
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     setError("");
     try {
-      const { data, error: listError } = await supabase.auth.passkey.list();
-      if (listError) throw listError;
-      setPasskeys((data ?? []) as PasskeyRecord[]);
+      setPasskeys(await listCurrentPasskeys());
     } catch (cause) {
       const issue = cause as { code?: string; message?: string };
       setError(passkeyErrorMessage(issue));
@@ -50,16 +41,14 @@ export function PasskeyManager() {
   }, []);
 
   async function registerPasskey() {
-    if (!supabase || saving) return;
+    if (saving) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
-      const { data, error: registerError } = await supabase.auth.registerPasskey();
-      if (registerError) throw registerError;
+      await registerCurrentPasskey();
       setNotice("Passkey cadastrada. Este aparelho agora pode ser usado para entrar com a biometria ou PIN de desbloqueio.");
       await loadPasskeys();
-      if (!data?.id) setNotice("Cadastro concluído. A passkey poderá ser usada na próxima entrada.");
     } catch (cause) {
       const issue = cause as { code?: string; message?: string };
       if (issue.code === "passkey_disabled") {
@@ -75,13 +64,12 @@ export function PasskeyManager() {
   }
 
   async function removePasskey(passkeyId: string) {
-    if (!supabase || saving) return;
+    if (saving) return;
     setSaving(true);
     setError("");
     setNotice("");
     try {
-      const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId });
-      if (deleteError) throw deleteError;
+      await deleteCurrentPasskey(passkeyId);
       setNotice("Passkey removida desta conta.");
       await loadPasskeys();
     } catch {
