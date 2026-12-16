@@ -114,7 +114,9 @@ export function FinancePage() {
   }, [charges, today, futureForecasts]);
 
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
-  const scheduleById = new Map((data?.billingSchedules ?? []).map((schedule) => [schedule.id, schedule]));
+  const scheduleById = new Map<string, AdminBillingSchedule>(
+    (data?.billingSchedules ?? []).map((schedule) => [schedule.id, schedule] as const),
+  );
   const futureRows: FinanceListRow[] = [
     ...charges
       .filter((charge) => paymentState(charge) === "future")
