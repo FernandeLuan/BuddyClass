@@ -14,32 +14,18 @@ export function VersionUpdateMonitor() {
 
   useEffect(() => {
     let active = true;
-    let checking = false;
 
-    const checkForUpdate = async () => {
-      if (checking || document.visibilityState === "hidden") return;
-      checking = true;
-      try {
-        const latest = await fetchLatestBuildInfo();
-        if (active && hasNewerBuild(latest)) {
-          setAvailableBuild(latest);
-        }
-      } finally {
-        checking = false;
+    // Uma única consulta ao abrir a área administrativa. Não há polling,
+    // timer ou listener de visibilidade; a fonte é um arquivo estático,
+    // nunca uma consulta ao banco de dados.
+    void fetchLatestBuildInfo().then((latest) => {
+      if (active && hasNewerBuild(latest)) {
+        setAvailableBuild(latest);
       }
-    };
-
-    void checkForUpdate();
-    const intervalId = window.setInterval(() => void checkForUpdate(), 60_000);
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") void checkForUpdate();
-    };
-    document.addEventListener("visibilitychange", handleVisibility);
+    });
 
     return () => {
       active = false;
-      window.clearInterval(intervalId);
-      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }, []);
 
