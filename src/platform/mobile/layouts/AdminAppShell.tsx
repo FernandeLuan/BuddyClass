@@ -32,7 +32,7 @@ export function AdminAppShell({
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <VersionUpdateMonitor />
       <MobileBrandHeader
-        onHome={() => onNavigate("Início")
+        onHome={() => onNavigate("Início")}
         actions={<NotificationCenter userId={userId} onSelect={onNotificationSelect} />}
       />
       <main className="mobile-shell__content" id="main-content">
