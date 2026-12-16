@@ -53,13 +53,11 @@ export async function enableDevicePushNotifications(userId: string): Promise<voi
     throw new Error("O navegador não retornou os dados necessários para registrar as notificações.");
   }
 
-  const { error } = await supabase.from("push_subscriptions").upsert({
-    user_id: userId,
-    endpoint,
-    p256dh,
-    auth,
-    user_agent: navigator.userAgent.slice(0, 512),
-    updated_at: new Date().toISOString(),
-  }, { onConflict: "user_id,endpoint" });
-  if (error) throw new Error("Não foi possível salvar a inscrição de notificações. Tente novamente.");
+  const { error } = await supabase.rpc("register_push_subscription", {
+    p_endpoint: endpoint,
+    p_p256dh: p256dh,
+    p_auth: auth,
+    p_user_agent: navigator.userAgent.slice(0, 512),
+  });
+  if (error) throw new Error("Não foi possível registrar este aparelho para receber notificações. Tente novamente.");
 }
