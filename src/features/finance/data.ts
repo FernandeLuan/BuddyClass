@@ -1,7 +1,7 @@
 import { supabase } from "../../lib/supabase";
 import type { BillingScheduleForecast } from "./billingForecast";
-export { getUpcomingBillingDates } from "./billingForecast";
-export type { BillingScheduleForecast } from "./billingForecast";
+export { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "./billingForecast";
+export type { BillingForecastOccurrence, BillingScheduleForecast } from "./billingForecast";
 
 export type ChargeStatus = "pending" | "paid" | "canceled";
 export type Charge = {
