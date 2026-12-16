@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   candidate-smoke:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     name: Candidate mobile smoke (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
