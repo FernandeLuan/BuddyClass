@@ -187,7 +187,11 @@ Deno.serve(async (request) => {
       { class_id: classId, student_id: studentId, status: "active" },
       { onConflict: "class_id,student_id" },
     );
-    if (error) warnings.push("O convite foi enviado, mas a matrícula na turma não foi concluída.");
+    if (error) {
+      warnings.push(linkedExistingAccount
+        ? "A conta foi vinculada, mas a matrícula na turma não foi concluída."
+        : "O convite foi enviado, mas a matrícula na turma não foi concluída.");
+    }
   }
 
   return jsonResponse({
