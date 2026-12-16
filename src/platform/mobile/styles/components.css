@@ -2944,20 +2944,24 @@
 
 /* Class status and module activity management are explicit actions, not hidden menu behavior. */
 .class-status-panel {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:12px;
+  display:grid;
+  justify-items:start;
+  gap:11px;
   padding:12px 13px;
   border:1px solid var(--line);
   border-radius:14px;
   background:linear-gradient(150deg,#f8fbff,#fff);
 }
-.class-status-panel > div:first-child { display:grid; gap:3px; }
-.class-status-panel > div:first-child strong { color:var(--ink); font-size:12px; }
-.class-status-panel > div:first-child small { color:var(--muted); font-size:10px; line-height:1.35; }
-.class-status-panel__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.class-status-panel__heading {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  width:100%;
+}
+.class-status-panel__heading > div { display:grid; gap:3px; min-width:0; }
+.class-status-panel__heading strong { color:var(--ink); font-size:12px; }
+.class-status-panel__heading small { color:var(--muted); font-size:10px; line-height:1.35; }
 
 .activity-item-view-button { min-height:30px !important; min-width:0; padding:0 8px !important; font-size:10px !important; white-space:nowrap; }
 .activity-batch-item--managed { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 9px; }
