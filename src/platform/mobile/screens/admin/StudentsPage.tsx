@@ -92,9 +92,20 @@ export function StudentsPage() {
       setCreateError("");
       setCanLinkExistingAccount(false);
       invalidateCachedQueries("students:list");
-      await refetch();
-      const warnings = Array.isArray(result?.warnings) ? result.warnings.filter(Boolean).join(" ") : "";
-      notify((result?.message ?? "Convite enviado e aluno cadastrado.") + (warnings ? " Atenção: " + warnings : ""), warnings ? "warning" : "success");
+      let refreshFailed = false;
+      try {
+        await refetch();
+      } catch {
+        refreshFailed = true;
+      }
+      const warnings = [
+        ...(Array.isArray(result?.warnings) ? result.warnings.filter(Boolean) : []),
+        ...(refreshFailed ? ["O cadastro foi concluído, mas a lista não pôde ser atualizada agora."] : []),
+      ];
+      notify(
+        (result?.message ?? "Aluno cadastrado com sucesso.") + (warnings.length ? " Atenção: " + warnings.join(" ") : ""),
+        warnings.length ? "warning" : "success",
+      );
     } catch (cause) {
       const message = cause instanceof Error
         ? cause.message
@@ -406,7 +417,7 @@ export function StudentsPage() {
           onSubmit={createStudent}
           onClose={() => { if (!saving) setCreateOpen(false); }}
           isSaving={saving}
-          loadingLabel="Enviando convite..."
+          loadingLabel="Cadastrando aluno..."
           submitLabel="Cadastrar aluno"
         >
           <FormField label="Nome completo" htmlFor="student-full-name">
