@@ -13,7 +13,7 @@ export async function getDashboardSummary(referenceDate: Date = new Date()): Pro
   const tomorrowStart = new Date(todayStart);
   tomorrowStart.setDate(tomorrowStart.getDate() + 1);
 
-  const [todayResult, studentsResult, pendingCorrectionsResult] = await Promise.all([
+  const [todayResult, studentsResult, responsesResult] = await Promise.all([
     supabase.from("class_sessions").select("id", { count: "exact", head: true })
       .gte("starts_at", todayStart.toISOString())
       .lt("starts_at", tomorrowStart.toISOString())
@@ -23,15 +23,21 @@ export async function getDashboardSummary(referenceDate: Date = new Date()): Pro
       .eq("account_status", "active")
       .eq("profile.role", "student"),
     supabase.from("student_responses")
-      .select("id,evaluation_attempts!left(id)", { count: "exact", head: true })
-      .is("evaluation_attempts.id", null),
+      .select("id,evaluation_attempts!left(id,evaluator,published_at)")
+      .order("submitted_at", { ascending: false })
+      .limit(150),
   ]);
-  for (const result of [todayResult, studentsResult, pendingCorrectionsResult]) {
+  for (const result of [todayResult, studentsResult, responsesResult]) {
     if (result.error) throw result.error;
   }
+  const pendingCorrections = (responsesResult.data ?? []).filter(response =>
+    !response.evaluation_attempts?.some(evaluation =>
+      evaluation.evaluator === "teacher" && Boolean(evaluation.published_at),
+    ),
+  ).length;
   return {
     lessonsToday: todayResult.count ?? 0,
-    pendingCorrections: pendingCorrectionsResult.count ?? 0,
+    pendingCorrections,
     activeStudents: studentsResult.count ?? 0,
   };
 }
