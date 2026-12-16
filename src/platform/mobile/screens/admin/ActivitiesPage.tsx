@@ -62,9 +62,6 @@ type DraftItem = {
   prompt:string; context:string; answer_type:ActivityAnswerType; answer_options:ActivityAnswerOptions;
   expected_answer:string; notes?:string; alternate_answers?:string[];
 };
-function parseLines(value:string):string[]{
-  return value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-}
 function parseMatchingAnswer(value:string):Record<string,string>{
   try{
     const parsed:unknown=JSON.parse(value);
@@ -77,21 +74,6 @@ function parseMatchingAnswer(value:string):Record<string,string>{
 function formatExpectedAnswer(value:string):string{
   const matching=parseMatchingAnswer(value);
   return Object.keys(matching).length?formatAnswerValue(matching):value;
-}
-function draftQuestionIsReady(item:DraftItem):boolean{
-  if(item.answer_type==="multiple_choice"){
-    const choices=item.answer_options.choices??[];
-    return choices.length>=2&&choices.length<=10&&new Set(choices).size===choices.length&&choices.includes(item.expected_answer);
-  }
-  if(item.answer_type==="matching"){
-    const left=item.answer_options.left_items??[];
-    const right=item.answer_options.right_items??[];
-    const mapping=parseMatchingAnswer(item.expected_answer);
-    return left.length>0&&left.length<=12&&new Set(left).size===left.length
-      &&right.length>=2&&right.length<=12&&new Set(right).size===right.length
-      &&left.every(value=>right.includes(mapping[value]??""));
-  }
-  return true;
 }
 function moduleTopic(title:string){return /^m[oó]dulo\s+\d+$/i.test(title.trim())?"":title.trim()}
 function classStatusLabel(status:string){return status==="active"?"Ativa":status==="paused"?"Pausada":status==="ended"?"Encerrada":"Planejada"}
