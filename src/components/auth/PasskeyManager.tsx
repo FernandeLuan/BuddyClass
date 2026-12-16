@@ -58,7 +58,7 @@ export function PasskeyManager() {
       setNotice("Passkey cadastrada. Este aparelho agora pode ser usado para entrar com a biometria ou PIN de desbloqueio.");
       await loadPasskeys();
     } catch (cause) {
-      const issue = cause as { code?: string; message?: string };
+      const issue = cause as { code?: string; message?: string; name?: string };
       if (issue.code === "passkey_disabled") {
         setError("Passkeys ainda estão desativadas no Supabase. No projeto Buddy Class, abra Authentication → Passkeys, habilite o recurso e configure o RP ID como buddyclass.luan-fernande2001.workers.dev e a origem https://buddyclass.luan-fernande2001.workers.dev.");
       } else if (issue.code === "webauthn_credential_exists") {
