@@ -3594,3 +3594,9 @@ a.directory-student-row__email:hover {
   .system-version-card { padding: 14px; }
   .system-version-card__actions > .ui-button { flex: 1 1 100%; }
 }
+
+.system-version-update-modal { width: min(500px,100%); }
+.system-version-update-modal .system-version-card__status { margin: 0; }
+@media(max-width:520px) {
+  .system-version-update-modal .modal__footer { display: grid; grid-template-columns: 1fr; }
+}
