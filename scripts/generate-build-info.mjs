@@ -30,7 +30,7 @@ const commitSha = git?.commitSha
 const commitDate = git?.commitDate
   ?? process.env.CF_COMMIT_TIMESTAMP
   ?? process.env.GITHUB_COMMIT_TIMESTAMP
-  ?? builtAt;
+  ?? "";
 const commitMessage = git?.commitMessage
   ?? process.env.CF_COMMIT_MESSAGE
   ?? process.env.GITHUB_COMMIT_MESSAGE
