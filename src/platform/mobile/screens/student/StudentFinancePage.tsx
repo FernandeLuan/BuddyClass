@@ -4,9 +4,9 @@ import { useCachedQuery } from "../../../../lib/queryCache";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentFinanceData, type BillingSchedule, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
+import { getStudentFinanceData, getUpcomingBillingDates, type BillingSchedule, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
 
-type StudentChargeFilter = "all" | "pending" | "overdue" | "paid";
+type StudentChargeFilter = "all" | "pending" | "future" | "overdue" | "paid";
 function formatMoney(value: number, currency: string) {
   try {
     return new Intl.NumberFormat("pt-BR", {
@@ -43,13 +43,16 @@ function frequencyLabel(schedule: BillingSchedule) {
 }
 
 function chargeState(charge: StudentCharge, today: string) {
-  if (charge.status === "pending" && charge.due_date < today) return "overdue";
-  return charge.status;
+  if (charge.status !== "pending") return charge.status;
+  if (charge.due_date < today) return "overdue";
+  if (charge.due_date > today) return "future";
+  return "pending";
 }
 
 function statusLabel(status: string) {
   if (status === "overdue") return "Em atraso";
   if (status === "pending") return "Em aberto";
+  if (status === "future") return "Futuro";
   if (status === "paid") return "Já pago";
   return "Cancelado";
 }
@@ -75,12 +78,14 @@ export function StudentFinancePage({ userId }: { userId: string }) {
   const totals = useMemo(() => charges.reduce(
     (result, charge) => {
       const amount = Number(charge.amount) || 0;
-      if (charge.status === "pending" && charge.due_date < today) result.overdue += amount;
-      else if (charge.status === "pending") result.open += amount;
-      if (charge.status === "paid") result.paid += amount;
+      const state = chargeState(charge, today);
+      if (state === "overdue") result.overdue += amount;
+      else if (state === "future") result.future += amount;
+      else if (state === "pending") result.open += amount;
+      else if (state === "paid") result.paid += amount;
       return result;
     },
-    { open: 0, paid: 0, overdue: 0 },
+    { open: 0, future: 0, paid: 0, overdue: 0 },
   ), [charges, today]);
 
   const paymentSettings = data?.paymentSettings;
@@ -200,7 +205,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             </div>
           </details>
 
-          <div className="overview-stat-grid overview-stat-grid--3 finance-overview" aria-label="Resumo financeiro">
+          <div className="overview-stat-grid overview-stat-grid--4 finance-overview" aria-label="Resumo financeiro">
             <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.open, "BRL")}</strong>
@@ -214,6 +219,13 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                 <small>Em atraso</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.overdue > 0 ? "100" : "0") + "%" }}/></span>
+            </button>
+            <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive" + (chargeFilter==="future" ? " is-selected" : "")} aria-pressed={chargeFilter==="future"} onClick={()=>toggleChargeFilter("future")}>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.future, "BRL")}</strong>
+                <small>Futuros</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.future > 0 ? "100" : "0") + "%" }}/></span>
             </button>
             <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
               <span className="overview-stat__copy">
@@ -260,7 +272,15 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                     <strong>{formatMoney(Number(schedule.amount), schedule.currency)}</strong>
                     <small>{frequencyLabel(schedule)}</small>
                   </div>
-                  <span>Próximo: {formatDate(schedule.next_due_date)}</span>
+                  <div className="student-finance-schedule__dates" aria-label="12 próximos vencimentos previstos">
+                    {getUpcomingBillingDates(schedule, 12).map((date, index) => (
+                      <div className="student-finance-schedule__date" key={date + "-" + index}>
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <time dateTime={date}>{formatDate(date)}</time>
+                        <small>Previsto</small>
+                      </div>
+                    ))}
+                  </div>
                 </article>
               ))}
             </section>
