@@ -117,8 +117,11 @@ async function seed() {
   const moduleRow = await ensureRecord("modules", { course_id: courseRow.id, title: MODULE_NAME }, {
     course_id: courseRow.id,
     title: MODULE_NAME,
-    position: 9001,
+    position: 1,
   });
+  const { error: modulePositionError } = await client.from("modules")
+    .update({ position: 1, archived_at: null }).eq("id", moduleRow.id);
+  check(modulePositionError, "Normalizar posição do módulo QA");
 
   const classModule = await findOne("class_modules", {
     class_id: classRow.id,
@@ -128,9 +131,13 @@ async function seed() {
     const { error } = await client.from("class_modules").insert({
       class_id: classRow.id,
       module_id: moduleRow.id,
-      position: 9001,
+      position: 1,
     });
     check(error, "Vincular módulo QA à turma");
+  } else {
+    const { error } = await client.from("class_modules").update({ position: 1 })
+      .eq("class_id", classRow.id).eq("module_id", moduleRow.id);
+    check(error, "Normalizar posição do módulo QA na turma");
   }
 
   const activityRow = await ensureRecord("activities", {
@@ -140,22 +147,28 @@ async function seed() {
     module_id: moduleRow.id,
     title: ACTIVITY_TITLE,
     instructions: "Responda à pergunta em inglês. Este conteúdo é fictício e serve apenas para homologação.",
-    position: 9001,
+    position: 1,
     active: false,
   });
+  const { error: activityPositionError } = await client.from("activities")
+    .update({ position: 1 }).eq("id", activityRow.id);
+  check(activityPositionError, "Normalizar posição da atividade QA");
 
   // Keep this activity as a draft in the module. The safe preview should show
   // its position, but must not disclose its title or any question content.
-  await ensureRecord("activities", {
+  const hiddenActivityRow = await ensureRecord("activities", {
     module_id: moduleRow.id,
     title: HIDDEN_ACTIVITY_TITLE,
   }, {
     module_id: moduleRow.id,
     title: HIDDEN_ACTIVITY_TITLE,
     instructions: "Conteúdo reservado para validar a liberação por etapas.",
-    position: 9002,
+    position: 2,
     active: false,
   });
+  const { error: hiddenPositionError } = await client.from("activities")
+    .update({ position: 2, active: false }).eq("id", hiddenActivityRow.id);
+  check(hiddenPositionError, "Normalizar posição da prévia QA");
 
   const questionRow = await findOne("activity_items", {
     activity_id: activityRow.id,
