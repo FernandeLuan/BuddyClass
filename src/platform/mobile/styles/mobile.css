@@ -3286,8 +3286,7 @@ a.directory-student-row__email:hover {
 }
 .finance-charges .charge-row__chevron { margin-left: auto; }
 
-/* Individual class release: checkboxes remain independent and confirmation is explicit. */
-.activity-individual-release-list,
+/* Class activity release: one shared list for released and unreleased cards. */
 .activity-module-picklist {
   display: grid;
   gap: 10px;
@@ -3297,33 +3296,36 @@ a.directory-student-row__email:hover {
   border-radius: 16px;
   background: #fbfdff;
 }
-.activity-individual-release-list__heading,
 .activity-module-picklist__heading {
   display: grid;
   gap: 4px;
+  padding-top: 3px;
 }
-.activity-individual-release-list__heading strong,
 .activity-module-picklist__heading strong {
   color: #304b62;
   font-size: 13px;
   font-weight: 800;
 }
-.activity-individual-release-list__heading small,
 .activity-module-picklist__heading small {
   color: #8497a9;
   font-size: 11px;
   line-height: 1.4;
 }
-.activity-individual-release-item {
+.activity-module-pick {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 10px;
-  border: 1px solid #dce9e2;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #e1eaf2;
   border-radius: 13px;
+  background: #fff;
+}
+.activity-module-pick--released {
+  border-color: #dce9e2;
   background: #f6fbf8;
 }
-.activity-individual-release-item__check {
+.activity-module-pick__check {
   display: grid;
   width: 30px;
   height: 30px;
@@ -3333,42 +3335,30 @@ a.directory-student-row__email:hover {
   background: #e4f3e9;
   color: #27825c;
 }
-.activity-individual-release-item__copy,
-.activity-module-pick__copy {
-  display: grid;
-  flex: 1 1 auto;
-  min-width: 0;
-  gap: 3px;
-}
-.activity-individual-release-item__copy strong,
-.activity-module-pick__copy strong {
-  color: #30475d;
-  font-size: 12px;
-  font-weight: 750;
-  overflow-wrap: anywhere;
-}
-.activity-individual-release-item__copy small,
-.activity-module-pick__copy small {
-  color: #8497a9;
-  font-size: 10px;
-  line-height: 1.35;
-}
-.activity-module-pick {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px;
-  border: 1px solid #e1eaf2;
-  border-radius: 13px;
-  background: #fff;
-}
 .activity-module-pick input[type="checkbox"] {
   width: 19px;
   height: 19px;
   flex: 0 0 19px;
   accent-color: #3479ad;
 }
-.activity-module-pick__copy { cursor: pointer; }
+.activity-module-pick__copy {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 3px;
+}
+.activity-module-pick label.activity-module-pick__copy { cursor: pointer; }
+.activity-module-pick__copy strong {
+  color: #30475d;
+  font-size: 12px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.activity-module-pick__copy small {
+  color: #8497a9;
+  font-size: 10px;
+  line-height: 1.35;
+}
 .activity-module-pick .activity-item-view-button { flex: 0 0 auto; }
 .activity-individual-release-confirm {
   display: flex;
@@ -3519,14 +3509,25 @@ a.directory-student-row__email:hover {
 .activity-student-preview { box-shadow: none; }
 .activity-student-preview .student-question { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .activity-student-preview .student-question:last-child { border-bottom: 0; }
-.activity-student-preview :is(input,select,textarea):disabled {
-  opacity: 1;
-  color: var(--ink-soft);
-  background: #f7f9fb;
-  -webkit-text-fill-color: var(--ink-soft);
+
+.activity-student-preview__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0 2px;
+  color: #70869a;
+  font-size: 11px;
 }
+.activity-student-preview__footer p {
+  width: 100%;
+  margin: 0;
+  color: #27825c;
+  font-weight: 750;
+}
+.activity-student-preview__footer small { color: #8497a9; }
 @media(max-width:520px) {
-  .activity-module-pick__actions { grid-column:2; justify-content:flex-start; }
   .activity-release-module .student-module-card__summary {
     grid-template-columns:36px minmax(0,1fr) auto 12px;
     gap:9px;
