@@ -1,12 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { useCachedQuery } from "../../../../lib/queryCache";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { getStudentFinanceData, getUpcomingBillingDates, getUnmaterializedBillingForecasts, type BillingSchedule, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
+import { getStudentFinanceData, getUnmaterializedBillingForecasts, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
 
-type StudentChargeFilter = "all" | "pending" | "future" | "overdue" | "paid";
+type StudentChargeFilter = "all" | "pending" | "future" | "paid";
 type StudentFinanceListRow =
   | { kind: "charge"; key: string; charge: StudentCharge }
   | { kind: "forecast"; key: string; scheduleId: string; dueDate: string; amount: number; currency: string };
@@ -34,21 +34,9 @@ function localToday() {
   ].join("-");
 }
 
-function frequencyLabel(schedule: BillingSchedule) {
-  switch (schedule.frequency) {
-    case "weekly": return "Semanal";
-    case "biweekly": return "A cada 15 dias";
-    case "monthly": return "Mensal";
-    case "custom": return schedule.custom_interval_days
-      ? "A cada " + schedule.custom_interval_days + " dias"
-      : "Personalizada";
-  }
-}
-
 function chargeState(charge: StudentCharge, today: string) {
   if (charge.status !== "pending") return charge.status;
-  if (charge.due_date < today) return "overdue";
-  if (charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
+  if (charge.due_date > today && charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
   return "pending";
 }
 
@@ -70,6 +58,11 @@ export function StudentFinancePage({ userId }: { userId: string }) {
   const today = localToday();
   const charges = data?.charges ?? [];
   const [chargeFilter,setChargeFilter] = useState<StudentChargeFilter>("all");
+  const [futureRowsLimit, setFutureRowsLimit] = useState(6);
+
+  useEffect(() => {
+    setFutureRowsLimit(6);
+  }, [chargeFilter]);
   const [pixCopied,setPixCopied] = useState(false);
   const { notify } = useFeedback();
   const paymentsByCharge = useMemo(() => {
@@ -87,13 +80,12 @@ export function StudentFinancePage({ userId }: { userId: string }) {
       (totalsByState, charge) => {
         const amount = Number(charge.amount) || 0;
         const state = chargeState(charge, today);
-        if (state === "overdue") totalsByState.overdue += amount;
-        else if (state === "future") totalsByState.future += amount;
+        if (state === "future") totalsByState.future += amount;
         else if (state === "pending") totalsByState.open += amount;
         else if (state === "paid") totalsByState.paid += amount;
         return totalsByState;
       },
-      { open: 0, future: 0, paid: 0, overdue: 0 },
+      { open: 0, future: 0, paid: 0 },
     );
     for (const forecast of futureForecasts) result.future += forecast.amount;
     return result;
@@ -121,13 +113,17 @@ export function StudentFinancePage({ userId }: { userId: string }) {
   const visibleCharges = useMemo(
     () => charges.filter((charge) => {
       if (chargeFilter === "all") return true;
-      return chargeState(charge, today) === chargeFilter;
+      const state = chargeState(charge, today);
+      return chargeFilter === "pending" ? state === "pending" : state === chargeFilter;
     }),
     [charges, chargeFilter, today],
   );
   const visibleFinanceRows: StudentFinanceListRow[] = chargeFilter === "future"
     ? futureRows
     : visibleCharges.map((charge) => ({ kind: "charge" as const, key: charge.id, charge }));
+  const displayedFinanceRows = chargeFilter === "future"
+    ? visibleFinanceRows.slice(0, futureRowsLimit)
+    : visibleFinanceRows;
   const toggleChargeFilter = (nextFilter: Exclude<StudentChargeFilter,"all">) => {
     setChargeFilter((current) => current === nextFilter ? "all" : nextFilter);
   };
@@ -176,7 +172,32 @@ export function StudentFinancePage({ userId }: { userId: string }) {
 
       {!isLoading && !loadError && data && hasFinanceData ? (
         <>
-          <details className="feature-panel student-payment-details">
+
+
+          <div className="overview-stat-grid overview-stat-grid--3 finance-overview finance-overview--three" aria-label="Resumo financeiro">
+            <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.open, "BRL")}</strong>
+                <small>Em aberto</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
+            </button>
+            <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive" + (chargeFilter==="future" ? " is-selected" : "")} aria-pressed={chargeFilter==="future"} onClick={()=>toggleChargeFilter("future")}>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.future, "BRL")}</strong>
+                <small>Futuros</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.future > 0 ? "100" : "0") + "%" }}/></span>
+            </button>
+            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
+              <span className="overview-stat__copy">
+                <strong>{formatMoney(totals.paid, "BRL")}</strong>
+                <small>Já pago</small>
+              </span>
+              <span className="overview-stat__track"><i style={{ width: (totals.paid > 0 ? "100" : "0") + "%" }}/></span>
+            </button>
+          </div>
+          <details className="feature-panel student-payment-details student-payment-details--compact">
             <summary className="student-payment-details__summary">
               <span className="student-payment-details__summary-copy">
                 <strong>Dados para pagamento</strong>
@@ -237,37 +258,6 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             </div>
           </details>
 
-          <div className="overview-stat-grid overview-stat-grid--4 finance-overview" aria-label="Resumo financeiro">
-            <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
-              <span className="overview-stat__copy">
-                <strong>{formatMoney(totals.open, "BRL")}</strong>
-                <small>Em aberto</small>
-              </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
-            </button>
-            <button type="button" className={"overview-stat overview-stat--violet overview-stat--interactive" + (chargeFilter==="overdue" ? " is-selected" : "")} aria-pressed={chargeFilter==="overdue"} onClick={()=>toggleChargeFilter("overdue")}>
-              <span className="overview-stat__copy">
-                <strong>{formatMoney(totals.overdue, "BRL")}</strong>
-                <small>Em atraso</small>
-              </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.overdue > 0 ? "100" : "0") + "%" }}/></span>
-            </button>
-            <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive" + (chargeFilter==="future" ? " is-selected" : "")} aria-pressed={chargeFilter==="future"} onClick={()=>toggleChargeFilter("future")}>
-              <span className="overview-stat__copy">
-                <strong>{formatMoney(totals.future, "BRL")}</strong>
-                <small>Futuros</small>
-              </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.future > 0 ? "100" : "0") + "%" }}/></span>
-            </button>
-            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
-              <span className="overview-stat__copy">
-                <strong>{formatMoney(totals.paid, "BRL")}</strong>
-                <small>Já pago</small>
-              </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.paid > 0 ? "100" : "0") + "%" }}/></span>
-            </button>
-          </div>
-
           {data.profile?.active ? (
             <section className="feature-panel student-finance-plan">
               <div className="finance-section__heading">
@@ -290,34 +280,6 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             </section>
           ) : null}
 
-          {chargeFilter !== "future" && data.schedules.length ? (
-            <section className="feature-panel student-finance-schedules">
-              <div className="finance-section__heading">
-                <div>
-                  <h2>Próximos vencimentos</h2>
-                  <p className="form-hint">Previsão do plano cadastrado.</p>
-                </div>
-              </div>
-              {data.schedules.map(schedule => (
-                <article className="student-finance-schedule" key={schedule.id}>
-                  <div>
-                    <strong>{formatMoney(Number(schedule.amount), schedule.currency)}</strong>
-                    <small>{frequencyLabel(schedule)}</small>
-                  </div>
-                  <div className="student-finance-schedule__dates" aria-label="12 próximos vencimentos previstos">
-                    {getUpcomingBillingDates(schedule, 12).map((date, index) => (
-                      <div className="student-finance-schedule__date" key={date + "-" + index}>
-                        <span>{String(index + 1).padStart(2, "0")}</span>
-                        <time dateTime={date}>{formatDate(date)}</time>
-                        <small>Previsto</small>
-                      </div>
-                    ))}
-                  </div>
-                </article>
-              ))}
-            </section>
-          ) : null}
-
           <section className="feature-panel student-finance-charges">
             <div className="finance-section__heading">
               <div>
@@ -330,7 +292,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             </div>
             {visibleFinanceRows.length ? (
               <div className="charge-list">
-                {visibleFinanceRows.map(row => row.kind === "forecast" ? (
+                {displayedFinanceRows.map(row => row.kind === "forecast" ? (
                   <article className="charge-row" key={row.key}>
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
@@ -353,7 +315,6 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                       <div className="charge-row__top">
                         <div className="charge-row__identity">
                           <strong>Cobrança</strong>
-                          <small>Registrada em {formatDate(charge.created_at.slice(0, 10))}</small>
                         </div>
                         <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
                       </div>
@@ -374,6 +335,13 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                   );
                 })())}
               </div>
+              {chargeFilter === "future" && visibleFinanceRows.length > 6 ? (
+                <button type="button" className="home-calendar__show-more"
+                  onClick={() => setFutureRowsLimit((current) => current >= visibleFinanceRows.length ? 6 : Math.min(current + 6, visibleFinanceRows.length))}>
+                  {futureRowsLimit >= visibleFinanceRows.length ? "Ver menos" : "Ver mais (" + (visibleFinanceRows.length - futureRowsLimit) + ")"}
+                  <i className={"fa-solid " + (futureRowsLimit >= visibleFinanceRows.length ? "fa-chevron-up" : "fa-chevron-down")} aria-hidden="true"/>
+                </button>
+              ) : null}
             ) : (
               <div className="finance-empty">
                 <EmptyState
