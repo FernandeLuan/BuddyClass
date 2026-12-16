@@ -332,7 +332,6 @@ export function StudentsPage() {
               >
                 {selectedStudent.account_status === "active" ? "Inativar acesso" : selectedStudent.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
               </Button>
-              <Button type="button" variant="secondary" onClick={() => setSelectedStudent(null)} disabled={updatingStudentId !== null || savingStudentEdit}>Fechar</Button>
             </>
           }
         >
