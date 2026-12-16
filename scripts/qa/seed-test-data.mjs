@@ -293,8 +293,6 @@ async function cleanup() {
     .select("id,email")
     .in("email", [ADMIN_EMAIL, STUDENT_EMAIL]);
   check(profileError, "Localizar perfis QA");
-  const userIds = (profiles ?? []).map((row) => row.id);
-  const adminId = profiles?.find((row) => row.email === ADMIN_EMAIL)?.id;
   const studentId = profiles?.find((row) => row.email === STUDENT_EMAIL)?.id;
 
   const classRow = await findOne("classes", { name: CLASS_NAME });
@@ -336,25 +334,12 @@ async function cleanup() {
   check(responseQueryError, "Localizar respostas QA");
   const responseIds = (responseRows ?? []).map((row) => row.id);
 
-  const { data: chargeRows, error: chargeQueryError } = studentId
-    ? await client.from("charges").select("id").eq("student_id", studentId)
-    : { data: [], error: null };
-  check(chargeQueryError, "Localizar cobranças QA");
-  const chargeIds = (chargeRows ?? []).map((row) => row.id);
-
   await removeRowsIn("evaluation_attempts", "response_id", responseIds);
   await removeRowsIn("student_responses", "id", responseIds);
   await removeRowsIn("help_requests", "enrollment_id", enrollmentIds);
-  await removeRowsIn("payment_records", "charge_id", chargeIds);
-  await removeRowsIn("charges", "id", chargeIds);
-  if (studentId) {
-    await removeRows("billing_schedules", { student_id: studentId });
-    await removeRows("billing_profiles", { student_id: studentId });
-  }
-  for (const userId of userIds) {
-    await removeRows("notifications", { recipient_id: userId });
-  }
-  await removeRowsIn("audit_logs", "actor_id", userIds);
+  // Financial records, notifications and audit history are intentionally kept.
+  // The QA student may have activity in non-fixture classes; cleanup must only
+  // delete rows scoped to the dedicated QA class/course/module above.
   await removeRowsIn("activity_item_keys", "activity_item_id", itemIds);
   await removeRowsIn("activity_items", "id", itemIds);
   if (classRow) await removeRows("activity_releases", { class_id: classRow.id });
