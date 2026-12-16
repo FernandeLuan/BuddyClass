@@ -15,7 +15,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, parseAnswerMap } from "../../../../features/shared/domain";
+import { formatAnswerValue, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
 import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
@@ -252,12 +252,17 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         };
       });
   },[data]);
-  const publishedResponseIds=useMemo(
-    ()=>new Set((data?.evaluations??[]).map(evaluation=>evaluation.response_id)),
-    [data?.evaluations],
+  const latestResponses=useMemo(
+    ()=>getLatestActivitySubmissions(data?.responses??[]),
+    [data?.responses],
   );
-  const pendingCorrections=(data?.responses??[]).filter(response=>!publishedResponseIds.has(response.id)).length;
-  const publishedFeedback=(data?.evaluations??[]).length;
+  const latestResponseIds=useMemo(()=>new Set(latestResponses.map(response=>response.id)),[latestResponses]);
+  const publishedResponseIds=useMemo(
+    ()=>new Set((data?.evaluations??[]).filter(evaluation=>latestResponseIds.has(evaluation.response_id)).map(evaluation=>evaluation.response_id)),
+    [data?.evaluations,latestResponseIds],
+  );
+  const pendingCorrections=latestResponses.filter(response=>!publishedResponseIds.has(response.id)).length;
+  const publishedFeedback=publishedResponseIds.size;
   const firstName=fullName.trim().split(/\s+/)[0]||"Aluno";
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
