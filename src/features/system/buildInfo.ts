@@ -13,9 +13,8 @@ export const currentBuildInfo: AppBuildInfo = currentBuildInfoSource;
 
 export async function fetchLatestBuildInfo(): Promise<AppBuildInfo | null> {
   try {
-    const response = await fetch("/build-info.json?check=" + Date.now(), {
+    const response = await fetch("/build-info.json", {
       cache: "no-store",
-      headers: { "Cache-Control": "no-cache" },
     });
     if (!response.ok) return null;
 
