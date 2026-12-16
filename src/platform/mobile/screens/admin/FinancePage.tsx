@@ -9,11 +9,14 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUpcomingBillingDates, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
+import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUpcomingBillingDates, getUnmaterializedBillingForecasts, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "overdue" | "pending" | "future" | "paid" | "canceled";
 type ChargeState = Exclude<ChargeFilter, "all">;
 type RecurrenceFrequency = "one_time" | "weekly" | "biweekly" | "monthly" | "custom";
+type FinanceListRow =
+  | { kind: "charge"; key: string; studentId: string; dueDate: string; amount: number; currency: string; charge: Charge }
+  | { kind: "forecast"; key: string; studentId: string; dueDate: string; amount: number; currency: string; scheduleId: string };
 
 function localDateValue() {
   const today = new Date();
@@ -81,25 +84,63 @@ export function FinancePage() {
     if (charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
     return "pending";
   };
-  const totals = useMemo(() => charges.reduce(
-    (result, charge) => {
-      const value = Number(charge.amount) || 0;
-      const state = paymentState(charge);
-      result[state] += value;
-      result.counts[state] += 1;
-      return result;
-    },
-    {
-      pending: 0,
-      future: 0,
-      overdue: 0,
-      paid: 0,
-      canceled: 0,
-      counts: { pending: 0, future: 0, overdue: 0, paid: 0, canceled: 0 },
-    },
-  ), [charges, today]);
+  const futureForecasts = useMemo(
+    () => getUnmaterializedBillingForecasts(data?.billingSchedules ?? [], charges, 12),
+    [data?.billingSchedules, charges],
+  );
+  const totals = useMemo(() => {
+    const result = charges.reduce(
+      (totalsByState, charge) => {
+        const value = Number(charge.amount) || 0;
+        const state = paymentState(charge);
+        totalsByState[state] += value;
+        totalsByState.counts[state] += 1;
+        return totalsByState;
+      },
+      {
+        pending: 0,
+        future: 0,
+        overdue: 0,
+        paid: 0,
+        canceled: 0,
+        counts: { pending: 0, future: 0, overdue: 0, paid: 0, canceled: 0 },
+      },
+    );
+    for (const forecast of futureForecasts) {
+      result.future += forecast.amount;
+      result.counts.future += 1;
+    }
+    return result;
+  }, [charges, today, futureForecasts]);
 
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
+  const scheduleById = new Map((data?.billingSchedules ?? []).map((schedule) => [schedule.id, schedule]));
+  const futureRows: FinanceListRow[] = [
+    ...charges
+      .filter((charge) => paymentState(charge) === "future")
+      .map((charge) => ({
+        kind: "charge" as const,
+        key: charge.id,
+        studentId: charge.student_id,
+        dueDate: charge.due_date,
+        amount: Number(charge.amount) || 0,
+        currency: charge.currency,
+        charge,
+      })),
+    ...futureForecasts.flatMap((forecast) => {
+      const schedule = scheduleById.get(forecast.schedule_id);
+      return schedule ? [{
+        kind: "forecast" as const,
+        key: forecast.id,
+        studentId: schedule.student_id,
+        dueDate: forecast.due_date,
+        amount: forecast.amount,
+        currency: forecast.currency,
+        scheduleId: forecast.schedule_id,
+      }] : [];
+    }),
+  ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
   const overdueCount = totals.counts.overdue;
   const unpaidCount = totals.counts.pending;
 
@@ -124,6 +165,29 @@ export function FinancePage() {
       }
       return b.created_at.localeCompare(a.created_at);
     });
+
+  const term = search.trim().toLocaleLowerCase("pt-BR");
+  const visibleFutureRows = futureRows.filter((row) => [
+    studentName(row.studentId),
+    formatMoney(row.amount, row.currency),
+    formatDate(row.dueDate),
+  ].some((value) => value.toLocaleLowerCase("pt-BR").includes(term)));
+  const visibleFinanceRows: FinanceListRow[] = filter === "future"
+    ? visibleFutureRows
+    : visibleCharges.map((charge) => ({
+        kind: "charge",
+        key: charge.id,
+        studentId: charge.student_id,
+        dueDate: charge.due_date,
+        amount: Number(charge.amount) || 0,
+        currency: charge.currency,
+        charge,
+      }));
+
+  const forecastDateCount = (data?.billingSchedules ?? []).reduce(
+    (total, schedule) => total + getUpcomingBillingDates(schedule, 12).length,
+    0,
+  );
 
   const filterOptions: { value: ChargeFilter; label: string; count: number }[] = [
     { value: "all", label: "Todas", count: charges.length },
@@ -399,14 +463,14 @@ export function FinancePage() {
             </FilterModal>
           ) : null}
 
-          {data?.billingSchedules.length ? (
+          {filter !== "future" && data?.billingSchedules.length ? (
             <section className="feature-panel finance-forecast" aria-labelledby="finance-forecast-title">
               <div className="directory-list-heading">
                 <div>
                   <h2 id="finance-forecast-title">Próximos vencimentos previstos</h2>
                   <p className="form-hint">Os 12 próximos lançamentos de cada recorrência. Eles só viram cobranças em aberto na data de vencimento.</p>
                 </div>
-                <span className="page-count">{data.billingSchedules.length * 12}</span>
+                <span className="page-count">{forecastDateCount}</span>
               </div>
               <div className="finance-forecast__schedules">
                 {data.billingSchedules.map((schedule) => {
@@ -447,13 +511,15 @@ export function FinancePage() {
           <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">
             <div className="directory-list-heading">
               <div>
-                <h2 id="finance-charges-title">{filter === "pending" ? "Cobranças em aberto" : filter === "overdue" ? "Cobranças em atraso" : filter === "future" ? "Cobranças futuras" : filter === "paid" ? "Cobranças pagas" : filter === "canceled" ? "Cobranças canceladas" : "Cobranças registradas"}</h2>
-                <p className="form-hint">{visibleCharges.length} de {charges.length} lançamento(s)</p>
+                <h2 id="finance-charges-title">{filter === "pending" ? "Cobranças em aberto" : filter === "overdue" ? "Cobranças em atraso" : filter === "future" ? "Cobranças futuras e previstas" : filter === "paid" ? "Cobranças pagas" : filter === "canceled" ? "Cobranças canceladas" : "Cobranças registradas"}</h2>
+                <p className="form-hint">{filter === "future"
+                  ? visibleFinanceRows.length + " de " + futureRows.length + " previsões/lançamentos futuros"
+                  : visibleFinanceRows.length + " de " + charges.length + " lançamento(s)"}</p>
               </div>
-              <span className="page-count">{charges.length}</span>
+              <span className="page-count">{filter === "future" ? futureRows.length : charges.length}</span>
             </div>
 
-            {visibleCharges.length === 0 ? (
+            {visibleFinanceRows.length === 0 ? (
               <div className="finance-empty">
                 <EmptyState
                   icon={search || filter !== "all" ? "fa-filter-circle-xmark" : "fa-receipt"}
@@ -463,30 +529,45 @@ export function FinancePage() {
               </div>
             ) : (
               <div className="charge-list">
-                {visibleCharges.map((charge) => (
+                {visibleFinanceRows.map((row) => row.kind === "charge" ? (
                   <button
                     type="button"
                     className="charge-row charge-row--interactive"
-                    key={charge.id}
-                    onClick={() => setSelectedCharge(charge)}
+                    key={row.key}
+                    onClick={() => setSelectedCharge(row.charge)}
                     disabled={busyChargeId !== null}
-                    aria-label={"Abrir cobrança de " + studentName(charge.student_id) + ", " + formatMoney(Number(charge.amount),charge.currency)}
+                    aria-label={"Abrir cobrança de " + studentName(row.studentId) + ", " + formatMoney(row.amount, row.currency)}
                   >
                     <span className="charge-row__top">
                       <span className="charge-row__identity">
-                        <strong>{studentName(charge.student_id)}</strong>
+                        <strong>{studentName(row.studentId)}</strong>
                       </span>
-                      <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
+                      <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
                     </span>
                     <span className="charge-row__meta">
-                      <span>Vencimento: {formatDate(charge.due_date)}</span>
-                      <span className={"status-pill status-pill--" + (paymentState(charge) === "overdue" ? "pending" : paymentState(charge) === "future" ? "future" : charge.status)}>
-                        {paymentState(charge) === "overdue" ? "Em atraso" : paymentState(charge) === "pending" ? "Em aberto" : paymentState(charge) === "future" ? "Futuro" : charge.status === "paid" ? "Já pago" : "Cancelado"}
+                      <span>Vencimento: {formatDate(row.dueDate)}</span>
+                      <span className={"status-pill status-pill--" + (paymentState(row.charge) === "overdue" ? "pending" : paymentState(row.charge) === "future" ? "future" : row.charge.status)}>
+                        {paymentState(row.charge) === "overdue" ? "Em atraso" : paymentState(row.charge) === "pending" ? "Em aberto" : paymentState(row.charge) === "future" ? "Futuro" : row.charge.status === "paid" ? "Já pago" : "Cancelado"}
                       </span>
-                      {charge.schedule_id && activeScheduleIds.has(charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
+                      {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
                       <i className="fa-solid fa-chevron-right charge-row__chevron" aria-hidden="true"/>
                     </span>
                   </button>
+                ) : (
+                  <article className="charge-row" key={row.key}>
+                    <div className="charge-row__top">
+                      <div className="charge-row__identity">
+                        <strong>{studentName(row.studentId)}</strong>
+                        <small>Parcela prevista da recorrência</small>
+                      </div>
+                      <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                    </div>
+                    <div className="charge-row__meta">
+                      <span>Vencimento: {formatDate(row.dueDate)}</span>
+                      <span className="status-pill status-pill--future">Previsto</span>
+                      <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span>
+                    </div>
+                  </article>
                 ))}
               </div>
             )}
