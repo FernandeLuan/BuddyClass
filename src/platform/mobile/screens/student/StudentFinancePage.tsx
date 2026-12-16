@@ -36,12 +36,12 @@ function localToday() {
 
 function chargeState(charge: StudentCharge, today: string) {
   if (charge.status !== "pending") return charge.status;
-  if (charge.due_date > today && charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
+  if (charge.due_date > today) return "future";
   return "pending";
 }
 
 function statusLabel(status: string) {
-  if (status === "overdue") return "Em atraso";
+  if (status === "overdue") return "Vencida";
   if (status === "pending") return "Em aberto";
   if (status === "future") return "Futuro";
   if (status === "paid") return "Já pago";
@@ -321,8 +321,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                       </div>
                       <div className="charge-row__meta">
                         <span>Vencimento: {formatDate(charge.due_date)}</span>
-                        <span className={"status-pill status-pill--" + (state === "overdue" ? "pending" : state)}>
-                          {statusLabel(state)}
+                        <span className={"status-pill status-pill--" + (charge.status === "pending" && charge.due_date < today ? "pending" : state)}>
+                          {charge.status === "pending" && charge.due_date < today ? "Vencida" : statusLabel(state)}
                         </span>
                       </div>
                       {payment ? (
