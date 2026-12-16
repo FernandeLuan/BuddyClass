@@ -478,6 +478,7 @@ export function FinancePage() {
                 />
               </div>
             ) : (
+              <>
               <div className="charge-list">
                 {displayedFinanceRows.map((row) => row.kind === "charge" ? (
                   <button
@@ -527,6 +528,7 @@ export function FinancePage() {
                   <i className={"fa-solid " + (futureRowsLimit >= visibleFinanceRows.length ? "fa-chevron-up" : "fa-chevron-down")} aria-hidden="true"/>
                 </button>
               ) : null}
+              </>
             )}
           </section>
         </>
