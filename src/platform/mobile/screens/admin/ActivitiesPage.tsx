@@ -14,7 +14,6 @@ import {
   restoreActivityModule,
   updateActivityCourse,
   updateActivityModule,
-  updateModuleActivityWithQuestions,
 } from "../../../../features/activities/data";
 import type {
   ActivityBuilderData,
@@ -210,8 +209,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   const [itemResults,setItemResults]=useState<Record<string,"correct"|"needs_revision">>({});
   const [itemComments,setItemComments]=useState<Record<string,string>>({});
   const [saving,setSaving]=useState(false);
-  const [activityEditor,setActivityEditor]=useState<ModuleActivityEditorData|null>(null); const [activityPreview,setActivityPreview]=useState<ModuleActivityEditorData|null>(null); const [activityPreviewAnswers,setActivityPreviewAnswers]=useState<Record<string,string>>({}); const [activityPreviewSubmitted,setActivityPreviewSubmitted]=useState(false); const [activityEditorLoadingId,setActivityEditorLoadingId]=useState<string|null>(null); const [activityEditorReadOnly,setActivityEditorReadOnly]=useState(false); const [activityEditorSaving,setActivityEditorSaving]=useState(false);
-  const [activityEditTitle,setActivityEditTitle]=useState(""); const [activityEditInstructions,setActivityEditInstructions]=useState(""); const [activityEditDueAt,setActivityEditDueAt]=useState(""); const [activityEditItems,setActivityEditItems]=useState<DraftItem[]>([]);
+  const [activityPreview,setActivityPreview]=useState<ModuleActivityEditorData|null>(null); const [activityPreviewAnswers,setActivityPreviewAnswers]=useState<Record<string,string>>({}); const [activityPreviewSubmitted,setActivityPreviewSubmitted]=useState(false); const [activityEditorLoadingId,setActivityEditorLoadingId]=useState<string|null>(null);
   const { notify, confirm } = useFeedback();
   const students=useMemo(()=>new Map((data?.students??[]).map(s=>[s.id,s.full_name])),[data?.students]);
   const pending=(data?.responses??[]).filter(r=>!r.evaluation_attempts?.some(e=>e.evaluator==="teacher"&&Boolean(e.published_at)));
@@ -282,10 +280,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     return classRow&&moduleRow?[{mapping,classRow,moduleRow}]:[];
   });
   const hasPublicationActivities=publicationTargets.some(({moduleRow})=>(builderData?.activities??[]).some(activity=>activity.module_id===moduleRow.id));
-  const releasedActivityIds=new Set((builderData?.releases??[]).map(release=>release.activity_id));
-  function updateActivityEditItem(index:number,patch:Partial<DraftItem>){
-    setActivityEditItems(current=>current.map((item,i)=>i===index?{...item,...patch}:item));
-  }
   function updateActivityPreviewAnswer(key:string,value:string){
     setActivityPreviewAnswers(current=>({...current,[key]:value}));
     setActivityPreviewSubmitted(false);
@@ -301,95 +295,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       notify(describeSupabaseError("Prévia da atividade",cause),"error");
     }finally{
       setActivityEditorLoadingId(null);
-    }
-  }
-  async function openActivityEditor(activity:ActivityRow){
-    setActivityEditorLoadingId(activity.id);
-    try{
-      const details=await getModuleActivityForEditing(activity.id);
-      setActivityEditor(details);
-      setActivityEditorReadOnly(releasedActivityIds.has(activity.id));
-      setActivityEditTitle(details.title);
-      setActivityEditInstructions(details.instructions);
-      setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
-      setActivityEditItems(details.questions.map(question=>({
-        prompt:question.prompt,context:question.context,answer_type:question.answer_type,
-        answer_options:question.answer_options??{},expected_answer:question.expected_answer,
-        notes:question.notes,alternate_answers:question.alternate_answers,
-      })));
-    }catch(cause){
-      notify(describeSupabaseError("Carregamento da atividade",cause),"error");
-    }finally{
-      setActivityEditorLoadingId(null);
-    }
-  }
-  async function duplicateActivityForEditing(){
-    if(!activityEditor||activityEditorSaving)return;
-    setActivityEditorSaving(true);
-    try{
-      const copyTitle=(activityEditor.title.slice(0,145)+" — nova versão").slice(0,160);
-      const copyId=await createModuleActivity({
-        moduleId:activityEditor.module_id,
-        title:copyTitle,
-        instructions:activityEditor.instructions,
-        dueAt:activityEditor.due_at,
-        questions:activityEditor.questions.map(question=>({
-          prompt:question.prompt,
-          context:question.context||null,
-          answer_type:question.answer_type,
-          answer_options:question.answer_options,
-          expected_answer:question.expected_answer||null,
-          notes:question.notes||null,
-          alternate_answers:question.alternate_answers,
-        })),
-      });
-      const details=await getModuleActivityForEditing(copyId);
-      setActivityEditor(details);
-      setActivityEditorReadOnly(false);
-      setActivityEditTitle(details.title);
-      setActivityEditInstructions(details.instructions);
-      setActivityEditDueAt(details.due_at?new Date(new Date(details.due_at).getTime()-new Date(details.due_at).getTimezoneOffset()*60000).toISOString().slice(0,16):"");
-      setActivityEditItems(details.questions.map(question=>({
-        prompt:question.prompt,context:question.context,answer_type:question.answer_type,
-        answer_options:question.answer_options??{},expected_answer:question.expected_answer,
-        notes:question.notes,alternate_answers:question.alternate_answers,
-      })));
-      invalidateCachedQueries("admin:activities:builder");
-      invalidateCachedQueries("student:learning:");
-      await refetchBuilder();
-      notify("Nova versão criada. Agora você pode ajustar o formato e as orientações de cada questão.", "success");
-    }catch(cause){
-      notify(describeSupabaseError("Criação da nova versão",cause),"error");
-    }finally{
-      setActivityEditorSaving(false);
-    }
-  }
-  async function saveActivityEdit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();
-    if(!activityEditor||activityEditorReadOnly||activityEditorSaving)return;
-    if(!activityEditTitle.trim()){notify("Informe o título da atividade.","warning");return;}
-    if(!activityEditItems.length||activityEditItems.some(item=>!item.prompt.trim()||!draftQuestionIsReady(item))){notify("Preencha os enunciados e configure as alternativas ou associações de cada questão.","warning");return;}
-    setActivityEditorSaving(true);
-    try{
-      await updateModuleActivityWithQuestions({
-        activityId:activityEditor.id,
-        title:activityEditTitle.trim(),
-        instructions:activityEditInstructions.trim(),
-        dueAt:activityEditDueAt?new Date(activityEditDueAt).toISOString():null,
-        questions:activityEditItems.map(item=>({
-          prompt:item.prompt.trim(),context:item.context.trim()||null,answer_type:item.answer_type,
-          answer_options:item.answer_options,expected_answer:item.expected_answer.trim()||null,
-          notes:item.notes?.trim()||null,alternate_answers:item.alternate_answers??[],
-        })),
-      });
-      setActivityEditor(null);
-      invalidateCachedQueries("admin:activities:builder");
-      await refetchBuilder();
-      notify("Atividade atualizada.","success");
-    }catch(cause){
-      notify(describeSupabaseError("Edição da atividade",cause),"error");
-    }finally{
-      setActivityEditorSaving(false);
     }
   }
   async function createCourse(event:FormEvent<HTMLFormElement>){
@@ -1007,47 +912,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         </div>
       </Modal>
     ) : null}
-    {activityEditor?<Modal
-      title={activityEditorReadOnly?"Visualizar atividade":"Editar atividade"}
-      description={activityEditorReadOnly?"Esta atividade já foi liberada e possui histórico. Duplique-a para criar uma nova versão editável sem alterar as respostas existentes.":"Revise o título, as orientações, os formatos de resposta e o gabarito antes de liberar aos alunos."}
-      eyebrow="CONTEÚDO DO MÓDULO"
-      icon="fa-clipboard-list"
-      className="activity-editor-modal"
-      onClose={()=>{if(!activityEditorSaving)setActivityEditor(null)}}
-      closeOnBackdrop={!activityEditorSaving}
-      footer={<>
-        <Button type="button" variant="secondary" disabled={activityEditorSaving} onClick={()=>setActivityEditor(null)}>Fechar</Button>
-        {activityEditorReadOnly?<Button type="button" isLoading={activityEditorSaving} loadingLabel="Criando cópia..." onClick={()=>void duplicateActivityForEditing()}>Duplicar para editar</Button>:<Button type="submit" form="module-activity-editor-form" isLoading={activityEditorSaving} loadingLabel="Salvando...">Salvar alterações</Button>}
-      </>}
-    >
-      {activityEditorReadOnly?<div className="activity-editor-lock"><i className="fa-solid fa-lock" aria-hidden="true"/> Conteúdo somente para consulta. Depois da primeira liberação, a edição fica bloqueada para não alterar atividades já respondidas ou em andamento.</div>:null}
-      <form id="module-activity-editor-form" className="activity-builder activity-editor-form" onSubmit={saveActivityEdit}>
-        <FormField label="Título da atividade" htmlFor="activity-edit-title">
-          <input id="activity-edit-title" value={activityEditTitle} onChange={event=>setActivityEditTitle(event.target.value)} maxLength={160} required disabled={activityEditorReadOnly}/>
-        </FormField>
-        <FormField label="Orientação geral" htmlFor="activity-edit-instructions" optional>
-          <textarea id="activity-edit-instructions" rows={3} value={activityEditInstructions} onChange={event=>setActivityEditInstructions(event.target.value)} maxLength={3000} disabled={activityEditorReadOnly}/>
-        </FormField>
-        <FormField label="Prazo" htmlFor="activity-edit-due" optional>
-          <input id="activity-edit-due" type="datetime-local" value={activityEditDueAt} onChange={event=>setActivityEditDueAt(event.target.value)} disabled={activityEditorReadOnly}/>
-        </FormField>
-        <div className="activity-editor-questions">
-          <div className="activity-editor-questions__heading">
-            <strong>Questões e respostas de referência</strong>
-            <small>{activityEditItems.length} questão(ões)</small>
-          </div>
-          {activityEditItems.map((item,index)=><QuestionEditorCard
-            key={activityEditor.id+"-"+index} item={item} index={index} prefix="activity-edit"
-            editorStyle readOnly={activityEditorReadOnly}
-            onChange={patch=>updateActivityEditItem(index,patch)}
-            onRemove={!activityEditorReadOnly&&activityEditItems.length>1?()=>setActivityEditItems(current=>current.filter((_,i)=>i!==index)):undefined}
-          />)}
-          {!activityEditorReadOnly?<Button type="button" variant="secondary" onClick={()=>setActivityEditItems(current=>current.length<30?[...current,createEmptyDraftItem()]:current)} disabled={activityEditItems.length>=30}>
-            <i className="fa-solid fa-plus" aria-hidden="true"/> Adicionar questão
-          </Button>:null}
-        </div>
-      </form>
-    </Modal>:null}
+
     {createCourseOpen?(
       <FormModal
         formClassName="activity-course-form"
