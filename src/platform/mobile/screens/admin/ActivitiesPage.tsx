@@ -613,7 +613,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                     .sort((a,b)=>(builderData.activities.find(item=>item.id===a.activity_id)?.position??Number.MAX_SAFE_INTEGER)
                       -(builderData.activities.find(item=>item.id===b.activity_id)?.position??Number.MAX_SAFE_INTEGER));
                   const releasedIds=new Set(pairReleases.map(release=>release.activity_id));
-                  const releaseByActivityId=new Map(pairReleases.map(release=>[release.activity_id,release]));
+                  const releaseByActivityId=new Map(pairReleases.map(release=>[release.activity_id,release] as const));
                   const moduleArchived=Boolean(moduleRow.archived_at);
                   const moduleActivities=builderData.activities
                     .filter(activity=>activity.module_id===moduleRow.id)
