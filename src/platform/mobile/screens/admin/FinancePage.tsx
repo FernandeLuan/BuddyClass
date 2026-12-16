@@ -177,7 +177,7 @@ export function FinancePage() {
   const visibleFinanceRows: FinanceListRow[] = filter === "future"
     ? visibleFutureRows
     : visibleCharges.map((charge) => ({
-        kind: "charge",
+        kind: "charge" as const,
         key: charge.id,
         studentId: charge.student_id,
         dueDate: charge.due_date,
