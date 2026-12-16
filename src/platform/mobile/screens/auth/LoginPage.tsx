@@ -22,6 +22,25 @@ function getLoginError(code: string, message: string) {
   return "Não foi possível entrar. Confira sua conexão e os dados informados.";
 }
 
+function getPasskeyLoginError(code: string, name = "") {
+  if (code === "passkey_disabled") {
+    return "Passkeys ainda estão desativadas no Supabase. No projeto Buddy Class, abra Authentication → Passkeys, habilite o recurso e configure o RP ID como buddyclass.luan-fernande2001.workers.dev e a origem https://buddyclass.luan-fernande2001.workers.dev.";
+  }
+  if (code === "webauthn_credential_not_found") {
+    return "Nenhuma passkey foi encontrada para esta conta. Entre com Google ou e-mail e cadastre este aparelho em Mais → Sistema.";
+  }
+  if (code === "webauthn_challenge_expired") {
+    return "A solicitação de biometria expirou. Toque novamente em Entrar com biometria.";
+  }
+  if (code === "webauthn_verification_failed") {
+    return "O Supabase não validou a passkey. Confira o RP ID e a origem configurados em Authentication → Passkeys.";
+  }
+  if (name === "NotAllowedError" || code === "ERROR_CEREMONY_ABORTED") {
+    return "A solicitação de biometria foi cancelada ou expirou. Tente novamente.";
+  }
+  return "Não foi possível validar a passkey. Tente novamente ou entre com Google/e-mail.";
+}
+
 
 export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [email, setEmail] = useState("");
@@ -99,20 +118,14 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     try {
       const { data, error: passkeyError } = await supabase.auth.signInWithPasskey();
       if (passkeyError) {
-        const code = String(passkeyError.code ?? "");
-        if (code === "passkey_disabled") {
-          setError("O acesso por biometria ainda precisa ser habilitado nas configurações de autenticação do Buddy Class.");
-        } else if (code === "webauthn_credential_not_found") {
-          setError("Nenhuma passkey foi encontrada neste aparelho. Entre com Google ou e-mail e cadastre a biometria nas configurações de segurança.");
-        } else {
-          setError("Não foi possível validar a biometria neste aparelho. Tente novamente ou entre com Google/e-mail.");
-        }
+        setError(getPasskeyLoginError(String(passkeyError.code ?? ""), passkeyError.name));
         return;
       }
       if (data.session) onSignedIn();
       else setError("A autenticação por passkey não retornou uma sessão válida.");
-    } catch {
-      setError("Este aparelho ou navegador não conseguiu concluir a autenticação biométrica.");
+    } catch (cause) {
+      const issue = cause as { code?: string; name?: string };
+      setError(getPasskeyLoginError(String(issue.code ?? ""), String(issue.name ?? "")));
     } finally {
       setPasskeyBusy(false);
     }
