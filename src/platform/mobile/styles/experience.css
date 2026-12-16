@@ -401,6 +401,22 @@
 .passkey-manager__privacy { padding:10px 12px; border-radius:12px; background:#f4f8fc; }
 .passkey-manager__status { margin:0; color:var(--ink-soft); font-size:12px; }
 .passkey-manager__notice { margin:0; color:#23845d; font-size:12px; font-weight:700; }
+.passkey-manager__setup {
+  display:grid;
+  gap:9px;
+  padding:12px;
+  border:1px solid #efd8b3;
+  border-radius:13px;
+  background:#fff9ef;
+}
+.passkey-manager__setup > strong { color:#805415; font-size:12px; }
+.passkey-manager__setup p { margin:0; color:#6f5c41; font-size:11px; line-height:1.5; }
+.passkey-manager__setup dl { display:grid; gap:8px; margin:0; padding:10px; border-radius:10px; background:rgba(255,255,255,.75); }
+.passkey-manager__setup dl > div { display:grid; gap:3px; min-width:0; }
+.passkey-manager__setup dt { color:#8b7659; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+.passkey-manager__setup dd { margin:0; color:#4f6070; font-size:10px; overflow-wrap:anywhere; }
+.passkey-manager__setup a { display:flex; align-items:center; gap:7px; color:#2f6f9e; font-size:11px; font-weight:800; text-decoration:underline; text-underline-offset:3px; }
+.passkey-manager__setup small { color:#7d6c54; font-size:10px; line-height:1.45; }
 .passkey-manager__list { display:grid; gap:8px; }
 .passkey-manager__item { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--line); border-radius:12px; }
 .passkey-manager__item > span { color:var(--primary); }
