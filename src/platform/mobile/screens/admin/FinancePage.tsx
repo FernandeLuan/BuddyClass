@@ -81,23 +81,31 @@ export function FinancePage() {
     if (charge.due_date.slice(0, 7) !== today.slice(0, 7)) return "future";
     return "pending";
   };
-  const totals = useMemo(() => charges.reduce(
-    (result, charge) => {
-      const value = Number(charge.amount) || 0;
-      const state = paymentState(charge);
-      result[state] += value;
-      result.counts[state] += 1;
-      return result;
-    },
-    {
-      pending: 0,
-      future: 0,
-      overdue: 0,
-      paid: 0,
-      canceled: 0,
-      counts: { pending: 0, future: 0, overdue: 0, paid: 0, canceled: 0 },
-    },
-  ), [charges, today]);
+  const totals = useMemo(() => {
+    const result = charges.reduce(
+      (totalsByState, charge) => {
+        const value = Number(charge.amount) || 0;
+        const state = paymentState(charge);
+        totalsByState[state] += value;
+        totalsByState.counts[state] += 1;
+        return totalsByState;
+      },
+      {
+        pending: 0,
+        future: 0,
+        overdue: 0,
+        paid: 0,
+        canceled: 0,
+        counts: { pending: 0, future: 0, overdue: 0, paid: 0, canceled: 0 },
+      },
+    );
+    for (const schedule of data?.billingSchedules ?? []) {
+      const forecastCount = getUpcomingBillingDates(schedule, 12).length;
+      result.future += (Number(schedule.amount) || 0) * forecastCount;
+      result.counts.future += forecastCount;
+    }
+    return result;
+  }, [charges, today, data?.billingSchedules]);
 
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
   const overdueCount = totals.counts.overdue;
