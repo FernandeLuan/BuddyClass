@@ -283,6 +283,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   );
 
   const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
+  const [showAllSessions,setShowAllSessions]=useState(false);
+  const visibleSessions=showAllSessions?selectedSessions:selectedSessions.slice(0,1);
+
+  useEffect(()=>{
+    setShowAllSessions(false);
+  },[selectedDate,section]);
   const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString("pt-BR",{
     weekday:"long",day:"numeric",month:"long",
   });
@@ -403,7 +409,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                   calendarLoading ? <p className="home-calendar__empty">Carregando aulas...</p>:
                   selectedSessions.length ? (
                     <div className="home-calendar__events">
-                      {selectedSessions.map(session=>(
+                      {visibleSessions.map(session=>(
                         <article className="home-calendar__event-card" key={session.id}>
                           <div className="home-calendar__event">
                             <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
@@ -422,6 +428,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         </article>
                       ))}
                     </div>
+                    {selectedSessions.length>1?(
+                      <button type="button" className="home-calendar__show-more"
+                        aria-expanded={showAllSessions}
+                        onClick={()=>setShowAllSessions(current=>!current)}>
+                        {showAllSessions?"Ver menos":"Ver mais ("+(selectedSessions.length-1)+")"}
+                        <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                      </button>
+                    ):null}
                   ) : (
                     <p className="home-calendar__empty">Nenhuma aula programada para este dia.</p>
                   )
@@ -494,7 +508,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         ))}
                       </div>
                     ) : <p className="student-class-card__empty">Ainda não há encontros futuros agendados.</p>}
-                    {classRow.meet_url ? <a className="student-class-card__meet-link" href={classRow.meet_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-video" aria-hidden="true"/> Abrir sala da turma</a> : null}
                   </section>
                   <section className="student-class-card__section student-class-material">
                     <div className="student-class-card__section-title">
