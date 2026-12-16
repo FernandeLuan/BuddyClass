@@ -30,11 +30,13 @@ A função `send-web-push` usa `verify_jwt=false` porque valida o segredo privad
 
 ## 3. Configurar o build do Cloudflare
 
-No ambiente de build do Buddy Class, configure a variável pública:
+No GitHub, abra **Settings → Secrets and variables → Actions → New repository secret** e cadastre:
 
-- `VITE_WEB_PUSH_PUBLIC_KEY`: a mesma chave pública VAPID.
+- `VITE_WEB_PUSH_PUBLIC_KEY`: a mesma chave pública VAPID definida em `VAPID_PUBLIC_KEY` no Supabase.
 
-A chave pública pode ser incluída no bundle. A privada nunca pode.
+O workflow de publicação lê esse secret e injeta a variável no build do Cloudflare. A chave pública pode ser incluída no bundle; a chave privada nunca pode.
+
+Depois de cadastrar ou alterar o secret, faça um novo deploy da branch `main` para gerar um bundle com a chave atualizada.
 
 ## 4. Criar o Database Webhook
 
@@ -53,7 +55,7 @@ O webhook deve enviar o payload padrão de Database Webhooks do Supabase. Não h
 
 O usuário entra no Buddy Class, abre o sino e toca em **Ativar neste aparelho**. O navegador pede permissão, cria a inscrição e ela é salva para a própria conta.
 
-No iPhone/iPad, notificações Web Push exigem iOS/iPadOS 16.4 ou posterior e o Buddy Class aberto como app instalado pela **Tela de Início**. Abrir apenas uma aba do Safari/Chrome não é suficiente.
+No iPhone/iPad, notificações Web Push exigem iOS/iPadOS 16.4 ou posterior e o Buddy Class aberto como app instalado pela **Tela de Início**. No Safari, use **Compartilhar → Adicionar à Tela de Início** e depois abra o Buddy Class pelo ícone instalado. Abrir apenas uma aba do Safari/Chrome não é suficiente.
 
 ## 6. Teste de aceite
 
