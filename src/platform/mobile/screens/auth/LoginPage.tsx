@@ -30,6 +30,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [oauthBusy, setOauthBusy] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -87,6 +88,33 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     } catch {
       setError("Não foi possível iniciar o acesso com Google. Verifique sua conexão e tente novamente.");
       setOauthBusy(false);
+    }
+  }
+
+  async function signInWithPasskey() {
+    if (!supabase || busy || oauthBusy || passkeyBusy) return;
+    setPasskeyBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey();
+      if (passkeyError) {
+        const code = String(passkeyError.code ?? "");
+        if (code === "passkey_disabled") {
+          setError("O acesso por biometria ainda precisa ser habilitado nas configurações de autenticação do Buddy Class.");
+        } else if (code === "webauthn_credential_not_found") {
+          setError("Nenhuma passkey foi encontrada neste aparelho. Entre com Google ou e-mail e cadastre a biometria nas configurações de segurança.");
+        } else {
+          setError("Não foi possível validar a biometria neste aparelho. Tente novamente ou entre com Google/e-mail.");
+        }
+        return;
+      }
+      if (data.session) onSignedIn();
+      else setError("A autenticação por passkey não retornou uma sessão válida.");
+    } catch {
+      setError("Este aparelho ou navegador não conseguiu concluir a autenticação biométrica.");
+    } finally {
+      setPasskeyBusy(false);
     }
   }
 
@@ -231,6 +259,21 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
               </div>
             ) : (
               <div className="auth-login__providers">
+                {typeof window !== "undefined" && window.isSecureContext && "PublicKeyCredential" in window ?  
+                  <button
+                                    className="auth-provider auth-provider--passkey"
+                                    type="button"
+                                    onClick={() => void signInWithPasskey()}
+                                    disabled={passkeyBusy || busy || oauthBusy}
+                                  >
+                                    {passkeyBusy ? (
+                                      <span className="auth-provider__spinner" aria-hidden="true" />
+                                    ) : (
+                                      <i className="fa-solid fa-fingerprint" aria-hidden="true" />
+                                    )}
+                                    <span>{passkeyBusy ? "Validando biometria..." : "Entrar com biometria ou passkey"}</span>
+                                  </button>
+                : null}
                 <button
                   className="auth-provider auth-provider--google"
                   type="button"
