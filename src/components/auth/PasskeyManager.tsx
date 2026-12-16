@@ -34,7 +34,7 @@ export function PasskeyManager() {
     try {
       setPasskeys(await listCurrentPasskeys());
     } catch (cause) {
-      const issue = cause as { code?: string; message?: string };
+      const issue = cause as { code?: string; message?: string; name?: string };
       // A disabled project-level setting is expected until the Supabase
       // dashboard is configured; do not surface it as a page-load failure.
       if (issue.code !== "passkey_disabled") setError(passkeyErrorMessage(issue));
@@ -58,11 +58,15 @@ export function PasskeyManager() {
       setNotice("Passkey cadastrada. Este aparelho agora pode ser usado para entrar com a biometria ou PIN de desbloqueio.");
       await loadPasskeys();
     } catch (cause) {
-      const issue = cause as { code?: string; message?: string };
+      const issue = cause as { code?: string; message?: string; name?: string };
       if (issue.code === "passkey_disabled") {
-        setError("Habilite Passkeys em Authentication → Passkeys no painel do Supabase antes de cadastrar.");
+        setError("Passkeys ainda estão desativadas no Supabase. No projeto Buddy Class, abra Authentication → Passkeys, habilite o recurso e configure o RP ID como buddyclass.luan-fernande2001.workers.dev e a origem https://buddyclass.luan-fernande2001.workers.dev.");
       } else if (issue.code === "webauthn_credential_exists") {
         setError("Este aparelho já possui uma passkey cadastrada para esta conta.");
+      } else if (issue.code === "webauthn_verification_failed") {
+        setError("O Supabase não validou a passkey. Confira o RP ID e a origem em Authentication → Passkeys.");
+      } else if (issue.name === "NotAllowedError") {
+        setError("O cadastro foi cancelado ou expirou. Toque novamente e conclua a confirmação no iPhone.");
       } else {
         setError("Não foi possível cadastrar a passkey. Verifique o suporte do navegador e tente novamente.");
       }
