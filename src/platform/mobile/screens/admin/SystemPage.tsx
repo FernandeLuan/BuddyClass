@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { PageTitle } from "../../../../components/ui/PageTitle";
 import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 import { currentBuildInfo, fetchLatestBuildInfo, formatBuildDate, hasNewerBuild } from "../../../../features/system/buildInfo";
 
@@ -34,9 +33,9 @@ export function SystemPage() {
 
   return (
     <section className="feature-page system-version-page">
-      <header className="page-heading">
+      <header className="page-heading system-version-page__heading">
         <span className="section-heading__eyebrow">CONFIGURAÇÕES</span>
-        <PageTitle title="Sistema" />
+        <h1>Sistema</h1>
         <p>Informações da versão instalada e atualizações do Buddy Class.</p>
       </header>
 
