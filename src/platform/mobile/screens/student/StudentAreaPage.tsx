@@ -271,6 +271,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(now.getFullYear(),now.getMonth(),1);
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
+  const [expandedUpcomingClassIds,setExpandedUpcomingClassIds]=useState<string[]>([]);
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const {
     data:calendarSessions=[],
@@ -288,6 +289,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
 
   useEffect(()=>{
     setShowAllSessions(false);
+    if(section!=="Turma")setExpandedUpcomingClassIds([]);
   },[selectedDate,section]);
   const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString("pt-BR",{
     weekday:"long",day:"numeric",month:"long",
@@ -455,7 +457,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
           ) : (
             <div className="student-class-area__list">
-              {data.classes.map(classRow=>(
+              {data.classes.map(classRow=>{
+                const showAllUpcoming=expandedUpcomingClassIds.includes(classRow.class_id);
+                const visibleUpcomingSessions=showAllUpcoming
+                  ? classRow.upcoming_sessions
+                  : classRow.upcoming_sessions.slice(0,1);
+                return (
                 <article className="student-class-card" key={classRow.class_id}>
                   <header className="student-class-card__header">
                     <span className="student-class-card__icon" aria-hidden="true"><i className="fa-solid fa-chalkboard-user"/></span>
@@ -489,7 +496,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     </div>
                     {classRow.upcoming_sessions.length ? (
                       <div className="student-class-sessions">
-                        {classRow.upcoming_sessions.map(session=>(
+                        {visibleUpcomingSessions.map(session=>(
                           <article className="student-class-session" key={session.id}>
                             <span className="student-class-session__date">
                               <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{day:"2-digit"})}</strong>
@@ -508,6 +515,20 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         ))}
                       </div>
                     ) : <p className="student-class-card__empty">Ainda não há encontros futuros agendados.</p>}
+                    {classRow.upcoming_sessions.length>1 ? (
+                      <button type="button" className="home-calendar__show-more"
+                        aria-expanded={showAllUpcoming}
+                        onClick={()=>setExpandedUpcomingClassIds(current=>
+                          showAllUpcoming
+                            ? current.filter(id=>id!==classRow.class_id)
+                            : [...current,classRow.class_id]
+                        )}>
+                        {showAllUpcoming
+                          ? "Ver menos"
+                          : "Ver mais ("+(classRow.upcoming_sessions.length-1)+")"}
+                        <i className={"fa-solid "+(showAllUpcoming?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                      </button>
+                    ) : null}
                   </section>
                   <section className="student-class-card__section student-class-material">
                     <div className="student-class-card__section-title">
@@ -531,7 +552,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     </Button>
                   </footer>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
