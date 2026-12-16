@@ -14,15 +14,20 @@ function decodeApplicationServerKey(value: string): Uint8Array {
 export async function enableDevicePushNotifications(userId: string): Promise<void> {
   if (!supabase) throw new Error("O serviço de notificações não está configurado.");
   if (!userId) throw new Error("Não foi possível identificar a conta conectada.");
-  if (!window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    throw new Error("Este navegador não oferece suporte a notificações push. Use o Buddy Class em um navegador compatível e com HTTPS.");
-  }
-
-  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const isInstalled = window.matchMedia("(display-mode: standalone)").matches
     || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+  // iOS only exposes Web Push to Home Screen web apps. Check this before
+  // feature detection so Safari tabs get an actionable instruction, not a
+  // misleading "browser unsupported" error.
   if (isIOS && !isInstalled) {
-    throw new Error("No iPhone ou iPad, adicione o Buddy Class à Tela de Início e abra pelo ícone antes de ativar as notificações.");
+    throw new Error("No iPhone ou iPad, abra o menu Compartilhar no Safari, escolha “Adicionar à Tela de Início” e depois abra o Buddy Class pelo novo ícone. Notificações push não funcionam em uma aba comum do navegador.");
+  }
+
+  if (!window.isSecureContext || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    throw new Error("Este ambiente não oferece suporte a notificações push. Use o Buddy Class instalado na Tela de Início e com iOS/iPadOS 16.4 ou superior, ou um navegador com suporte a Web Push e HTTPS.");
   }
 
   const publicKey = import.meta.env.VITE_WEB_PUSH_PUBLIC_KEY?.trim();
