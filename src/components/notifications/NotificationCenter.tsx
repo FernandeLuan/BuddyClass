@@ -72,9 +72,20 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
       ].slice(0, 20));
     });
     const onFocus = () => { void load(); };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    // Realtime is the fast path; polling is a safety net for dropped mobile
+    // connections and browser sleep/resume, without polling in background tabs.
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 30_000);
     window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
+      window.clearInterval(poll);
       window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       unsubscribe();
     };
   }, [userId]);
