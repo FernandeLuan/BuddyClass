@@ -18,6 +18,7 @@ const requiredSelectors = [
     ".mobile-shell",
     ".student-dashboard-overview",
     ':root[data-theme="dark"] body :is(',
+    "background-image:none !important;",
   ]],
 ];
 
