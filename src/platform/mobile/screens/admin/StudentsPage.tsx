@@ -229,10 +229,10 @@ export function StudentsPage() {
         >
           <FormField label="Status" htmlFor="students-status-filter">
             <select id="students-status-filter" value={draftStatusFilter} onChange={(event) => setDraftStatusFilter(event.target.value as typeof draftStatusFilter)}>
-              <option value="all">Todos os status ({rows.length})</option>
-              <option value="active">Ativos ({activeCount})</option>
-              <option value="invited">Convites ({invitedCount})</option>
-              <option value="inactive">Inativos ({inactiveCount})</option>
+              <option value="all">{t("Todos os status")} ({rows.length})</option>
+              <option value="active">{t("Ativos")} ({activeCount})</option>
+              <option value="invited">{t("Convites")} ({invitedCount})</option>
+              <option value="inactive">{t("Inativos")} ({inactiveCount})</option>
             </select>
           </FormField>
         </FilterModal>
@@ -252,7 +252,7 @@ export function StudentsPage() {
           visibleRows.length === 0 ? (
             <EmptyState
               icon={search || statusFilter !== "all" ? "fa-filter-circle-xmark" : "fa-users"}
-              title={search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhum aluno cadastrado"}
+              title={t(search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhum aluno cadastrado")}
               description={t(search || statusFilter !== "all" ? "Ajuste a busca ou escolha outra situação no filtro." : "Cadastre o primeiro aluno pelo botão de adicionar. Ele receberá um convite para ativar o acesso.")}
             />
           ) : (
@@ -312,7 +312,7 @@ export function StudentsPage() {
                 disabled={updatingStudentId !== null || savingStudentEdit}
                 onClick={() => void changeStudentStatus(selectedStudent)}
               >
-                {selectedStudent.account_status === "active" ? "Inativar acesso" : selectedStudent.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                {t(selectedStudent.account_status === "active" ? "Inativar acesso" : selectedStudent.account_status === "invited" ? "Cancelar convite" : "Reativar acesso")}
               </Button>
             </>
           }
@@ -322,7 +322,7 @@ export function StudentsPage() {
             <div><span>{t("Telefone")}</span><strong>{selectedStudent.profile?.phone || t("Não informado")}</strong></div>
             <div><span>{t("Status do acesso")}</span><strong>{t(selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo")}</strong></div>
             <div><span>{t("Cadastro desde")}</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
-            <p className="form-hint">Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.</p>
+            <p className="form-hint">{t("Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.")}</p>
           </div>
         </Modal>
       ) : null}
