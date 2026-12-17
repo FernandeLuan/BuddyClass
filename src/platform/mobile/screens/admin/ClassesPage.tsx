@@ -602,7 +602,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                         <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
                         <div className="class-schedule-row__copy">
                           <strong>{t(classWeekdayLabel(rule.weekday))} · {rule.local_time.slice(0,5)}</strong>
-                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} até {rule.ends_on?formatClassDate(rule.ends_on):"sem data final"}</small>
+                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} {t("até")} {rule.ends_on?formatClassDate(rule.ends_on):t("sem data final")}</small>
                           {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">{t("Abrir Meet")}</a> : <small>{t("Sem link do Meet")}</small>}
                         </div>
                         <div className="class-schedule-row__actions">
@@ -694,7 +694,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setLinkModulesOpen(false)} disabled={linkingModules}>Cancelar</Button>
-              <Button type="button" onClick={() => void linkSelectedModules()} isLoading={linkingModules} loadingLabel="Vinculando..." disabled={!selectedModuleIds.length}>
+              <Button type="button" onClick={() => void linkSelectedModules()} isLoading={linkingModules} loadingLabel={t("Vinculando...")} disabled={!selectedModuleIds.length}>
                 Vincular {selectedModuleIds.length ? selectedModuleIds.length + " módulo(s)" : "módulos"}
               </Button>
             </>
@@ -748,8 +748,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           onSubmit={submitClassSchedule}
           onClose={() => { if (!savingSchedule) { setScheduleOpen(false); setEditingRecurrence(null); } }}
           isSaving={savingSchedule}
-          loadingLabel={editingRecurrence ? "Atualizando horário..." : "Salvando horários..."}
-          submitLabel={editingRecurrence ? "Salvar alterações" : "Salvar horários"}
+          loadingLabel={t(editingRecurrence ? "Atualizando horário..." : "Salvando horários...")}
+          submitLabel={t(editingRecurrence ? "Salvar alterações" : "Salvar horários")}
           disabledSubmit={!scheduleTime || (!editingRecurrence && (!scheduleDays.length || !scheduleStartDate || !scheduleEndDate))}
         >
           {!editingRecurrence ? (
@@ -802,7 +802,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
       {addStudentsOpen && selectedClass ? (
         <Modal
           title={t("Adicionar alunos")}
-          description={"Selecione os alunos ativos que devem participar de " + selectedClass.name + "."}
+          description={t("Selecione os alunos ativos que devem participar de") + " " + selectedClass.name + "."}
           eyebrow="TURMAS"
           icon="fa-user-plus"
           className="class-students-modal"
@@ -811,8 +811,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setAddStudentsOpen(false)} disabled={linkingStudents}>Cancelar</Button>
-              <Button type="button" onClick={() => void addStudentsToClass()} isLoading={linkingStudents} loadingLabel="Vinculando..." disabled={!selectedStudentIds.length}>
-                Vincular {selectedStudentIds.length ? "(" + selectedStudentIds.length + ")" : "alunos"}
+              <Button type="button" onClick={() => void addStudentsToClass()} isLoading={linkingStudents} loadingLabel={t("Vinculando...")} disabled={!selectedStudentIds.length}>
+                {t("Vincular")} {selectedStudentIds.length ? "(" + selectedStudentIds.length + ")" : t("alunos")}
               </Button>
             </>
           }
@@ -861,8 +861,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           onSubmit={createClass}
           onClose={() => { if (!saving) setCreateOpen(false); }}
           isSaving={saving}
-          loadingLabel="Salvando..."
-          submitLabel={editingClass ? "Salvar alterações" : "Criar turma"}
+          loadingLabel={t("Salvando...")}
+          submitLabel={t(editingClass ? "Salvar alterações" : "Criar turma")}
         >
           <FormField label="Nome da turma" htmlFor="class-name">
             <input id="class-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder={t("Ex.: Inglês iniciante — noite")}/>
@@ -874,7 +874,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
             <input id="class-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
           </FormField>
           <div className="class-auxiliary-content-fields">
-            <span className="section-heading__eyebrow">CONTEÚDO AUXILIAR DA AULA</span>
+            <span className="section-heading__eyebrow">{t("CONTEÚDO AUXILIAR DA AULA")}</span>
             <p>{t("Disponibilize um material de apoio, apresentação ou documento para os alunos desta turma.")}</p>
             <FormField label="Nome do conteúdo" htmlFor="class-auxiliary-title" optional>
               <input id="class-auxiliary-title" value={auxiliaryContentTitle} onChange={(event) => setAuxiliaryContentTitle(event.target.value)} maxLength={120} placeholder="Ex.: Material da aula — Food & Drinks"/>
@@ -886,7 +886,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           </div>
           <FormField label="Situação" htmlFor="class-status">
             <select id="class-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="planned">Planejada</option><option value="active">Ativa</option><option value="paused">Pausada</option><option value="ended">Encerrada</option>
+              <option value="planned">{t("Planejada")}</option><option value="active">{t("Ativa")}</option><option value="paused">{t("Pausada")}</option><option value="ended">{t("Encerrada")}</option>
             </select>
           </FormField>
         </FormModal>
