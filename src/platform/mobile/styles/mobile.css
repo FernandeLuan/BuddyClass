@@ -3665,9 +3665,6 @@ a.directory-student-row__email:hover {
 .app-settings-card__body { display:grid; gap:11px; padding:13px; color:var(--ink-soft); }
 .app-settings-card__body > p { margin:0; color:var(--muted-strong); font-size:11px; line-height:1.5; }
 .app-settings-card--danger .app-settings-card__icon { background:var(--danger-soft); color:var(--danger); }
-.app-settings-choice-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
-.app-settings-choice-options button { min-width:0; display:flex; align-items:center; justify-content:center; gap:6px; min-height:43px; padding:7px 5px; border:1px solid var(--line-strong); border-radius:11px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:11px; font-weight:800; }
-.app-settings-choice-options button[aria-pressed="true"] { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 16%,transparent); }
 .app-settings-signout { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px; border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line)); border-radius:12px; background:var(--danger-soft); color:var(--danger); font:inherit; font-size:12px; font-weight:850; }
 .app-settings-push-status { color:var(--muted-strong); font-size:11px; line-height:1.5; }
 
