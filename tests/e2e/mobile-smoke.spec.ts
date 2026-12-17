@@ -27,6 +27,69 @@ async function signIn(page: Page, email: string, password: string | undefined) {
 }
 
 test.describe("Homologação mobile do Buddy Class", () => {
+  test("cadastro explica conflito de conta Google e permite vinculá-la após confirmação", async ({ page }) => {
+    let invitationAttempts = 0;
+    await page.route("**/functions/v1/invite-student*", async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        const origin = route.request().headers().origin ?? "*";
+        await route.fulfill({
+          status: 204,
+          headers: {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+            "Vary": "Origin",
+          },
+        });
+        return;
+      }
+      invitationAttempts += 1;
+      const payload = route.request().postDataJSON() as { link_existing_account?: boolean };
+      if (invitationAttempts === 1) {
+        expect(payload.link_existing_account).toBe(false);
+        await route.fulfill({
+          status: 409,
+          contentType: "application/json",
+          body: JSON.stringify({
+            code: "AUTH_USER_EXISTS_NO_PROFILE",
+            error: "Este e-mail já possui uma conta confirmada, mas ainda não está vinculado ao Buddy Class. Confirme abaixo para cadastrá-lo como aluno.",
+          }),
+        });
+        return;
+      }
+      expect(payload.link_existing_account).toBe(true);
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          success: true,
+          linked_existing_account: true,
+          student_id: "00000000-0000-0000-0000-000000000099",
+          message: "Conta existente vinculada como aluno. O acesso ao Buddy Class já está liberado; nenhum novo convite foi enviado.",
+          warnings: [],
+        }),
+      });
+    });
+
+    await signIn(page, adminEmail, adminPassword);
+    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await page.getByRole("button", { name: "Alunos", exact: true }).click();
+    await page.getByRole("button", { name: "Adicionar aluno" }).click();
+
+    await page.getByLabel("Nome completo").fill("Conta Google de teste");
+    await page.getByLabel("E-mail de acesso").fill("google-existing@buddyclass.invalid");
+    await page.getByRole("button", { name: "Cadastrar aluno", exact: true }).click();
+
+    const inlineError = page.getByRole("alert");
+    await expect(inlineError).toContainText("conta confirmada");
+    await expect(page.getByRole("button", { name: "Vincular conta existente como aluno" })).toBeVisible();
+    await page.getByRole("button", { name: "Vincular conta existente como aluno" }).click();
+
+    await expect(page.getByRole("heading", { name: "Novo aluno" })).toHaveCount(0);
+    await expect(page.locator(".feedback-toast")).toContainText("Conta existente vinculada como aluno");
+    expect(invitationAttempts).toBe(2);
+  });
+
   test("título e mascote não se sobrepõem em celular de 360px", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
     await page.goto("/");
