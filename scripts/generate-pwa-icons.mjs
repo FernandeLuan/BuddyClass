@@ -23,14 +23,46 @@ async function createIcon(size, filename) {
     <circle cx="${size * .80}" cy="${size * .18}" r="${size * .30}" fill="url(#glow)"/>
     <circle cx="${size * .16}" cy="${size * .83}" r="${size * .32}" fill="url(#glow)"/>
   </svg>`);
-  const mascot = await sharp(mascotPath)
+
+  const metadata = await sharp(mascotPath).metadata();
+  if (!metadata.width || !metadata.height) {
+    throw new Error("Could not read Buddy mascot dimensions.");
+  }
+
+  // The v3 mascot asset contains two black vertical strips in its far left/right
+  // margins. Clear only those margins before resizing so the app background shows
+  // through; the central mascot artwork remains untouched.
+  const sideStripMask = Buffer.from(`<svg width="${metadata.width}" height="${metadata.height}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${Math.round(metadata.width * .16)}" height="${metadata.height}" fill="#fff"/>
+    <rect x="${Math.round(metadata.width * .84)}" y="0" width="${metadata.width - Math.round(metadata.width * .84)}" height="${metadata.height}" fill="#fff"/>
+  </svg>`);
+  const cleanedMascot = await sharp(mascotPath)
+    .ensureAlpha()
+    .composite([{ input: sideStripMask, blend: "dest-out" }])
+    .png()
+    .toBuffer();
+
+  const mascot = await sharp(cleanedMascot)
     .resize({ width: Math.round(size * .68), height: Math.round(size * .90), fit: "contain", withoutEnlargement: false })
     .png()
     .toBuffer();
+  const outputPath = join(root, filename);
   await sharp(background)
     .composite([{ input: mascot, gravity: "centre" }])
     .png({ compressionLevel: 9, adaptiveFiltering: true })
-    .toFile(join(root, filename));
+    .toFile(outputPath);
+
+  // Guard against the side strips returning to the generated PNGs.
+  const rendered = await sharp(outputPath).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (const relativeX of [.19, .21, .24, .76, .79, .82]) {
+    const pixelX = Math.min(size - 1, Math.round(size * relativeX));
+    const pixelY = Math.round(size * .5);
+    const offset = (pixelY * rendered.info.width + pixelX) * rendered.info.channels;
+    const brightness = rendered.data[offset] + rendered.data[offset + 1] + rendered.data[offset + 2];
+    if (brightness < 75) {
+      throw new Error(`PWA icon still contains a dark side strip at x=${pixelX} in ${filename}.`);
+    }
+  }
 }
 
 await Promise.all([
