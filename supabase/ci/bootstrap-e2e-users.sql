@@ -13,15 +13,15 @@ begin
   end if;
   insert into auth.users (id, email, email_confirmed_at)
   values
-    ('e9000000-0000-4000-8000-000000000001', 'qa-admin@buddyclass.invalid', now()),
-    ('e9000000-0000-4000-8000-000000000002', 'qa-student@buddyclass.invalid', now())
+    ('e9000000-0000-4000-8000-000000000001', 'e2e-admin@buddyclass.invalid', now()),
+    ('e9000000-0000-4000-8000-000000000002', 'e2e-student@buddyclass.invalid', now())
   on conflict (id) do nothing;
 
   if exists (
     select 1 from public.profiles
-    where email in ('qa-admin@buddyclass.invalid', 'qa-student@buddyclass.invalid')
+    where email in ('e2e-admin@buddyclass.invalid', 'e2e-student@buddyclass.invalid')
   ) then
-    raise exception 'QA profiles should be provisioned by the [QA] fixture seed, not by the uninvited-user Auth trigger.';
+    raise exception 'QA profiles should be provisioned by the [E2E] fixture seed, not by the uninvited-user Auth trigger.';
   end if;
 end;
 $bootstrap$;
