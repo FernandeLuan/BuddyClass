@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { enableDevicePushNotifications } from "../../features/notifications/push";
 import { useFeedback } from "../feedback/FeedbackProvider";
 import { Modal } from "../ui/Modal";
@@ -6,7 +6,6 @@ import { PasskeyManager } from "../auth/PasskeyManager";
 import { SystemPage } from "../../platform/mobile/screens/admin/SystemPage";
 import { CalendarSubscriptionSettings } from "../calendar/CalendarSubscriptionSettings";
 import { useLanguage } from "../../i18n/LanguageProvider";
-import { getThemeMode, setThemeMode, subscribeThemeMode, type ThemeMode } from "../../lib/theme";
 
 type AppSettingsProps = {
   userId: string;
@@ -69,15 +68,9 @@ export function AppSettings({
 }: AppSettingsProps) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>(() => getThemeMode());
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
 
-  useEffect(() => subscribeThemeMode(setTheme), []);
-
-  function selectTheme(next: ThemeMode) {
-    setThemeMode(next);
-  }
 
   async function enablePush() {
     if (pushBusy) return;
@@ -98,17 +91,9 @@ export function AppSettings({
     <>
       <SettingsCard icon="fa-language" title={t("Idioma e tradução")} description={t("Idioma da interface do aplicativo.")} className="app-settings-card--language">
         <p>{t("Escolha o idioma dos menus, configurações e telas do Buddy Class.")}</p>
-        <div className="app-settings-theme-options app-settings-language-options" role="group" aria-label={t("Idioma")}>
+        <div className="app-settings-choice-options app-settings-language-options" role="group" aria-label={t("Idioma")}>
           <button type="button" aria-pressed={language === "pt-BR"} onClick={() => setLanguage("pt-BR")}>Português (Brasil)</button>
           <button type="button" aria-pressed={language === "en"} onClick={() => setLanguage("en")}>English</button>
-        </div>
-      </SettingsCard>
-      <SettingsCard icon="fa-palette" title={t("Aparência")} description={t("Tema do aplicativo neste dispositivo.")}>
-        <p>{t("Escolha entre acompanhar o iPhone, manter o modo claro ou forçar o modo escuro.")}</p>
-        <div className="app-settings-theme-options" role="group" aria-label={t("Tema do aplicativo")}>
-          <button type="button" aria-pressed={theme === "system"} onClick={() => selectTheme("system")}><i className="fa-solid fa-circle-half-stroke" aria-hidden="true"/> {t("Sistema")}</button>
-          <button type="button" aria-pressed={theme === "light"} onClick={() => selectTheme("light")}><i className="fa-regular fa-sun" aria-hidden="true"/> {t("Claro")}</button>
-          <button type="button" aria-pressed={theme === "dark"} onClick={() => selectTheme("dark")}><i className="fa-regular fa-moon" aria-hidden="true"/> {t("Escuro")}</button>
         </div>
       </SettingsCard>
       <SettingsCard icon="fa-fingerprint" title={t("Segurança e acesso")} description={t("Passkeys, biometria e aparelhos autorizados.")}><PasskeyManager /></SettingsCard>
