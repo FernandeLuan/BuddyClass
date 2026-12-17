@@ -40,7 +40,7 @@ O teste recusa explicitamente a URL Supabase de produção e o hostname do Worke
 
 Os arquivos `supabase/ci/*e2e*` e `supabase/ci/bootstrap-admin.sql` são usados pelo workflow de banco contra uma instância Supabase efêmera iniciada no runner. O seed/cleanup exige a identidade técnica local `ci-admin@buddyclass.invalid`. Não são procedimentos operacionais para executar no projeto de produção.
 
-O workflow de QA que criava `QA Admin`, `QA Aluno`, turma, cobrança e notificações no Supabase de produção foi removido. As duas identidades de produção e os registros fictícios relacionados foram excluídos.
+O workflow de QA que criava `E2E Admin`, `E2E Aluno`, turma, cobrança e notificações no Supabase de produção foi removido. As duas identidades de produção e os registros fictícios relacionados foram excluídos.
 
 ## O que não fazer
 
