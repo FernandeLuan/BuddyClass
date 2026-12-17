@@ -52,7 +52,6 @@ function AdminPageContent({
         <MorePage
           userId={userId}
           onSignOut={onSignOut}
-          onNavigate={onNavigate}
           renderExpandedContent={(expandedPage, onCollapse) => (
             <AdminPageContent
               page={expandedPage}
