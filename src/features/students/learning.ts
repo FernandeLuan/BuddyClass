@@ -30,8 +30,6 @@ export type StudentClassOverview = {
   class_name:string;
   class_description:string|null;
   meet_url:string|null;
-  auxiliary_content_title:string|null;
-  auxiliary_content_url:string|null;
   classmates:{full_name:string;is_self:boolean}[];
   upcoming_sessions:{id:string;starts_at:string;duration_minutes:number;meet_url:string|null}[];
 };
