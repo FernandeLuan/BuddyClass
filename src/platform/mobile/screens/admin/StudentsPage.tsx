@@ -10,10 +10,12 @@ import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { getStudentDirectory, inviteStudent, InviteStudentError, updateStudentAccountStatus, updateStudentDetails, type StudentDirectoryData } from "../../../../features/students/data";
 import { filterStudentDirectory } from "../../../../features/shared/domain";
 
 export function StudentsPage() {
+  const { t } = useLanguage();
   const { data, isLoading, error: queryError, refetch } = useCachedQuery<StudentDirectoryData>(
     "students:list",
     getStudentDirectory,
@@ -202,19 +204,19 @@ export function StudentsPage() {
       <div className="student-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar alunos pelo nome completo" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar aluno pelo nome")} aria-label={t("Buscar alunos pelo nome completo")} />
         </label>
         <button
           type="button"
           className={filterOpen || statusFilter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
-          aria-label="Filtrar alunos"
+          aria-label={t("Filtrar alunos")}
           aria-expanded={filterOpen}
           onClick={openFilters}
         >
           <i className="fa-solid fa-sliders" aria-hidden="true" />
           {statusFilter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
         </button>
-        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label="Adicionar aluno">
+        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label={t("Adicionar aluno")}>
           <i className="fa-solid fa-user-plus" aria-hidden="true" />
         </button>
       </div>
@@ -239,7 +241,7 @@ export function StudentsPage() {
       <section className="feature-panel directory-list-panel">
         <div className="directory-list-heading">
           <div>
-            <h2>{statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos"}</h2>
+            <h2>{t(statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos")}</h2>
             <p className="form-hint">{statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos."}</p>
           </div>
           <span className="page-count">{rows.length}</span>
@@ -327,7 +329,7 @@ export function StudentsPage() {
 
       {editingStudent && selectedStudent ? (
         <FormModal
-          title="Editar cadastro"
+          title={t("Editar cadastro")}
           description="Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth."
           eyebrow="ALUNOS"
           icon="fa-user-pen"
@@ -340,7 +342,7 @@ export function StudentsPage() {
           submitLabel="Salvar alterações"
         >
           <FormField label="Nome completo" htmlFor="student-edit-full-name">
-            <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+            <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder={t("Nome do aluno")}/>
           </FormField>
           <FormField label="E-mail de acesso" htmlFor="student-edit-email" hint="Para alterar o e-mail de login, é necessário atualizar a identidade no Auth.">
             <input id="student-edit-email" type="email" value={selectedStudent.profile?.email ?? ""} disabled/>
@@ -353,7 +355,7 @@ export function StudentsPage() {
 
       {createOpen ? (
         <FormModal
-          title="Novo aluno"
+          title={t("Novo aluno")}
           description="O aluno receberá um convite por e-mail para ativar o acesso."
           eyebrow="ALUNOS"
           icon="fa-user-plus"
@@ -366,7 +368,7 @@ export function StudentsPage() {
           submitLabel="Cadastrar aluno"
         >
           <FormField label="Nome completo" htmlFor="student-full-name">
-            <input id="student-full-name" value={fullName} onChange={(event) => { setFullName(event.target.value); clearCreateError(); }} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+            <input id="student-full-name" value={fullName} onChange={(event) => { setFullName(event.target.value); clearCreateError(); }} maxLength={160} autoComplete="name" required placeholder={t("Nome do aluno")}/>
           </FormField>
           <FormField label="E-mail de acesso" htmlFor="student-email">
             <input id="student-email" type="email" value={email} onChange={(event) => { setEmail(event.target.value); clearCreateError(); }} maxLength={254} autoComplete="email" required placeholder="aluno@email.com"/>
