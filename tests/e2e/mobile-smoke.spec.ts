@@ -24,7 +24,7 @@ const e2eClassName = "[E2E] Turma E2E - Buddy Class";
 const e2eCourseName = "[E2E] Curso E2E - Buddy Class";
 const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
-const e2ePrompt = "QA: What is your name and what do you enjoy doing?";
+const e2ePrompt = "E2E: What is your name and what do you enjoy doing?";
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
 function dateInputValue(date:Date){
@@ -97,7 +97,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     });
 
     await signIn(page, adminEmail, adminPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await page.getByRole("button", { name: "Adicionar aluno" }).click();
 
@@ -132,12 +132,12 @@ test.describe("E2E mobile do Buddy Class", () => {
     expect(copyBox!.x + copyBox!.width + 8).toBeLessThanOrEqual(mascotBox!.x);
   });
 
-  test("professor acessa alunos, financeiro, turmas e conteúdo QA", async ({ page }) => {
+  test("professor acessa alunos, financeiro, turmas e conteúdo E2E", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
     await signIn(page, adminEmail, adminPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     const manifestResponse = await page.request.get("/manifest.webmanifest?v=4");
     expect(manifestResponse.ok()).toBeTruthy();
@@ -242,7 +242,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
     await signIn(page, studentEmail, studentPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Abrir atividades disponíveis" }).click();
     await expect(page.locator(".student-activity-list")).toBeVisible();
@@ -298,7 +298,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(releasedUnit).toContainText("Unit 1");
     await expect(releasedUnit).toContainText(e2eActivityTitle);
     await expect(releasedUnit).toContainText("Nova");
-    await expect(page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ })).toHaveCount(0);
 
     await expect(page.getByText("Unit 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
@@ -313,11 +313,11 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(unitSheet.getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(unitSheet.getByText("Unit 2", { exact: true })).toHaveCount(0);
     await expect(page.locator(".student-module-modal")).toHaveCount(0);
-    const answerField = page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ });
+    const answerField = page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ });
     await expect(answerField).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 
-    await answerField.fill("My name is QA Student and I enjoy learning English.");
+    await answerField.fill("My name is E2E Student and I enjoy learning English.");
     await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
     await expect(page.getByText("Sua resposta foi enviada. O professor ainda está corrigindo.")).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
@@ -330,7 +330,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
     await signIn(page, adminEmail, adminPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
@@ -340,7 +340,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(responseRow).toContainText("Tentativa 1");
     await responseRow.click();
     await expect(page.getByRole("dialog")).toBeVisible();
-    await expect(page.getByText("My name is QA Student and I enjoy learning English.", { exact: true })).toBeVisible();
+    await expect(page.getByText("My name is E2E Student and I enjoy learning English.", { exact: true })).toBeVisible();
 
     const questionControls = page.locator(".activity-item-evaluation-controls").first();
     await questionControls.getByRole("button", { name: "Precisa revisar", exact: true }).click();
@@ -357,7 +357,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
   test("aluno recebe o pedido de revisão e envia uma nova tentativa", async ({ page }) => {
     await signIn(page, studentEmail, studentPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await openStudentModule(page);
     const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
@@ -369,8 +369,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".student-unit-modal").getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByText("Há um ajuste necessário. Envie a atividade novamente.")).toBeVisible();
     await expect(page.getByText("Revise a frase e envie uma nova tentativa.")).toBeVisible();
-    const answerField = page.getByRole("textbox", { name: /QA: What is your name and what do you enjoy doing/ });
-    await answerField.fill("My name is QA Student. I enjoy learning English.");
+    const answerField = page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ });
+    await answerField.fill("My name is E2E Student. I enjoy learning English.");
     await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
     await expect(page.getByText("Sua resposta foi enviada. O professor ainda está corrigindo.")).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
@@ -381,19 +381,19 @@ test.describe("E2E mobile do Buddy Class", () => {
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
     await signIn(page, adminEmail, adminPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
 
     const responseRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
     await expect(responseRow).toContainText("Tentativa 2");
     await responseRow.click();
-    await expect(page.getByText("My name is QA Student. I enjoy learning English.", { exact: true })).toBeVisible();
+    await expect(page.getByText("My name is E2E Student. I enjoy learning English.", { exact: true })).toBeVisible();
 
     const questionControls = page.locator(".activity-item-evaluation-controls").first();
     await questionControls.getByRole("button", { name: "Correto", exact: true }).click();
     await page.getByLabel("Comentário desta questão").fill("Resposta conferida pelo E2E professor.");
-    await page.locator("#evaluation-feedback").fill("Devolutiva publicada pelo fluxo automatizado de QA.");
+    await page.locator("#evaluation-feedback").fill("Devolutiva publicada pelo fluxo automatizado de E2E.");
     await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
 
     await page.getByRole("button", { name: /Concluídas/ }).click();
@@ -405,7 +405,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
   test("aluno visualiza a devolutiva final da atividade concluída", async ({ page }) => {
     await signIn(page, studentEmail, studentPassword);
-    await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await openStudentModule(page);
     const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
@@ -414,7 +414,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await releasedUnit.click();
     await expect(page.locator(".student-unit-modal")).toBeVisible();
-    await expect(page.getByText("Devolutiva publicada pelo fluxo automatizado de QA.")).toBeVisible();
+    await expect(page.getByText("Devolutiva publicada pelo fluxo automatizado de E2E.")).toBeVisible();
     await expect(page.getByText("Resposta conferida pelo E2E professor.")).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
   });
