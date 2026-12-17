@@ -238,8 +238,8 @@ test.describe("Homologação mobile do Buddy Class", () => {
     const settingsCards = studentSettings.locator(".app-settings-card");
     await expect(studentSettings.locator(".modal__footer .app-settings-signout")).toBeVisible();
     await expect(studentSettings.locator(".modal__body .app-settings-signout")).toHaveCount(0);
-    await expect(settingsCards).toHaveCount(7);
-    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(7);
+    await expect(settingsCards).toHaveCount(6);
+    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
     const studentLanguage = studentSettings.locator(".app-settings-card:has(.app-settings-language-options)");
     await studentLanguage.locator("summary").click();
     await studentLanguage.getByRole("button", { name: "English", exact: true }).click();
