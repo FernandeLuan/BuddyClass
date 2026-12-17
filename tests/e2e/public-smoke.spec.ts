@@ -44,6 +44,55 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await expect(page.getByText(/autenticação foi interrompida/i)).toBeVisible();
   });
 
+  test("libera a biometria ao retornar de uma solicitação interrompida", async ({ page }) => {
+    let releaseAuthRequest: (() => void) | undefined;
+    const authRequestGate = new Promise<void>((resolve) => {
+      releaseAuthRequest = resolve;
+    });
+
+    await page.addInitScript(() => {
+      if (!("PublicKeyCredential" in window)) {
+        Object.defineProperty(window, "PublicKeyCredential", {
+          configurable: true,
+          value: class PublicKeyCredentialMock {},
+        });
+      }
+
+      const credentials = navigator.credentials ?? {};
+      Object.defineProperty(credentials, "get", {
+        configurable: true,
+        value: () => new Promise(() => {}),
+      });
+      if (!navigator.credentials) {
+        Object.defineProperty(navigator, "credentials", {
+          configurable: true,
+          value: credentials,
+        });
+      }
+    });
+
+    try {
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await page.route("**/auth/v1/**", async (route) => {
+        await authRequestGate;
+        await route.abort();
+      });
+
+      const passkeyButton = page.locator(".auth-provider--passkey");
+      await expect(passkeyButton).toBeVisible();
+      await passkeyButton.click();
+      await expect(passkeyButton).toContainText("Validando biometria...");
+
+      // A restauração precisa liberar a passkey mesmo quando a solicitação original ainda aguarda.
+      await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+
+      await expect(passkeyButton).toBeEnabled();
+      await expect(passkeyButton).not.toContainText("Validando biometria...");
+    } finally {
+      releaseAuthRequest?.();
+    }
+  });
+
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
