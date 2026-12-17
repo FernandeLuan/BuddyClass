@@ -29,7 +29,7 @@ begin
       and raw_user_meta_data->>'buddyclass_qa' = 'true'
       and raw_user_meta_data->>'buddyclass_qa_seed' = 'mobile-e2e-v1'
   ) then
-    raise exception 'Cleanup aborted: both reserved QA accounts and their QA markers must exist.';
+    raise exception 'Cleanup aborted: both reserved E2E accounts and their E2E markers must exist.';
   end if;
 end;
 $qa$;
