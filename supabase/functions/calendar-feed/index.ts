@@ -124,6 +124,13 @@ Deno.serve(async (request: Request) => {
   let classIds: string[] | null = null;
 
   if (profile.role === "student") {
+    const { data: studentProfile, error: studentProfileError } = await admin
+      .from("student_profiles").select("account_status")
+      .eq("profile_id", tokenRow.user_id).maybeSingle();
+    if (studentProfileError || studentProfile?.account_status !== "active") {
+      return new Response("Not found", { status: 404 });
+    }
+
     const { data: enrollments, error: enrollmentError } = await admin
       .from("enrollments").select("class_id")
       .eq("student_id", tokenRow.user_id)
