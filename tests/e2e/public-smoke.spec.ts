@@ -125,7 +125,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await confirmation.getByRole("button", { name: "Sair da conta", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => localStorage.getItem(supabaseStorageKey))).toBeNull();
+    await expect.poll(() => page.evaluate((storageKey) => localStorage.getItem(storageKey), supabaseStorageKey)).toBeNull();
   });
 
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
