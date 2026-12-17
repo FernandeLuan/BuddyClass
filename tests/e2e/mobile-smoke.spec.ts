@@ -164,7 +164,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     expect(signOutBox).not.toBeNull();
     expect(bottomNavigationBox).not.toBeNull();
     expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(bottomNavigationBox!.y + 1);
-    const adminLanguage = page.locator(".more-page__settings .app-settings-card:has(.app-settings-language-options);
+    const adminLanguage = page.locator(".more-page__settings .app-settings-card:has(.app-settings-language-options)")
     await expect(adminLanguage).toBeVisible();
     await adminLanguage.locator("summary").click();
     await adminLanguage.getByRole("button", { name: "English", exact: true }).click();
@@ -240,7 +240,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(studentSettings.locator(".modal__body .app-settings-signout")).toHaveCount(0);
     await expect(settingsCards).toHaveCount(7);
     await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(7);
-    const studentLanguage = settingsCards.locator(":scope:has(.app-settings-language-options)");
+    const studentLanguage = studentSettings.locator(".app-settings-card:has(.app-settings-language-options)");
     await studentLanguage.locator("summary").click();
     await studentLanguage.getByRole("button", { name: "English", exact: true }).click();
     await expect(page.getByRole("button", { name: "Home", exact: true })).toBeVisible();
