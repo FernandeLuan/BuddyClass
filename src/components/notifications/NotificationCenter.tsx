@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "../../i18n/LanguageProvider";
 import {
   getNotifications,
   markAllNotificationsRead,
