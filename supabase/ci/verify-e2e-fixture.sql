@@ -3,8 +3,8 @@ declare
   v_student uuid;
   v_admin uuid;
 begin
-  select id into v_student from auth.users where email = 'qa-student@buddyclass.invalid';
-  select id into v_admin from auth.users where email = 'qa-admin@buddyclass.invalid';
+  select id into v_student from auth.users where email = 'e2e-student@buddyclass.invalid';
+  select id into v_admin from auth.users where email = 'e2e-admin@buddyclass.invalid';
 
   if not exists (select 1 from public.profiles where id = v_admin and role = 'admin') then
     raise exception 'E2E fixture did not promote the dedicated E2E administrator.';
