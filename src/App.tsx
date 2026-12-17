@@ -76,7 +76,7 @@ function AdminPageContent({
     case "Financeiro":
       return <FinancePage />;
     case "Dados para recebimento":
-      return <PaymentSettingsPage onBack={() => onNavigate("Mais")} />;
+      return <PaymentSettingsPage onBack={backToMore} />;
     case "Sistema":
       return <SystemPage />;
     default:
