@@ -29,6 +29,7 @@ function AdminPageContent({
   focusResponseId,
   userId,
   onSignOut,
+  inlineBack,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
@@ -36,28 +37,46 @@ function AdminPageContent({
   focusResponseId: string | null;
   userId: string;
   onSignOut: () => void;
+  inlineBack?: () => void;
 }) {
+  const backToMore = inlineBack ?? (() => onNavigate("Mais"));
   switch (page) {
     case "Início":
       return <HomePage displayName={displayName} onNavigate={onNavigate} />;
     case "Alunos":
       return <StudentsPage />;
     case "Turmas":
-      return <ClassesPage onBack={() => onNavigate("Mais")} />;
+      return <ClassesPage onBack={backToMore} />;
     case "Mais":
-      return <MorePage userId={userId} onSignOut={onSignOut} onNavigate={onNavigate} />;
+      return (
+        <MorePage
+          userId={userId}
+          onSignOut={onSignOut}
+          renderExpandedContent={(expandedPage, onCollapse) => (
+            <AdminPageContent
+              page={expandedPage}
+              onNavigate={onNavigate}
+              displayName={displayName}
+              focusResponseId={focusResponseId}
+              userId={userId}
+              onSignOut={onSignOut}
+              inlineBack={onCollapse}
+            />
+          )}
+        />
+      );
     case "Atividades":
-      return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} focusResponseId={focusResponseId} />;
+      return <ActivitiesPage section="responses" onBack={backToMore} focusResponseId={focusResponseId} />;
     case "Cursos e módulos":
-      return <ActivitiesPage section="courses" onBack={() => onNavigate("Mais")} />;
+      return <ActivitiesPage section="courses" onBack={backToMore} />;
     case "Respostas dos alunos":
-      return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} focusResponseId={focusResponseId} />;
+      return <ActivitiesPage section="responses" onBack={backToMore} focusResponseId={focusResponseId} />;
     case "Atividades cadastradas":
-      return <ActivitiesPage section="published" onBack={() => onNavigate("Mais")} />;
+      return <ActivitiesPage section="published" onBack={backToMore} />;
     case "Financeiro":
       return <FinancePage />;
     case "Dados para recebimento":
-      return <PaymentSettingsPage onBack={() => onNavigate("Mais")} />;
+      return <PaymentSettingsPage onBack={backToMore} />;
     case "Sistema":
       return <SystemPage />;
     default:

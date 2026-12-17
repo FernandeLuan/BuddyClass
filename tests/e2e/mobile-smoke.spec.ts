@@ -29,10 +29,10 @@ async function signIn(page: Page, email: string, password: string | undefined) {
 
 async function openStudentModule(page: Page) {
   await page.getByRole("button", { name: "Atividades", exact: true }).click();
-  const moduleCard = page.locator("button.student-module-card__summary").first();
+  const moduleCard = page.locator(".student-module-card").first();
   await expect(moduleCard).toBeVisible();
-  await moduleCard.click();
-  await expect(page.locator(".student-module-modal")).toBeVisible();
+  await moduleCard.locator(":scope > .student-module-card__summary").click();
+  await expect(moduleCard).toHaveAttribute("open", "");
 }
 
 test.describe("Homologação mobile do Buddy Class", () => {
@@ -146,13 +146,20 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await expect(page.locator(".mobile-shell__header .app-settings-trigger")).toHaveCount(0);
     await page.getByRole("button", { name: "Mais", exact: true }).click();
+    const adminSignOut = page.locator(".more-page__footer .app-settings-signout");
+    await expect(adminSignOut).toBeVisible();
+    const signOutBox = await adminSignOut.boundingBox();
+    const bottomNavigationBox = await page.locator(".mobile-bottom-nav").boundingBox();
+    expect(signOutBox).not.toBeNull();
+    expect(bottomNavigationBox).not.toBeNull();
+    expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(bottomNavigationBox!.y + 1);
     const adminAppearance = page.locator(".app-settings-inline .app-settings-card").filter({ hasText: "Aparência" });
     await expect(adminAppearance).toBeVisible();
     await expect(adminAppearance).not.toHaveAttribute("open", "");
     await adminAppearance.locator("summary").click();
     await expect(adminAppearance.getByRole("button", { name: /Sistema/ })).toBeVisible();
     await adminAppearance.locator("summary").click();
-    await page.getByRole("button", { name: /Turmas/ }).click();
+    await page.locator(".more-page__item").filter({ hasText: "Turmas" }).locator(":scope > summary").click();
     await expect(page.getByRole("button", { name: qaClassName, exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: qaClassName, exact: true }).click();
@@ -182,8 +189,13 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Cancelar", exact: true }).click();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
-    await page.getByRole("button", { name: /Cursos e módulos/ }).click();
+    await page.locator(".more-page__item").filter({ hasText: "Cursos e módulos" }).locator(":scope > summary").click();
     await expect(page.locator("small").filter({ hasText: qaCourseName })).toBeVisible();
+
+    const registeredActivities = page.locator(".more-page__item").filter({ hasText: "Atividades cadastradas" });
+    await registeredActivities.locator(":scope > summary").click();
+    await expect(registeredActivities.locator(".more-page__expanded .activity-subpage")).toBeVisible();
+    await expect(registeredActivities).toHaveAttribute("open", "");
 
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
@@ -203,6 +215,8 @@ test.describe("Homologação mobile do Buddy Class", () => {
     const studentSettings = page.locator(".app-settings-modal");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
+    await expect(studentSettings.locator(".modal__footer .app-settings-signout")).toBeVisible();
+    await expect(studentSettings.locator(".modal__body .app-settings-signout")).toHaveCount(0);
     await expect(settingsCards).toHaveCount(6);
     await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
     const studentAppearance = settingsCards.filter({ hasText: "Aparência" });
@@ -232,7 +246,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(moduleList).toHaveCSS("row-gap", "14px");
     await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");
 
-    const releasedUnit = page.locator(".student-module-modal button.student-activity-item__summary");
+    const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
     await expect(releasedUnit).toHaveCount(1);
     await expect(releasedUnit).toContainText("Unit 1");
     await expect(releasedUnit).toContainText(qaActivityTitle);
@@ -272,7 +286,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
-    await page.getByRole("button", { name: /Respostas dos alunos/ }).click();
+    await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
 
     const responseRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
     await expect(responseRow).toContainText(qaStudentName);
@@ -299,7 +313,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
     await openStudentModule(page);
-    const releasedUnit = page.locator(".student-module-modal button.student-activity-item__summary");
+    const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
     await expect(releasedUnit).toHaveCount(1);
     await expect(releasedUnit).toContainText("Precisa revisar");
 
@@ -322,7 +336,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await signIn(page, adminEmail, adminPassword);
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
     await page.getByRole("button", { name: "Mais", exact: true }).click();
-    await page.getByRole("button", { name: /Respostas dos alunos/ }).click();
+    await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
 
     const responseRow = page.locator(".activity-response-row").filter({ hasText: qaActivityTitle });
     await expect(responseRow).toContainText("Tentativa 2");
@@ -347,7 +361,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
     await openStudentModule(page);
-    const releasedUnit = page.locator(".student-module-modal button.student-activity-item__summary");
+    const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
     await expect(releasedUnit).toHaveCount(1);
     await expect(releasedUnit).toContainText("Correto");
 

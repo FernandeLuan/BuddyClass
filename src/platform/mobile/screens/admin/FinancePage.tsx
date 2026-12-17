@@ -451,7 +451,7 @@ export function FinancePage() {
                 {displayedFinanceRows.map((row) => row.kind === "charge" ? (
                   <button
                     type="button"
-                    className="charge-row charge-row--interactive"
+                    className="charge-row charge-row--interactive student-name-row"
                     key={row.key}
                     onClick={() => setSelectedCharge(row.charge)}
                     disabled={busyChargeId !== null}
@@ -459,7 +459,7 @@ export function FinancePage() {
                   >
                     <span className="charge-row__top">
                       <span className="charge-row__identity">
-                        <strong>{studentDisplayName(row.studentId)}</strong>
+                        <strong className="student-name-label">{studentDisplayName(row.studentId)}</strong>
                       </span>
                       <span className="charge-row__value">
                         <span className="charge-row__value-copy">
@@ -486,7 +486,7 @@ export function FinancePage() {
                   <article className="charge-row" key={row.key}>
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
-                        <strong>{studentDisplayName(row.studentId)}</strong>
+                        <strong className="student-name-label">{studentDisplayName(row.studentId)}</strong>
                         <small>Parcela prevista da recorrência</small>
                       </div>
                       <span className="charge-row__value">

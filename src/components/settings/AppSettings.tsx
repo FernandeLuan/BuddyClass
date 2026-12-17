@@ -11,7 +11,9 @@ type AppSettingsProps = {
   onSignOut: () => void;
   placement?: "header" | "inline";
   showInlineHeading?: boolean;
+  showSignOut?: boolean;
 };
+
 type ThemeMode = "system" | "light" | "dark";
 
 function readThemeMode(): ThemeMode {
@@ -42,17 +44,45 @@ function SettingsCard({ icon, title, description, children, danger = false, clas
   );
 }
 
+type AppSettingsSignOutProps = { onSignOut: () => void };
+
+export function AppSettingsSignOut({ onSignOut }: AppSettingsSignOutProps) {
+  const { confirm } = useFeedback();
+
+  async function requestSignOut() {
+    const accepted = await confirm({
+      title: "Sair do Buddy Class?",
+      description: "Sua sessão será encerrada neste dispositivo. Você poderá entrar novamente com sua conta.",
+      confirmLabel: "Sair da conta",
+      tone: "danger",
+      icon: "fa-arrow-right-from-bracket",
+    });
+    if (accepted) onSignOut();
+  }
+
+  return (
+    <button
+      type="button"
+      className="app-settings-signout app-settings-signout--footer"
+      onClick={() => void requestSignOut()}
+    >
+      <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
+      Sair da conta
+    </button>
+  );
+}
+
 export function AppSettings({
   userId,
   onSignOut,
   placement = "header",
   showInlineHeading = true,
+  showSignOut = true,
 }: AppSettingsProps) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readThemeMode());
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
-  const { confirm } = useFeedback();
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -86,17 +116,6 @@ export function AppSettings({
     } finally { setPushBusy(false); }
   }
 
-  async function requestSignOut() {
-    const accepted = await confirm({
-      title: "Sair do Buddy Class?",
-      description: "Sua sessão será encerrada neste dispositivo. Você poderá entrar novamente com sua conta.",
-      confirmLabel: "Sair da conta",
-      tone: "danger",
-      icon: "fa-arrow-right-from-bracket",
-    });
-    if (accepted) { setOpen(false); onSignOut(); }
-  }
-
   const settingsCards = (
     <>
       <SettingsCard icon="fa-palette" title="Aparência" description="Tema do aplicativo neste dispositivo.">
@@ -120,16 +139,9 @@ export function AppSettings({
     </>
   );
 
-  const signOutButton = (
-    <button
-      type="button"
-      className="app-settings-signout app-settings-signout--footer"
-      onClick={() => void requestSignOut()}
-    >
-      <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
-      Sair da conta
-    </button>
-  );
+  const signOutButton = showSignOut
+    ? <AppSettingsSignOut onSignOut={() => { setOpen(false); onSignOut(); }} />
+    : null;
 
   if (placement === "inline" && !showInlineHeading) {
     return (
@@ -158,9 +170,8 @@ export function AppSettings({
     <button type="button" className="icon-button app-settings-trigger" aria-label="Abrir configurações" aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <i className="fa-solid fa-gear" aria-hidden="true"/>
     </button>
-    {open ? <Modal title="Configurações" description="Abra somente a seção que deseja consultar ou alterar." eyebrow="SUA CONTA" icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)}>
+    {open ? <Modal title="Configurações" description="Abra somente a seção que deseja consultar ou alterar." eyebrow="SUA CONTA" icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)} footer={signOutButton}>
       <div className="app-settings-body">{settingsCards}</div>
-      {signOutButton}
     </Modal> : null}
   </>;
 }
