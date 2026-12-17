@@ -4,6 +4,20 @@ const adminEmail = process.env.E2E_ADMIN_EMAIL || "qa-admin@buddyclass.invalid";
 const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 const studentEmail = process.env.E2E_STUDENT_EMAIL || "qa-student@buddyclass.invalid";
 const studentPassword = process.env.E2E_STUDENT_PASSWORD;
+const e2eEnvironment = process.env.E2E_ENVIRONMENT ?? "";
+const e2eSupabaseUrl = process.env.E2E_SUPABASE_URL ?? "";
+const e2eBaseUrl = process.env.E2E_BASE_URL ?? "";
+const productionSupabaseHost = "nbtyuqpuwxlqzjmemgcf.supabase.co";
+const productionWorkerHost = "buddyclass.luan-fernande2001.workers.dev";
+const isProductionTarget = (() => {
+  try {
+    return new URL(e2eSupabaseUrl).hostname === productionSupabaseHost
+      || (e2eBaseUrl ? new URL(e2eBaseUrl).hostname === productionWorkerHost : false);
+  } catch {
+    return true;
+  }
+})();
+const canRunAuthenticatedE2E = e2eEnvironment === "isolated" && Boolean(e2eSupabaseUrl) && !isProductionTarget;
 
 const qaStudentName = "QA Aluno";
 const qaClassName = "[QA] Turma E2E - Buddy Class";
@@ -36,6 +50,8 @@ async function openStudentModule(page: Page) {
 }
 
 test.describe("Homologação mobile do Buddy Class", () => {
+  test.skip(!canRunAuthenticatedE2E, "Authenticated E2E requires a dedicated isolated Supabase project; production data is never a test fixture.");
+
   test("cadastro explica conflito de conta Google e permite vinculá-la após confirmação", async ({ page }) => {
     let invitationAttempts = 0;
     await page.route("**/functions/v1/invite-student*", async (route) => {
