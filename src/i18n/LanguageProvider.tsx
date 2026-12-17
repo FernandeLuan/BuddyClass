@@ -621,4 +621,9 @@ Object.assign(english, {
   "O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui.": "Your teacher has not linked any modules to your classes yet. Once they do, the content and activity previews will appear here.",
   "ATIVIDADE": "ACTIVITY",
   "Entrar na aula de": "Join the lesson for",
+  "Envio da atividade": "Activity submission",
+  "erro inesperado ao consultar o Supabase.": "unexpected error while querying Supabase.",
+  "O Supabase não informou a mensagem do erro.": "Supabase did not provide an error message.",
+  "Detalhes:": "Details:",
+  "Orientação:": "Guidance:",
 });
