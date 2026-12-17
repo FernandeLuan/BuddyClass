@@ -514,24 +514,14 @@ export function FinancePage() {
           footer={
             selectedCharge.status === "pending" ? (
               <>
-                <Button
-                  type="button"
-                  variant="danger"
-                  isLoading={busyChargeId === selectedCharge.id}
-                  loadingLabel="Recusando..."
-                  disabled={busyChargeId !== null}
-                  onClick={() => void cancelCharge(selectedCharge)}
-                >
-                  Recusar
+                <Button type="button" variant="secondary" disabled={busyChargeId !== null}
+                  onClick={() => openChargeEditor(selectedCharge)}>
+                  <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cobrança
                 </Button>
-                <Button
-                  type="button"
-                  isLoading={busyChargeId === selectedCharge.id}
-                  loadingLabel="Aprovando..."
-                  disabled={busyChargeId !== null}
-                  onClick={() => void confirmPayment(selectedCharge)}
-                >
-                  Aprovar
+                <Button type="button" isLoading={busyChargeId === selectedCharge.id}
+                  loadingLabel="Registrando pagamento..." disabled={busyChargeId !== null}
+                  onClick={() => void confirmPayment(selectedCharge)}>
+                  Marcar como pago
                 </Button>
               </>
             ) : (
@@ -548,12 +538,6 @@ export function FinancePage() {
               <div><span>Recorrência</span><strong>Ativa</strong></div>
             ) : null}
           </div>
-          {selectedCharge.status === "pending" ? (
-            <button className="text-button finance-detail__cancel-recurrence" type="button"
-              onClick={() => openChargeEditor(selectedCharge)} disabled={busyChargeId !== null}>
-              <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cobrança
-            </button>
-          ) : null}
           {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
             <>
               {(() => {
