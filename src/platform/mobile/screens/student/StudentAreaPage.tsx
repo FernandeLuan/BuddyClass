@@ -10,6 +10,7 @@ import type {
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { StudentFinancePage } from "./StudentFinancePage";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
+import { CalendarEventExport } from "../../../../components/calendar/CalendarEventExport";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
@@ -432,6 +433,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                               </a>
                             ) : <span aria-hidden="true"/>}
                           </div>
+                          <CalendarEventExport title={"Aula: " + session.class_name} startsAt={session.starts_at} durationMinutes={session.duration_minutes} description={session.meet_url ? "Link da aula: " + session.meet_url : "Aula agendada no Buddy Class."} />
                           {session.status==="completed" ? <small className="home-calendar__completed">Aula concluída</small>:null}
                         </article>
                       ))}
