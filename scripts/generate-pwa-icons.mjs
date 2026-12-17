@@ -70,4 +70,4 @@ await Promise.all([
   createIcon(512, "buddy-icon-512.png"),
   createIcon(180, "apple-touch-icon.png"),
 ]);
-process.stdout.write("PWA icons generated from the Buddy Class header mascot (192, 512, and 180 px).\n");
+process.stdout.write("PWA icons generated from the cleaned Buddy Class mascot (192, 512, and 180 px).\n");
