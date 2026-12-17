@@ -142,6 +142,11 @@ export default function App() {
       navigateStudent("Atividades");
       return;
     }
+    if (notification.related_entity_type === "charge" && notification.related_entity_id) {
+      invalidateCachedQueries("student:finance:");
+      navigateStudent("Financeiro");
+      return;
+    }
     if (notification.related_entity_type === "activity" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");
       setStudentFocusActivityId(notification.related_entity_id);
