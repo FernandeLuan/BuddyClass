@@ -3992,20 +3992,10 @@ a.directory-student-row__email:hover {
 .app-settings-signout--footer {
   margin-top:4px;
 }
-.app-settings-inline--unified {
-  display:contents;
-  margin:0;
-  padding:0;
-  border:0;
-}
-.app-settings-inline--unified > .app-settings-body {
-  display:contents;
-}
-
 /* The More area is one compact vertical list, with settings cards in the same
    visual flow and no separate Settings heading. */
 .more-page { gap:9px; }
-.more-page .more-grid { display:contents; }
+.more-page__list { display:grid; gap:9px; min-width:0; }
 .more-page .more-card--compact {
   width:100%;
   min-width:0;
