@@ -19,10 +19,10 @@ jobs:
     steps:
       - name: Move work branch to the exact production merge commit
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
-          EXPECTED_WORK_SHA: \${{ github.event.pull_request.head.sha }}
-          PRODUCTION_MERGE_SHA: \${{ github.event.pull_request.merge_commit_sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          EXPECTED_WORK_SHA: ${{ github.event.pull_request.head.sha }}
+          PRODUCTION_MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
         shell: bash
         run: |
           set -euo pipefail
