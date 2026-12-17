@@ -14,7 +14,7 @@ function requireSupabase() {
 export async function getNotifications(userId: string): Promise<NotificationRow[]> {
   const { data, error } = await requireSupabase().from("notifications")
     .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
-    .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(20);
+    .eq("recipient_id", userId).order("created_at", { ascending: false }).limit(5);
   if (error) throw error;
   return (data ?? []) as NotificationRow[];
 }
