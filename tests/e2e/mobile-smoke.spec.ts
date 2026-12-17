@@ -123,6 +123,17 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await signIn(page, adminEmail, adminPassword);
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=4");
+    expect(manifestResponse.ok()).toBeTruthy();
+    const manifest = await manifestResponse.json() as { icons: Array<{ src: string; sizes: string; type: string }> };
+    expect(manifest.icons.some(icon => icon.src.includes("buddy-icon-192.png") && icon.sizes === "192x192")).toBeTruthy();
+    expect(manifest.icons.some(icon => icon.src.includes("buddy-icon-512.png") && icon.sizes === "512x512")).toBeTruthy();
+    const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+    expect(appleIcon).toContain("apple-touch-icon.png?v=4");
+    expect((await page.request.get("/buddy-icon-192.png?v=4")).ok()).toBeTruthy();
+    expect((await page.request.get("/buddy-icon-512.png?v=4")).ok()).toBeTruthy();
+    expect((await page.request.get("/apple-touch-icon.png?v=4")).ok()).toBeTruthy();
+
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await expect(page.getByText(studentEmail, { exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: new RegExp("Abrir detalhes de " + qaStudentName) }).click();
@@ -153,6 +164,16 @@ test.describe("Homologação mobile do Buddy Class", () => {
     expect(signOutBox).not.toBeNull();
     expect(bottomNavigationBox).not.toBeNull();
     expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(bottomNavigationBox!.y + 1);
+    const adminLanguage = page.locator(".app-settings-inline .app-settings-card").filter({ hasText: "Idioma e tradução" });
+    await expect(adminLanguage).toBeVisible();
+    await adminLanguage.locator("summary").click();
+    await adminLanguage.getByRole("button", { name: "English", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await adminLanguage.getByRole("button", { name: "Português (Brasil)", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    await adminLanguage.locator("summary").click();
+
     const adminAppearance = page.locator(".app-settings-inline .app-settings-card").filter({ hasText: "Aparência" });
     await expect(adminAppearance).toBeVisible();
     await expect(adminAppearance).not.toHaveAttribute("open", "");
@@ -217,8 +238,16 @@ test.describe("Homologação mobile do Buddy Class", () => {
     const settingsCards = studentSettings.locator(".app-settings-card");
     await expect(studentSettings.locator(".modal__footer .app-settings-signout")).toBeVisible();
     await expect(studentSettings.locator(".modal__body .app-settings-signout")).toHaveCount(0);
-    await expect(settingsCards).toHaveCount(6);
-    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
+    await expect(settingsCards).toHaveCount(7);
+    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(7);
+    const studentLanguage = settingsCards.filter({ hasText: "Idioma e tradução" });
+    await studentLanguage.locator("summary").click();
+    await studentLanguage.getByRole("button", { name: "English", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Home", exact: true })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await studentLanguage.getByRole("button", { name: "Português (Brasil)", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    await studentLanguage.locator("summary").click();
     const studentAppearance = settingsCards.filter({ hasText: "Aparência" });
     await studentAppearance.locator("summary").click();
     await expect(studentAppearance.getByRole("button", { name: /Sistema/ })).toHaveAttribute("aria-pressed", "true");
