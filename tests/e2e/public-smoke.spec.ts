@@ -26,9 +26,9 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
-    expect(manifestHref).toContain("manifest.webmanifest?v=7");
+    expect(manifestHref).toContain("manifest.webmanifest?v=8");
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=7");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=8");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
@@ -47,13 +47,13 @@ test.describe("Buddy Class — acesso público mobile", () => {
     )).toBeTruthy();
 
     const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
-    expect(appleIcon).toContain("apple-touch-icon.png?v=7");
+    expect(appleIcon).toContain("apple-touch-icon.png?v=8");
 
     const iconFiles = [
-      ["/buddy-icon-192.png?v=7", 192],
-      ["/buddy-icon-512.png?v=7", 512],
-      ["/buddy-icon-maskable-512.png?v=7", 512],
-      ["/apple-touch-icon.png?v=7", 180],
+      ["/buddy-icon-192.png?v=8", 192],
+      ["/buddy-icon-512.png?v=8", 512],
+      ["/buddy-icon-maskable-512.png?v=8", 512],
+      ["/apple-touch-icon.png?v=8", 180],
     ] as const;
 
     for (const [url, expectedSize] of iconFiles) {
@@ -63,6 +63,21 @@ test.describe("Buddy Class — acesso público mobile", () => {
       expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
       expect(png.readUInt32BE(16)).toBe(expectedSize);
       expect(png.readUInt32BE(20)).toBe(expectedSize);
+      expect(png[25], `O ícone deve usar RGB sem canal alpha: ${url}`).toBe(2);
+
+      let offset = 8;
+      let foundEnd = false;
+      while (offset + 12 <= png.length) {
+        const chunkLength = png.readUInt32BE(offset);
+        const chunkType = png.toString("ascii", offset + 4, offset + 8);
+        expect(chunkType, `PNG truncado: ${url}`).not.toBe("tRNS");
+        offset += chunkLength + 12;
+        if (chunkType === "IEND") {
+          foundEnd = true;
+          break;
+        }
+      }
+      expect(foundEnd, `PNG sem bloco final IEND: ${url}`).toBeTruthy();
     }
   });
 
