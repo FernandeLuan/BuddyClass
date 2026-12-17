@@ -49,10 +49,10 @@ export function MorePage({ userId, onSignOut, renderExpandedContent }: MorePageP
           })}
         </div>
         <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" showInlineHeading={false} showSignOut={false} />
+        <div className="more-page__signout">
+          <AppSettingsSignOut onSignOut={onSignOut} />
+        </div>
       </div>
-      <footer className="more-page__footer">
-        <AppSettingsSignOut onSignOut={onSignOut} />
-      </footer>
     </section>
   );
 }
