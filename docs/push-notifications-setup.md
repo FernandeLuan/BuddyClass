@@ -1,69 +1,60 @@
-# Notificações push do Buddy Class
+# Configurar notificações push do Buddy Class
 
-O app já registra inscrições de dispositivos na tabela `public.push_subscriptions` e o service worker mostra notificações recebidas. O envio externo é acionado por um Database Webhook na tabela `public.notifications`.
+As notificações dentro do aplicativo funcionam sem Web Push. Para receber alertas com o aplicativo fechado, configure uma única chave VAPID e mantenha o mesmo par durante toda a vida das assinaturas.
 
-## 1. Gerar chaves VAPID
+## 1. Gerar o par VAPID uma única vez
 
-Gere o par em uma máquina confiável. Não coloque a chave privada no GitHub nem no build do navegador:
-
-```bash
-npx web-push generate-vapid-keys
-```
-
-Guarde a chave pública e a privada. Gere também um segredo exclusivo para o webhook:
+Em um terminal confiável, execute:
 
 ```bash
-openssl rand -hex 32
+npm install --global web-push
+web-push generate-vapid-keys --json
 ```
 
-## 2. Configurar o Supabase Edge Function
+Guarde o resultado em um cofre de segredos. Não gere outro par depois de os alunos cadastrarem dispositivos: trocar as chaves invalida as assinaturas criadas com a chave pública anterior.
 
-No projeto `nbtyuqpuwxlqzjmemgcf`, abra **Edge Functions → Secrets** e configure:
+## 2. GitHub Actions
 
-- `VAPID_PUBLIC_KEY`: chave pública VAPID.
-- `VAPID_PRIVATE_KEY`: chave privada VAPID.
-- `VAPID_SUBJECT`: contato, por exemplo `mailto:suporte@seudominio.com`.
-- `PUSH_WEBHOOK_SECRET`: segredo gerado para o webhook.
-- `SUPABASE_SERVICE_ROLE_KEY` ou `SUPABASE_SECRET_KEY`: chave de servidor com acesso à tabela `push_subscriptions`.
+No repositório `FernandeLuan/BuddyClass`, abra Settings → Secrets and variables → Actions e cadastre:
 
-A função `send-web-push` usa `verify_jwt=false` porque valida o segredo privado do webhook no cabeçalho `x-webhook-secret`. Não exponha esse segredo no app.
+- `VITE_WEB_PUSH_PUBLIC_KEY`: somente a chave pública do par.
 
-## 3. Configurar o build do Cloudflare
+O workflow de produção informa no log se essa variável está presente. A chave é embutida no build do cliente, então não coloque a chave privada nesse segredo.
 
-No GitHub, abra **Settings → Secrets and variables → Actions → New repository secret** e cadastre:
+## 3. Supabase Edge Function
 
-- `VITE_WEB_PUSH_PUBLIC_KEY`: a mesma chave pública VAPID definida em `VAPID_PUBLIC_KEY` no Supabase.
+No terminal, com a Supabase CLI autenticada e o projeto Buddy Class vinculado, configure:
 
-O workflow de publicação lê esse secret e injeta a variável no build do Cloudflare. A chave pública pode ser incluída no bundle; a chave privada nunca pode.
+```bash
+supabase secrets set \
+  VAPID_PUBLIC_KEY="CHAVE_PUBLICA" \
+  VAPID_PRIVATE_KEY="CHAVE_PRIVADA" \
+  VAPID_SUBJECT="mailto:EMAIL_REAL_DE_CONTATO" \
+  PUSH_WEBHOOK_SECRET="SEGREDO_ALEATORIO_COM_PELO_MENOS_32_CARACTERES" \
+  --project-ref nbtyuqpuwxlqzjmemgcf
+```
 
-Depois de cadastrar ou alterar o secret, faça um novo deploy da branch `main` para gerar um bundle com a chave atualizada.
+Use o mesmo par público/privado gerado no passo 1. O subject deve ser um endereço real de contato ou uma URL válida; não use um endereço de exemplo.
 
-## 4. Criar o Database Webhook
+## 4. Webhook de notificações
 
-No Supabase, abra **Database → Webhooks** e crie um webhook:
+No Supabase Dashboard, configure um Database Webhook para `public.notifications`, evento INSERT, apontando para:
 
-- Tabela: `public.notifications`
-- Evento: `INSERT`
-- Destino: Edge Function `send-web-push`
-- Método: `POST`
-- Cabeçalho personalizado: `x-webhook-secret: <PUSH_WEBHOOK_SECRET>`
-- Content-Type: `application/json`
+`https://nbtyuqpuwxlqzjmemgcf.supabase.co/functions/v1/send-web-push`
 
-O webhook deve enviar o payload padrão de Database Webhooks do Supabase. Não habilite a função para chamadas públicas sem o cabeçalho secreto.
+Adicione o header `x-webhook-secret` com o mesmo valor definido em `PUSH_WEBHOOK_SECRET`. Não coloque esse segredo no código do aplicativo nem em um arquivo versionado.
 
-## 5. Ativar em cada aparelho
+## 5. Teste
 
-O usuário entra no Buddy Class, abre o sino e toca em **Ativar neste aparelho**. O navegador pede permissão, cria a inscrição e ela é salva para a própria conta.
+1. Faça um novo deploy do Cloudflare Workers depois de definir `VITE_WEB_PUSH_PUBLIC_KEY`.
+2. Cadastre o aparelho em Configurações → Notificações no dispositivo.
+3. Crie uma cobrança ou outro aviso para uma conta que tenha uma assinatura push ativa.
+4. Confira a entrega no aparelho e os logs da Edge Function `send-web-push`.
 
-No iPhone/iPad, notificações Web Push exigem iOS/iPadOS 16.4 ou posterior e o Buddy Class aberto como app instalado pela **Tela de Início**. No Safari, use **Compartilhar → Adicionar à Tela de Início** e depois abra o Buddy Class pelo ícone instalado. Abrir apenas uma aba do Safari/Chrome não é suficiente.
+No iPhone/iPad, o Buddy Class precisa estar instalado pela opção Adicionar à Tela de Início. Uma aba normal do Safari não recebe Web Push.
 
-## 6. Teste de aceite
+## Segurança
 
-1. Instale/atualize o PWA e faça login.
-2. Ative notificações pelo sino e aceite o pedido do sistema.
-3. Confirme que foi criada uma linha em `push_subscriptions` para o usuário atual.
-4. Insira uma notificação de teste para esse usuário em `public.notifications`.
-5. Confirme o recebimento com o app fechado.
-6. Remova a permissão/inscrição e confirme que o dispositivo deixa de receber.
-
-O histórico interno e o Realtime continuam funcionando mesmo que push não seja configurado. Cada dispositivo mantém sua própria inscrição.
+- Nunca publique a chave privada VAPID ou o segredo do webhook.
+- Não gere um novo par só para corrigir um erro de configuração.
+- A ausência da chave pública desativa apenas o push externo; a caixa de notificações dentro do aplicativo continua disponível.
