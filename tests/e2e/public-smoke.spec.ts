@@ -22,6 +22,112 @@ test.describe("Buddy Class — acesso público mobile", () => {
     expect(pageErrors, "A página não deve lançar exceções JavaScript").toEqual([]);
   });
 
+  test("aplica o tema claro salvo antes da primeira tela mesmo com o sistema em escuro", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.addInitScript(() => {
+      window.localStorage.setItem("buddyclass-theme-mode", "light");
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  });
+
+  test("aplica o tema do sistema antes da primeira tela quando não há preferência salva", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkPalette = await page.locator("html").evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--page").trim(),
+    );
+    expect(darkPalette).toBe("#151d25");
+    expect(darkPalette).not.toBe("#000000");
+  });
+
+  test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
+    const userId = "00000000-0000-4000-8000-000000000001";
+    const supabaseUrl = process.env.VITE_SUPABASE_URL ?? "https://example.supabase.co";
+    const supabaseProjectRef = new URL(supabaseUrl).hostname.split(".")[0];
+    const supabaseStorageKey = "sb-" + supabaseProjectRef + "-auth-token";
+    const session = {
+      access_token: "test-access-token",
+      token_type: "bearer",
+      expires_in: 86400,
+      expires_at: Math.floor(Date.now() / 1000) + 86400,
+      refresh_token: "test-refresh-token",
+      user: {
+        id: userId,
+        aud: "authenticated",
+        role: "authenticated",
+        email: "qa-admin@example.com",
+        app_metadata: { provider: "email", providers: ["email"] },
+        user_metadata: {},
+        created_at: "2026-01-01T00:00:00.000Z",
+      },
+    };
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.addInitScript(({ storedSession, storageKey }) => {
+      window.localStorage.setItem(storageKey, JSON.stringify(storedSession));
+      window.localStorage.setItem("buddyclass-theme-mode", "light");
+    }, { storedSession: session, storageKey: supabaseStorageKey });
+
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "apikey, authorization, content-type, x-client-info, prefer",
+      "access-control-max-age": "86400",
+    };
+
+    await page.route(/\/rest\/v1\/profiles(?:\?.*)?$/, async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: JSON.stringify([{
+          id: userId,
+          full_name: "QA Administrador",
+          role: "admin",
+          phone: null,
+          student_profiles: null,
+        }]),
+      });
+    });
+
+    await page.route(/\/auth\/v1\/logout(?:\?.*)?$/, async (route) => {
+      if (route.request().method() === "OPTIONS") {
+        await route.fulfill({ status: 204, headers: corsHeaders });
+        return;
+      }
+      // The app must clear this device's session even when server-side revocation fails.
+      await route.fulfill({
+        status: 503,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ message: "Temporary sign-out service failure" }),
+      });
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".mobile-shell--admin")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("button", { name: "Mais", exact: true }).click();
+    await expect(page.locator(".more-page")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    await page.locator(".app-settings-signout--footer").click();
+    const confirmation = page.getByRole("alertdialog");
+    await expect(confirmation).toBeVisible();
+    await confirmation.getByRole("button", { name: "Sair da conta", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
+    await expect.poll(() => page.evaluate((storageKey) => localStorage.getItem(storageKey), supabaseStorageKey)).toBeNull();
+  });
+
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
