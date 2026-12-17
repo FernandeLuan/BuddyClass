@@ -266,11 +266,6 @@ export function StudentsPage() {
                 >
                   <span className="student-row__copy">
                     <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
-                    {row.profile?.email ? (
-                      <span className="directory-student-row__email">{row.profile.email}</span>
-                    ) : (
-                      <span className="directory-student-row__email directory-student-row__email--missing">E-mail não informado</span>
-                    )}
                     {statusFilter !== "active" ? (
                       <span className="student-row__footer">
                         <span className={"status-pill status-pill--" + row.account_status}>
