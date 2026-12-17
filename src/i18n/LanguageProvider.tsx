@@ -220,10 +220,8 @@ Object.assign(english, {
   "Aguardando correção": "Awaiting grading",
   "Nova": "New",
   "Desde": "Since",
-  "Em aberto": "Open",
   "Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui.": "Any financial entry for your account will appear here.",
   "Selecione outro indicador para consultar as demais cobranças.": "Select another summary to view other charges.",
-  "Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui.": "Any financial entry for your account will appear here.",
   "Ver alunos": "View students",
   "Nenhuma turma criada": "No classes created",
   "A turma não possui alunos cadastrados.": "This class has no registered students.",
@@ -237,7 +235,6 @@ Object.assign(english, {
   "Suas atividades": "Your activities",
   "Aulas de hoje": "Today's lessons",
   "Atividades disponíveis": "Available activities",
-  "Aguardando correção": "Awaiting grading",
   "Devolutivas do professor": "Teacher feedback",
   "Unit": "Unit",
   "Aguardando": "Waiting",
@@ -245,7 +242,8 @@ Object.assign(english, {
   "Nenhum encontro agendado": "No lesson scheduled",
   "Nenhum encontro para este dia.": "No lesson on this day.",
   "Pular para o conteúdo": "Skip to content",
-  "Selecione o idioma": "Select language"
+  "Selecione o idioma": "Select language",
+  "não lidas": "unread"
 });
 
 type LanguageContextValue = {
