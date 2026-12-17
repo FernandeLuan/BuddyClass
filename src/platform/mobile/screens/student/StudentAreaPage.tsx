@@ -16,7 +16,6 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { formatAnswerValue, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
-import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
@@ -407,6 +406,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 onMonthChange={changeCalendarMonth}
                 loading={calendarLoading}
               />
+              {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
               <div className="home-calendar__day">
                 <div className="home-calendar__day-heading">
                   <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR")+selectedDateLabel.slice(1)}</strong>
@@ -445,14 +445,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </button>
                     ):null}
                     </div>
-                  ) : (
-                    <p className="home-calendar__empty">Nenhuma aula programada para este dia.</p>
-                  )
-                }
+                  ) : null}
               </div>
+              ) : null}
             </div>
           </section>
-          <PasskeyManager />
         </>
       ) : section==="Turma" ? (
         <section className="student-class-area">
@@ -543,14 +540,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <i className="fa-solid fa-book-open" aria-hidden="true"/>
                     </div>
                     {classRow.auxiliary_content_url ? (
-                      <div className="student-class-material__link">
+                      <a className="student-class-material__link" href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">
                         <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
-                        <div>
+                        <span className="student-class-material__copy">
                           <strong>{classRow.auxiliary_content_title||"Material de apoio"}</strong>
                           <small>Conteúdo disponibilizado pelo professor</small>
-                        </div>
-                        <a href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">Acessar <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a>
-                      </div>
+                        </span>
+                        <span className="student-class-material__action" aria-label="Abrir material"><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
+                      </a>
                     ) : <p className="student-class-card__empty">O professor ainda não disponibilizou um link de apoio para esta turma.</p>}
                   </section>
                   <footer className="student-class-card__footer">
