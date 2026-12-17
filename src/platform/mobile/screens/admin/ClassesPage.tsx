@@ -545,7 +545,9 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 <i className="fa-solid fa-pen" aria-hidden="true"/>
               </Button>
             </div>
-            <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
+            <div className="class-status-panel__value">
+              <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
+            </div>
           </section>
           <div className="class-detail-sections">
             <section className="class-detail-section">
