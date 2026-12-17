@@ -345,11 +345,19 @@ select extensions.is(
 );
 
 select set_config(
+  'test.recurring_due_date',
+  least(
+    current_date + 1,
+    (date_trunc('month', current_date) + interval '1 month - 1 day')::date
+  )::text,
+  true
+);
+select set_config(
   'test.recurring_charge_id',
   public.create_charge_with_recurrence(
     '00000000-0000-0000-0000-000000000003',
     180.00,
-    current_date,
+    (current_date - interval '1 month')::date,
     'monthly',
     null
   )::text,
@@ -373,10 +381,11 @@ select extensions.is(
   'Recurring schedule stores the selected frequency'
 );
 
--- Run the privileged generator as the database owner to simulate the daily cron.
+-- The daily generator materializes a charge for a date later in the current
+-- month, rather than waiting for the exact due date. Run it as the database owner.
 reset role;
 update public.billing_schedules
-set next_due_date = current_date
+set next_due_date = current_setting('test.recurring_due_date')::date
 where id = (
   select schedule_id from public.charges
   where id = current_setting('test.recurring_charge_id')::uuid
@@ -384,7 +393,7 @@ where id = (
 select extensions.is(
   public.generate_due_billing_charges(),
   1,
-  'Recurring generator creates a charge when its next due date arrives'
+  'Recurring generator materializes a current-month charge before its due date'
 );
 select extensions.is(
   (select count(*)::integer
@@ -394,7 +403,7 @@ select extensions.is(
      where id = current_setting('test.recurring_charge_id')::uuid
    )),
   2,
-  'Recurring schedule keeps the initial charge and adds exactly one next charge'
+  'Recurring schedule keeps the initial charge and adds one current-month charge'
 );
 select extensions.is(
   (select next_due_date
@@ -403,8 +412,48 @@ select extensions.is(
      select schedule_id from public.charges
      where id = current_setting('test.recurring_charge_id')::uuid
    )),
-  public.next_billing_due_date(current_date, 'monthly'::public.billing_frequency, null),
-  'Recurring schedule advances its next due date after generation'
+  public.next_billing_due_date(
+    current_setting('test.recurring_due_date')::date,
+    'monthly'::public.billing_frequency,
+    null,
+    (select billing_day from public.billing_schedules
+     where id = (
+       select schedule_id from public.charges
+       where id = current_setting('test.recurring_charge_id')::uuid
+     ))
+  ),
+  'Recurring schedule advances to the next billing month after materialization'
+);
+select extensions.is(
+  public.generate_due_billing_charges(),
+  0,
+  'Running the monthly generator again does not create a duplicate installment'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.charges
+   where schedule_id = (
+     select schedule_id from public.charges
+     where id = current_setting('test.recurring_charge_id')::uuid
+   )),
+  2,
+  'Repeated generator runs leave the recurring charge count unchanged'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.notifications
+   where recipient_id = '00000000-0000-0000-0000-000000000003'
+     and notification_type = 'payment_charge_created'
+     and related_entity_type = 'charge'
+     and related_entity_id in (
+       select id from public.charges
+       where schedule_id = (
+         select schedule_id from public.charges
+         where id = current_setting('test.recurring_charge_id')::uuid
+       )
+     )),
+  2,
+  'Each persisted recurring charge triggers exactly one student notification'
 );
 
 
