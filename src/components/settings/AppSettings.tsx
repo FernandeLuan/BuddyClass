@@ -155,8 +155,9 @@ export function AppSettings({
     <button type="button" className="icon-button app-settings-trigger" aria-label={t("Configurações")} aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <i className="fa-solid fa-gear" aria-hidden="true"/>
     </button>
-    {open ? <Modal title={t("Configurações")} description={t("Abra somente a seção que deseja alterar.")} eyebrow={t("SUA CONTA")} icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)} footer={signOutButton}>
+    {open ? <Modal title={t("Configurações")} description={t("Abra somente a seção que deseja alterar.")} eyebrow={t("SUA CONTA")} icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)}>
       <div className="app-settings-body">{settingsCards}</div>
+      {signOutButton ? <div className="app-settings-modal__signout">{signOutButton}</div> : null}
     </Modal> : null}
   </>;
 }
