@@ -207,6 +207,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
     const studentAppearance = settingsCards.filter({ hasText: "Aparência" });
     await studentAppearance.locator("summary").click();
+    await expect(studentAppearance.getByRole("button", { name: /Sistema/ })).toHaveAttribute("aria-pressed", "true");
     await page.emulateMedia({ colorScheme: "dark" });
     await studentAppearance.getByRole("button", { name: /Sistema/ }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
