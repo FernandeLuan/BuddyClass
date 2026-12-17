@@ -3996,6 +3996,7 @@ a.directory-student-row__email:hover {
    visual flow and no separate Settings heading. */
 .more-page { gap:9px; }
 .more-page__list { display:grid; gap:9px; min-width:0; }
+.more-page__settings { display:grid; gap:9px; min-width:0; }
 .more-page .more-card--compact {
   width:100%;
   min-width:0;
