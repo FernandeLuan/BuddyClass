@@ -3918,10 +3918,15 @@ a.directory-student-row__email:hover {
 /* Notifications: compact, event-driven inbox actions shared by both roles. */
 .notification-trigger { position:relative; overflow:visible; }
 .notification-count {
-  top:-8px;
-  right:-6px;
+  top:-2px;
+  right:-3px;
   z-index:2;
-  transform:translate(10%,-10%);
+  transform:none;
+}
+.notification-popover__actions .notification-popover__close {
+  width:38px;
+  height:38px;
+  flex-basis:38px;
 }
 .notification-popover__actions { gap:8px; }
 .notification-popover__actions button {
