@@ -473,15 +473,15 @@ export function FinancePage() {
                     </span>
                     <span className="charge-row__meta">
                       {row.charge.status === "pending" && row.charge.due_date < today ? (
-                        <span className="status-pill status-pill--pending">Vencida</span>
+                        <span className="status-pill status-pill--pending">{t("Vencida")}</span>
                       ) : paymentState(row.charge) === "future" ? (
-                        <span className="status-pill status-pill--future">Prevista</span>
+                        <span className="status-pill status-pill--future">{t("Prevista")}</span>
                       ) : row.charge.status === "paid" ? (
-                        <span className="status-pill status-pill--paid">Paga</span>
+                        <span className="status-pill status-pill--paid">{t("Paga")}</span>
                       ) : row.charge.status === "canceled" ? (
-                        <span className="status-pill status-pill--canceled">Cancelada</span>
+                        <span className="status-pill status-pill--canceled">{t("Cancelada")}</span>
                       ) : null}
-                      {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
+                      {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> {t("Recorrente")}</span> : null}
                     </span>
                   </button>
                 ) : (
@@ -535,7 +535,7 @@ export function FinancePage() {
                   <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cobrança
                 </Button>
                 <Button type="button" isLoading={busyChargeId === selectedCharge.id}
-                  loadingLabel="Registrando pagamento..." disabled={busyChargeId !== null}
+                  loadingLabel={t("Registrando pagamento...")} disabled={busyChargeId !== null}
                   onClick={() => void confirmPayment(selectedCharge)}>
                   Marcar como pago
                 </Button>
