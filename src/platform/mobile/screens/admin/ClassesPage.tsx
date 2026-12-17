@@ -260,7 +260,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     if(!selectedClass||cancellingRecurrenceId)return;
     const accepted=await confirm({
       title:"Remover horário recorrente?",
-      description:"O horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)+" será desativado. Os encontros futuros ainda não realizados desta recorrência serão cancelados; os encontros concluídos e o histórico serão preservados.",
+      description:"O horário de "+t(classWeekdayLabel(rule.weekday))+" às "+rule.local_time.slice(0,5)+" será desativado. Os encontros futuros ainda não realizados desta recorrência serão cancelados; os encontros concluídos e o histórico serão preservados.",
       confirmLabel:"Remover horário",
       tone:"warning",
       icon:"fa-calendar-xmark",
@@ -545,7 +545,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 <i className="fa-solid fa-pen" aria-hidden="true"/>
               </Button>
             </div>
-            <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
+            <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
           </section>
           <div className="class-detail-sections">
             <section className="class-detail-section">
@@ -601,7 +601,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                       <article className="class-schedule-row" key={rule.id}>
                         <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
                         <div className="class-schedule-row__copy">
-                          <strong>{classWeekdayLabel(rule.weekday)} · {rule.local_time.slice(0,5)}</strong>
+                          <strong>{t(classWeekdayLabel(rule.weekday))} · {rule.local_time.slice(0,5)}</strong>
                           <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} até {rule.ends_on?formatClassDate(rule.ends_on):"sem data final"}</small>
                           {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">{t("Abrir Meet")}</a> : <small>{t("Sem link do Meet")}</small>}
                         </div>
@@ -673,9 +673,9 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                     </span>;
                   })}
                 </div>
-              ) : <p className="class-detail-empty">Nenhum módulo vinculado a esta turma.</p>}
+              ) : <p className="class-detail-empty">{t("Nenhum módulo vinculado a esta turma.")}</p>}
               {!availableModules.length ? (
-                <p className="class-detail-empty">Todos os módulos cadastrados já estão vinculados. Você pode adicionar novos módulos na área Atividades.</p>
+                <p className="class-detail-empty">{t("Todos os módulos cadastrados já estão vinculados. Você pode adicionar novos módulos na área Atividades.")}</p>
               ) : null}
             </section>
           </div>
@@ -685,7 +685,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
       {linkModulesOpen && selectedClass ? (
         <Modal
           title={t("Vincular módulos")}
-          description={"Escolha um ou vários módulos já cadastrados para " + selectedClass.name + ". Você pode acrescentar novos módulos depois, sem criar outro curso."}
+          description={t("Escolha um ou vários módulos já cadastrados para esta turma.") + " " + t("Você pode acrescentar novos módulos depois, sem criar outro curso.")}
           eyebrow="CONTEÚDO DA TURMA"
           icon="fa-layer-group"
           className="class-modules-modal"
@@ -701,7 +701,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           }
         >
           <div className="class-module-picker">
-            <p className="class-module-picker__hint">Os módulos são organizados por curso. Selecione todos os que esta turma deve receber agora.</p>
+            <p className="class-module-picker__hint">{t("Os módulos são organizados por curso. Selecione todos os que esta turma deve receber agora.")}</p>
             {courses.map((course) => {
               const courseModules = availableModules
                 .filter((module) => module.course_id === course.id)
@@ -737,7 +737,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {scheduleOpen && selectedClass ? (
         <FormModal
-          title={editingRecurrence ? "Editar horário recorrente" : "Horários da turma"}
+          title={t(editingRecurrence ? "Editar horário recorrente" : "Horários da turma")}
           description={editingRecurrence
             ? "Altere o horário, a duração ou o Meet. Somente encontros futuros ainda agendados serão atualizados."
             : "Selecione um ou vários dias. O Buddy Class criará os encontros semanais até a data final informada."}
@@ -754,23 +754,23 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
         >
           {!editingRecurrence ? (
             <fieldset className="class-schedule-days-fieldset">
-              <legend>Dias da semana</legend>
+              <legend>{t("Dias da semana")}</legend>
               <div className="class-schedule-days">
                 {CLASS_WEEKDAYS.map((day)=>(
                   <label
                     className={"class-schedule-day"+(scheduleDays.includes(day.value)?" is-selected":"")}
                     key={day.value}
-                    title={day.label}
+                    title={t(day.label)}
                   >
-                    <input type="checkbox" aria-label={day.label} checked={scheduleDays.includes(day.value)} onChange={()=>toggleScheduleDay(day.value)}/>
-                    <span aria-hidden="true">{day.short}</span>
+                    <input type="checkbox" aria-label={t(day.label)} checked={scheduleDays.includes(day.value)} onChange={()=>toggleScheduleDay(day.value)}/>
+                    <span aria-hidden="true">{t(day.short)}</span>
                   </label>
                 ))}
               </div>
               <small>{t("Você pode selecionar mais de um dia para o mesmo horário.")}</small>
             </fieldset>
           ) : (
-            <p className="form-hint">Dia: {classWeekdayLabel(editingRecurrence.weekday)} · Período: {formatClassDate(editingRecurrence.starts_on)} até {editingRecurrence.ends_on ? formatClassDate(editingRecurrence.ends_on) : "sem data final"}. O dia e o período existentes serão preservados.</p>
+            <p className="form-hint">{t("Dia")}: {t(classWeekdayLabel(editingRecurrence.weekday))} · {t("Período")}: {formatClassDate(editingRecurrence.starts_on)} até {editingRecurrence.ends_on ? formatClassDate(editingRecurrence.ends_on) : "sem data final"}. O dia e o período existentes serão preservados.</p>
           )}
           <div className="form-datetime-grid">
             <FormField label="Horário" htmlFor="class-schedule-time">
