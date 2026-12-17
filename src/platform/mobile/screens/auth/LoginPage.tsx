@@ -27,7 +27,7 @@ function getPasskeyLoginError(code: string, name = "") {
     return "Passkeys ainda estão desativadas no Supabase. No projeto Buddy Class, abra Authentication → Passkeys, habilite o recurso e configure o RP ID como buddyclass.luan-fernande2001.workers.dev e a origem https://buddyclass.luan-fernande2001.workers.dev.";
   }
   if (code === "webauthn_credential_not_found") {
-    return "Nenhuma passkey foi encontrada para esta conta. Entre com Google ou e-mail e cadastre este aparelho em Mais → Sistema.";
+    return "Nenhuma passkey foi encontrada para esta conta. Entre com Google ou link por e-mail e cadastre este aparelho em Configurações → Segurança e acesso.";
   }
   if (code === "webauthn_challenge_expired") {
     return "A solicitação de biometria expirou. Toque novamente em Entrar com biometria.";
