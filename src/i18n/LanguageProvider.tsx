@@ -627,4 +627,9 @@ Object.assign(english, {
   "Detalhes:": "Details:",
   "Orientação:": "Guidance:",
   "min": "min",
+  "Material pós-aula": "Post-class material",
+  "Conteúdo disponibilizado pelo professor apenas para você.": "Material shared by your teacher just for you.",
+  "Link do material pós-aula": "Post-class material link",
+  "Cole o link HTTPS do Drive exclusivo deste aluno. Ele não será compartilhado com a turma.": "Paste this student's private HTTPS Drive link. It will not be shared with the class.",
+  "Não cadastrado": "Not added",
 });
