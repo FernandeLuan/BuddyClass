@@ -55,7 +55,7 @@ Não adaptar telas mobile para desktop com simples alargamento ou breakpoints. A
 - Chaves do cache são isoladas por usuário autenticado e invalidadas após mutações relacionadas.
 - O calendário consulta um intervalo mensal por \`starts_at\`, ordena pelo horário e limita o retorno a 500 sessões.
 - A fila administrativa carrega no máximo 150 respostas recentes; precisa de paginação antes de crescer.
-- A central carrega as 20 notificações mais recentes; pode receber paginação no futuro.
+- A central carrega as 5 notificações mais recentes; a tela de notificações pode receber paginação no futuro.
 - Relacionamentos muitos-para-um do PostgREST são tratados como objeto; relacionamentos um-para-muitos são tratados como arrays.
 
 ## Segurança
@@ -75,8 +75,8 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 ## Limites conhecidos
 
 - A suíte pgTAP em `supabase/tests/rls_and_workflows.test.sql` cobre permissões positivas/negativas, matrícula, liberação, respostas, tentativas, feedback, notificações e financeiro. Ela é executada pelo workflow `.github/workflows/database-integration.yml` com Supabase local.
-- Os testes E2E de navegador cobrem o smoke público do build candidato e da produção, além de cenários autenticados de leitura para professor e aluno. Os fluxos de escrita e RLS (resposta, correção item a item, tentativas parciais, notificações e financeiro) permanecem cobertos pela suíte pgTAP local. O teste autenticado de produção depende das credenciais isoladas documentadas em `docs/qa-runbook.md`.
-- A fila de correção (150) e notificações (20) ainda precisam de paginação incremental quando o volume justificar.
+- Os testes E2E públicos cobrem o build candidato e o smoke de login da produção. Os testes autenticados de professor/aluno continuam como especificação reutilizável, mas só executam com `E2E_ENVIRONMENT=isolated` e uma URL Supabase não produtiva. Os fluxos de escrita e RLS (resposta, correção item a item, tentativas parciais, notificações e financeiro) são cobertos pela suíte pgTAP local.
+- A fila de correção (150) e o histórico de cobranças ainda precisam de paginação incremental; as notificações mostram 5 itens no sino.
 - A fase Web não começou; a pasta reservada contém apenas documentação e não deve receber fluxos agora.
 
 
@@ -94,7 +94,7 @@ O workflow `.github/workflows/supabase-migrations.yml` executa `supabase db push
 
 1. **Camada de dados centralizada por domínio:** consultas e mutações de atividades, turmas, agenda, dashboard, financeiro e diretório/aluno estão em `src/features/*`. As telas de negócio não importam o cliente Supabase diretamente. Login, recuperação de senha e ciclo global de sessão permanecem como exceções intencionais.
 2. **Componentes de tela grandes:** as telas de Atividades, Turmas e Financeiro concentram formulários, tabelas, modais e regras de fluxo em arquivos únicos. Extrair por fluxo de negócio quando houver alteração, sem fragmentar componentes visuais pequenos.
-3. **Cobertura automatizada:** o CI executa testes unitários, TypeScript estrito, validação estrutural de CSS e build. O workflow de integração inicia Supabase local, aplica migrations, verifica seed/cleanup idempotentes e executa pgTAP de RLS e fluxos. Playwright valida o build candidato em PR, a produção em agenda/manual e fluxos autenticados de leitura após deploy.
+3. **Cobertura automatizada:** o CI executa testes unitários, TypeScript estrito, validação estrutural de CSS e build. O workflow de integração inicia Supabase efêmero, aplica migrations, valida fixtures isoladas e executa pgTAP de RLS e fluxos. Playwright valida o build candidato em PR e o smoke público de produção; não há seed, contas artificiais nem escrita automatizada no banco de produção.
 4. **Instalação em transição:** os workflows preferem `npm ci` quando o lockfile existe e mantêm fallback para `npm install` até a geração automatizada e revisão do `package-lock.json`.
 5. **Consultas de histórico limitadas:** a fila de correção carrega 150 respostas e as notificações 20 registros; implementar paginação quando o volume justificar.
 
@@ -128,3 +128,18 @@ As operações de domínio estão centralizadas em `src/features/*/data.ts` e `s
 - A pasta `src/platform/web`, que é uma fronteira de produto documentada para a fase futura, não um módulo ativo.
 - Assets em `public/images` cujo uso não foi comprovadamente obsoleto.
 - Contratos de tabelas, RPCs, policies RLS e fluxos de professor/aluno.
+
+## Compartilhamento entre professor e aluno — revisão de 17/12/2026
+
+- `AdminAppShell` e `StudentAppShell` permanecem separados, com navegação, rotas e telas específicas de cada perfil.
+- Ambos reutilizam o mesmo cliente Supabase, providers de idioma/tema, primitives de UI, feedback, mascote e componentes neutros, como notificações e configurações.
+- Regras e consultas de domínio vivem em `src/features/*`; as telas não devem importar o cliente Supabase diretamente. O script `scripts/validate-architecture.mjs` aplica essa fronteira no build.
+- A separação visual não é a fronteira de segurança: RLS e RPCs validam identidade, papel, matrícula e liberação no banco.
+
+## Consultas — pontos de atenção observados
+
+- `getDashboardSummary` consulta contagens do dia/alunos e depois pagina todas as respostas e avaliações publicadas para calcular pendências em JavaScript. Isso cresce com todo o histórico; a evolução recomendada é uma agregação/RPC no Postgres.
+- `getFinanceDashboard` carrega cobranças e planos ativos sem paginação; `getStudentFinanceData` carrega o histórico financeiro completo por aluno. Ambos precisam de paginação por cursor quando o volume subir, sem esconder registros com limites menores.
+- `getActivityResponsesData` agrupa leituras relacionadas em paralelo e evita N+1, mas limita o conjunto administrativo às 150 respostas mais recentes.
+- `getActivityBuilderData` carrega catálogos de cursos/módulos/atividades/vínculos em consultas paralelas; está aceitável para o volume atual, mas não é uma listagem paginada.
+- O cache em `src/lib/queryCache.ts` deduplica requisições em andamento e separa entradas por usuário autenticado. Deve continuar sendo invalidado após mutações e troca de conta.
