@@ -26,7 +26,7 @@ function resultLabel(result:string){return result==="correct"?"Correto":"Precisa
 function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
   activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
 }){
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const attempts=responses
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
     .sort((a,b)=>a.attempt_number-b.attempt_number);
@@ -134,7 +134,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
 <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
   <p>{activity.instructions}</p>
 {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
-{lastEvaluation?.feedback?<div className="student-feedback"><strong>{t("Orientação geral do professor")}</strong><p>{lastEvaluation.feedback}</p><small>{t("Enviado em")} {new Date(lastEvaluation.published_at).toLocaleString(language)}</small></div>:null}
+{lastEvaluation?.feedback?<div className="student-feedback"><strong>{t("Orientação geral do professor")}</strong><p>{lastEvaluation.feedback}</p><small>{t("Enviado em")} {new Date(lastEvaluation.published_at).toLocaleString(language === "en" ? "en-US" : "pt-BR")}</small></div>:null}
 {last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
 
 {hasItemFeedback?<section className="student-question-feedback-list" aria-label={t("Correção por questão")}>
