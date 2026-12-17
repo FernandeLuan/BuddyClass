@@ -133,9 +133,9 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   const activityContent = (
 <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
   <p>{activity.instructions}</p>
-{activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
+{activity.due_at?<small className="activity-deadline">{t("Prazo:")} {new Date(activity.due_at).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pt-BR")}</small>:null}
 {lastEvaluation?.feedback?<div className="student-feedback"><strong>{t("Orientação geral do professor")}</strong><p>{lastEvaluation.feedback}</p><small>{t("Enviado em")} {new Date(lastEvaluation.published_at).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pt-BR")}</small></div>:null}
-{last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
+{last&&!lastEvaluation?<div className="student-waiting">{t("Sua resposta foi enviada. O professor ainda está corrigindo.")}</div>:null}
 
 {hasItemFeedback?<section className="student-question-feedback-list" aria-label={t("Correção por questão")}>
   <div className="student-question-feedback-list__heading">
@@ -154,7 +154,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
         </span>
       </div>
       {item.context?<small className="student-question__hint">{item.context}</small>:null}
-      {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
+      {answer!==undefined?<p><b>{t("Sua resposta:")}</b> {formatAnswerValue(answer)}</p>:null}
       {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
     </article>;
   })}
@@ -179,12 +179,12 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
         <small>{t("Comentário do professor")}</small>
         <p>{previousFeedback.feedback}</p>
       </div>:null}
-      {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>Resposta anterior:</b> {formatAnswerValue(previousAnswer)}</p>:null}
+      {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>{t("Resposta anterior:")}</b> {formatAnswerValue(previousAnswer)}</p>:null}
       {renderAnswerControl(item)}
     </div>;
   })}
   {error?<p className="inline-error" role="alert">{error}</p>:null}
-  <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
+  <Button type="submit" isLoading={sending} loadingLabel={t("Enviando...")} disabled={!itemsToAnswer.length}>{t("Enviar revisão")}</Button>
 </form>:null}
 {attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
 </article>
@@ -565,7 +565,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         </span>
                         <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
                       </a>
-                    ) : <p className="student-class-card__empty">O professor ainda não disponibilizou um link de apoio para esta turma.</p>}
+                    ) : <p className="student-class-card__empty">{t("O professor ainda não disponibilizou um link de apoio para esta turma.")}</p>}
                   </section>
                   <footer className="student-class-card__footer">
                     <Button type="button" onClick={()=>onNavigate("Atividades")}>
