@@ -29,7 +29,6 @@ function AdminPageContent({
   focusResponseId,
   userId,
   onSignOut,
-  inlineBack,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
@@ -37,9 +36,7 @@ function AdminPageContent({
   focusResponseId: string | null;
   userId: string;
   onSignOut: () => void;
-  inlineBack?: () => void;
 }) {
-  const backToMore = inlineBack ?? (() => onNavigate("Mais"));
   switch (page) {
     case "Início":
       return <HomePage displayName={displayName} onNavigate={onNavigate} />;
@@ -52,7 +49,7 @@ function AdminPageContent({
         <MorePage
           userId={userId}
           onSignOut={onSignOut}
-          renderExpandedContent={(expandedPage, onCollapse) => (
+          renderExpandedContent={(expandedPage) => (
             <AdminPageContent
               page={expandedPage}
               onNavigate={onNavigate}
@@ -60,7 +57,6 @@ function AdminPageContent({
               focusResponseId={focusResponseId}
               userId={userId}
               onSignOut={onSignOut}
-              inlineBack={onCollapse}
             />
           )}
         />
