@@ -22,6 +22,28 @@ test.describe("Buddy Class — acesso público mobile", () => {
     expect(pageErrors, "A página não deve lançar exceções JavaScript").toEqual([]);
   });
 
+  test("libera o login ao retornar de uma autenticação Google cancelada", async ({ page }) => {
+    await page.route("**/auth/v1/authorize**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ url: "#oauth-cancelled" }),
+      });
+    });
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /continuar com google/i }).click();
+
+    await expect(page).toHaveURL(/#oauth-cancelled$/);
+    await expect(page.getByRole("button", { name: /conectando ao google/i })).toBeDisabled();
+
+    // Simula a restauração da página pelo histórico do Safari (back-forward cache).
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+
+    await expect(page.getByRole("button", { name: /continuar com google/i })).toBeEnabled();
+    await expect(page.getByText(/autenticação foi interrompida/i)).toBeVisible();
+  });
+
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
