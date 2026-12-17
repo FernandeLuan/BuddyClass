@@ -194,7 +194,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
         ref={triggerRef}
         type="button"
         className="icon-button notification-trigger"
-        aria-label={t(unread ? "Notificações" : "Notificações")}
+        aria-label={t("Notificações") + (unread ? ", " + unread + " " + t("não lidas") : "")}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
