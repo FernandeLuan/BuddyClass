@@ -6,6 +6,7 @@ import type { NotificationRow } from "../../../features/notifications/data";
 import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHeader";
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
 import { VersionUpdateMonitor } from "../../../components/system/VersionUpdateMonitor";
+import { AppSettings } from "../../../components/settings/AppSettings";
 
 type AdminAppShellProps = {
   userId: string;
@@ -33,7 +34,7 @@ export function AdminAppShell({
       <VersionUpdateMonitor />
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}
-        actions={<NotificationCenter userId={userId} onSelect={onNotificationSelect} />}
+        actions={<><NotificationCenter userId={userId} onSelect={onNotificationSelect} /><AppSettings userId={userId} onSignOut={onSignOut} /></>}
       />
       <main className="mobile-shell__content" id="main-content">
         {children}
@@ -42,7 +43,6 @@ export function AdminAppShell({
         items={mobileNavigation}
         activePage={isMoreActive ? "Mais" : activePage}
         onNavigate={(page) => onNavigate(page as AdminPage)}
-        onSignOut={onSignOut}
       />
     </div>
   );
