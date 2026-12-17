@@ -14,3 +14,7 @@ major_version = 15
 
 [db.seed]
 enabled = false
+
+
+[functions.calendar-feed]
+verify_jwt = false
