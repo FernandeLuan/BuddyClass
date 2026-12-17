@@ -5,6 +5,7 @@ import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHea
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
 import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
 import type { NotificationRow } from "../../../features/notifications/data";
+import { AppSettings } from "../../../components/settings/AppSettings";
 
 type StudentAppShellProps = {
   userId: string;
@@ -28,7 +29,7 @@ export function StudentAppShell({
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}
-        actions={<NotificationCenter userId={userId} onSelect={onNotificationSelect}/>}
+        actions={<><NotificationCenter userId={userId} onSelect={onNotificationSelect}/><AppSettings userId={userId} onSignOut={onSignOut}/></>}
       />
       <main className="mobile-shell__content" id="main-content">
         {children}
@@ -37,7 +38,6 @@ export function StudentAppShell({
         items={studentNavigation}
         activePage={activePage}
         onNavigate={(page) => onNavigate(page as StudentPage)}
-        onSignOut={onSignOut}
       />
     </div>
   );
