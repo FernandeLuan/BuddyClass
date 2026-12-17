@@ -43,7 +43,7 @@
 .mobile-bottom-nav {
   position: fixed; z-index: 50; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom));
   width: min(calc(100% - 20px), 620px); min-height: var(--mobile-nav-height);
-  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; margin: 0 auto; padding: 6px;
+  display: grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap: 3px; margin: 0 auto; padding: 6px;
   border: 1px solid rgba(202,219,232,.88); border-radius: 20px; background: rgba(255,255,255,.94);
   box-shadow: 0 10px 30px rgba(22,55,86,.13); backdrop-filter: blur(18px);
   transform: translateY(0) scale(1);
@@ -115,7 +115,7 @@
   .mobile-shell__brand-copy strong { font-size: 14px; }
   .mobile-shell__brand-copy small { font-size: 8px; }
   .mobile-shell__content { padding-right: 11px; padding-left: 11px; }
-  .mobile-bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); left:7px; right:7px; width:calc(100% - 14px); padding:5px; }
+  .mobile-bottom-nav { grid-template-columns:repeat(4,minmax(0,1fr)); left:7px; right:7px; width:calc(100% - 14px); padding:5px; }
   .mobile-bottom-nav__item { min-height: 54px; font-size: 8px; }
   .mobile-bottom-nav__item i { font-size: 15px; }
   .student-row__copy small, .session-row__copy small, .class-row__copy small { max-width: 160px; }
