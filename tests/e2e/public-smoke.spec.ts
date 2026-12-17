@@ -39,6 +39,11 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkPalette = await page.locator("html").evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--page").trim(),
+    );
+    expect(darkPalette).toBe("#151d25");
+    expect(darkPalette).not.toBe("#000000");
   });
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
