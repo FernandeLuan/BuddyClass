@@ -22,11 +22,11 @@ function applyTheme(mode: ThemeMode, prefersDark: boolean) {
   document.documentElement.dataset.theme = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
 }
 
-function SettingsCard({ icon, title, description, children, danger = false }: {
-  icon: string; title: string; description: string; children: ReactNode; danger?: boolean;
+function SettingsCard({ icon, title, description, children, danger = false, className = "" }: {
+  icon: string; title: string; description: string; children: ReactNode; danger?: boolean; className?: string;
 }) {
   return (
-    <details className={"app-settings-section app-settings-card" + (danger ? " app-settings-card--danger" : "")}>
+    <details className={"app-settings-section app-settings-card " + className + (danger ? " app-settings-card--danger" : "")}>
       <summary className="app-settings-card__summary">
         <span className="app-settings-card__icon" aria-hidden="true"><i className={"fa-solid " + icon}/></span>
         <span className="app-settings-card__copy"><strong>{title}</strong><small>{description}</small></span>
@@ -39,14 +39,10 @@ function SettingsCard({ icon, title, description, children, danger = false }: {
 
 export function AppSettings({ userId, onSignOut, placement = "header" }: AppSettingsProps) {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("system");
+  const [theme, setTheme] = useState<ThemeMode>(() => readThemeMode());
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
   const { confirm } = useFeedback();
-
-  useEffect(() => {
-    setTheme(readThemeMode());
-  }, []);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -110,7 +106,7 @@ export function AppSettings({ userId, onSignOut, placement = "header" }: AppSett
         </button>
         {pushStatus ? <small className="app-settings-push-status" role="status">{pushStatus}</small> : null}
       </SettingsCard>
-      <SettingsCard icon="fa-circle-info" title="Sistema e versão" description="Versão instalada e atualização do Buddy Class."><SystemPage /></SettingsCard>
+      <SettingsCard icon="fa-circle-info" title="Sistema e versão" description="Versão instalada e atualização do Buddy Class." className="app-settings-card--system"><SystemPage /></SettingsCard>
       <SettingsCard icon="fa-arrow-right-from-bracket" title="Sair da conta" description="Encerrar sua sessão neste dispositivo." danger>
         <button type="button" className="app-settings-signout" onClick={() => void requestSignOut()}><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"/>Sair da conta</button>
       </SettingsCard>
