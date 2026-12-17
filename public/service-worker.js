@@ -11,8 +11,8 @@ self.addEventListener("push", (event) => {
     : "Buddy Class";
   const options = {
     body: typeof payload.body === "string" ? payload.body : "Você tem uma nova atualização.",
-    icon: "/buddy-icon-512.png?v=7",
-    badge: "/buddy-icon-192.png?v=7",
+    icon: "/buddy-icon-512.png?v=8",
+    badge: "/buddy-icon-192.png?v=8",
     tag: typeof payload.tag === "string" ? payload.tag : "buddy-class-notification",
     renotify: false,
     data: {

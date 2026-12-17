@@ -39,12 +39,20 @@ async function createIcon(size, filename, mascotHeightRatio) {
   const outputPath = join(root, filename);
   await sharp(createBackground(size))
     .composite([{ input: mascot, gravity: "centre" }])
-    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .flatten({ background: "#102d46" })
+    .removeAlpha()
+    .png({ palette: false, compressionLevel: 9, adaptiveFiltering: true })
     .toFile(outputPath);
 
   const metadata = await sharp(outputPath).metadata();
-  if (metadata.width !== size || metadata.height !== size || metadata.format !== "png") {
-    throw new Error(`Invalid PWA icon generated: ${filename}`);
+  if (
+    metadata.width !== size ||
+    metadata.height !== size ||
+    metadata.format !== "png" ||
+    metadata.channels !== 3 ||
+    metadata.hasAlpha
+  ) {
+    throw new Error(`Invalid or transparent PWA icon generated: ${filename}`);
   }
 }
 
