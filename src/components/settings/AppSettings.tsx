@@ -6,6 +6,7 @@ import { PasskeyManager } from "../auth/PasskeyManager";
 import { SystemPage } from "../../platform/mobile/screens/admin/SystemPage";
 import { CalendarSubscriptionSettings } from "../calendar/CalendarSubscriptionSettings";
 import { useLanguage } from "../../i18n/LanguageProvider";
+import { getThemeMode, setThemeMode, subscribeThemeMode, type ThemeMode } from "../../lib/theme";
 
 type AppSettingsProps = {
   userId: string;
@@ -14,21 +15,6 @@ type AppSettingsProps = {
   showInlineHeading?: boolean;
   showSignOut?: boolean;
 };
-
-type ThemeMode = "system" | "light" | "dark";
-
-function readThemeMode(): ThemeMode {
-  try {
-    const stored = window.localStorage.getItem("buddyclass-theme-mode");
-    if (stored === "system" || stored === "light" || stored === "dark") return stored;
-    if (window.localStorage.getItem("buddyclass-theme") === "dark") return "dark";
-  } catch {}
-  return "system";
-}
-
-function applyTheme(mode: ThemeMode, prefersDark: boolean) {
-  document.documentElement.dataset.theme = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
-}
 
 function SettingsCard({ icon, title, description, children, danger = false, className = "" }: {
   icon: string; title: string; description: string; children: ReactNode; danger?: boolean; className?: string;
@@ -83,25 +69,14 @@ export function AppSettings({
 }: AppSettingsProps) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>(() => readThemeMode());
+  const [theme, setTheme] = useState<ThemeMode>(() => getThemeMode());
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
 
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyTheme(theme, media.matches);
-    onChange();
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, [theme]);
+  useEffect(() => subscribeThemeMode(setTheme), []);
 
   function selectTheme(next: ThemeMode) {
-    setTheme(next);
-    applyTheme(next, window.matchMedia("(prefers-color-scheme: dark)").matches);
-    try {
-      window.localStorage.setItem("buddyclass-theme-mode", next);
-      window.localStorage.removeItem("buddyclass-theme");
-    } catch {}
+    setThemeMode(next);
   }
 
   async function enablePush() {
