@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "../../i18n/LanguageProvider";
 
 type ModalProps = {
   title: string;
@@ -28,6 +29,7 @@ export function Modal({
   title, description, eyebrow, icon = "fa-circle-info", tone = "primary",
   role = "dialog", className = "", closeOnBackdrop = true, onClose, children, footer,
 }: ModalProps) {
+  const { t } = useLanguage();
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLElement>(null);
@@ -124,11 +126,11 @@ export function Modal({
         <header className="feedback-dialog__head modal__head">
           <span className="feedback-dialog__mark" aria-hidden="true"><i className={"fa-solid " + icon} /></span>
           <div className="feedback-dialog__copy">
-            {eyebrow ? <span className="modal__eyebrow">{eyebrow}</span> : null}
-            <h2 id={titleId}>{title}</h2>
-            {description ? <p id={descriptionId}>{description}</p> : null}
+            {eyebrow ? <span className="modal__eyebrow">{t(eyebrow)}</span> : null}
+            <h2 id={titleId}>{t(title)}</h2>
+            {description ? <p id={descriptionId}>{t(description)}</p> : null}
           </div>
-          <button className="feedback-dialog__close" type="button" onClick={onClose} aria-label="Fechar">
+          <button className="feedback-dialog__close" type="button" onClick={onClose} aria-label={t("Fechar")}>
             <i className="fa-solid fa-xmark" />
           </button>
         </header>

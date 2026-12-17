@@ -1,3 +1,5 @@
+import { useLanguage } from "../../i18n/LanguageProvider";
+
 type NavigationItem = {
   page: string;
   label: string;
@@ -15,10 +17,11 @@ export function MobileBottomNavigation({
   activePage,
   onNavigate,
 }: MobileBottomNavigationProps) {
+  const { t } = useLanguage();
   return (
     <nav
       className="mobile-bottom-nav"
-      aria-label="Navegação principal"
+      aria-label={t("Navegação principal")}
     >
       {items.map((item) => {
         const active = activePage === item.page;
@@ -31,7 +34,7 @@ export function MobileBottomNavigation({
             onClick={() => onNavigate(item.page)}
           >
             <i className={"fa-solid " + item.icon} aria-hidden="true" />
-            <span>{item.label}</span>
+            <span>{t(item.label)}</span>
           </button>
         );
       })}

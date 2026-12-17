@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { moreNavigation } from "../../../../app/navigation";
 import type { AdminPage } from "../../../../app/types";
 import { AppSettings, AppSettingsSignOut } from "../../../../components/settings/AppSettings";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 
 type MorePageProps = {
   userId: string;
@@ -11,6 +12,7 @@ type MorePageProps = {
 
 export function MorePage({ userId, onSignOut, renderExpandedContent }: MorePageProps) {
   const [expandedPage, setExpandedPage] = useState<AdminPage | null>(null);
+  const { t } = useLanguage();
 
   return (
     <section className="feature-page more-page">
@@ -32,8 +34,8 @@ export function MorePage({ userId, onSignOut, renderExpandedContent }: MorePageP
                 >
                   <span className="more-card__icon"><i className={"fa-solid " + item.icon} aria-hidden="true" /></span>
                   <span className="more-card__copy">
-                    <strong>{item.label}</strong>
-                    <small className="more-card__description">{item.description}</small>
+                    <strong>{t(item.label)}</strong>
+                    <small className="more-card__description">{t(item.description ?? "")}</small>
                   </span>
                   <i className={"fa-solid fa-chevron-down more-card__chevron" + (isExpanded ? " is-expanded" : "")} aria-hidden="true" />
                 </summary>

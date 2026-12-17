@@ -9,6 +9,7 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUnmaterializedBillingForecasts, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "pending" | "future" | "paid" | "canceled";
@@ -41,6 +42,7 @@ function formatShortDate(value: string) {
 }
 
 export function FinancePage() {
+  const { t } = useLanguage();
   const { data, isLoading, error, refetch } = useCachedQuery<FinanceData>(
     "admin:finance",
     getFinanceDashboard,
@@ -386,14 +388,14 @@ export function FinancePage() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar cobrança"
-                aria-label="Buscar por nome do aluno, valor ou vencimento"
+                placeholder={t("Buscar cobrança")}
+                aria-label={t("Buscar por nome do aluno, valor ou vencimento")}
               />
             </label>
             <button
               type="button"
               className={filterOpen || filter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
-              aria-label="Filtrar cobranças"
+              aria-label={t("Filtrar cobranças")}
               aria-expanded={filterOpen}
               onClick={openFilters}
             >
@@ -404,8 +406,8 @@ export function FinancePage() {
               type="button"
               className="student-toolbar__add"
               onClick={openCreateModal}
-              aria-label="Registrar cobrança"
-              title="Registrar cobrança"
+              aria-label={t("Registrar cobrança")}
+              title={t("Registrar cobrança")}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" />
             </button>
@@ -413,14 +415,14 @@ export function FinancePage() {
 
           {filterOpen ? (
             <FilterModal
-              description="Escolha quais cobranças deseja visualizar."
+              description={t("Escolha quais cobranças deseja visualizar.")}
               onClose={() => setFilterOpen(false)}
               onClear={() => setDraftFilter("all")}
               onApply={() => { setFilter(draftFilter); setFilterOpen(false); }}
             >
               <FormField label="Situação" htmlFor="finance-status-filter">
                 <select id="finance-status-filter" value={draftFilter} onChange={(event) => setDraftFilter(event.target.value as ChargeFilter)}>
-                  {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}
+                  {filterOptions.map((option) => <option key={option.value} value={option.value}>{t(option.label)} ({option.count})</option>)}
                 </select>
               </FormField>
             </FilterModal>
@@ -429,7 +431,7 @@ export function FinancePage() {
           <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">
             <div className="directory-list-heading">
               <div>
-                <h2 id="finance-charges-title">{filter === "pending" ? "Cobranças em aberto" : filter === "future" ? "Cobranças futuras e previstas" : filter === "paid" ? "Cobranças pagas" : filter === "canceled" ? "Cobranças canceladas" : "Cobranças registradas"}</h2>
+                <h2 id="finance-charges-title">{filter === "pending" ? t("Cobranças em aberto") : filter === "future" ? t("Cobranças futuras e previstas") : filter === "paid" ? t("Cobranças pagas") : filter === "canceled" ? t("Cobranças canceladas") : t("Cobranças registradas")}</h2>
                 <p className="form-hint">{filter === "future"
                   ? visibleFinanceRows.length + " de " + futureRows.length + " previsões/lançamentos futuros"
                   : visibleFinanceRows.length + " de " + charges.length + " lançamento(s)"}</p>
@@ -441,8 +443,8 @@ export function FinancePage() {
               <div className="finance-empty">
                 <EmptyState
                   icon={search || filter !== "all" ? "fa-filter-circle-xmark" : "fa-receipt"}
-                  title={search || filter !== "all" ? "Nenhuma cobrança encontrada" : "Nenhuma cobrança registrada"}
-                  description={search || filter !== "all" ? "Ajuste a busca ou selecione outra situação no filtro." : "Use o botão + para registrar a primeira cobrança individual."}
+                  title={search || filter !== "all" ? t("Nenhuma cobrança encontrada") : t("Nenhuma cobrança registrada")}
+                  description={search || filter !== "all" ? t("Ajuste a busca ou selecione outra situação no filtro.") : t("Use o botão + para registrar a primeira cobrança individual.")}
                 />
               </div>
             ) : (
@@ -464,22 +466,22 @@ export function FinancePage() {
                       <span className="charge-row__value">
                         <span className="charge-row__value-copy">
                           <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
-                          <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                          <small className="charge-row__due">{t("Vence:")} {formatShortDate(row.dueDate)}</small>
                         </span>
                         <i className="fa-solid fa-chevron-right charge-row__chevron" aria-hidden="true"/>
                       </span>
                     </span>
                     <span className="charge-row__meta">
                       {row.charge.status === "pending" && row.charge.due_date < today ? (
-                        <span className="status-pill status-pill--pending">Vencida</span>
+                        <span className="status-pill status-pill--pending">{t("Vencida")}</span>
                       ) : paymentState(row.charge) === "future" ? (
-                        <span className="status-pill status-pill--future">Prevista</span>
+                        <span className="status-pill status-pill--future">{t("Prevista")}</span>
                       ) : row.charge.status === "paid" ? (
-                        <span className="status-pill status-pill--paid">Paga</span>
+                        <span className="status-pill status-pill--paid">{t("Paga")}</span>
                       ) : row.charge.status === "canceled" ? (
-                        <span className="status-pill status-pill--canceled">Cancelada</span>
+                        <span className="status-pill status-pill--canceled">{t("Cancelada")}</span>
                       ) : null}
-                      {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
+                      {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> {t("Recorrente")}</span> : null}
                     </span>
                   </button>
                 ) : (
@@ -487,7 +489,7 @@ export function FinancePage() {
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
                         <strong className="student-name-label">{studentDisplayName(row.studentId)}</strong>
-                        <small>Parcela prevista da recorrência</small>
+                        <small>{t("Parcela prevista da recorrência")}</small>
                       </div>
                       <span className="charge-row__value">
                         <span className="charge-row__value-copy">
@@ -497,8 +499,8 @@ export function FinancePage() {
                       </span>
                     </div>
                     <div className="charge-row__meta">
-                      <span className="status-pill status-pill--future">Prevista</span>
-                      <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span>
+                      <span className="status-pill status-pill--future">{t("Prevista")}</span>
+                      <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> {t("Recorrente")}</span>
                     </div>
                   </article>
                 ))}
@@ -518,7 +520,7 @@ export function FinancePage() {
 
       {selectedCharge && !editingCharge && !editingSchedule ? (
         <Modal
-          title="Detalhes da cobrança"
+          title={t("Detalhes da cobrança")}
           description={studentName(selectedCharge.student_id)}
           eyebrow="FINANCEIRO"
           icon="fa-wallet"
@@ -530,10 +532,10 @@ export function FinancePage() {
               <>
                 <Button type="button" variant="secondary" disabled={busyChargeId !== null}
                   onClick={() => openChargeEditor(selectedCharge)}>
-                  <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cobrança
+                  <i className="fa-solid fa-pen" aria-hidden="true"/> {t("Editar cobrança")}
                 </Button>
                 <Button type="button" isLoading={busyChargeId === selectedCharge.id}
-                  loadingLabel="Registrando pagamento..." disabled={busyChargeId !== null}
+                  loadingLabel={t("Registrando pagamento...")} disabled={busyChargeId !== null}
                   onClick={() => void confirmPayment(selectedCharge)}>
                   Marcar como pago
                 </Button>
@@ -544,12 +546,12 @@ export function FinancePage() {
           }
         >
           <div className="directory-detail">
-            <div><span>Aluno</span><strong>{studentName(selectedCharge.student_id)}</strong></div>
-            <div><span>Valor</span><strong>{formatMoney(Number(selectedCharge.amount),selectedCharge.currency)}</strong></div>
-            <div><span>Vencimento</span><strong>{formatDate(selectedCharge.due_date)}</strong></div>
-            <div><span>Situação</span><strong>{selectedCharge.status==="pending"&&selectedCharge.due_date<today?"Vencida":paymentState(selectedCharge)==="pending"?"Em aberto":paymentState(selectedCharge)==="future"?"Futuro":selectedCharge.status==="paid"?"Já pago":"Cancelado"}</strong></div>
+            <div><span>{t("Aluno")}</span><strong>{studentName(selectedCharge.student_id)}</strong></div>
+            <div><span>{t("Valor")}</span><strong>{formatMoney(Number(selectedCharge.amount),selectedCharge.currency)}</strong></div>
+            <div><span>{t("Vencimento")}</span><strong>{formatDate(selectedCharge.due_date)}</strong></div>
+            <div><span>{t("Situação")}</span><strong>{t(selectedCharge.status==="pending"&&selectedCharge.due_date<today?"Vencida":paymentState(selectedCharge)==="pending"?"Em aberto":paymentState(selectedCharge)==="future"?"Futuro":selectedCharge.status==="paid"?"Já pago":"Cancelado")}</strong></div>
             {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
-              <div><span>Recorrência</span><strong>Ativa</strong></div>
+              <div><span>{t("Recorrência")}</span><strong>{t("Ativa")}</strong></div>
             ) : null}
           </div>
           {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
@@ -574,8 +576,8 @@ export function FinancePage() {
 
       {editingCharge ? (
         <FormModal
-          title="Editar cobrança"
-          description="Altere somente este lançamento em aberto. Se estiver ligado a uma recorrência, as próximas cobranças não serão modificadas."
+          title={t("Editar cobrança")}
+          description={t("Altere somente este lançamento em aberto. Se estiver ligado a uma recorrência, as próximas cobranças não serão modificadas.")}
           eyebrow="FINANCEIRO"
           icon="fa-pen-to-square"
           className="directory-create-modal"
@@ -601,8 +603,8 @@ export function FinancePage() {
 
       {editingSchedule ? (
         <FormModal
-          title="Editar recorrência"
-          description="As alterações serão aplicadas às próximas cobranças geradas. Lançamentos existentes e pagamentos confirmados permanecem iguais."
+          title={t("Editar recorrência")}
+          description={t("As alterações serão aplicadas às próximas cobranças geradas. Lançamentos existentes e pagamentos confirmados permanecem iguais.")}
           eyebrow="FINANCEIRO"
           icon="fa-repeat"
           className="directory-create-modal"
@@ -642,8 +644,8 @@ export function FinancePage() {
 
       {createOpen ? (
         <FormModal
-          title="Registrar cobrança"
-          description="Lançamento individual ou recorrente para um aluno ativo."
+          title={t("Registrar cobrança")}
+          description={t("Lançamento individual ou recorrente para um aluno ativo.")}
           eyebrow="FINANCEIRO"
           icon="fa-file-invoice-dollar"
           className="directory-create-modal"

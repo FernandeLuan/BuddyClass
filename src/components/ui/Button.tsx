@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useLanguage } from "../../i18n/LanguageProvider";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
@@ -17,6 +18,8 @@ export function Button({
   type = "button",
   ...props
 }: ButtonProps) {
+  const { t } = useLanguage();
+  const translatedChildren = typeof children === "string" ? t(children) : children;
   return (
     <button
       {...props}
@@ -26,7 +29,7 @@ export function Button({
       aria-busy={isLoading || undefined}
     >
       {isLoading ? <span className="ui-button__spinner" aria-hidden="true" /> : null}
-      <span>{isLoading ? loadingLabel : children}</span>
+      <span>{isLoading ? t(loadingLabel) : translatedChildren}</span>
     </button>
   );
 }

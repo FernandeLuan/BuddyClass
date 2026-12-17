@@ -6,6 +6,7 @@ import type { NotificationRow } from "../../../features/notifications/data";
 import { MobileBrandHeader } from "../../../components/navigation/MobileBrandHeader";
 import { MobileBottomNavigation } from "../../../components/navigation/MobileBottomNavigation";
 import { VersionUpdateMonitor } from "../../../components/system/VersionUpdateMonitor";
+import { useLanguage } from "../../../i18n/LanguageProvider";
 
 type AdminAppShellProps = {
   userId: string;
@@ -22,12 +23,13 @@ export function AdminAppShell({
   onNotificationSelect,
   children,
 }: AdminAppShellProps) {
+  const { t } = useLanguage();
   const isMoreActive = activePage === "Mais" ||
     !mobileNavigation.some((item) => item.page === activePage);
 
   return (
     <div className="mobile-shell mobile-shell--admin">
-      <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
+      <a className="skip-link" href="#main-content">{t("Pular para o conteúdo")}</a>
       <VersionUpdateMonitor />
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}

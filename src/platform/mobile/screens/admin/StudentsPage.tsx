@@ -10,10 +10,12 @@ import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { getStudentDirectory, inviteStudent, InviteStudentError, updateStudentAccountStatus, updateStudentDetails, type StudentDirectoryData } from "../../../../features/students/data";
 import { filterStudentDirectory } from "../../../../features/shared/domain";
 
 export function StudentsPage() {
+  const { t } = useLanguage();
   const { data, isLoading, error: queryError, refetch } = useCachedQuery<StudentDirectoryData>(
     "students:list",
     getStudentDirectory,
@@ -202,35 +204,35 @@ export function StudentsPage() {
       <div className="student-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar alunos pelo nome completo" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar aluno pelo nome")} aria-label={t("Buscar alunos pelo nome completo")} />
         </label>
         <button
           type="button"
           className={filterOpen || statusFilter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
-          aria-label="Filtrar alunos"
+          aria-label={t("Filtrar alunos")}
           aria-expanded={filterOpen}
           onClick={openFilters}
         >
           <i className="fa-solid fa-sliders" aria-hidden="true" />
           {statusFilter !== "all" ? <span className="student-toolbar__filter-indicator" /> : null}
         </button>
-        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label="Adicionar aluno">
+        <button type="button" className="student-toolbar__add" onClick={openCreateModal} aria-label={t("Adicionar aluno")}>
           <i className="fa-solid fa-user-plus" aria-hidden="true" />
         </button>
       </div>
       {filterOpen ? (
         <FilterModal
-          description="Escolha quais alunos deseja visualizar."
+          description={t("Escolha quais alunos deseja visualizar.")}
           onClose={() => setFilterOpen(false)}
           onClear={() => setDraftStatusFilter("all")}
           onApply={() => { setStatusFilter(draftStatusFilter); setFilterOpen(false); }}
         >
           <FormField label="Status" htmlFor="students-status-filter">
             <select id="students-status-filter" value={draftStatusFilter} onChange={(event) => setDraftStatusFilter(event.target.value as typeof draftStatusFilter)}>
-              <option value="all">Todos os status ({rows.length})</option>
-              <option value="active">Ativos ({activeCount})</option>
-              <option value="invited">Convites ({invitedCount})</option>
-              <option value="inactive">Inativos ({inactiveCount})</option>
+              <option value="all">{t("Todos os status")} ({rows.length})</option>
+              <option value="active">{t("Ativos")} ({activeCount})</option>
+              <option value="invited">{t("Convites")} ({invitedCount})</option>
+              <option value="inactive">{t("Inativos")} ({inactiveCount})</option>
             </select>
           </FormField>
         </FilterModal>
@@ -239,19 +241,19 @@ export function StudentsPage() {
       <section className="feature-panel directory-list-panel">
         <div className="directory-list-heading">
           <div>
-            <h2>{statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos"}</h2>
-            <p className="form-hint">{statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos."}</p>
+            <h2>{t(statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos")}</h2>
+            <p className="form-hint">{t(statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos.")}</p>
           </div>
           <span className="page-count">{rows.length}</span>
         </div>
-        {loadError && rows.length > 0 ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {loadError}</p> : null}
+        {loadError && rows.length > 0 ? <p className="inline-error" role="alert">{t("A atualização falhou; mostrando os dados salvos anteriormente.")} {loadError}</p> : null}
         {isLoading ? <ListSkeleton rows={4} /> :
           !data && queryError ? <p className="inline-error" role="alert">{loadError}</p> :
           visibleRows.length === 0 ? (
             <EmptyState
               icon={search || statusFilter !== "all" ? "fa-filter-circle-xmark" : "fa-users"}
-              title={search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhum aluno cadastrado"}
-              description={search || statusFilter !== "all" ? "Ajuste a busca ou escolha outra situação no filtro." : "Cadastre o primeiro aluno pelo botão de adicionar. Ele receberá um convite para ativar o acesso."}
+              title={t(search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhum aluno cadastrado")}
+              description={t(search || statusFilter !== "all" ? "Ajuste a busca ou escolha outra situação no filtro." : "Cadastre o primeiro aluno pelo botão de adicionar. Ele receberá um convite para ativar o acesso.")}
             />
           ) : (
             <div className="student-list">
@@ -284,8 +286,8 @@ export function StudentsPage() {
 
       {selectedStudent && !editingStudent ? (
         <Modal
-          title={selectedStudent.profile?.full_name ?? "Detalhes do aluno"}
-          description="Gerencie o acesso deste aluno ao Buddy Class. O histórico das aulas e das atividades é preservado."
+          title={selectedStudent.profile?.full_name ?? t("Detalhes do aluno")}
+          description={t("Gerencie o acesso deste aluno ao Buddy Class. O histórico das aulas e das atividades é preservado.")}
           eyebrow="ALUNOS"
           icon="fa-user"
           tone={selectedStudent.account_status === "active" ? "warning" : "primary"}
@@ -300,35 +302,35 @@ export function StudentsPage() {
                 disabled={updatingStudentId !== null || savingStudentEdit}
                 onClick={() => openStudentEditor(selectedStudent)}
               >
-                <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cadastro
+                <i className="fa-solid fa-pen" aria-hidden="true"/> {t("Editar cadastro")}
               </Button>
               <Button
                 type="button"
                 variant={selectedStudent.account_status === "inactive" ? "primary" : "danger"}
                 isLoading={updatingStudentId === selectedStudent.profile_id}
-                loadingLabel="Atualizando..."
+                loadingLabel={t("Atualizando...")}
                 disabled={updatingStudentId !== null || savingStudentEdit}
                 onClick={() => void changeStudentStatus(selectedStudent)}
               >
-                {selectedStudent.account_status === "active" ? "Inativar acesso" : selectedStudent.account_status === "invited" ? "Cancelar convite" : "Reativar acesso"}
+                {t(selectedStudent.account_status === "active" ? "Inativar acesso" : selectedStudent.account_status === "invited" ? "Cancelar convite" : "Reativar acesso")}
               </Button>
             </>
           }
         >
           <div className="directory-detail">
-            <div><span>E-mail</span><strong>{selectedStudent.profile?.email ?? "Não informado"}</strong></div>
-            <div><span>Telefone</span><strong>{selectedStudent.profile?.phone || "Não informado"}</strong></div>
-            <div><span>Status do acesso</span><strong>{selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo"}</strong></div>
-            <div><span>Cadastro desde</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
-            <p className="form-hint">Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.</p>
+            <div><span>{t("E-mail")}</span><strong>{selectedStudent.profile?.email ?? t("Não informado")}</strong></div>
+            <div><span>{t("Telefone")}</span><strong>{selectedStudent.profile?.phone || t("Não informado")}</strong></div>
+            <div><span>{t("Status do acesso")}</span><strong>{t(selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo")}</strong></div>
+            <div><span>{t("Cadastro desde")}</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
+            <p className="form-hint">{t("Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.")}</p>
           </div>
         </Modal>
       ) : null}
 
       {editingStudent && selectedStudent ? (
         <FormModal
-          title="Editar cadastro"
-          description="Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth."
+          title={t("Editar cadastro")}
+          description={t("Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth.")}
           eyebrow="ALUNOS"
           icon="fa-user-pen"
           className="directory-create-modal"
@@ -340,7 +342,7 @@ export function StudentsPage() {
           submitLabel="Salvar alterações"
         >
           <FormField label="Nome completo" htmlFor="student-edit-full-name">
-            <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+            <input id="student-edit-full-name" value={editFullName} onChange={(event) => setEditFullName(event.target.value)} maxLength={160} autoComplete="name" required placeholder={t("Nome do aluno")}/>
           </FormField>
           <FormField label="E-mail de acesso" htmlFor="student-edit-email" hint="Para alterar o e-mail de login, é necessário atualizar a identidade no Auth.">
             <input id="student-edit-email" type="email" value={selectedStudent.profile?.email ?? ""} disabled/>
@@ -353,8 +355,8 @@ export function StudentsPage() {
 
       {createOpen ? (
         <FormModal
-          title="Novo aluno"
-          description="O aluno receberá um convite por e-mail para ativar o acesso."
+          title={t("Novo aluno")}
+          description={t("O aluno receberá um convite por e-mail para ativar o acesso.")}
           eyebrow="ALUNOS"
           icon="fa-user-plus"
           className="directory-create-modal"
@@ -366,7 +368,7 @@ export function StudentsPage() {
           submitLabel="Cadastrar aluno"
         >
           <FormField label="Nome completo" htmlFor="student-full-name">
-            <input id="student-full-name" value={fullName} onChange={(event) => { setFullName(event.target.value); clearCreateError(); }} maxLength={160} autoComplete="name" required placeholder="Nome do aluno"/>
+            <input id="student-full-name" value={fullName} onChange={(event) => { setFullName(event.target.value); clearCreateError(); }} maxLength={160} autoComplete="name" required placeholder={t("Nome do aluno")}/>
           </FormField>
           <FormField label="E-mail de acesso" htmlFor="student-email">
             <input id="student-email" type="email" value={email} onChange={(event) => { setEmail(event.target.value); clearCreateError(); }} maxLength={254} autoComplete="email" required placeholder="aluno@email.com"/>

@@ -1,0 +1,41 @@
+import sharp from "sharp";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../public/", import.meta.url));
+const mascotPath = join(root, "images", "buddy-mascot-english-v3.webp");
+await mkdir(root, { recursive: true });
+
+async function createIcon(size, filename) {
+  const background = Buffer.from(`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#102d46"/>
+        <stop offset="1" stop-color="#3e83b2"/>
+      </linearGradient>
+      <radialGradient id="glow">
+        <stop offset="0" stop-color="#82dff2" stop-opacity=".22"/>
+        <stop offset="1" stop-color="#82dff2" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="${size}" height="${size}" fill="url(#bg)"/>
+    <circle cx="${size * .80}" cy="${size * .18}" r="${size * .30}" fill="url(#glow)"/>
+    <circle cx="${size * .16}" cy="${size * .83}" r="${size * .32}" fill="url(#glow)"/>
+  </svg>`);
+  const mascot = await sharp(mascotPath)
+    .resize({ width: Math.round(size * .68), height: Math.round(size * .90), fit: "contain", withoutEnlargement: false })
+    .png()
+    .toBuffer();
+  await sharp(background)
+    .composite([{ input: mascot, gravity: "centre" }])
+    .png({ compressionLevel: 9, adaptiveFiltering: true })
+    .toFile(join(root, filename));
+}
+
+await Promise.all([
+  createIcon(192, "buddy-icon-192.png"),
+  createIcon(512, "buddy-icon-512.png"),
+  createIcon(180, "apple-touch-icon.png"),
+]);
+process.stdout.write("PWA icons generated from the Buddy Class header mascot (192, 512, and 180 px).\n");

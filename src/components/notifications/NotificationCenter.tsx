@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLanguage } from "../../i18n/LanguageProvider";
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -11,6 +12,7 @@ import {
 type NotificationCenterProps = { userId: string; onSelect?: (notification: NotificationRow) => void };
 
 export function NotificationCenter({ userId, onSelect }: NotificationCenterProps) {
+  const { t } = useLanguage();
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -192,7 +194,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
         ref={triggerRef}
         type="button"
         className="icon-button notification-trigger"
-        aria-label={unread ? "Notificações, " + unread + " não lidas" : "Notificações"}
+        aria-label={t("Notificações") + (unread ? ", " + unread + " " + t("não lidas") : "")}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
@@ -203,7 +205,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
 
       {open && typeof document !== "undefined" ? createPortal(
         <>
-          <button type="button" className="notification-backdrop" aria-label="Fechar notificações" onClick={closePanel} />
+          <button type="button" className="notification-backdrop" aria-label={t("Fechar notificações")} onClick={closePanel} />
           <section id={panelId} className="notification-popover" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
             <div className="notification-popover__heading">
               <div>
@@ -217,8 +219,8 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
                     className="notification-popover__mark-all"
                     onClick={() => void markAllRead()}
                     disabled={markingAll}
-                    aria-label={markingAll ? "Marcando notificações como lidas" : "Marcar todas como lidas"}
-                    title="Marcar todas como lidas"
+                    aria-label={t(markingAll ? "Marcando notificações como lidas" : "Marcar todas como lidas")}
+                    title={t("Marcar todas como lidas")}
                   >
                     <i className={markingAll ? "fa-solid fa-circle-notch fa-spin" : "fa-solid fa-check"} aria-hidden="true" />
                   </button>

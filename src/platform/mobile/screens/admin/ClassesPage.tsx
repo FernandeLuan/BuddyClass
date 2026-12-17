@@ -10,6 +10,7 @@ import { FormModal } from "../../../../components/ui/FormModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, updateClassRecurrence, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 type ClassesPageProps = { onBack: () => void };
@@ -44,6 +45,7 @@ function classWeekdayLabel(value:number){
 }
 
 export function ClassesPage({ onBack }: ClassesPageProps) {
+  const { t } = useLanguage();
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
     getClassCatalog,
@@ -258,7 +260,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     if(!selectedClass||cancellingRecurrenceId)return;
     const accepted=await confirm({
       title:"Remover horário recorrente?",
-      description:"O horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)+" será desativado. Os encontros futuros ainda não realizados desta recorrência serão cancelados; os encontros concluídos e o histórico serão preservados.",
+      description:"O horário de "+t(classWeekdayLabel(rule.weekday))+" às "+rule.local_time.slice(0,5)+" será desativado. Os encontros futuros ainda não realizados desta recorrência serão cancelados; os encontros concluídos e o histórico serão preservados.",
       confirmLabel:"Remover horário",
       tone:"warning",
       icon:"fa-calendar-xmark",
@@ -438,19 +440,19 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
         </button>
         <span className="section-heading__eyebrow">GESTÃO DE TURMAS</span>
-        <PageTitle title="Turmas" />
-        <p>Gerencie seus grupos, alunos e encontros de aula.</p>
+        <PageTitle title={t("Turmas")} />
+        <p>{t("Gerencie seus grupos, alunos e encontros de aula.")}</p>
       </header>
       <div className="student-toolbar classes-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar turma" aria-label="Buscar turmas por nome ou descrição" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar turma")} aria-label={t("Buscar turmas por nome ou descrição")} />
         </label>
         <details className="class-actions-menu">
-          <summary aria-label="Abrir ações de turma" title="Ações de turma">
+          <summary aria-label={t("Abrir ações de turma")} title={t("Ações de turma")}>
             <i className="fa-solid fa-plus" aria-hidden="true"/>
           </summary>
-          <div className="class-actions-menu__panel" role="group" aria-label="Ações de turma">
+          <div className="class-actions-menu__panel" role="group" aria-label={t("Ações de turma")}>
             <FormField label="Turma existente" htmlFor="class-actions-target">
               <select id="class-actions-target" value={managedClass?.id ?? ""} onChange={(event) => setManagedClassId(event.target.value)}>
                 <option value="">Selecione uma turma</option>
@@ -461,28 +463,28 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               event.currentTarget.closest("details")?.removeAttribute("open");
               openCreateModal();
             }}>
-              <i className="fa-solid fa-plus" aria-hidden="true"/><span>Adicionar turma</span>
+              <i className="fa-solid fa-plus" aria-hidden="true"/><span>{t("Adicionar turma")}</span>
             </button>
             <button type="button" className="class-actions-menu__action" disabled={!managedClass} onClick={(event) => {
               event.currentTarget.closest("details")?.removeAttribute("open");
               if (managedClass) openEditClass(managedClass);
             }}>
-              <i className="fa-solid fa-pen" aria-hidden="true"/><span>Editar turma</span>
+              <i className="fa-solid fa-pen" aria-hidden="true"/><span>{t("Editar turma")}</span>
             </button>
             <button type="button" className="class-actions-menu__action class-actions-menu__action--danger" disabled={!managedClass || saving} onClick={(event) => {
               event.currentTarget.closest("details")?.removeAttribute("open");
               if (managedClass) void deleteClass(managedClass);
             }}>
-              <i className="fa-solid fa-trash" aria-hidden="true"/><span>Excluir turma</span>
+              <i className="fa-solid fa-trash" aria-hidden="true"/><span>{t("Excluir turma")}</span>
             </button>
           </div>
         </details>
       </div>
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
-      <section className="feature-panel directory-list-panel class-directory-panel" aria-label="Turmas">
+      <section className="feature-panel directory-list-panel class-directory-panel" aria-label={t("Turmas")}>
         <div className="directory-list-heading">
-          <div><strong>Todas as turmas</strong><small>{visibleClasses.length} de {classes.length} turma(s)</small></div>
+          <div><strong>{t("Todas as turmas")}</strong><small>{visibleClasses.length} de {classes.length} turma(s)</small></div>
           <span className="page-count">{visibleClasses.length}</span>
         </div>
         {loading ? <ListSkeleton rows={4} /> :
@@ -490,7 +492,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           visibleClasses.length === 0 ? (
             <EmptyState
               icon={search ? "fa-filter-circle-xmark" : "fa-chalkboard-user"}
-              title={search ? "Nenhum resultado" : "Nenhuma turma criada"}
+              title={t(search ? "Nenhum resultado" : "Nenhuma turma criada")}
               description={search ? "Ajuste a busca por nome ou descrição." : "Crie a primeira turma pelo botão de adicionar."}
             />
           ) : (
@@ -532,31 +534,31 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           <section className="class-status-panel">
             <div className="class-status-panel__heading">
               <div>
-                <strong>Situação da turma</strong>
-                <small>Altere o status sem precisar procurar o menu geral de ações.</small>
+                <strong>{t("Situação da turma")}</strong>
+                <small>{t("Altere o status sem precisar procurar o menu geral de ações.")}</small>
               </div>
               <Button type="button" variant="ghost" className="class-add-student-icon" onClick={()=>{
                 const current=selectedClass;
                 setSelectedClass(null);
                 openEditClass(current);
-              }} aria-label="Editar situação da turma" title="Editar situação da turma">
+              }} aria-label={t("Editar situação da turma")} title={t("Editar situação da turma")}>
                 <i className="fa-solid fa-pen" aria-hidden="true"/>
               </Button>
             </div>
-            <span className={"status-pill status-pill--"+selectedClass.status}>{classStatusLabel(selectedClass.status)}</span>
+            <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
           </section>
           <div className="class-detail-sections">
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div><strong>Alunos da turma</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} ativos · {detail?.students.length ?? 0} matrícula(s)</small></div>
-                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openAddStudents} aria-label="Adicionar aluno" title="Adicionar aluno">
+                <div><strong>{t("Alunos da turma")}</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} {t("ativos")} · {detail?.students.length ?? 0} {t("matrícula(s)")}</small></div>
+                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openAddStudents} aria-label={t("Adicionar aluno")} title={t("Adicionar aluno")}>
                   <i className="fa-solid fa-user-plus" aria-hidden="true"/>
                 </Button>
               </div>
               {detailLoading ? <ListSkeleton rows={3} /> :
                 detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
                 !detail?.students.length ? (
-                  <EmptyState icon="fa-users" title="Nenhum aluno matriculado" description="Use Adicionar aluno para escolher entre os cadastros ativos." />
+                  <EmptyState icon="fa-users" title={t("Nenhum aluno matriculado")} description={t("Use Adicionar aluno para escolher entre os cadastros ativos.")} />
                 ) : (
                   <div className="class-roster-list">
                     {detail.students.map((student) => (
@@ -569,7 +571,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                             type="button"
                             className="class-module-chip__remove"
                             aria-label={"Remover " + student.full_name + " da turma"}
-                            title="Remover aluno da turma"
+                            title={t("Remover aluno da turma")}
                             disabled={removingStudentId !== null}
                             onClick={() => void removeStudentFromSelectedClass(student)}
                           >
@@ -586,9 +588,9 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
             <section className="class-detail-section class-schedule-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div><strong>Horários de aula</strong><small>Defina os dias e horários recorrentes desta turma.</small></div>
+                <div><strong>{t("Horários de aula")}</strong><small>{t("Defina os dias e horários recorrentes desta turma.")}</small></div>
                 <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openScheduleModal}
-                  aria-label="Adicionar horário recorrente" title="Adicionar horário recorrente">
+                  aria-label={t("Adicionar horário recorrente")} title={t("Adicionar horário recorrente")}>
                   <i className="fa-solid fa-calendar-plus" aria-hidden="true"/>
                 </Button>
               </div>
@@ -599,20 +601,20 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                       <article className="class-schedule-row" key={rule.id}>
                         <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
                         <div className="class-schedule-row__copy">
-                          <strong>{classWeekdayLabel(rule.weekday)} · {rule.local_time.slice(0,5)}</strong>
-                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} até {rule.ends_on?formatClassDate(rule.ends_on):"sem data final"}</small>
-                          {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">Abrir Meet</a> : <small>Sem link do Meet</small>}
+                          <strong>{t(classWeekdayLabel(rule.weekday))} · {rule.local_time.slice(0,5)}</strong>
+                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} {t("até")} {rule.ends_on?formatClassDate(rule.ends_on):t("sem data final")}</small>
+                          {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">{t("Abrir Meet")}</a> : <small>{t("Sem link do Meet")}</small>}
                         </div>
                         <div className="class-schedule-row__actions">
                           <button type="button" className="class-schedule-row__edit"
                             aria-label={"Editar horário de "+classWeekdayLabel(rule.weekday)}
-                            title="Editar horário" disabled={cancellingRecurrenceId!==null||savingSchedule}
+                            title={t("Editar horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
                             onClick={()=>openEditScheduleModal(rule)}>
                             <i className="fa-solid fa-pen" aria-hidden="true"/>
                           </button>
                           <button type="button" className="class-schedule-row__remove"
                             aria-label={"Remover horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)}
-                            title="Remover horário" disabled={cancellingRecurrenceId!==null||savingSchedule}
+                            title={t("Remover horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
                             onClick={()=>void removeClassSchedule(rule)}>
                             {cancellingRecurrenceId===rule.id
                               ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
@@ -623,23 +625,23 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                     ))}
                   </div>
                 ) : (
-                  <EmptyState icon="fa-calendar-plus" title="Nenhum horário recorrente"
-                    description="Cadastre aqui os dias fixos e o horário semanal da turma. A agenda geral ficará para encontros avulsos."/>
+                  <EmptyState icon="fa-calendar-plus" title={t("Nenhum horário recorrente")}
+                    description={t("Cadastre aqui os dias fixos e o horário semanal da turma. A agenda geral ficará para encontros avulsos.")}/>
                 )
               }
             </section>
 
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div><strong>Módulos vinculados</strong><small>Escolha os módulos do curso que esta turma vai trabalhar.</small></div>
+                <div><strong>{t("Módulos vinculados")}</strong><small>{t("Escolha os módulos do curso que esta turma vai trabalhar.")}</small></div>
                 <Button
                   type="button"
                   variant="ghost"
                   className="class-add-student-icon"
                   onClick={openLinkModules}
                   disabled={!availableModules.length}
-                  aria-label="Vincular módulos"
-                  title="Vincular módulos"
+                  aria-label={t("Vincular módulos")}
+                  title={t("Vincular módulos")}
                 >
                   <i className="fa-solid fa-link" aria-hidden="true"/>
                 </Button>
@@ -654,7 +656,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                       <strong>{module ? String(module.position).padStart(2,"0") : "—"}</strong>
                       <span className="class-module-chip__details">
                         <span>{module ? (defaultTitle ? "Módulo" : module.title) : "Não localizado"}</span>
-                        {course ? <small>{course.name}{module?.archived_at ? " · Arquivado" : ""}</small> : module?.archived_at ? <small>Arquivado</small> : null}
+                        {course ? <small>{course.name}{module?.archived_at ? " · "+t("Arquivado") : ""}</small> : module?.archived_at ? <small>{t("Arquivado")}</small> : null}
                       </span>
                       <button
                         type="button"
@@ -662,7 +664,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                         onClick={() => void removeModuleFromClass(linked.module_id)}
                         disabled={unlinkingModuleId !== null}
                         aria-label={"Remover " + (module ? (defaultTitle ? "Módulo " + String(module.position).padStart(2,"0") : module.title) : "módulo") + " da turma"}
-                        title="Remover módulo da turma"
+                        title={t("Remover módulo da turma")}
                       >
                         {unlinkingModuleId === linked.module_id
                           ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
@@ -671,9 +673,9 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                     </span>;
                   })}
                 </div>
-              ) : <p className="class-detail-empty">Nenhum módulo vinculado a esta turma.</p>}
+              ) : <p className="class-detail-empty">{t("Nenhum módulo vinculado a esta turma.")}</p>}
               {!availableModules.length ? (
-                <p className="class-detail-empty">Todos os módulos cadastrados já estão vinculados. Você pode adicionar novos módulos na área Atividades.</p>
+                <p className="class-detail-empty">{t("Todos os módulos cadastrados já estão vinculados. Você pode adicionar novos módulos na área Atividades.")}</p>
               ) : null}
             </section>
           </div>
@@ -682,8 +684,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {linkModulesOpen && selectedClass ? (
         <Modal
-          title="Vincular módulos"
-          description={"Escolha um ou vários módulos já cadastrados para " + selectedClass.name + ". Você pode acrescentar novos módulos depois, sem criar outro curso."}
+          title={t("Vincular módulos")}
+          description={t("Escolha um ou vários módulos já cadastrados para esta turma.") + " " + t("Você pode acrescentar novos módulos depois, sem criar outro curso.")}
           eyebrow="CONTEÚDO DA TURMA"
           icon="fa-layer-group"
           className="class-modules-modal"
@@ -692,14 +694,14 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setLinkModulesOpen(false)} disabled={linkingModules}>Cancelar</Button>
-              <Button type="button" onClick={() => void linkSelectedModules()} isLoading={linkingModules} loadingLabel="Vinculando..." disabled={!selectedModuleIds.length}>
+              <Button type="button" onClick={() => void linkSelectedModules()} isLoading={linkingModules} loadingLabel={t("Vinculando...")} disabled={!selectedModuleIds.length}>
                 Vincular {selectedModuleIds.length ? selectedModuleIds.length + " módulo(s)" : "módulos"}
               </Button>
             </>
           }
         >
           <div className="class-module-picker">
-            <p className="class-module-picker__hint">Os módulos são organizados por curso. Selecione todos os que esta turma deve receber agora.</p>
+            <p className="class-module-picker__hint">{t("Os módulos são organizados por curso. Selecione todos os que esta turma deve receber agora.")}</p>
             {courses.map((course) => {
               const courseModules = availableModules
                 .filter((module) => module.course_id === course.id)
@@ -727,7 +729,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               );
             })}
             {!availableModules.length ? (
-              <EmptyState icon="fa-layer-group" title="Nenhum módulo disponível" description="Cadastre os módulos em Atividades antes de vinculá-los a uma turma."/>
+              <EmptyState icon="fa-layer-group" title={t("Nenhum módulo disponível")} description={t("Cadastre os módulos em Atividades antes de vinculá-los a uma turma.")}/>
             ) : null}
           </div>
         </Modal>
@@ -735,7 +737,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {scheduleOpen && selectedClass ? (
         <FormModal
-          title={editingRecurrence ? "Editar horário recorrente" : "Horários da turma"}
+          title={t(editingRecurrence ? "Editar horário recorrente" : "Horários da turma")}
           description={editingRecurrence
             ? "Altere o horário, a duração ou o Meet. Somente encontros futuros ainda agendados serão atualizados."
             : "Selecione um ou vários dias. O Buddy Class criará os encontros semanais até a data final informada."}
@@ -746,29 +748,29 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           onSubmit={submitClassSchedule}
           onClose={() => { if (!savingSchedule) { setScheduleOpen(false); setEditingRecurrence(null); } }}
           isSaving={savingSchedule}
-          loadingLabel={editingRecurrence ? "Atualizando horário..." : "Salvando horários..."}
-          submitLabel={editingRecurrence ? "Salvar alterações" : "Salvar horários"}
+          loadingLabel={t(editingRecurrence ? "Atualizando horário..." : "Salvando horários...")}
+          submitLabel={t(editingRecurrence ? "Salvar alterações" : "Salvar horários")}
           disabledSubmit={!scheduleTime || (!editingRecurrence && (!scheduleDays.length || !scheduleStartDate || !scheduleEndDate))}
         >
           {!editingRecurrence ? (
             <fieldset className="class-schedule-days-fieldset">
-              <legend>Dias da semana</legend>
+              <legend>{t("Dias da semana")}</legend>
               <div className="class-schedule-days">
                 {CLASS_WEEKDAYS.map((day)=>(
                   <label
                     className={"class-schedule-day"+(scheduleDays.includes(day.value)?" is-selected":"")}
                     key={day.value}
-                    title={day.label}
+                    title={t(day.label)}
                   >
-                    <input type="checkbox" aria-label={day.label} checked={scheduleDays.includes(day.value)} onChange={()=>toggleScheduleDay(day.value)}/>
-                    <span aria-hidden="true">{day.short}</span>
+                    <input type="checkbox" aria-label={t(day.label)} checked={scheduleDays.includes(day.value)} onChange={()=>toggleScheduleDay(day.value)}/>
+                    <span aria-hidden="true">{t(day.short)}</span>
                   </label>
                 ))}
               </div>
-              <small>Você pode selecionar mais de um dia para o mesmo horário.</small>
+              <small>{t("Você pode selecionar mais de um dia para o mesmo horário.")}</small>
             </fieldset>
           ) : (
-            <p className="form-hint">Dia: {classWeekdayLabel(editingRecurrence.weekday)} · Período: {formatClassDate(editingRecurrence.starts_on)} até {editingRecurrence.ends_on ? formatClassDate(editingRecurrence.ends_on) : "sem data final"}. O dia e o período existentes serão preservados.</p>
+            <p className="form-hint">{t("Dia")}: {t(classWeekdayLabel(editingRecurrence.weekday))} · {t("Período")}: {formatClassDate(editingRecurrence.starts_on)} até {editingRecurrence.ends_on ? formatClassDate(editingRecurrence.ends_on) : "sem data final"}. O dia e o período existentes serão preservados.</p>
           )}
           <div className="form-datetime-grid">
             <FormField label="Horário" htmlFor="class-schedule-time">
@@ -799,8 +801,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {addStudentsOpen && selectedClass ? (
         <Modal
-          title="Adicionar alunos"
-          description={"Selecione os alunos ativos que devem participar de " + selectedClass.name + "."}
+          title={t("Adicionar alunos")}
+          description={t("Selecione os alunos ativos que devem participar de") + " " + selectedClass.name + "."}
           eyebrow="TURMAS"
           icon="fa-user-plus"
           className="class-students-modal"
@@ -809,8 +811,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           footer={
             <>
               <Button type="button" variant="secondary" onClick={() => setAddStudentsOpen(false)} disabled={linkingStudents}>Cancelar</Button>
-              <Button type="button" onClick={() => void addStudentsToClass()} isLoading={linkingStudents} loadingLabel="Vinculando..." disabled={!selectedStudentIds.length}>
-                Vincular {selectedStudentIds.length ? "(" + selectedStudentIds.length + ")" : "alunos"}
+              <Button type="button" onClick={() => void addStudentsToClass()} isLoading={linkingStudents} loadingLabel={t("Vinculando...")} disabled={!selectedStudentIds.length}>
+                {t("Vincular")} {selectedStudentIds.length ? "(" + selectedStudentIds.length + ")" : t("alunos")}
               </Button>
             </>
           }
@@ -818,7 +820,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           <div className="class-student-picker">
             <label className="directory-search">
               <i className="fa-solid fa-magnifying-glass" aria-hidden="true"/>
-              <input type="search" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar aluno ativo"/>
+              <input type="search" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder={t("Buscar aluno pelo nome")} aria-label={t("Buscar aluno ativo")}/>
             </label>
             {detailLoading ? <ListSkeleton rows={3}/> :
               detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
@@ -841,7 +843,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                   ))}
                 </div>
               ) : (
-                <EmptyState icon="fa-users" title="Nenhum aluno disponível" description="Todos os alunos ativos já estão vinculados a esta turma ou ainda não há cadastros ativos."/>
+                <EmptyState icon="fa-users" title={t("Nenhum aluno disponível")} description={t("Todos os alunos ativos já estão vinculados a esta turma ou ainda não há cadastros ativos.")}/>
               )
             }
           </div>
@@ -850,7 +852,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {createOpen ? (
         <FormModal
-          title={editingClass ? "Editar turma" : "Nova turma"}
+          title={t(editingClass ? "Editar turma" : "Nova turma")}
           description={editingClass ? "Atualize o nome, a descrição, o link e a situação da turma." : "Organize os alunos e encontros em um mesmo grupo."}
           eyebrow="TURMAS"
           icon="fa-chalkboard-user"
@@ -859,32 +861,32 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           onSubmit={createClass}
           onClose={() => { if (!saving) setCreateOpen(false); }}
           isSaving={saving}
-          loadingLabel="Salvando..."
-          submitLabel={editingClass ? "Salvar alterações" : "Criar turma"}
+          loadingLabel={t("Salvando...")}
+          submitLabel={t(editingClass ? "Salvar alterações" : "Criar turma")}
         >
           <FormField label="Nome da turma" htmlFor="class-name">
-            <input id="class-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês iniciante — noite"/>
+            <input id="class-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder={t("Ex.: Inglês iniciante — noite")}/>
           </FormField>
           <FormField label="Descrição" htmlFor="class-description" optional>
-            <textarea id="class-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Objetivo ou observações"/>
+            <textarea id="class-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder={t("Objetivo ou observações")}/>
           </FormField>
           <FormField label="Link do Google Meet" htmlFor="class-meet" optional>
             <input id="class-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
           </FormField>
           <div className="class-auxiliary-content-fields">
-            <span className="section-heading__eyebrow">CONTEÚDO AUXILIAR DA AULA</span>
-            <p>Disponibilize um material de apoio, apresentação ou documento para os alunos desta turma.</p>
+            <span className="section-heading__eyebrow">{t("CONTEÚDO AUXILIAR DA AULA")}</span>
+            <p>{t("Disponibilize um material de apoio, apresentação ou documento para os alunos desta turma.")}</p>
             <FormField label="Nome do conteúdo" htmlFor="class-auxiliary-title" optional>
               <input id="class-auxiliary-title" value={auxiliaryContentTitle} onChange={(event) => setAuxiliaryContentTitle(event.target.value)} maxLength={120} placeholder="Ex.: Material da aula — Food & Drinks"/>
             </FormField>
             <FormField label="Link do conteúdo" htmlFor="class-auxiliary-url" optional>
               <input id="class-auxiliary-url" type="url" value={auxiliaryContentUrl} onChange={(event) => setAuxiliaryContentUrl(event.target.value)} placeholder="https://..."/>
             </FormField>
-            <small>O link precisa começar com https:// e ficará visível para os alunos matriculados nesta turma.</small>
+            <small>{t("O link precisa começar com https:// e ficará visível para os alunos matriculados nesta turma.")}</small>
           </div>
           <FormField label="Situação" htmlFor="class-status">
             <select id="class-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="planned">Planejada</option><option value="active">Ativa</option><option value="paused">Pausada</option><option value="ended">Encerrada</option>
+              <option value="planned">{t("Planejada")}</option><option value="active">{t("Ativa")}</option><option value="paused">{t("Pausada")}</option><option value="ended">{t("Encerrada")}</option>
             </select>
           </FormField>
         </FormModal>
