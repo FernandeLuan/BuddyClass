@@ -31,6 +31,8 @@ async function createIcon(size, filename, mascotScale) {
     },
   })
     .composite([{ input: mascot, gravity: "centre" }])
+    .flatten({ background })
+    .removeAlpha()
     .png({ palette: false, compressionLevel: 9, adaptiveFiltering: true })
     .toFile(outputPath);
 
