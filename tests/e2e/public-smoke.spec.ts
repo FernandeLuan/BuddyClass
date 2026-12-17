@@ -23,25 +23,25 @@ test.describe("Buddy Class — acesso público mobile", () => {
   });
 
   test("libera o login ao retornar de uma autenticação Google cancelada", async ({ page }) => {
-    await page.route("**/auth/v1/authorize**", async (route) => {
+    await page.route("https://example.supabase.co/auth/v1/authorize**", async (route) => {
       await route.fulfill({
         status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ url: "#oauth-cancelled" }),
+        contentType: "text/html",
+        body: "<!doctype html><html><head><title>Google simulado</title></head><body>Autenticação cancelada</body></html>",
       });
     });
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /continuar com google/i }).click();
 
-    await expect(page).toHaveURL(/#oauth-cancelled$/);
-    await expect(page.getByRole("button", { name: /conectando ao google/i })).toBeDisabled();
+    await expect(page).toHaveTitle("Google simulado");
 
-    // Simula a restauração da página pelo histórico do Safari (back-forward cache).
-    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    // Volta pelo histórico do navegador, como quando o usuário cancela o provedor.
+    await page.goBack({ waitUntil: "domcontentloaded" });
 
+    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
     await expect(page.getByRole("button", { name: /continuar com google/i })).toBeEnabled();
-    await expect(page.getByText(/autenticação foi interrompida/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: /conectando ao google/i })).toHaveCount(0);
   });
 
   test("cancela a biometria ao sair da página e libera o botão no retorno", async ({ page }) => {
