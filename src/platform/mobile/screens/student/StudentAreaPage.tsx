@@ -496,11 +496,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           {isLoading ? <ListSkeleton rows={3}/> : error ? (
             <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),error,t)}</p>
           ) : !data?.classes.length ? (
+            <>
             <div className="student-empty-panel">
               <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.")}/>
             </div>
             {renderPostClassMaterial()}
+            </>
           ) : (
+            <>
             <div className="student-class-area__list">
               {data.classes.map(classRow=>{
                 const showAllUpcoming=expandedUpcomingClassIds.includes(classRow.class_id);
@@ -585,6 +588,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               })}
             </div>
             {renderPostClassMaterial()}
+            </>
           )}
         </section>
       ) : section==="Atividades" ? (
