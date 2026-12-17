@@ -27,12 +27,6 @@ const english: Record<string, string> = {
   "ORGANIZAÇÃO DO CONTEÚDO": "CONTENT ORGANIZATION",
   "ACOMPANHAMENTO": "PROGRESS",
   "PUBLICAÇÃO PARA AS TURMAS": "PUBLISH TO CLASSES",
-  "Aparência": "Appearance",
-  "Tema do aplicativo neste dispositivo.": "App theme on this device.",
-  "Escolha entre acompanhar o iPhone, manter o modo claro ou forçar o modo escuro.": "Follow your device settings, use light mode, or force dark mode.",
-  "Sistema": "System",
-  "Claro": "Light",
-  "Escuro": "Dark",
   "Segurança e acesso": "Security and access",
   "Passkeys, biometria e aparelhos autorizados.": "Passkeys, biometrics, and trusted devices.",
   "Agenda externa": "External calendar",
@@ -164,7 +158,6 @@ const english: Record<string, string> = {
   "Validando seu perfil...": "Verifying your profile."
 };
 Object.assign(english, {
-  "Tema do aplicativo": "App theme",
   "SUA CONTA": "YOUR ACCOUNT",
   "Configurações da conta": "Account settings",
   "ERRO AO ABRIR A ÁREA": "ERROR OPENING THIS AREA",

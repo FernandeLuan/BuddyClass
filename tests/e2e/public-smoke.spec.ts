@@ -22,28 +22,18 @@ test.describe("Buddy Class — acesso público mobile", () => {
     expect(pageErrors, "A página não deve lançar exceções JavaScript").toEqual([]);
   });
 
-  test("aplica o tema claro salvo antes da primeira tela mesmo com o sistema em escuro", async ({ page }) => {
+  test("mantém a interface clara mesmo quando o iPhone está em modo escuro", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("buddyclass-theme-mode", "light");
-    });
-
     await page.goto("/", { waitUntil: "domcontentloaded" });
+
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
     await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
-  });
 
-  test("aplica o tema do sistema antes da primeira tela quando não há preferência salva", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    const darkPalette = await page.locator("html").evaluate((element) =>
+    const pageColor = await page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--page").trim(),
     );
-    expect(darkPalette).toBe("#102432");
-    expect(darkPalette).not.toBe("#000000");
+    expect(pageColor).toBe("#f3f6fa");
   });
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
@@ -68,10 +58,8 @@ test.describe("Buddy Class — acesso público mobile", () => {
       },
     };
 
-    await page.emulateMedia({ colorScheme: "dark" });
     await page.addInitScript(({ storedSession, storageKey }) => {
       window.localStorage.setItem(storageKey, JSON.stringify(storedSession));
-      window.localStorage.setItem("buddyclass-theme-mode", "light");
     }, { storedSession: session, storageKey: supabaseStorageKey });
 
     const corsHeaders = {
@@ -114,10 +102,8 @@ test.describe("Buddy Class — acesso público mobile", () => {
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".mobile-shell--admin")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await expect(page.locator(".more-page")).toBeVisible();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
     const signOutButton = page.locator(".more-page__signout .app-settings-signout");
     await expect(signOutButton).toBeVisible();
