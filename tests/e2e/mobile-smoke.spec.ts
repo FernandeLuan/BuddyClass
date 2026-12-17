@@ -146,6 +146,13 @@ test.describe("Homologação mobile do Buddy Class", () => {
 
     await expect(page.locator(".mobile-shell__header .app-settings-trigger")).toHaveCount(0);
     await page.getByRole("button", { name: "Mais", exact: true }).click();
+    const adminSignOut = page.locator(".more-page__footer .app-settings-signout");
+    await expect(adminSignOut).toBeVisible();
+    const signOutBox = await adminSignOut.boundingBox();
+    const bottomNavigationBox = await page.locator(".mobile-bottom-nav").boundingBox();
+    expect(signOutBox).not.toBeNull();
+    expect(bottomNavigationBox).not.toBeNull();
+    expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(bottomNavigationBox!.y + 1);
     const adminAppearance = page.locator(".app-settings-inline .app-settings-card").filter({ hasText: "Aparência" });
     await expect(adminAppearance).toBeVisible();
     await expect(adminAppearance).not.toHaveAttribute("open", "");
@@ -185,6 +192,11 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.locator(".more-page__item").filter({ hasText: "Cursos e módulos" }).locator(":scope > summary").click();
     await expect(page.locator("small").filter({ hasText: qaCourseName })).toBeVisible();
 
+    const registeredActivities = page.locator(".more-page__item").filter({ hasText: "Atividades cadastradas" });
+    await registeredActivities.locator(":scope > summary").click();
+    await expect(registeredActivities.locator(".more-page__expanded .activity-subpage")).toBeVisible();
+    await expect(registeredActivities).toHaveAttribute("open", "");
+
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
 
@@ -203,6 +215,8 @@ test.describe("Homologação mobile do Buddy Class", () => {
     const studentSettings = page.locator(".app-settings-modal");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
+    await expect(studentSettings.locator(".modal__footer .app-settings-signout")).toBeVisible();
+    await expect(studentSettings.locator(".modal__body .app-settings-signout")).toHaveCount(0);
     await expect(settingsCards).toHaveCount(6);
     await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
     const studentAppearance = settingsCards.filter({ hasText: "Aparência" });
