@@ -4,6 +4,7 @@ import App from "./App";
 import { AppErrorBoundary } from "./components/feedback/AppErrorBoundary";
 import { initializeErrorMonitoring } from "./lib/errorMonitoring";
 import { FeedbackProvider } from "./components/feedback/FeedbackProvider";
+import { LanguageProvider } from "./i18n/LanguageProvider";
 import "./styles/index.css";
 import "./platform/mobile/styles/index.css";
 
@@ -21,7 +22,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <FeedbackProvider>
-        <App />
+        <LanguageProvider>
+          <App />
+        </LanguageProvider>
       </FeedbackProvider>
     </AppErrorBoundary>
   </React.StrictMode>,
