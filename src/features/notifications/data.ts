@@ -34,6 +34,7 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
 export function subscribeToNotifications(
   userId: string,
   onInsert: (notification: NotificationRow) => void,
+  onUpdate: (notification: NotificationRow) => void,
   onStatus?: (status: string) => void,
 ): () => void {
   if (!supabase || !userId) return () => undefined;
@@ -45,6 +46,13 @@ export function subscribeToNotifications(
     }, (payload) => {
       const inserted = payload.new as NotificationRow;
       if (inserted?.id) onInsert(inserted);
+    })
+    .on("postgres_changes", {
+      event: "UPDATE", schema: "public", table: "notifications",
+      filter: "recipient_id=eq." + userId,
+    }, (payload) => {
+      const updated = payload.new as NotificationRow;
+      if (updated?.id) onUpdate(updated);
     })
     .subscribe((status) => onStatus?.(String(status)));
   return () => { void client.removeChannel(channel); };
