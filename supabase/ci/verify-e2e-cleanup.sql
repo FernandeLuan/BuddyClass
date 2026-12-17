@@ -4,7 +4,7 @@ begin
     select 1
     from public.notifications n
     join public.profiles p on p.id=n.recipient_id
-    where p.email in ('qa-admin@buddyclass.invalid','qa-student@buddyclass.invalid')
+    where p.email in ('e2e-admin@buddyclass.invalid','e2e-student@buddyclass.invalid')
   )
     or exists (select 1 from public.classes where id = 'e1000000-0000-4000-8000-000000000001')
     or exists (select 1 from public.courses where id = 'e1000000-0000-4000-8000-000000000003')
