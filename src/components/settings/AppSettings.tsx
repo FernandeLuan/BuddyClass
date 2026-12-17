@@ -45,14 +45,16 @@ export function AppSettings({ userId, onSignOut, placement = "header" }: AppSett
   const { confirm } = useFeedback();
 
   useEffect(() => {
-    const initial = readThemeMode();
+    setTheme(readThemeMode());
+  }, []);
+
+  useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    setTheme(initial);
-    applyTheme(initial, media.matches);
-    const onChange = () => { if (initial === "system") applyTheme("system", media.matches); };
+    const onChange = () => applyTheme(theme, media.matches);
+    onChange();
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
-  }, []);
+  }, [theme]);
 
   function selectTheme(next: ThemeMode) {
     setTheme(next);
