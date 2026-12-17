@@ -121,7 +121,7 @@ export function AppSettings({
 
   const settingsCards = (
     <>
-      <SettingsCard icon="fa-language" title={t("Idioma e tradução")} description={t("Idioma da interface do aplicativo.")}>
+      <SettingsCard icon="fa-language" title={t("Idioma e tradução")} description={t("Idioma da interface do aplicativo.")} className="app-settings-card--language">
         <p>{t("Escolha o idioma dos menus, configurações e telas do Buddy Class.")}</p>
         <div className="app-settings-theme-options app-settings-language-options" role="group" aria-label={t("Idioma")}>
           <button type="button" aria-pressed={language === "pt-BR"} onClick={() => setLanguage("pt-BR")}>Português (Brasil)</button>
