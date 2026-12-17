@@ -126,6 +126,80 @@ revoke all on function public.admin_update_student_profile(uuid, text, text, tex
 grant execute on function public.admin_update_student_profile(uuid, text, text, text)
   to authenticated;
 
+-- Remove the obsolete class-wide material URL from the student RPC
+-- response. Old columns stay stored for archival purposes, but are no longer
+-- exposed to the student client.
+drop function if exists public.get_student_class_overview();
+
+create function public.get_student_class_overview()
+returns table (
+  class_id uuid,
+  class_name text,
+  class_description text,
+  meet_url text,
+  classmates jsonb,
+  upcoming_sessions jsonb
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $function$
+  select
+    c.id,
+    c.name,
+    c.description,
+    c.meet_url,
+    coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'full_name', p.full_name,
+          'is_self', p.id = (select auth.uid())
+        )
+        order by p.full_name
+      )
+      from public.enrollments roster
+      join public.profiles p on p.id = roster.student_id
+      where roster.class_id = c.id
+        and roster.status = 'active'
+    ), '[]'::jsonb),
+    coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', sessions.id,
+          'starts_at', sessions.starts_at,
+          'duration_minutes', sessions.duration_minutes,
+          'meet_url', sessions.meet_url
+        )
+        order by sessions.starts_at
+      )
+      from (
+        select
+          cs.id,
+          cs.starts_at,
+          cs.duration_minutes,
+          coalesce(cs.meet_url, c.meet_url) as meet_url
+        from public.class_sessions cs
+        where cs.class_id = c.id
+          and cs.status = 'scheduled'
+          and cs.starts_at >= now()
+        order by cs.starts_at
+        limit 12
+      ) sessions
+    ), '[]'::jsonb)
+  from public.classes c
+  join public.enrollments own_enrollment
+    on own_enrollment.class_id = c.id
+   and own_enrollment.student_id = (select auth.uid())
+   and own_enrollment.status = 'active'
+  where (select auth.uid()) is not null
+    and (select public.is_active_student())
+  order by c.name;
+$function$;
+
+revoke all on function public.get_student_class_overview() from public, anon;
+grant execute on function public.get_student_class_overview() to authenticated;
+
 -- Correct only the four explicitly reviewed prompts in Unit 1.
 do $unit_one$
 declare
