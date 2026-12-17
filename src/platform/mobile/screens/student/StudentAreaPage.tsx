@@ -130,6 +130,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
       maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
   }
 
+  // The language provider keeps document.documentElement.lang in sync with the selected UI locale.
   const activityContent = (
 <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
   <p>{activity.instructions}</p>
