@@ -161,7 +161,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   })}
 </section>:null}
 
-{attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.</p>:null}
+{attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">{t("Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.")}</p>:null}
 {canSubmit?<form className="student-activity-form" onSubmit={submit}>
   <div className="student-attempt-label">
     Tentativa {currentAttempt} de 3
@@ -187,7 +187,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   {error?<p className="inline-error" role="alert">{error}</p>:null}
   <Button type="submit" isLoading={sending} loadingLabel={t("Enviando...")} disabled={!itemsToAnswer.length}>{t("Enviar revisão")}</Button>
 </form>:null}
-{attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
+{attempts.length>0?<details className="student-attempt-history"><summary>{t("Histórico de tentativas")} ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>{t("Tentativa")} {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pt-BR")}</small></div>)}</details>:null}
 </article>
   );
 
@@ -652,7 +652,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               icon="fa-book-open"
               className="student-unit-modal"
               onClose={returnToModule}
-              footer={<Button type="button" variant="secondary" onClick={returnToModule}><i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar ao módulo</Button>}
+              footer={<Button type="button" variant="secondary" onClick={returnToModule}><i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar ao módulo")}</Button>}
             >
               <StudentActivity
                 activity={selectedUnitActivity}
