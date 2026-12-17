@@ -4365,7 +4365,7 @@ a.directory-student-row__email:hover {
   .more-page__expanded { padding-inline:8px; }
 }
 
-/* Student settings use a fixed dialog footer; only the settings sections scroll. */
+/* Settings content, including sign-out, remains in one scrollable list. */
 .app-settings-modal.feedback-dialog {
   display:flex;
   flex-direction:column;
@@ -4378,14 +4378,15 @@ a.directory-student-row__email:hover {
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
-.app-settings-modal .modal__footer {
-  flex:0 0 auto;
-  padding:11px 16px calc(14px + env(safe-area-inset-bottom));
+.app-settings-modal__signout {
+  position:static;
+  margin-top:4px;
+  padding-top:13px;
   border-top:1px solid var(--line);
-  background:var(--surface);
 }
-.app-settings-modal .modal__footer .app-settings-signout {
-  min-height:68px;
+.app-settings-modal__signout .app-settings-signout {
+  position:static;
+  min-height:64px;
   margin:0;
 }
 
