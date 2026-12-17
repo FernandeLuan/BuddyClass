@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { isSupabaseConfigured, supabase } from "../../../../lib/supabase";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
@@ -35,7 +35,11 @@ function getPasskeyLoginError(code: string, name = "") {
   if (code === "webauthn_verification_failed") {
     return "O Supabase não validou a passkey. Confira o RP ID e a origem configurados em Authentication → Passkeys.";
   }
-  if (name === "NotAllowedError" || code === "ERROR_CEREMONY_ABORTED") {
+  if (
+    name === "NotAllowedError" ||
+    name === "AbortError" ||
+    code === "ERROR_CEREMONY_ABORTED"
+  ) {
     return "A solicitação de biometria foi cancelada ou expirou. Tente novamente.";
   }
   return "Não foi possível validar a passkey. Tente novamente ou entre com Google/e-mail.";
@@ -55,6 +59,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const passkeyAbortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const hash = window.location.hash.startsWith("#")
@@ -90,12 +95,11 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
         return;
       }
 
-      if (!oauthBusy && !passkeyBusy) return;
+      if (!oauthBusy) return;
 
       // Safari can restore this screen from its back-forward cache with React state intact.
-      // Returning from a cancelled provider or system passkey prompt must unlock both actions.
+      // OAuth has no pending browser ceremony once the user returns without a callback.
       setOauthBusy(false);
-      setPasskeyBusy(false);
       setError((currentError) =>
         currentError || "A autenticação foi interrompida antes da conclusão. Você pode tentar novamente.",
       );
@@ -110,7 +114,18 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       window.removeEventListener("focus", clearInterruptedAuthentication);
       document.removeEventListener("visibilitychange", clearInterruptedAuthentication);
     };
-  }, [oauthBusy, passkeyBusy]);
+  }, [oauthBusy]);
+
+  useEffect(() => {
+    const abortPasskeyWhenLeavingPage = () => {
+      // Do not clear passkeyBusy merely on focus: iOS may still be completing Face ID.
+      // A real page navigation means the current WebAuthn ceremony should be cancelled.
+      passkeyAbortControllerRef.current?.abort();
+    };
+
+    window.addEventListener("pagehide", abortPasskeyWhenLeavingPage);
+    return () => window.removeEventListener("pagehide", abortPasskeyWhenLeavingPage);
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -202,11 +217,15 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
   async function signInWithPasskey() {
     if (!supabase || busy || oauthBusy || passkeyBusy) return;
+    const abortController = new AbortController();
+    passkeyAbortControllerRef.current = abortController;
     setPasskeyBusy(true);
     setError("");
     setNotice("");
     try {
-      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey();
+      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey({
+        options: { signal: abortController.signal },
+      });
       if (passkeyError) {
         setError(getPasskeyLoginError(String(passkeyError.code ?? ""), passkeyError.name));
         return;
@@ -217,6 +236,9 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       const issue = cause as { code?: string; name?: string };
       setError(getPasskeyLoginError(String(issue.code ?? ""), String(issue.name ?? "")));
     } finally {
+      if (passkeyAbortControllerRef.current === abortController) {
+        passkeyAbortControllerRef.current = null;
+      }
       setPasskeyBusy(false);
     }
   }
