@@ -36,7 +36,7 @@ function localToday() {
 
 function chargeState(charge: StudentCharge, today: string) {
   if (charge.status !== "pending") return charge.status;
-  if (charge.due_date > today) return "future";
+  if (charge.due_date.slice(0, 7) > today.slice(0, 7)) return "future";
   return "pending";
 }
 
@@ -57,7 +57,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
 
   const today = localToday();
   const charges = data?.charges ?? [];
-  const [chargeFilter,setChargeFilter] = useState<StudentChargeFilter>("all");
+  const [chargeFilter,setChargeFilter] = useState<StudentChargeFilter>("pending");
   const [futureRowsLimit, setFutureRowsLimit] = useState(6);
 
   useEffect(() => {
@@ -212,7 +212,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             {hasPaymentSettings ? (
               <div className="student-payment-details__content">
                 {paymentSettings?.pix_key ? (
-                  <div className="student-payment-method">
+                  <div className="student-payment-method student-payment-method--pix">
                     <div className="student-payment-method__heading">
                       <strong><i className="fa-brands fa-pix" aria-hidden="true"/> Pix</strong>
                       {paymentSettings.pix_key_type ? <span>{({cpf:"CPF",cnpj:"CNPJ",email:"E-mail",phone:"Telefone",random:"Aleatória"} as Record<string,string>)[paymentSettings.pix_key_type] ?? "Chave Pix"}</span> : null}
