@@ -6,7 +6,12 @@ import { PasskeyManager } from "../auth/PasskeyManager";
 import { SystemPage } from "../../platform/mobile/screens/admin/SystemPage";
 import { CalendarSubscriptionSettings } from "../calendar/CalendarSubscriptionSettings";
 
-type AppSettingsProps = { userId: string; onSignOut: () => void; placement?: "header" | "inline" };
+type AppSettingsProps = {
+  userId: string;
+  onSignOut: () => void;
+  placement?: "header" | "inline";
+  showInlineHeading?: boolean;
+};
 type ThemeMode = "system" | "light" | "dark";
 
 function readThemeMode(): ThemeMode {
@@ -37,7 +42,12 @@ function SettingsCard({ icon, title, description, children, danger = false, clas
   );
 }
 
-export function AppSettings({ userId, onSignOut, placement = "header" }: AppSettingsProps) {
+export function AppSettings({
+  userId,
+  onSignOut,
+  placement = "header",
+  showInlineHeading = true,
+}: AppSettingsProps) {
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(() => readThemeMode());
   const [pushBusy, setPushBusy] = useState(false);
@@ -107,17 +117,37 @@ export function AppSettings({ userId, onSignOut, placement = "header" }: AppSett
         {pushStatus ? <small className="app-settings-push-status" role="status">{pushStatus}</small> : null}
       </SettingsCard>
       <SettingsCard icon="fa-circle-info" title="Sistema e versão" description="Versão instalada e atualização do Buddy Class." className="app-settings-card--system"><SystemPage /></SettingsCard>
-      <SettingsCard icon="fa-arrow-right-from-bracket" title="Sair da conta" description="Encerrar sua sessão neste dispositivo." danger>
-        <button type="button" className="app-settings-signout" onClick={() => void requestSignOut()}><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"/>Sair da conta</button>
-      </SettingsCard>
     </div>
   );
 
+  const signOutButton = (
+    <button
+      type="button"
+      className="app-settings-signout app-settings-signout--footer"
+      onClick={() => void requestSignOut()}
+    >
+      <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
+      Sair da conta
+    </button>
+  );
+
   if (placement === "inline") {
-    return <section className="app-settings-inline" aria-label="Configurações">
-      <header className="app-settings-inline__heading"><span className="section-heading__eyebrow">PREFERÊNCIAS DA CONTA</span><h2>Configurações</h2><p>Abra somente a seção que deseja alterar.</p></header>
-      {settingsCards}
-    </section>;
+    return (
+      <section
+        className={"app-settings-inline" + (showInlineHeading ? "" : " app-settings-inline--unified")}
+        aria-label="Configurações da conta"
+      >
+        {showInlineHeading ? (
+          <header className="app-settings-inline__heading">
+            <span className="section-heading__eyebrow">PREFERÊNCIAS DA CONTA</span>
+            <h2>Configurações</h2>
+            <p>Abra somente a seção que deseja alterar.</p>
+          </header>
+        ) : null}
+        {settingsCards}
+        {signOutButton}
+      </section>
+    );
   }
 
   return <>
@@ -126,6 +156,7 @@ export function AppSettings({ userId, onSignOut, placement = "header" }: AppSett
     </button>
     {open ? <Modal title="Configurações" description="Abra somente a seção que deseja consultar ou alterar." eyebrow="SUA CONTA" icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)}>
       {settingsCards}
+      {signOutButton}
     </Modal> : null}
   </>;
 }
