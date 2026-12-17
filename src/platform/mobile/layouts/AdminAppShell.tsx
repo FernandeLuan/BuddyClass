@@ -11,7 +11,6 @@ type AdminAppShellProps = {
   userId: string;
   activePage: AdminPage;
   onNavigate: (page: AdminPage) => void;
-  onSignOut: () => void;
   onNotificationSelect: (notification: NotificationRow) => void;
   children: ReactNode;
 };
@@ -20,7 +19,6 @@ export function AdminAppShell({
   userId,
   activePage,
   onNavigate,
-  onSignOut,
   onNotificationSelect,
   children,
 }: AdminAppShellProps) {
