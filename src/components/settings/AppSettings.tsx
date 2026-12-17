@@ -132,7 +132,12 @@ export function AppSettings({
   );
 
   if (placement === "inline" && !showInlineHeading) {
-    return <>{settingsCards}{signOutButton}</>;
+    return (
+      <section className="more-page__settings" aria-label="Preferências da conta">
+        {settingsCards}
+        {signOutButton}
+      </section>
+    );
   }
 
   if (placement === "inline") {
