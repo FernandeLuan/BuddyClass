@@ -181,12 +181,16 @@ begin
   join public.modules m on m.id = a.module_id
   join public.courses c on c.id = m.course_id
   where a.title = 'Unit 1 — Practice: Food & Drinks'
-    and a.active = true
     and m.position = 1
-    and c.language_code = 'en';
+    and c.name = 'Ingles';
+
+  if v_activity_count = 0 then
+    raise notice 'Skipping Unit 1 wording update: English course content is not seeded in this environment.';
+    return;
+  end if;
 
   if v_activity_count <> 1 then
-    raise exception 'Expected exactly one active Unit 1 Food & Drinks activity; found %.', v_activity_count;
+    raise exception 'Expected exactly one Unit 1 Food & Drinks activity; found %.', v_activity_count;
   end if;
 
   update public.activity_items ai
