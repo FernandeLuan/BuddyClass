@@ -5,6 +5,7 @@ import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { getStudentFinanceData, getUnmaterializedBillingForecasts, type StudentCharge, type PaymentRecord, type StudentFinanceData } from "../../../../features/finance/data";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 
 type StudentChargeFilter = "all" | "pending" | "future" | "paid";
 type StudentFinanceListRow =
@@ -48,7 +49,8 @@ function statusLabel(status: string) {
   return "Cancelado";
 }
 
-export function StudentFinancePage({ userId }: { userId: string }) {
+export function StudentFinancePage({
+  const { t } = useLanguage(); userId }: { userId: string }) {
   const { data, isLoading, error } = useCachedQuery<StudentFinanceData>(
     "student:finance:" + userId,
     () => getStudentFinanceData(userId),
@@ -164,8 +166,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
         <div className="feature-panel finance-empty">
           <EmptyState
             icon="fa-wallet"
-            title="Nenhuma informação financeira"
-            description="Ainda não há plano, cobrança ou dados para pagamento disponíveis. O professor poderá cadastrar essas informações para consulta nesta área."
+            title={t("Nenhuma informação financeira")}
+            description={t("Ainda não há plano, cobrança ou dados para pagamento disponíveis. O professor poderá cadastrar essas informações para consulta nesta área.")}
           />
         </div>
       ) : null}
@@ -174,25 +176,25 @@ export function StudentFinancePage({ userId }: { userId: string }) {
         <>
 
 
-          <div className="overview-stat-grid overview-stat-grid--3 finance-overview finance-overview--three" aria-label="Resumo financeiro">
+          <div className="overview-stat-grid overview-stat-grid--3 finance-overview finance-overview--three" aria-label={t("Resumo financeiro")}>
             <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.open, "BRL")}</strong>
-                <small>Em aberto</small>
+                <small>{t("Em aberto")}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
             </button>
             <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive" + (chargeFilter==="future" ? " is-selected" : "")} aria-pressed={chargeFilter==="future"} onClick={()=>toggleChargeFilter("future")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.future, "BRL")}</strong>
-                <small>Futuros</small>
+                <small>{t("Futuros")}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.future > 0 ? "100" : "0") + "%" }}/></span>
             </button>
             <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
-                <small>Já pago</small>
+                <small>{t("Já pago")}</small>
               </span>
               <span className="overview-stat__track"><i style={{ width: (totals.paid > 0 ? "100" : "0") + "%" }}/></span>
             </button>
@@ -200,8 +202,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
           <details className="feature-panel student-payment-details student-payment-details--compact">
             <summary className="student-payment-details__summary">
               <span className="student-payment-details__summary-copy">
-                <strong>Dados para pagamento</strong>
-                <small>Informações disponibilizadas pelo professor.</small>
+                <strong>{t("Dados para pagamento")}</strong>
+                <small>{t("Informações disponibilizadas pelo professor.")}</small>
               </span>
               <span className="student-payment-details__summary-actions">
                 <span className="student-payment-details__icon"><i className="fa-solid fa-building-columns" aria-hidden="true"/></span>
@@ -223,8 +225,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                         type="button"
                         className="student-payment-copy-icon"
                         onClick={() => void copyPixKey()}
-                        aria-label={pixCopied ? "Chave Pix copiada" : "Copiar chave Pix"}
-                        title={pixCopied ? "Chave Pix copiada" : "Copiar chave Pix"}
+                        aria-label={t(pixCopied ? "Chave Pix copiada" : "Copiar chave Pix")}
+                        title={t(pixCopied ? "Chave Pix copiada" : "Copiar chave Pix")}
                       >
                         <i className={"fa-solid " + (pixCopied ? "fa-check" : "fa-copy")} aria-hidden="true"/>
                       </button>
@@ -233,27 +235,27 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                 ) : null}
                 {paymentSettings?.bank_name || paymentSettings?.bank_branch || paymentSettings?.bank_account ? (
                   <div className="student-payment-method">
-                    <strong><i className="fa-solid fa-building-columns" aria-hidden="true"/> Transferência bancária</strong>
-                    {paymentSettings.bank_name ? <div className="student-payment-details__line"><span>Banco</span><strong>{bankName}{paymentSettings.bank_code ? " · " + paymentSettings.bank_code : ""}</strong></div> : null}
-                    {paymentSettings.bank_branch ? <div className="student-payment-details__line"><span>Agência</span><strong>{paymentSettings.bank_branch}</strong></div> : null}
-                    {paymentSettings.bank_account ? <div className="student-payment-details__line"><span>Conta</span><strong>{paymentSettings.bank_account}{paymentSettings.bank_account_digit ? "-" + paymentSettings.bank_account_digit : ""}{paymentSettings.bank_account_type ? " · " + ({checking:"Corrente",savings:"Poupança",payment:"Pagamento"} as Record<string,string>)[paymentSettings.bank_account_type] : ""}</strong></div> : null}
+                    <strong><i className="fa-solid fa-building-columns" aria-hidden="true"/> {t("Transferência bancária")}</strong>
+                    {paymentSettings.bank_name ? <div className="student-payment-details__line"><span>{t("Banco")}</span><strong>{bankName}{paymentSettings.bank_code ? " · " + paymentSettings.bank_code : ""}</strong></div> : null}
+                    {paymentSettings.bank_branch ? <div className="student-payment-details__line"><span>{t("Agência")}</span><strong>{paymentSettings.bank_branch}</strong></div> : null}
+                    {paymentSettings.bank_account ? <div className="student-payment-details__line"><span>{t("Conta")}</span><strong>{paymentSettings.bank_account}{paymentSettings.bank_account_digit ? "-" + paymentSettings.bank_account_digit : ""}{paymentSettings.bank_account_type ? " · " + ({checking:"Corrente",savings:"Poupança",payment:"Pagamento"} as Record<string,string>)[paymentSettings.bank_account_type] : ""}</strong></div> : null}
                   </div>
                 ) : null}
                 {paymentSettings?.recipient_name ? (
-                  <div className="student-payment-details__line"><span>Titular</span><strong>{paymentSettings.recipient_name}</strong></div>
+                  <div className="student-payment-details__line"><span>{t("Titular")}</span><strong>{paymentSettings.recipient_name}</strong></div>
                 ) : null}
                 {paymentSettings?.recipient_document ? (
-                  <div className="student-payment-details__line"><span>CPF/CNPJ</span><strong>{paymentSettings.recipient_document}</strong></div>
+                  <div className="student-payment-details__line"><span>{t("CPF/CNPJ")}</span><strong>{paymentSettings.recipient_document}</strong></div>
                 ) : null}
                 {paymentSettings?.payment_instructions ? (
                   <div className="student-finance-instructions">
-                    <strong>Orientações</strong>
+                    <strong>{t("Orientações")}</strong>
                     <p>{paymentSettings.payment_instructions}</p>
                   </div>
                 ) : null}
               </div>
             ) : (
-              <p className="form-hint">O professor ainda não cadastrou os dados para pagamento. Quando disponibilizar, eles aparecerão automaticamente aqui.</p>
+              <p className="form-hint">{t("O professor ainda não cadastrou os dados para pagamento. Quando disponibilizar, eles aparecerão automaticamente aqui.")}</p>
             )}
             </div>
           </details>
@@ -262,10 +264,10 @@ export function StudentFinancePage({ userId }: { userId: string }) {
             <section className="feature-panel student-finance-plan">
               <div className="finance-section__heading">
                 <div>
-                  <h2>Plano atual</h2>
-                  <p className="form-hint">Valor e vencimento cadastrados pelo professor.</p>
+                  <h2>{t("Plano atual")}</h2>
+                  <p className="form-hint">{t("Valor e vencimento cadastrados pelo professor.")}</p>
                 </div>
-                <span className="status-pill status-pill--active">Ativo</span>
+                <span className="status-pill status-pill--active">{t("Ativo")}</span>
               </div>
               <div className="student-finance-plan__detail">
                 <strong>{formatMoney(Number(data.profile.amount), data.profile.currency)}</strong>
@@ -273,7 +275,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
               </div>
               {data.profile.payment_instructions ? (
                 <div className="student-finance-instructions">
-                  <strong>Orientações de pagamento</strong>
+                  <strong>{t("Orientações de pagamento")}</strong>
                   <p>{data.profile.payment_instructions}</p>
                 </div>
               ) : null}
@@ -283,7 +285,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
           <section className="feature-panel student-finance-charges">
             <div className="finance-section__heading">
               <div>
-                <h2>Minhas cobranças</h2>
+                <h2>{t("Minhas cobranças")}</h2>
                 <p className="form-hint">{chargeFilter === "future"
                   ? visibleFinanceRows.length + " de " + futureRows.length + " previsões/lançamentos futuros"
                   : visibleFinanceRows.length + " de " + charges.length + " lançamento(s)"}</p>
@@ -297,14 +299,14 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                   <article className="charge-row" key={row.key}>
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
-                        <strong>Previsão de recorrência</strong>
-                        <small>Parcela ainda não lançada</small>
+                        <strong>{t("Previsão de recorrência")}</strong>
+                        <small>{t("Parcela ainda não lançada")}</small>
                       </div>
                       <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
                     </div>
                     <div className="charge-row__meta">
                       <span>Vencimento: {formatDate(row.dueDate)}</span>
-                      <span className="status-pill status-pill--future">Previsto</span>
+                      <span className="status-pill status-pill--future">{t("Previsto")}</span>
                     </div>
                   </article>
                 ) : (() => {
@@ -315,19 +317,19 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                     <article className="charge-row" key={row.key}>
                       <div className="charge-row__top">
                         <div className="charge-row__identity">
-                          <strong>Cobrança</strong>
+                          <strong>{t("Cobrança")}</strong>
                         </div>
                         <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
                       </div>
                       <div className="charge-row__meta">
                         <span>Vencimento: {formatDate(charge.due_date)}</span>
                         <span className={"status-pill status-pill--" + (charge.status === "pending" && charge.due_date < today ? "pending" : state)}>
-                          {charge.status === "pending" && charge.due_date < today ? "Vencida" : statusLabel(state)}
+                          {t(charge.status === "pending" && charge.due_date < today ? "Vencida" : statusLabel(state))}
                         </span>
                       </div>
                       {payment ? (
                         <div className="student-finance-payment">
-                          <strong>Pagamento registrado</strong>
+                          <strong>{t("Pagamento registrado")}</strong>
                           <span>{formatDate(payment.paid_at.slice(0, 10))} · {formatMoney(Number(payment.amount), charge.currency)}</span>
                           {payment.note ? <small>{payment.note}</small> : null}
                         </div>
@@ -339,7 +341,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
               {chargeFilter === "future" && visibleFinanceRows.length > 6 ? (
                 <button type="button" className="home-calendar__show-more"
                   onClick={() => setFutureRowsLimit((current) => current >= visibleFinanceRows.length ? 6 : Math.min(current + 6, visibleFinanceRows.length))}>
-                  {futureRowsLimit >= visibleFinanceRows.length ? "Ver menos" : "Ver mais (" + (visibleFinanceRows.length - futureRowsLimit) + ")"}
+                  {futureRowsLimit >= visibleFinanceRows.length ? t("Ver menos") : t("Ver mais (") + (visibleFinanceRows.length - futureRowsLimit) + ")"}
                   <i className={"fa-solid " + (futureRowsLimit >= visibleFinanceRows.length ? "fa-chevron-up" : "fa-chevron-down")} aria-hidden="true"/>
                 </button>
               ) : null}
@@ -348,8 +350,8 @@ export function StudentFinancePage({ userId }: { userId: string }) {
               <div className="finance-empty">
                 <EmptyState
                   icon="fa-receipt"
-                  title={chargeFilter==="all" ? "Nenhuma cobrança registrada" : "Nenhuma cobrança nesta situação"}
-                  description={chargeFilter==="all" ? "Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui." : "Selecione outro indicador para consultar as demais cobranças."}
+                  title={t(chargeFilter==="all" ? "Nenhuma cobrança registrada" : "Nenhuma cobrança nesta situação")}
+                  description={t(chargeFilter==="all" ? "Quando houver um lançamento financeiro para sua conta, ele aparecerá aqui." : "Selecione outro indicador para consultar as demais cobranças.")}
                 />
               </div>
             )}
