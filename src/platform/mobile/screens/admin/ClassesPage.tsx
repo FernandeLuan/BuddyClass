@@ -11,9 +11,6 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, updateClassRecurrence, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
-import { PageTitle } from "../../../../components/ui/PageTitle";
-
-type ClassesPageProps = { onBack: () => void };
 
 function classStatusLabel(status:string){
   if(status==="active")return "Ativa";
@@ -44,7 +41,7 @@ function classWeekdayLabel(value:number){
   return CLASS_WEEKDAYS.find((day)=>day.value===value)?.label??"Dia não identificado";
 }
 
-export function ClassesPage({ onBack }: ClassesPageProps) {
+export function ClassesPage() {
   const { t } = useLanguage();
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
@@ -67,7 +64,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const [studentSearch, setStudentSearch] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassRow | null>(null);
-  const [managedClassId, setManagedClassId] = useState("");
   const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
   const { notify, confirm } = useFeedback();
   const [name, setName] = useState("");
@@ -76,7 +72,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const [auxiliaryContentTitle, setAuxiliaryContentTitle] = useState("");
   const [auxiliaryContentUrl, setAuxiliaryContentUrl] = useState("");
   const [status, setStatus] = useState("planned");
-  const [search, setSearch] = useState("");
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [editingRecurrence, setEditingRecurrence] = useState<ClassRecurrenceRow | null>(null);
   const [scheduleDays, setScheduleDays] = useState<number[]>([]);
@@ -103,12 +98,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
     : "";
-  const managedClass = classes.find((item) => item.id === managedClassId) ?? classes[0] ?? null;
-  const visibleClasses = classes.filter((item) => {
-    const term = search.trim().toLocaleLowerCase("pt-BR");
-    return !term || [item.name, item.description ?? ""].some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
-  });
-
   const linkedModuleIds = useMemo(
     () => new Set((detail?.modules ?? []).map((item) => item.module_id)),
     [detail?.modules],
@@ -294,7 +283,6 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     try {
       await removeClassRecord(item.id);
       if (selectedClass?.id === item.id) setSelectedClass(null);
-      setManagedClassId("");
       invalidateCachedQueries("classes:list");
       invalidateCachedQueries("classes:select-options");
       invalidateCachedQueries("students:list");
@@ -434,70 +422,30 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
     : "";
 
   return (
-    <section className="feature-page directory-page">
-      <header className="activity-subpage-heading">
-        <button type="button" className="activity-back-link" onClick={onBack}>
-          <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
-        </button>
-        <span className="section-heading__eyebrow">GESTÃO DE TURMAS</span>
-        <PageTitle title={t("Turmas")} />
-        <p>{t("Gerencie seus grupos, alunos e encontros de aula.")}</p>
-      </header>
-      <div className="student-toolbar classes-toolbar">
-        <label className="directory-search">
-          <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar turma")} aria-label={t("Buscar turmas por nome ou descrição")} />
-        </label>
-        <details className="class-actions-menu">
-          <summary aria-label={t("Abrir ações de turma")} title={t("Ações de turma")}>
-            <i className="fa-solid fa-plus" aria-hidden="true"/>
-          </summary>
-          <div className="class-actions-menu__panel" role="group" aria-label={t("Ações de turma")}>
-            <FormField label="Turma existente" htmlFor="class-actions-target">
-              <select id="class-actions-target" value={managedClass?.id ?? ""} onChange={(event) => setManagedClassId(event.target.value)}>
-                <option value="">Selecione uma turma</option>
-                {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </select>
-            </FormField>
-            <button type="button" className="class-actions-menu__action" onClick={(event) => {
-              event.currentTarget.closest("details")?.removeAttribute("open");
-              openCreateModal();
-            }}>
-              <i className="fa-solid fa-plus" aria-hidden="true"/><span>{t("Adicionar turma")}</span>
-            </button>
-            <button type="button" className="class-actions-menu__action" disabled={!managedClass} onClick={(event) => {
-              event.currentTarget.closest("details")?.removeAttribute("open");
-              if (managedClass) openEditClass(managedClass);
-            }}>
-              <i className="fa-solid fa-pen" aria-hidden="true"/><span>{t("Editar turma")}</span>
-            </button>
-            <button type="button" className="class-actions-menu__action class-actions-menu__action--danger" disabled={!managedClass || saving} onClick={(event) => {
-              event.currentTarget.closest("details")?.removeAttribute("open");
-              if (managedClass) void deleteClass(managedClass);
-            }}>
-              <i className="fa-solid fa-trash" aria-hidden="true"/><span>{t("Excluir turma")}</span>
-            </button>
-          </div>
-        </details>
+    <section className="feature-page directory-page classes-workspace">
+      <div className="classes-toolbar">
+        <Button type="button" onClick={openCreateModal} className="classes-toolbar__add">
+          <i className="fa-solid fa-plus" aria-hidden="true"/> {t("Adicionar turma")}
+        </Button>
       </div>
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
       <section className="feature-panel directory-list-panel class-directory-panel" aria-label={t("Turmas")}>
         <div className="directory-list-heading">
-          <div><strong>{t("Todas as turmas")}</strong><small>{visibleClasses.length} de {classes.length} turma(s)</small></div>
-          <span className="page-count">{visibleClasses.length}</span>
+          <div><strong>{t("Todas as turmas")}</strong><small>{classes.length} {t("turma(s)")}</small></div>
+          <span className="page-count">{classes.length}</span>
         </div>
         {loading ? <ListSkeleton rows={4} /> :
           !data && queryError ? <p className="inline-error">{loadError}</p> :
-          visibleClasses.length === 0 ? (
+          classes.length === 0 ? (
             <EmptyState
-              icon={search ? "fa-filter-circle-xmark" : "fa-chalkboard-user"}
-              title={t(search ? "Nenhum resultado" : "Nenhuma turma criada")}
-              description={search ? "Ajuste a busca por nome ou descrição." : "Crie a primeira turma pelo botão de adicionar."}
+              icon="fa-chalkboard-user"
+              title={t("Nenhuma turma criada")}
+              description={t("Crie a primeira turma pelo botão Adicionar turma.")}
             />
           ) : (
             <div className="class-directory-grid">
-              {visibleClasses.map((item) => (
+              {classes.map((item) => (
                 <article
                   className="class-directory-card class-directory-card--interactive"
                   key={item.id}
@@ -508,12 +456,11 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                   <div className="class-directory-card__body">
                     <div className="class-directory-card__top">
                       <button type="button" className="class-directory-card__name" onClick={() => openClass(item)}>{item.name}</button>
-
                     </div>
                     <p>{item.description || "Sem descrição adicional."}</p>
                     <div className="class-directory-card__meta">
                       <span><i className="fa-solid fa-video" /> {item.meet_url ? "Meet configurado" : "Sem link de Meet"}</span>
-                      <button type="button" className="class-directory-card__open-label" onClick={() => openClass(item)}>Ver alunos <i className="fa-solid fa-chevron-right" /></button>
+                      <button type="button" className="class-directory-card__open-label" onClick={() => openClass(item)}>{t("Ver detalhes")} <i className="fa-solid fa-chevron-right" /></button>
                     </div>
                   </div>
                 </article>
@@ -543,6 +490,12 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 openEditClass(current);
               }} aria-label={t("Editar situação da turma")} title={t("Editar situação da turma")}>
                 <i className="fa-solid fa-pen" aria-hidden="true"/>
+              </Button>
+              <Button type="button" variant="ghost" className="class-add-student-icon class-add-student-icon--danger"
+                onClick={() => void deleteClass(selectedClass)}
+                disabled={saving}
+                aria-label={t("Excluir turma")} title={t("Excluir turma")}>
+                <i className="fa-solid fa-trash" aria-hidden="true"/>
               </Button>
             </div>
             <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
