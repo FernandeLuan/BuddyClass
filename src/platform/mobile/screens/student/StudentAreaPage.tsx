@@ -10,6 +10,7 @@ import type {
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { StudentFinancePage } from "./StudentFinancePage";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { Modal } from "../../../../components/ui/Modal";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
@@ -22,7 +23,8 @@ type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;foc
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
+function StudentActivity({
+  const { t } = useLanguage();activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
   activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
 }){
   const attempts=responses
@@ -135,7 +137,7 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
 {lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
 {last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
 
-{hasItemFeedback?<section className="student-question-feedback-list" aria-label="Correção por questão">
+{hasItemFeedback?<section className="student-question-feedback-list" aria-label={t("Correção por questão")}>
   <div className="student-question-feedback-list__heading">
     <strong>Correção das questões</strong>
     <small>O professor indicou o resultado de cada item.</small>
@@ -203,7 +205,8 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
   );
 }
 
-export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
+export function StudentAreaPage({
+  const { t } = useLanguage();fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
     "student:learning:"+userId,
     ()=>getStudentLearningData(userId),
@@ -360,30 +363,30 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     <div className="page-stack student-learning">
       {section==="Início" ? (
         <>
-          <section className="dashboard-overview dashboard-overview--welcome student-dashboard-overview" aria-label="Resumo do aluno">
+          <section className="dashboard-overview dashboard-overview--welcome student-dashboard-overview" aria-label={t("Resumo do aluno")}>
             <div className="dashboard-welcome">
               <div className="dashboard-welcome__copy">
                 <span className="dashboard-welcome__eyebrow">BUDDY CLASS · SUA JORNADA</span>
-                <h1>Olá, {firstName}!</h1>
+                <h1>{t("Olá,")} {firstName}!</h1>
                 <p>Acompanhe suas atividades e as devolutivas do professor.</p>
               </div>
             </div>
-            <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
-              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades disponíveis" onClick={()=>onNavigate("Atividades")}>
+            <div className="dashboard-metrics" aria-label={t("Resumo das atividades")} aria-busy={isLoading||undefined}>
+              <button type="button" className="metric-card metric-card--interactive" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
                   <strong>{isLoading?"—":visibleActivities.length}</strong>
                 </span>
                 <span>Disponíveis</span>
               </button>
-              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades aguardando correção" onClick={()=>onNavigate("Atividades")}>
+              <button type="button" className="metric-card metric-card--interactive" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-clock"/></span>
                   <strong>{isLoading?"—":pendingCorrections}</strong>
                 </span>
                 <span>Aguardando correção</span>
               </button>
-              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir devolutivas do professor" onClick={()=>onNavigate("Atividades")}>
+              <button type="button" className="metric-card metric-card--interactive" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                   <strong>{isLoading?"—":publishedFeedback}</strong>
@@ -407,7 +410,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <div className="section-heading">
               <div>
                 <span className="section-heading__eyebrow">ACOMPANHAMENTO</span>
-                <h2>Calendário de aulas</h2>
+                <h2>{t("Calendário de aulas")}</h2>
               </div>
             </div>
             <div className="dashboard-card dashboard-card--calendar student-calendar-card">
@@ -471,7 +474,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <p className="inline-error" role="alert">{describeSupabaseError("Turmas",error)}</p>
           ) : !data?.classes.length ? (
             <div className="student-empty-panel">
-              <EmptyState icon="fa-chalkboard-user" title="Você ainda não está vinculado a uma turma" description="Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui."/>
+              <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description="Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui."/>
             </div>
           ) : (
             <div className="student-class-area__list">
@@ -560,7 +563,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           <strong>{classRow.auxiliary_content_title||"Material de apoio"}</strong>
                           <small>Conteúdo disponibilizado pelo professor</small>
                         </span>
-                        <span className="student-class-material__action" aria-label="Abrir material"><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
+                        <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
                       </a>
                     ) : <p className="student-class-card__empty">O professor ainda não disponibilizou um link de apoio para esta turma.</p>}
                   </section>
@@ -580,11 +583,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
-                <EmptyState icon="fa-user-clock" title="Sua conta ainda não está vinculada a uma turma" description="O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui."/>
+                <EmptyState icon="fa-user-clock" title={t("Sua conta ainda não está vinculada a uma turma")} description={t("O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui.")}/>
               </div>
             ) : moduleGroups.length===0 ? (
               <div className="student-empty-panel">
-                <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado" description="O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui."/>
+                <EmptyState icon="fa-layer-group" title={t("Nenhum módulo vinculado")} description={t("O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui.")}/>
               </div>
             ) : (
               moduleGroups.map(group=>{
@@ -596,11 +599,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
                       <span className="student-module-card__identity">
                         <strong>{group.moduleTitle}</strong>
-                        <small>{releasedCount} de {group.totalCount} atividades liberadas</small>
+                        <small>{releasedCount} {t("de")} {group.totalCount} {t("atividades liberadas")}</small>
                       </span>
                       <span className="student-module-card__progress-copy">
-                        <strong>{group.completedCount} de {group.totalCount}</strong>
-                        <small>concluídas</small>
+                        <strong>{group.completedCount} {t("de")} {group.totalCount}</strong>
+                        <small>{t("Concluídas")}</small>
                       </span>
                       <span className="student-module-card__progress" role="progressbar" aria-label={"Progresso de "+group.moduleTitle}
                         aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
@@ -643,7 +646,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
             <Modal
               title={"Unit "+selectedUnit.unitNumber}
-              description={selectedUnitActivity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim()||"Atividade da unidade"}
+              description={selectedUnitActivity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim()||t("Atividade da unidade")}
               eyebrow="ATIVIDADE"
               icon="fa-book-open"
               className="student-unit-modal"
