@@ -23,10 +23,10 @@ type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;foc
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({
-  const { t } = useLanguage();activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
+function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
   activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
 }){
+  const { t } = useLanguage();
   const attempts=responses
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
     .sort((a,b)=>a.attempt_number-b.attempt_number);
@@ -205,8 +205,8 @@ function StudentActivity({
   );
 }
 
-export function StudentAreaPage({
-  const { t } = useLanguage();fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
+export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
+  const { t } = useLanguage();
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
     "student:learning:"+userId,
     ()=>getStudentLearningData(userId),
