@@ -4424,3 +4424,42 @@ a.directory-student-row__email:hover {
   border-top-color:var(--line);
   background:var(--surface);
 }
+
+
+/* Accordion summaries are the single bordered surface; avoid nested borders. */
+.more-page .more-page__summary {
+  box-sizing:border-box;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:transparent;
+}
+.more-page .more-page__item[open] > .more-page__summary {
+  border-radius:0;
+  box-shadow:none;
+}
+.more-page .more-page__item > .more-page__summary:focus-visible {
+  outline:3px solid var(--focus-ring);
+  outline-offset:-3px;
+}
+.more-page .more-page__expanded .activity-subpage-heading,
+.more-page .more-page__expanded .page-heading {
+  margin-top:0;
+}
+.more-page .more-page__expanded .activity-back-link,
+.more-page .more-page__expanded .page-title__back {
+  min-height:36px;
+}
+
+/* Both directory and finance headings use the same type scale on small phones. */
+.directory-list-heading h2,
+.finance-section__heading h2 {
+  font:800 16px/1.25 var(--font-heading);
+  letter-spacing:-.2px;
+}
+@media(max-width:430px) {
+  .directory-list-heading h2,
+  .finance-section__heading h2 {
+    font-size:15px;
+  }
+}
