@@ -59,7 +59,7 @@ A lista de exclusão deve ser atualizada após cada manutenção, mantendo somen
 | #58 | Limite de convites e mensagens OAuth | \`fix/auth-invite-rate-limit-and-decoding\` | \`d91b2216b1eedd60b8fa3a242a3a5ddbad2b948a\` |
 | #49 | Espaçamento, cabeçalho de turma e passkeys | \`fix/system-layout-class-actions-passkey\` | \`16596dc6cdd3cbdfa36d3fb43dc5df7e116143e4\` |
 
-Os PRs foram fechados como trabalho antigo/divergente, não mesclados nesta manutenção. Seus commits continuam no histórico do GitHub e podem ser inspecionados ou reaproveitados por cherry-pick, caso um item ainda seja necessário.
+Os PRs foram fechados como trabalho antigo/divergente, não mesclados diretamente nesta manutenção. As correções ainda pertinentes de login Safari/passkey, mensagens OAuth/convites, monitor de versão compartilhado e orientação de configuração de passkeys foram reaplicadas seletivamente na PR atual. Os commits originais continuam no histórico do GitHub; o restante dos diffs antigos não foi reaplicado quando estava obsoleto ou conflitava com telas mais recentes.
 
 ## Permissões de GitHub Actions
 
