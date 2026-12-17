@@ -6,11 +6,10 @@ import { AppSettings, AppSettingsSignOut } from "../../../../components/settings
 type MorePageProps = {
   userId: string;
   onSignOut: () => void;
-  onNavigate: (page: AdminPage) => void;
   renderExpandedContent: (page: AdminPage, onCollapse: () => void) => ReactNode;
 };
 
-export function MorePage({ userId, onSignOut, onNavigate, renderExpandedContent }: MorePageProps) {
+export function MorePage({ userId, onSignOut, renderExpandedContent }: MorePageProps) {
   const [expandedPage, setExpandedPage] = useState<AdminPage | null>(null);
 
   return (
