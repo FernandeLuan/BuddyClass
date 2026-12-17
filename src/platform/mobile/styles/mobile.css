@@ -3622,3 +3622,66 @@ a.directory-student-row__email:hover {
 .calendar-event-export a, .calendar-event-export button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--primary); font:inherit; font-size:10px; font-weight:800; text-decoration:none; }
 .calendar-event-export button { cursor:pointer; }
 :root[data-theme="dark"] .calendar-event-export a, :root[data-theme="dark"] .calendar-event-export button { background:var(--surface-blue); }
+
+
+/* Module cards now open a single full-height, scrollable activity sheet. */
+.student-learning button.student-module-card__summary {
+  width:100%;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+}
+.student-module-modal { width:min(760px,100%); max-height:calc(100dvh - 24px); }
+.student-module-modal .modal__body {
+  max-height:calc(100dvh - 170px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.student-module-modal__activities { gap:10px; padding:0; }
+.app-settings-system > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  list-style:none;
+  cursor:pointer;
+}
+.app-settings-system > summary::-webkit-details-marker { display:none; }
+.app-settings-system > summary strong { color:var(--ink); font-size:13px; }
+.app-settings-system[open] > summary > i { transform:rotate(180deg); }
+.app-settings-system .system-version-page { padding:0; gap:12px; }
+.app-settings-system .system-version-page__heading { display:none; }
+.app-settings-system .system-version-card { padding:12px; box-shadow:none; }
+:root[data-theme="dark"] .mobile-shell__header,
+:root[data-theme="dark"] .mobile-bottom-nav,
+:root[data-theme="dark"] .mobile-shell__content { background:var(--page); }
+:root[data-theme="dark"] .dashboard-card,
+:root[data-theme="dark"] .feature-panel,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .student-class-card,
+:root[data-theme="dark"] .student-module-card,
+:root[data-theme="dark"] .charge-row,
+:root[data-theme="dark"] .notification-popover,
+:root[data-theme="dark"] .feedback-dialog,
+:root[data-theme="dark"] .system-version-card {
+  background:var(--surface) !important;
+  border-color:var(--line) !important;
+  color:var(--ink);
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color:var(--ink);
+  background:var(--surface-soft);
+  border-color:var(--line-strong);
+}
+:root[data-theme="dark"] .student-module-card__identity strong,
+:root[data-theme="dark"] .student-module-card__progress-copy strong,
+:root[data-theme="dark"] .home-calendar__day-heading strong,
+:root[data-theme="dark"] .finance-section__heading h2,
+:root[data-theme="dark"] .page-heading h1 { color:var(--ink); }
+:root[data-theme="dark"] .student-module-card__identity small,
+:root[data-theme="dark"] .student-module-card__progress-copy small { color:var(--muted); }
