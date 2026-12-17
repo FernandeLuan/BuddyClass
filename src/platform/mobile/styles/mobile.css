@@ -4463,3 +4463,181 @@ a.directory-student-row__email:hover {
     font-size:15px;
   }
 }
+
+
+/* More is one scrolling list: the sign-out action follows all navigation and settings cards. */
+.more-page__scroll {
+  display:grid;
+  align-content:start;
+  gap:10px;
+  min-height:0;
+  overflow-y:auto;
+  padding-bottom:16px;
+}
+.more-page__signout {
+  display:block;
+  margin-top:2px;
+  padding-top:8px;
+}
+.more-page__signout .app-settings-signout {
+  width:100%;
+  min-height:58px;
+  box-shadow:var(--shadow-soft);
+}
+.more-page__footer { display:none !important; }
+
+/* Language choices span the whole card width in two equal columns. */
+.app-settings-language-options {
+  display:grid !important;
+  width:100%;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:8px;
+}
+.app-settings-language-options button {
+  width:100%;
+  min-width:0;
+  min-height:48px;
+}
+
+/* Turmas: one explicit add button and a simple list; no search/filter toolbar. */
+.classes-toolbar {
+  display:flex !important;
+  justify-content:flex-end;
+  align-items:center;
+  margin-bottom:10px;
+}
+.classes-toolbar__add { min-width:150px; }
+.class-status-panel__heading { align-items:center; }
+.class-status-panel__heading .class-add-student-icon--danger {
+  border-color:color-mix(in srgb,var(--danger) 40%,var(--line));
+  background:var(--danger-soft);
+  color:var(--danger);
+}
+
+/* Course/module management follows the same directory pattern as students. */
+.activity-course-workspace { display:grid; gap:12px; min-width:0; }
+.activity-course-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-width:0;
+}
+.activity-course-toolbar > div { display:grid; gap:3px; min-width:0; }
+.activity-course-toolbar strong { color:var(--ink); font-size:15px; font-weight:850; }
+.activity-course-toolbar small { color:var(--muted); font-size:11px; }
+.activity-course-toolbar .ui-button { flex:0 0 auto; min-height:42px; padding-inline:12px; }
+.activity-course-list { display:grid; gap:9px; min-width:0; }
+.activity-course-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:9px;
+  border:1px solid var(--line);
+  border-radius:15px;
+  background:var(--surface);
+  box-shadow:var(--shadow-soft);
+}
+.activity-course-row.is-selected {
+  border-color:var(--primary);
+  background:var(--surface-blue);
+}
+.activity-course-row__select {
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr) 14px;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+  min-height:48px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:var(--ink);
+  text-align:left;
+}
+.activity-course-row__icon {
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border-radius:12px;
+  background:var(--primary-soft);
+  color:var(--primary);
+}
+.activity-course-row__copy { display:grid; min-width:0; gap:3px; }
+.activity-course-row__copy strong { color:var(--ink); font-size:13px; font-weight:850; overflow-wrap:anywhere; }
+.activity-course-row__copy small { color:var(--muted); font-size:10px; }
+.activity-course-row__select > i { color:var(--muted); font-size:11px; }
+.activity-course-row__actions { display:flex; align-items:center; gap:3px; }
+.activity-course-row__actions .activity-module-action { width:36px; height:36px; }
+.activity-module-manager { display:grid; gap:11px; }
+.activity-module-manager .activity-module-create-card { padding:13px; }
+.activity-module-manager .activity-module-create-card__heading strong { color:var(--ink); }
+.activity-module-manager .activity-module-create-card__heading small { color:var(--muted); }
+.activity-module-manager .activity-module-create-card__footer { display:grid; gap:9px; }
+.activity-module-manager .activity-module-create-card__footer p { margin:0; color:var(--muted); font-size:10px; }
+.activity-course-workspace .activity-module-catalog { min-width:0; }
+.activity-course-workspace .activity-module-catalog__heading { margin-bottom:9px; }
+
+/* Inner accordion headings were duplicates of the outer More navigation labels. */
+.activity-subpage { gap:10px; }
+.activity-subpage__content { display:grid; gap:11px; }
+.activity-queue-panel { display:grid; gap:10px; min-width:0; }
+.activity-release-board { min-width:0; }
+.payment-settings-page { padding-top:0; }
+.payment-settings-page > .feature-panel { margin-top:0; }
+
+/* Blue/white dark mode and readable placeholders across every form control. */
+:root[data-theme="dark"] .mobile-shell :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+) {
+  border-color:#5d8199 !important;
+  background:#294d63 !important;
+  color:#f3f8fc !important;
+  caret-color:#b9e4fb;
+  color-scheme:dark;
+}
+:root[data-theme="dark"] .mobile-shell :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea
+)::placeholder {
+  color:#c0d5e2 !important;
+  opacity:1;
+}
+:root[data-theme="dark"] .mobile-shell select option {
+  background:#24475c;
+  color:#f3f8fc;
+}
+:root[data-theme="dark"] .mobile-shell :is(
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea
+):focus {
+  border-color:#a5daf8 !important;
+  box-shadow:0 0 0 3px rgba(155,211,244,.2) !important;
+  outline:none;
+}
+:root[data-theme="dark"] .mobile-shell input[type="checkbox"],
+:root[data-theme="dark"] .mobile-shell input[type="radio"] {
+  accent-color:#9bd3f4;
+}
+:root[data-theme="dark"] .mobile-shell :is(
+  .form-field label,
+  .form-field__label,
+  .field-label
+) { color:#dceaf2; }
+:root[data-theme="dark"] .activity-course-row,
+:root[data-theme="dark"] .activity-course-row.is-selected,
+:root[data-theme="dark"] .activity-module-create-card,
+:root[data-theme="dark"] .activity-course-workspace .activity-module-catalog {
+  border-color:var(--line);
+  background:var(--surface);
+}
+:root[data-theme="dark"] .activity-course-row.is-selected {
+  border-color:var(--primary);
+  background:var(--surface-blue);
+}

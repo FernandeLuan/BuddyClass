@@ -35,27 +35,8 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { answerValuesMatch, formatAnswerValue, formatModuleNumber, getActivitySubmissionWorkflowState, getLatestActivitySubmissions, relationOne, toggleEvaluationResult } from "../../../../features/shared/domain";
-import { PageTitle } from "../../../../components/ui/PageTitle";
 
 export type ActivitySection = "courses" | "responses" | "published";
-
-const activitySectionMeta: Record<ActivitySection, { eyebrow: string; title: string; description: string }> = {
-  courses: {
-    eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
-    title: "Cursos e módulos",
-    description: "Crie a estrutura onde suas atividades serão organizadas.",
-  },
-  responses: {
-    eyebrow: "ACOMPANHAMENTO",
-    title: "Respostas dos alunos",
-    description: "Consulte, corrija e acompanhe as devolutivas.",
-  },
-  published: {
-    eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
-    title: "Atividades cadastradas",
-    description: "Consulte, edite e libere cada atividade individualmente para as turmas.",
-  },
-};
 
 function parseMatchingAnswer(value:string):Record<string,string>{
   try{
@@ -79,11 +60,10 @@ function answersFrom(text:string):Record<string,unknown>{
 
 type ActivitiesPageProps = {
   section: ActivitySection;
-  onBack: () => void;
   focusResponseId?: string | null;
 };
 
-export function ActivitiesPage({ section, onBack, focusResponseId = null }: ActivitiesPageProps){
+export function ActivitiesPage({ section, focusResponseId = null }: ActivitiesPageProps){
   const { t } = useLanguage();
   // Activities belong to modules; each class receives independent releases.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
@@ -306,9 +286,9 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   async function archiveModule(module:ModuleRow){
     if(archivingId)return;
     const accepted=await confirm({
-      title:"Arquivar módulo?",
-      description:"“"+(moduleTopic(module.title)||"Módulo "+module.position)+"” deixará de aparecer para novas atividades e vínculos. Atividades, liberações já realizadas e histórico dos alunos serão preservados.",
-      confirmLabel:"Arquivar módulo",
+      title:"Excluir módulo?",
+      description:"“"+(moduleTopic(module.title)||"Módulo "+module.position)+"” sairá da biblioteca ativa. Atividades, liberações e histórico dos alunos serão preservados; o módulo poderá ser restaurado depois.",
+      confirmLabel:"Excluir módulo",
       tone:"warning",
       icon:"fa-box-archive",
     });
@@ -321,7 +301,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       invalidateCachedQueries("classes:list");
       invalidateCachedQueries("classes:detail:");
       await refetchBuilder();
-      notify("Módulo arquivado. O histórico dos alunos foi preservado.","success");
+      notify("Módulo excluído da biblioteca ativa. O histórico dos alunos foi preservado.","success");
     }catch(cause){notify(describeSupabaseError("Arquivamento do módulo",cause),"error")}
     finally{setArchivingId(null)}
   }
@@ -429,189 +409,185 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       notify("Correção por questão enviada. O aluno será avisado e só precisará refazer os itens marcados para revisão.","success");
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
   }
-  const sectionMeta = activitySectionMeta[section];
   return <section className="feature-page activity-subpage">
-    <header className="activity-subpage-heading">
-      <button type="button" className="activity-back-link" onClick={onBack}>
-        <i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar para Mais")}
-      </button>
-      <span className="section-heading__eyebrow">{t(sectionMeta.eyebrow)}</span>
-      <PageTitle title={t(sectionMeta.title)} />
-      <p>{t(sectionMeta.description)}</p>
-    </header>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activity-accordion-list activity-subpage__content">
       {section === "courses" ? (
-      <details className="activity-accordion activity-module-manager" open>
-        <summary className="activity-accordion__summary">
-          <span className="activity-accordion__copy">
-            <span className="section-heading__eyebrow">{t("ORGANIZAÇÃO DO CONTEÚDO")}</span>
-            <strong>{t("Cursos e módulos")}</strong>
-            <small>{t("Crie a estrutura onde suas atividades serão organizadas.")}</small>
-          </span>
-          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
-        </summary>
-        <div className="activity-accordion__body activity-module-manager__body">
-          <section className="activity-module-create-card">
-            <div className="activity-module-create-card__heading">
-              <div>
-                <span className="section-heading__eyebrow">{t("SEQUÊNCIA DO CURSO")}</span>
-                <strong>{t("Adicionar módulo")}</strong>
-                <small>{t("A numeração é definida automaticamente dentro do curso selecionado.")}</small>
-              </div>
+        <section className="activity-course-workspace">
+          <div className="activity-course-toolbar">
+            <div>
+              <strong>{t("Todos os cursos")}</strong>
+              <small>{activeCourses.length} {t("curso(s) ativo(s)")}</small>
             </div>
-            <form className="activity-module-create" onSubmit={createModule}>
-              <div className="activity-module-course-row">
-                <FormField label="Curso" htmlFor="module-course">
-                  <select id="module-course" value={selectedModuleCourseId} onChange={event=>{setModuleCourseId(event.target.value);setModuleId("");setModuleTitle("");}} required>
-                    <option value="">{t("Selecione um curso")}</option>
-                    {activeCourses.map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
-                  </select>
-                </FormField>
-                <details className="activity-course-actions-menu">
-                  <summary aria-label={t("Abrir ações do curso")} title={t("Ações do curso")}>
-                    <i className="fa-solid fa-plus" aria-hidden="true"/>
-                  </summary>
-                  <div className="activity-course-actions-menu__panel" role="group" aria-label={t("Ações do curso")}>
-                    <button type="button" className="activity-course-actions-menu__action" onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setCreateCourseOpen(true);}}>
-                      <i className="fa-solid fa-plus" aria-hidden="true"/><span>{t("Adicionar")}</span>
-                    </button>
-                    <button type="button" className="activity-course-actions-menu__action" disabled={!selectedModuleCourse} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");if(selectedModuleCourse)openEditCourse(selectedModuleCourse);}}>
-                      <i className="fa-solid fa-pen" aria-hidden="true"/><span>{t("Editar")}</span>
-                    </button>
-                    <button type="button" className="activity-course-actions-menu__action activity-course-actions-menu__action--danger" disabled={!selectedModuleCourse||archivingId!==null} onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");if(selectedModuleCourse)void archiveCourse(selectedModuleCourse);}}>
-                      <i className="fa-solid fa-trash" aria-hidden="true"/><span>{t("Excluir")}</span>
-                    </button>
-                  </div>
-                </details>
-              </div>
-              <FormField label="Tema do módulo" htmlFor="module-title" optional hint="Opcional. Sem um tema, o Buddy Class mantém apenas a numeração.">
-                <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)} maxLength={120} placeholder={t("Ex.: Apresentações pessoais")}/>
-              </FormField>
-              <div className="activity-module-create-card__footer">
-                <p>{t("A numeração seguirá automaticamente a sequência do curso selecionado.")}</p>
-                <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo..." disabled={!builderData?.courses.length||!selectedModuleCourseId}>
-                  <i className="fa-solid fa-layer-group" aria-hidden="true"/> Adicionar módulo
-                </Button>
-              </div>
-            </form>
-          </section>
-          {!builderLoading&&!(builderData?.courses.length) ? (
-            <EmptyState icon="fa-book-open" title={t("Comece criando um curso")} description={t("Crie o curso uma única vez. Depois, adicione quantos módulos precisar dentro dele.")}/>
-          ) : null}
-          <div className="activity-module-catalog">
-            <div className="activity-module-catalog__heading">
-              <div><strong>{t("Módulos do curso")}</strong><small>{selectedModuleCourse?.name??t("Selecione um curso")}</small></div>
-              <span className="page-count">{selectedCourseModules.length}</span>
-            </div>
-            {builderLoading?<ListSkeleton rows={2}/>:
-              selectedCourseModules.length ? (
-                <div className="activity-module-catalog__list">
-                  {selectedCourseModules.map(module=>{
-                    const count=builderData?.activities.filter(activity=>activity.module_id===module.id).length??0;
-                    const topic=moduleTopic(module.title);
-                    return <div className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id}>
-                      <button type="button" className="activity-module-catalog__select" onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}} aria-label={"Selecionar módulo "+formatModuleNumber(module.position)}>
-                        <span className="activity-module-catalog__number">{formatModuleNumber(module.position)}</span>
-                        <span className="activity-module-catalog__copy"><strong>{topic||"Módulo"}</strong><small>{count} atividade(s) cadastrada(s)</small></span>
-                        <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
-                      </button>
-                      <div className="activity-module-catalog__actions">
-                        <Button type="button" variant="ghost" className="activity-module-action" onClick={()=>openEditModule(module)} aria-label={t("Editar módulo")} title={t("Editar módulo")}>
-                          <i className="fa-solid fa-pen" aria-hidden="true"/>
-                        </Button>
-                        <Button type="button" variant="ghost" className="activity-module-action activity-module-action--archive" onClick={()=>void archiveModule(module)} disabled={archivingId!==null} aria-label={t("Arquivar módulo")} title={t("Arquivar módulo")}>
-                          <i className="fa-solid fa-box-archive" aria-hidden="true"/>
-                        </Button>
-                      </div>
-                    </div>;
-                  })}
-                </div>
-              ) : (
-                <p className="form-hint">{t("Nenhum módulo cadastrado neste curso. Adicione o primeiro acima.")}</p>
-              )
-            }
-            <Button
-              type="button"
-              variant="secondary"
-              className="activity-archive-toggle"
-              onClick={()=>setShowArchived(value=>!value)}
-              aria-expanded={showArchived}
-              aria-controls="activity-archived-items"
-            >
-              <i className={"fa-solid "+(showArchived?"fa-chevron-up":"fa-box-archive")} aria-hidden="true"/>
-              <span className="activity-archive-toggle__content">
-                <span>{showArchived?"Ocultar arquivados":"Ver itens arquivados"}</span>
-                <span className="activity-archive-toggle__count">{archivedCourses.length+archivedModules.length}</span>
-              </span>
+            <Button type="button" onClick={() => setCreateCourseOpen(true)}>
+              <i className="fa-solid fa-plus" aria-hidden="true"/> {t("Adicionar curso")}
             </Button>
-            {showArchived ? (
-              <div className="activity-archived-list" id="activity-archived-items">
-                {archivedCourses.map(course=>(
-                  <article className="activity-archived-item" key={course.id}>
-                    <span className="activity-archived-item__icon"><i className="fa-solid fa-book" aria-hidden="true"/></span>
-                    <span className="activity-archived-item__copy"><strong>{course.name}</strong><small>Curso arquivado · {(builderData?.modules??[]).filter(module=>module.course_id===course.id).length} módulo(s) preservado(s)</small></span>
-                    <Button type="button" variant="secondary" className="activity-restore-button" onClick={()=>void restoreCourse(course)} disabled={archivingId!==null}>
-                      <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
-                    </Button>
-                  </article>
-                ))}
-                {archivedModules.map(module=>{
-                  const course=builderData?.courses.find(item=>item.id===module.course_id);
-                  return <article className="activity-archived-item" key={module.id}>
-                    <span className="activity-archived-item__icon"><i className="fa-solid fa-layer-group" aria-hidden="true"/></span>
-                    <span className="activity-archived-item__copy"><strong>{moduleTopic(module.title)||"Módulo "+formatModuleNumber(module.position)}</strong><small>{course?.name??"Curso"} · módulo arquivado</small></span>
-                    <Button type="button" variant="secondary" className="activity-restore-button" onClick={()=>void restoreModule(module)} disabled={archivingId!==null}>
-                      <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
-                    </Button>
-                  </article>;
-                })}
-                {!archivedCourses.length&&!archivedModules.length?<p className="form-hint">{t("Nenhum curso ou módulo arquivado.")}</p>:null}
-              </div>
-            ) : null}
           </div>
-        </div>
-      </details>
-      ) : null}
-      {section === "responses" ? (
-      <details className="activity-accordion" open>
-        <summary className="activity-accordion__summary">
-          <span className="activity-accordion__copy">
-            <span className="section-heading__eyebrow">ACOMPANHAMENTO</span>
-            <strong>{t("Respostas dos alunos")}</strong>
-            <small>{t("Consulte, corrija e acompanhe as devolutivas.")}</small>
-          </span>
-          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
-        </summary>
-        <section className="activity-accordion__body activity-accordion__body--queue">
-        <div className="activity-queue-tabs" role="group" aria-label={t("Etapa atual das atividades")}>
-          <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>{t("Pendentes")} ({pending.length})</button>
-          <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"} onClick={()=>{setQueueTab("sent");setSelected(null)}}>{t("Enviadas")} ({sent.length})</button>
-          <button type="button" className={queueTab==="completed"?"is-active":""} aria-pressed={queueTab==="completed"} onClick={()=>{setQueueTab("completed");setSelected(null)}}>{t("Concluídas")} ({completed.length})</button>
-        </div>
-        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={t(queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma atividade aguardando o aluno":"Nenhuma atividade concluída")} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":"As atividades com todas as questões corretas ficam aqui."}/>:
-        <div className="student-list">{queueRows.map(r=>{
-          const state=getActivitySubmissionWorkflowState(r);
-          const icon=state==="completed"?"fa-solid fa-check-circle":state==="sent"?"fa-solid fa-paper-plane":"fa-solid fa-file-pen";
-          const statusLabel=state==="completed"?"Concluída":state==="sent"?"Aguardando aluno":"Corrigir";
-          const statusClass=state==="completed"?"status-pill status-pill--active":state==="sent"?"status-pill status-pill--warning":"status-pill";
-          return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>selectResponse(r)}>
-            <span className="student-row__avatar"><i className={icon}/></span><span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span><span className={statusClass}>{statusLabel}</span>
-          </button>;
-        })}</div>}
+
+          {builderLoading ? <ListSkeleton rows={3}/> : activeCourses.length ? (
+            <div className="activity-course-list">
+              {activeCourses.map(course => {
+                const count = activeModules.filter(module => module.course_id === course.id).length;
+                const isSelected = selectedModuleCourseId === course.id;
+                return (
+                  <article className={isSelected ? "activity-course-row is-selected" : "activity-course-row"} key={course.id}>
+                    <button type="button" className="activity-course-row__select"
+                      onClick={() => { setModuleCourseId(course.id); setModuleId(""); }}>
+                      <span className="activity-course-row__icon"><i className="fa-solid fa-book-open" aria-hidden="true"/></span>
+                      <span className="activity-course-row__copy">
+                        <strong>{course.name}</strong>
+                        <small>{count} {t("módulo(s)")}</small>
+                      </span>
+                      <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
+                    </button>
+                    <div className="activity-course-row__actions">
+                      <Button type="button" variant="ghost" className="activity-module-action"
+                        onClick={() => openEditCourse(course)} aria-label={t("Editar curso")} title={t("Editar curso")}>
+                        <i className="fa-solid fa-pen" aria-hidden="true"/>
+                      </Button>
+                      <Button type="button" variant="ghost" className="activity-module-action activity-module-action--archive"
+                        onClick={() => void archiveCourse(course)} disabled={archivingId !== null}
+                        aria-label={t("Excluir curso")} title={t("Excluir curso")}>
+                        <i className="fa-solid fa-trash" aria-hidden="true"/>
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <EmptyState icon="fa-book-open" title={t("Nenhum curso cadastrado")}
+              description={t("Adicione um curso para organizar os módulos e as atividades.")}/>
+          )}
+
+          {selectedModuleCourse ? (
+            <section className="activity-module-manager">
+              <div className="activity-module-create-card">
+                <div className="activity-module-create-card__heading">
+                  <div>
+                    <strong>{t("Módulos de")} {selectedModuleCourse.name}</strong>
+                    <small>{t("Adicione, edite ou exclua os módulos deste curso.")}</small>
+                  </div>
+                </div>
+                <form className="activity-module-create" onSubmit={createModule}>
+                  <FormField label="Tema do módulo" htmlFor="module-title" optional hint="Opcional. Sem um tema, o Buddy Class mantém apenas a numeração.">
+                    <input id="module-title" value={moduleTitle} onChange={event=>setModuleTitle(event.target.value)}
+                      maxLength={120} placeholder={t("Ex.: Apresentações pessoais")}/>
+                  </FormField>
+                  <div className="activity-module-create-card__footer">
+                    <p>{t("A numeração seguirá automaticamente a sequência deste curso.")}</p>
+                    <Button type="submit" isLoading={creatingModule} loadingLabel="Criando módulo...">
+                      <i className="fa-solid fa-layer-group" aria-hidden="true"/> {t("Adicionar módulo")}
+                    </Button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="activity-module-catalog">
+                <div className="activity-module-catalog__heading">
+                  <div><strong>{t("Todos os módulos")}</strong><small>{selectedModuleCourse.name}</small></div>
+                  <span className="page-count">{selectedCourseModules.length}</span>
+                </div>
+                {builderLoading ? <ListSkeleton rows={2}/> :
+                  selectedCourseModules.length ? (
+                    <div className="activity-module-catalog__list">
+                      {selectedCourseModules.map(module => {
+                        const count=builderData?.activities.filter(activity=>activity.module_id===module.id).length??0;
+                        const topic=moduleTopic(module.title);
+                        return <div className={moduleId===module.id?"activity-module-catalog__item is-selected":"activity-module-catalog__item"} key={module.id}>
+                          <button type="button" className="activity-module-catalog__select"
+                            onClick={()=>{setModuleId(module.id);setModuleCourseId(module.course_id);}}
+                            aria-label={"Selecionar módulo "+formatModuleNumber(module.position)}>
+                            <span className="activity-module-catalog__number">{formatModuleNumber(module.position)}</span>
+                            <span className="activity-module-catalog__copy"><strong>{topic||"Módulo"}</strong><small>{count} atividade(s) cadastrada(s)</small></span>
+                            <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
+                          </button>
+                          <div className="activity-module-catalog__actions">
+                            <Button type="button" variant="ghost" className="activity-module-action"
+                              onClick={()=>openEditModule(module)} aria-label={t("Editar módulo")} title={t("Editar módulo")}>
+                              <i className="fa-solid fa-pen" aria-hidden="true"/>
+                            </Button>
+                            <Button type="button" variant="ghost" className="activity-module-action activity-module-action--archive"
+                              onClick={()=>void archiveModule(module)} disabled={archivingId!==null}
+                              aria-label={t("Excluir módulo")} title={t("Excluir módulo")}>
+                              <i className="fa-solid fa-trash" aria-hidden="true"/>
+                            </Button>
+                          </div>
+                        </div>;
+                      })}
+                    </div>
+                  ) : (
+                    <EmptyState icon="fa-layer-group" title={t("Nenhum módulo neste curso")}
+                      description={t("Adicione o primeiro módulo acima.")}/>
+                  )
+                }
+              </div>
+            </section>
+          ) : null}
+
+          <Button type="button" variant="secondary" className="activity-archive-toggle"
+            onClick={()=>setShowArchived(value=>!value)} aria-expanded={showArchived} aria-controls="activity-archived-items">
+            <i className={"fa-solid "+(showArchived?"fa-chevron-up":"fa-box-archive")} aria-hidden="true"/>
+            <span className="activity-archive-toggle__content">
+              <span>{showArchived?"Ocultar arquivados":"Ver itens arquivados"}</span>
+              <span className="activity-archive-toggle__count">{archivedCourses.length+archivedModules.length}</span>
+            </span>
+          </Button>
+          {showArchived ? (
+            <div className="activity-archived-list" id="activity-archived-items">
+              {archivedCourses.map(course=>(
+                <article className="activity-archived-item" key={course.id}>
+                  <span className="activity-archived-item__icon"><i className="fa-solid fa-book" aria-hidden="true"/></span>
+                  <span className="activity-archived-item__copy"><strong>{course.name}</strong><small>Curso arquivado · {(builderData?.modules??[]).filter(module=>module.course_id===course.id).length} módulo(s) preservado(s)</small></span>
+                  <Button type="button" variant="secondary" className="activity-restore-button"
+                    onClick={()=>void restoreCourse(course)} disabled={archivingId!==null}>
+                    <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
+                  </Button>
+                </article>
+              ))}
+              {archivedModules.map(module=>{
+                const course=builderData?.courses.find(item=>item.id===module.course_id);
+                return <article className="activity-archived-item" key={module.id}>
+                  <span className="activity-archived-item__icon"><i className="fa-solid fa-layer-group" aria-hidden="true"/></span>
+                  <span className="activity-archived-item__copy"><strong>{moduleTopic(module.title)||"Módulo "+formatModuleNumber(module.position)}</strong><small>{course?.name??"Curso"} · módulo arquivado</small></span>
+                  <Button type="button" variant="secondary" className="activity-restore-button"
+                    onClick={()=>void restoreModule(module)} disabled={archivingId!==null}>
+                    <i className="fa-solid fa-rotate-left" aria-hidden="true"/> Restaurar
+                  </Button>
+                </article>;
+              })}
+              {!archivedCourses.length&&!archivedModules.length?<p className="form-hint">Nenhum curso ou módulo arquivado.</p>:null}
+            </div>
+          ) : null}
         </section>
-      </details>
       ) : null}
+
+      {section === "responses" ? (
+        <section className="activity-queue-panel">
+          <div className="activity-queue-tabs" role="group" aria-label={t("Etapa atual das atividades")}>
+            <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"}
+              onClick={()=>{setQueueTab("pending");setSelected(null)}}>{t("Pendentes")} ({pending.length})</button>
+            <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"}
+              onClick={()=>{setQueueTab("sent");setSelected(null)}}>{t("Enviadas")} ({sent.length})</button>
+            <button type="button" className={queueTab==="completed"?"is-active":""} aria-pressed={queueTab==="completed"}
+              onClick={()=>{setQueueTab("completed");setSelected(null)}}>{t("Concluídas")} ({completed.length})</button>
+          </div>
+          {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={t(queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma atividade aguardando o aluno":"Nenhuma atividade concluída")} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":"As atividades com todas as questões corretas ficam aqui."}/>:
+            <div className="student-list">{queueRows.map(r=>{
+              const state=getActivitySubmissionWorkflowState(r);
+              const icon=state==="completed"?"fa-solid fa-check-circle":state==="sent"?"fa-solid fa-paper-plane":"fa-solid fa-file-pen";
+              const statusLabel=state==="completed"?"Concluída":state==="sent"?"Aguardando aluno":"Corrigir";
+              const statusClass=state==="completed"?"status-pill status-pill--active":state==="sent"?"status-pill status-pill--warning":"status-pill";
+              return <button type="button" className="student-row activity-response-row" key={r.id} onClick={()=>selectResponse(r)}>
+                <span className="student-row__avatar"><i className={icon}/></span>
+                <span className="student-row__copy"><strong>{studentName(r)}</strong><small>{relationOne(r.activity)?.title??"Atividade"} · Tentativa {r.attempt_number} · {new Date(r.submitted_at).toLocaleDateString("pt-BR")}</small></span>
+                <span className={statusClass}>{statusLabel}</span>
+              </button>;
+            })}</div>}
+        </section>
+      ) : null}
+
       {section === "published" ? (
-      <details className="activity-accordion" open>
-        <summary className="activity-accordion__summary">
-          <span className="activity-accordion__copy">
-            <span className="section-heading__eyebrow">PUBLICAÇÃO PARA AS TURMAS</span>
-            <strong>{t("Atividades cadastradas")}</strong>
-            <small>{t("Escolha individualmente quais atividades cada turma poderá acessar.")}</small>
-          </span>
-          <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
-        </summary>
         <section className="activity-accordion__body activity-accordion__body--release activity-release-board">
           {builderLoading ? <ListSkeleton rows={3}/> :
             builderError ? <p className="inline-error" role="alert">{describeSupabaseError("Carregamento das liberações",builderError)}</p> :
@@ -720,7 +696,6 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
               </div>
             )}
         </section>
-      </details>
       ) : null}
     </div>
     {activityPreview ? (

@@ -29,7 +29,6 @@ function AdminPageContent({
   focusResponseId,
   userId,
   onSignOut,
-  inlineBack,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
@@ -37,22 +36,20 @@ function AdminPageContent({
   focusResponseId: string | null;
   userId: string;
   onSignOut: () => void;
-  inlineBack?: () => void;
 }) {
-  const backToMore = inlineBack ?? (() => onNavigate("Mais"));
   switch (page) {
     case "Início":
       return <HomePage displayName={displayName} onNavigate={onNavigate} />;
     case "Alunos":
       return <StudentsPage />;
     case "Turmas":
-      return <ClassesPage onBack={backToMore} />;
+      return <ClassesPage />;
     case "Mais":
       return (
         <MorePage
           userId={userId}
           onSignOut={onSignOut}
-          renderExpandedContent={(expandedPage, onCollapse) => (
+          renderExpandedContent={(expandedPage) => (
             <AdminPageContent
               page={expandedPage}
               onNavigate={onNavigate}
@@ -60,23 +57,22 @@ function AdminPageContent({
               focusResponseId={focusResponseId}
               userId={userId}
               onSignOut={onSignOut}
-              inlineBack={onCollapse}
             />
           )}
         />
       );
     case "Atividades":
-      return <ActivitiesPage section="responses" onBack={backToMore} focusResponseId={focusResponseId} />;
+      return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
     case "Cursos e módulos":
-      return <ActivitiesPage section="courses" onBack={backToMore} />;
+      return <ActivitiesPage section="courses" />;
     case "Respostas dos alunos":
-      return <ActivitiesPage section="responses" onBack={backToMore} focusResponseId={focusResponseId} />;
+      return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
     case "Atividades cadastradas":
-      return <ActivitiesPage section="published" onBack={backToMore} />;
+      return <ActivitiesPage section="published" />;
     case "Financeiro":
       return <FinancePage />;
     case "Dados para recebimento":
-      return <PaymentSettingsPage onBack={backToMore} />;
+      return <PaymentSettingsPage />;
     case "Sistema":
       return <SystemPage />;
     default:

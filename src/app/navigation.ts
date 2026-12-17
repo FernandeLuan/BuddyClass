@@ -16,6 +16,27 @@ export const studentNavigation: StudentNavigationItem[] = [
 
 export const moreNavigation: NavigationItem[] = [
   {
+    page: "Atividades cadastradas",
+    label: "Atividades cadastradas",
+    icon: "fa-list-check",
+    eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
+    description: "Libere atividades por turma.",
+  },
+  {
+    page: "Respostas dos alunos",
+    label: "Respostas dos alunos",
+    icon: "fa-comments",
+    eyebrow: "ACOMPANHAMENTO",
+    description: "Consulte e corrija respostas.",
+  },
+  {
+    page: "Cursos e módulos",
+    label: "Cursos e módulos",
+    icon: "fa-book-open",
+    eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
+    description: "Organize cursos e módulos.",
+  },
+  {
     page: "Turmas",
     label: "Turmas",
     icon: "fa-chalkboard-user",
@@ -29,27 +50,7 @@ export const moreNavigation: NavigationItem[] = [
     eyebrow: "CONFIGURAÇÕES FINANCEIRAS",
     description: "Chave Pix e dados bancários.",
   },
-  {
-    page: "Cursos e módulos",
-    label: "Cursos e módulos",
-    icon: "fa-book-open",
-    eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
-    description: "Organize cursos e módulos."
-  },
-  {
-    page: "Respostas dos alunos",
-    label: "Respostas dos alunos",
-    icon: "fa-comments",
-    eyebrow: "ACOMPANHAMENTO",
-    description: "Consulte e corrija respostas.",
-  },
-  {
-    page: "Atividades cadastradas",
-    label: "Atividades cadastradas",
-    icon: "fa-list-check",
-    eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
-    description: "Libere atividades por turma.",
-  },
+
 ];
 
 type ViewTransitionDocument = Document & {
