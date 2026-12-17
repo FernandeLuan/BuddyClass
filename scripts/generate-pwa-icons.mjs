@@ -52,15 +52,17 @@ async function createIcon(size, filename) {
     .png({ compressionLevel: 9, adaptiveFiltering: true })
     .toFile(outputPath);
 
-  // Guard against the side strips returning to the generated PNGs.
-  const rendered = await sharp(outputPath).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (const relativeX of [.19, .21, .24, .76, .79, .82]) {
-    const pixelX = Math.min(size - 1, Math.round(size * relativeX));
-    const pixelY = Math.round(size * .5);
-    const offset = (pixelY * rendered.info.width + pixelX) * rendered.info.channels;
-    const brightness = rendered.data[offset] + rendered.data[offset + 1] + rendered.data[offset + 2];
-    if (brightness < 75) {
-      throw new Error(`PWA icon still contains a dark side strip at x=${pixelX} in ${filename}.`);
+  // Verify the cleanup directly on the mascot alpha channel, away from its silhouette.
+  const cleanedPixels = await sharp(cleanedMascot).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (const relativeX of [.08, .12, .88, .92]) {
+    for (const relativeY of [.10, .50, .90]) {
+      const pixelX = Math.min(cleanedPixels.info.width - 1, Math.round(cleanedPixels.info.width * relativeX));
+      const pixelY = Math.min(cleanedPixels.info.height - 1, Math.round(cleanedPixels.info.height * relativeY));
+      const offset = (pixelY * cleanedPixels.info.width + pixelX) * cleanedPixels.info.channels;
+      const alpha = cleanedPixels.data[offset + 3];
+      if (alpha > 8) {
+        throw new Error(`PWA mascot side-strip cleanup missed x=${pixelX}, y=${pixelY} in ${filename}.`);
+      }
     }
   }
 }
