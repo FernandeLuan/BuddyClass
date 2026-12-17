@@ -169,11 +169,6 @@ export async function confirmChargePayment(chargeId: string, note: string | null
   if (error) throw error;
 }
 
-export async function cancelChargeRecord(chargeId: string): Promise<void> {
-  const { error } = await requireSupabase().rpc("cancel_charge", { p_charge_id: chargeId });
-  if (error) throw error;
-}
-
 
 export type StudentChargeStatus = "pending" | "paid" | "canceled";
 export type StudentCharge = {
