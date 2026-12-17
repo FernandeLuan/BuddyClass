@@ -3559,7 +3559,20 @@ a.directory-student-row__email:hover {
 .system-version-update-modal { width: min(500px,100%); }
 .system-version-update-modal .system-version-card__status { margin: 0; }
 @media(max-width:520px) {
-  .system-version-update-modal .modal__footer { display: grid; grid-template-columns: 1fr; }
+  .system-version-update-modal .modal__footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .system-version-update-modal .modal__footer .ui-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    padding-inline: 8px;
+    gap: 6px;
+    font-size: clamp(10px, 3vw, 13px);
+    white-space: nowrap;
+  }
 }
 
 

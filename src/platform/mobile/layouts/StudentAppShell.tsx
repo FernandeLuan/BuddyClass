@@ -7,6 +7,7 @@ import { NotificationCenter } from "../../../components/notifications/Notificati
 import type { NotificationRow } from "../../../features/notifications/data";
 import { AppSettings } from "../../../components/settings/AppSettings";
 import { useLanguage } from "../../../i18n/LanguageProvider";
+import { VersionUpdateMonitor } from "../../../components/system/VersionUpdateMonitor";
 
 type StudentAppShellProps = {
   userId: string;
@@ -28,6 +29,7 @@ export function StudentAppShell({
   const { t } = useLanguage();
   return (
     <div className="mobile-shell mobile-shell--student">
+      <VersionUpdateMonitor />
       <a className="skip-link" href="#main-content">{t("Pular para o conteúdo")}</a>
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}

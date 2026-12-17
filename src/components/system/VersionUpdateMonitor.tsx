@@ -15,9 +15,9 @@ export function VersionUpdateMonitor() {
   useEffect(() => {
     let active = true;
 
-    // Uma única consulta ao abrir a área administrativa. Não há polling,
-    // timer ou listener de visibilidade; a fonte é um arquivo estático,
-    // nunca uma consulta ao banco de dados.
+    // Uma única consulta ao abrir a área autenticada, tanto para admin
+    // quanto para aluno. Não há polling, timer ou listener de visibilidade;
+    // a fonte é um arquivo estático, nunca uma consulta ao banco de dados.
     void fetchLatestBuildInfo().then((latest) => {
       if (active && hasNewerBuild(latest)) {
         setAvailableBuild(latest);
