@@ -3888,3 +3888,28 @@ a.directory-student-row__email:hover {
 .student-module-modal__activities .student-activity-item__summary .student-activity-item__copy small { color:var(--muted); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .student-module-modal__activities .student-activity-item__summary .status-pill { white-space:nowrap; }
 :root[data-theme="dark"] .student-module-modal__activities .student-activity-item__summary { border-color:var(--line); background:var(--surface); }
+
+/* Administrator home metrics keep a bright, readable contrast in dark mode. */
+:root[data-theme="dark"] .dashboard-overview--welcome .dashboard-metrics > .metric-card {
+  border-color:#3a566b;
+  background:#1a3040;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 3px 10px rgba(0,0,0,.22);
+}
+:root[data-theme="dark"] .dashboard-overview--welcome .metric-card__top > strong {
+  color:#f0f5f9;
+}
+:root[data-theme="dark"] .dashboard-overview--welcome .metric-card > span:last-child {
+  color:#bfd0dc;
+}
+:root[data-theme="dark"] .dashboard-overview--welcome .metric-card__icon--blue {
+  background:#29475e;
+  color:#8ec7ee;
+}
+:root[data-theme="dark"] .dashboard-overview--welcome .metric-card__icon--violet {
+  background:#3c3459;
+  color:#c0aff3;
+}
+:root[data-theme="dark"] .dashboard-overview--welcome .metric-card__icon--green {
+  background:#214939;
+  color:#84d6a8;
+}
