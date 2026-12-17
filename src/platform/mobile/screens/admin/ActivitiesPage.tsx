@@ -433,9 +433,9 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
   return <section className="feature-page activity-subpage">
     <header className="activity-subpage-heading">
       <button type="button" className="activity-back-link" onClick={onBack}>
-        <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
+        <i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar para Mais")}
       </button>
-      <span className="section-heading__eyebrow">{sectionMeta.eyebrow}</span>
+      <span className="section-heading__eyebrow">{t(sectionMeta.eyebrow)}</span>
       <PageTitle title={t(sectionMeta.title)} />
       <p>{t(sectionMeta.description)}</p>
     </header>
@@ -1019,7 +1019,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
             <Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={(selectedActivity?.activity_items??[]).some(item=>
               !(selected.attempt_number>1&&!Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id)&&previousItemFeedbackById.get(item.id)?.result==="correct")
               && !itemResults[item.id]
-            )}>Enviar correção</Button>
+            )}>{t("Enviar correção")}</Button>
           </div>
         </form>
       )}
