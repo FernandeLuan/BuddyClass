@@ -102,21 +102,21 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y postgresql-client
 
-      - name: Bootstrap dedicated QA identities in ephemeral Supabase
+      - name: Bootstrap dedicated E2E identities in ephemeral Supabase
         run: supabase db query --local --file supabase/ci/bootstrap-e2e-users.sql
 
-      - name: Validate QA fixture setup and cleanup in ephemeral Supabase
+      - name: Validate E2E fixture setup and cleanup in ephemeral Supabase
         shell: bash
         run: |
           set -euo pipefail
           db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/seed-e2e-fixture.sql
-          # Seed twice to prove the [QA] fixture is idempotent.
+          # Seed twice to prove the [E2E] fixture is idempotent.
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/seed-e2e-fixture.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-e2e-fixture.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/cleanup-e2e-fixture.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-e2e-cleanup.sql
-          psql "$db_url" --set ON_ERROR_STOP=1 --command "delete from auth.users where email in ('qa-admin@buddyclass.invalid', 'qa-student@buddyclass.invalid')"
+          psql "$db_url" --set ON_ERROR_STOP=1 --command "delete from auth.users where email in ('e2e-admin@buddyclass.invalid', 'e2e-student@buddyclass.invalid')"
 
       - name: Run database and RLS integration tests
         run: supabase test db
