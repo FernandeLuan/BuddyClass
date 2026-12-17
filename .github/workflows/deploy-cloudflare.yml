@@ -35,64 +35,50 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      ready: \${{ steps.verify.outputs.ready }}
-      commit_sha: \${{ steps.verify.outputs.commit_sha }}
+      ready: ${{ steps.verify.outputs.ready }}
+      commit_sha: ${{ steps.verify.outputs.commit_sha }}
     steps:
       - name: Verify required checks for the exact current main commit
         id: verify
         env:
-          GH_TOKEN: \${{ github.token }}
-          EVENT_NAME: \${{ github.event_name }}
-          REF: \${{ github.ref }}
-          WORKFLOW_SHA: \${{ github.event.workflow_run.head_sha }}
-          WORKFLOW_CONCLUSION: \${{ github.event.workflow_run.conclusion }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          WORKFLOW_SHA: ${{ github.event.workflow_run.head_sha }}
+          WORKFLOW_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
         shell: bash
         run: |
           set -euo pipefail
-
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REF" != "refs/heads/main" ]]; then
             echo "Manual production deployment is only allowed from main."
             exit 1
           fi
-
           if [[ "$EVENT_NAME" == "workflow_run" && "$WORKFLOW_CONCLUSION" != "success" ]]; then
             echo "The mobile E2E workflow did not succeed ($WORKFLOW_CONCLUSION); production deployment is blocked."
             exit 1
           fi
-
           commit_sha="$WORKFLOW_SHA"
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            commit_sha="$GITHUB_SHA"
-          fi
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then commit_sha="$GITHUB_SHA"; fi
           if [[ -z "$commit_sha" ]]; then
             echo "::error::Could not determine the commit to deploy."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
-
           echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
-
           current_main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
           if [[ "$commit_sha" != "$current_main_sha" ]]; then
             echo "Commit $commit_sha is no longer the head of main ($current_main_sha). Skipping this outdated deployment."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-
-          required_workflows=(
-            "Validate Buddy Class"
-            "Buddy Class database integration"
-            "Buddy Class mobile E2E"
-          )
+          required_workflows=("Validate Buddy Class" "Buddy Class database integration" "Buddy Class mobile E2E")
           max_attempts=36
           ready=false
-
           for attempt in $(seq 1 "$max_attempts"); do
             runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$commit_sha&event=push&per_page=100" --jq '.workflow_runs')"
             pending=false
             failures=()
-
-            for workflow_name in "\${required_workflows[@]}"; do
+            for workflow_name in "${required_workflows[@]}"; do
               conclusion="$(jq -r --arg name "$workflow_name" --arg sha "$commit_sha" '
                 [ .[] | select(.name == $name and .head_sha == $sha and .event == "push") ]
                 | sort_by(.created_at)
@@ -102,7 +88,6 @@ jobs:
                   else (.conclusion // "missing")
                   end
               ' <<< "$runs")"
-
               echo "$workflow_name: $conclusion"
               if [[ "$conclusion" == "success" ]]; then
                 continue
@@ -112,30 +97,22 @@ jobs:
                 failures+=("$workflow_name ($conclusion)")
               fi
             done
-
-            if (( \${#failures[@]} > 0 )); then
-              printf '::error::Required checks failed: %s\n' "$(IFS=', '; echo "\${failures[*]}")"
+            if (( ${#failures[@]} > 0 )); then
+              printf '::error::Required checks failed: %s\n' "$(IFS=', '; echo "${failures[*]}")"
               echo "ready=false" >> "$GITHUB_OUTPUT"
               exit 1
             fi
-
-            if [[ "$pending" == "false" ]]; then
-              ready=true
-              break
-            fi
-
+            if [[ "$pending" == "false" ]]; then ready=true; break; fi
             if (( attempt < max_attempts )); then
               echo "Required checks are still running for $commit_sha (attempt $attempt/$max_attempts). Waiting 10 seconds."
               sleep 10
             fi
           done
-
           if [[ "$ready" != "true" ]]; then
             echo "::error::Timed out waiting for all required checks to complete successfully for $commit_sha."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
-
           echo "All required checks passed for the current main commit $commit_sha."
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
@@ -148,60 +125,53 @@ jobs:
       - name: Checkout verified commit
         uses: actions/checkout@v7
         with:
-          ref: \${{ needs.gate.outputs.commit_sha }}
-
+          ref: ${{ needs.gate.outputs.commit_sha }}
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           package-manager-cache: false
           node-version-file: .node-version
-
       - name: Install dependencies
         run: npm ci
-
       - name: Verify required deployment secrets
         shell: bash
         env:
-          CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: \${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
           for secret_name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID VITE_SUPABASE_PUBLISHABLE_KEY; do
-            if [[ -z "\${!secret_name:-}" ]]; then
+            if [[ -z "${!secret_name:-}" ]]; then
               echo "::error::Required GitHub Actions secret is missing: $secret_name"
               exit 1
             fi
           done
-
       - name: Report optional Web Push configuration
         shell: bash
         env:
-          VITE_WEB_PUSH_PUBLIC_KEY: \${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
+          VITE_WEB_PUSH_PUBLIC_KEY: ${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
         run: |
-          if [[ -z "\${VITE_WEB_PUSH_PUBLIC_KEY:-}" ]]; then
+          if [[ -z "${VITE_WEB_PUSH_PUBLIC_KEY:-}" ]]; then
             echo "::warning::VITE_WEB_PUSH_PUBLIC_KEY is not configured; in-app notifications will work, but browser push cannot be enabled."
           else
             echo "Web Push public VAPID key is configured for the production build."
           fi
-
       - name: Build production assets
         run: npm run build
         env:
           VITE_SUPABASE_URL: https://nbtyuqpuwxlqzjmemgcf.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: \${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
-          VITE_WEB_PUSH_PUBLIC_KEY: \${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
-          VITE_SENTRY_DSN: \${{ secrets.SENTRY_DSN }}
-          VITE_APP_VERSION: \${{ needs.gate.outputs.commit_sha }}
-
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_WEB_PUSH_PUBLIC_KEY: ${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
+          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          VITE_APP_VERSION: ${{ needs.gate.outputs.commit_sha }}
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
         with:
-          apiToken: \${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
-
       - name: Verify production responds
         shell: bash
         run: |
