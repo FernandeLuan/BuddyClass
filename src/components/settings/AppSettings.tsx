@@ -145,7 +145,7 @@ export function AppSettings({
         </button>
         {pushStatus ? <small className="app-settings-push-status" role="status">{pushStatus}</small> : null}
       </SettingsCard>
-      <SettingsCard icon="fa-circle-info" title={t("Sistema e versão")} description={t("Versão instalada e atualização do Buddy Class.") className="app-settings-card--system"><SystemPage /></SettingsCard>
+      <SettingsCard icon="fa-circle-info" title={t("Sistema e versão")} description={t("Versão instalada e atualização do Buddy Class.")} className="app-settings-card--system"><SystemPage /></SettingsCard>
     </>
   );
 
@@ -164,9 +164,9 @@ export function AppSettings({
 
   if (placement === "inline") {
     return (
-      <section className="app-settings-inline" aria-label="Configurações da conta">
+      <section className="app-settings-inline" aria-label={t("Configurações")}>
         <header className="app-settings-inline__heading">
-          <span className="section-heading__eyebrow">PREFERÊNCIAS DA CONTA</span>
+          <span className="section-heading__eyebrow">{t("PREFERÊNCIAS DA CONTA")}</span>
           <h2>{t("Configurações")}</h2>
           <p>{t("Abra somente a seção que deseja alterar.")}</p>
         </header>
@@ -180,7 +180,7 @@ export function AppSettings({
     <button type="button" className="icon-button app-settings-trigger" aria-label={t("Configurações")} aria-haspopup="dialog" onClick={() => setOpen(true)}>
       <i className="fa-solid fa-gear" aria-hidden="true"/>
     </button>
-    {open ? <Modal title={t("Configurações")} description={t("Abra somente a seção que deseja alterar.")} eyebrow="SUA CONTA" icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)} footer={signOutButton}>
+    {open ? <Modal title={t("Configurações")} description={t("Abra somente a seção que deseja alterar.")} eyebrow={t("SUA CONTA")} icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)} footer={signOutButton}>
       <div className="app-settings-body">{settingsCards}</div>
     </Modal> : null}
   </>;
