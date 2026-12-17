@@ -443,7 +443,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                             <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
                             <span className="home-calendar__event-title">
                               <span className="home-calendar__event-name">{session.class_name}</span>
-                              <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
+                              <span className="home-calendar__event-duration">{session.duration_minutes} {t("min")}</span>
                             </span>
                             {session.meet_url&&session.status==="scheduled" ? (
                               <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
@@ -528,7 +528,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                             </span>
                             <div className="student-class-session__copy">
                               <strong>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"long"})}</strong>
-                              <small>{new Date(session.starts_at).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"})} · {session.duration_minutes} min</small>
+                              <small>{new Date(session.starts_at).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"})} · {session.duration_minutes} {t("min")}</small>
                             </div>
                             {session.meet_url ? (
                               <a className="student-class-session__join" href={session.meet_url} target="_blank" rel="noopener noreferrer" aria-label={t("Entrar na aula de")+" "+classRow.class_name}>
