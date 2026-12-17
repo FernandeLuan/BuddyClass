@@ -1303,5 +1303,76 @@ select extensions.is(
   'The obsolete charge-rejection RPC is removed'
 );
 
+-- Student-specific post-class material is writable only through the
+-- admin-only atomic update function and is readable only by its owner/admin.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+
+select extensions.lives_ok(
+  $student_material$select public.admin_update_student_profile(
+    '00000000-0000-0000-0000-000000000002',
+    'E2E Student A',
+    null,
+    'https://drive.google.com/file/d/student-a-material'
+  )$student_material$,
+  'Admin can save one individual post-class material link atomically with student details'
+);
+
+select extensions.throws_ok(
+  $student_material$select public.admin_update_student_profile(
+    '00000000-0000-0000-0000-000000000002',
+    'E2E Student A',
+    null,
+    'http://drive.google.com/file/d/not-secure'
+  )$student_material$,
+  '22023',
+  'O link do material deve ser uma URL HTTPS válida.',
+  'Admin material link must use HTTPS'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+
+select extensions.is(
+  (select post_class_material_url from public.student_profiles
+   where profile_id = '00000000-0000-0000-0000-000000000002'),
+  'https://drive.google.com/file/d/student-a-material',
+  'Student A can read their own individual post-class material link'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.student_profiles
+   where profile_id = '00000000-0000-0000-0000-000000000003'),
+  0,
+  'Student A cannot read Student B post-class material link'
+);
+
+select extensions.throws_ok(
+  $student_material$select public.admin_update_student_profile(
+    '00000000-0000-0000-0000-000000000002',
+    'E2E Student A',
+    null,
+    'https://drive.google.com/file/d/student-a-overwrite'
+  )$student_material$,
+  '42501',
+  'Apenas administradores podem editar o cadastro do aluno.',
+  'Student cannot overwrite an individual post-class material link'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.is(
+  (select post_class_material_url from public.student_profiles
+   where profile_id = '00000000-0000-0000-0000-000000000003'),
+  null::text,
+  'Student B does not inherit Student A post-class material link'
+);
+
 select * from extensions.finish();
 rollback;
