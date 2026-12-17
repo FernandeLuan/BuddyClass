@@ -347,7 +347,7 @@ export default function App() {
 
   const displayName = profile.full_name || session.user.email || "Professor";
   return (
-    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onSignOut={signOut} onNotificationSelect={handleAdminNotification}>
+    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onNotificationSelect={handleAdminNotification}>
       <AdminPageErrorBoundary key={page} onNavigate={navigate}>
         <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} focusResponseId={adminFocusResponseId} userId={session.user.id} onSignOut={signOut}/>
       </AdminPageErrorBoundary>
