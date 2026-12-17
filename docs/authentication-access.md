@@ -27,3 +27,14 @@ A função está instalada no banco, mas a seleção/ativação do hook é uma c
 Alunos que entram por e-mail podem usar **Esqueci minha senha** na tela de login para receber um link de redefinição. O administrador não deve definir nem compartilhar senhas temporárias genéricas.
 
 Alunos vinculados a uma conta Google podem continuar usando Google. Vincular a conta não cria uma senha Google nem altera uma senha de e-mail existente.
+
+
+## Entrega de convites por e-mail
+
+O SMTP padrão do Supabase é limitado para testes e pode restringir destinatários externos. Quando o limite é excedido, Auth retorna `429 over_email_send_rate_limit`; quando o destinatário não é permitido, retorna `email_address_not_authorized`.
+
+Para convidar alunos externos com consistência, configure um provedor SMTP próprio em **Authentication → SMTP Settings**. Confirme o remetente/domínio e ajuste os limites em **Authentication → Rate Limits**. Não desative a confirmação de e-mail para contornar limites: isso poderia confirmar endereços sem provar que o aluno controla a caixa postal.
+
+O Buddy Class diferencia esses erros no formulário:
+- Limite de envio excedido: aguardar a janela ou configurar SMTP próprio.
+- Endereço não autorizado no SMTP padrão: configurar SMTP próprio para convidar endereços externos.
