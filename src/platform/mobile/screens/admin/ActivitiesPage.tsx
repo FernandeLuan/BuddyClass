@@ -445,7 +445,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
       <details className="activity-accordion activity-module-manager" open>
         <summary className="activity-accordion__summary">
           <span className="activity-accordion__copy">
-            <span className="section-heading__eyebrow">ORGANIZAÇÃO DO CONTEÚDO</span>
+            <span className="section-heading__eyebrow">{t("ORGANIZAÇÃO DO CONTEÚDO")}</span>
             <strong>{t("Cursos e módulos")}</strong>
             <small>{t("Crie a estrutura onde suas atividades serão organizadas.")}</small>
           </span>
@@ -455,7 +455,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           <section className="activity-module-create-card">
             <div className="activity-module-create-card__heading">
               <div>
-                <span className="section-heading__eyebrow">SEQUÊNCIA DO CURSO</span>
+                <span className="section-heading__eyebrow">{t("SEQUÊNCIA DO CURSO")}</span>
                 <strong>{t("Adicionar módulo")}</strong>
                 <small>{t("A numeração é definida automaticamente dentro do curso selecionado.")}</small>
               </div>
@@ -464,7 +464,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
               <div className="activity-module-course-row">
                 <FormField label="Curso" htmlFor="module-course">
                   <select id="module-course" value={selectedModuleCourseId} onChange={event=>{setModuleCourseId(event.target.value);setModuleId("");setModuleTitle("");}} required>
-                    <option value="">Selecione um curso</option>
+                    <option value="">{t("Selecione um curso")}</option>
                     {activeCourses.map(course=><option key={course.id} value={course.id}>{course.name}</option>)}
                   </select>
                 </FormField>
@@ -528,7 +528,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                   })}
                 </div>
               ) : (
-                <p className="form-hint">Nenhum módulo cadastrado neste curso. Adicione o primeiro acima.</p>
+                <p className="form-hint">{t("Nenhum módulo cadastrado neste curso. Adicione o primeiro acima.")}</p>
               )
             }
             <Button
@@ -566,7 +566,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                     </Button>
                   </article>;
                 })}
-                {!archivedCourses.length&&!archivedModules.length?<p className="form-hint">Nenhum curso ou módulo arquivado.</p>:null}
+                {!archivedCourses.length&&!archivedModules.length?<p className="form-hint">{t("Nenhum curso ou módulo arquivado.")}</p>:null}
               </div>
             ) : null}
           </div>
@@ -798,7 +798,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         <div className="activity-student-preview__footer">
           <span>{activityPreviewAnsweredCount} de {activityPreview.questions.length} questões respondidas</span>
           {activityPreviewSubmitted ? (
-            <p role="status">Simulação concluída. As respostas não foram salvas nem enviadas.</p>
+            <p role="status">{t("Simulação concluída. As respostas não foram salvas nem enviadas.")}</p>
           ) : (
             <small>{t("O envio fica disponível depois que todas as questões forem respondidas.")}</small>
           )}
@@ -911,12 +911,12 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                     </span>
                     <span className="teacher-answer-review__choice-copy">{choice}</span>
                     <span className="teacher-answer-review__choice-labels">
-                      {isStudentChoice?<small className="is-student">Sua resposta</small>:null}
-                      {isCorrectChoice?<small className="is-correct">Resposta correta</small>:null}
+                      {isStudentChoice?<small className="is-student">{t("Sua resposta")}</small>:null}
+                      {isCorrectChoice?<small className="is-correct">{t("Resposta correta")}</small>:null}
                     </span>
                   </div>;
                 })}
-                {!relationOne(item.answer_key)?.expected_answer?<small className="teacher-answer-review__missing-key">Gabarito não cadastrado para esta questão.</small>:null}
+                {!relationOne(item.answer_key)?.expected_answer?<small className="teacher-answer-review__missing-key">{t("Gabarito não cadastrado para esta questão.")}</small>:null}
               </div>
             ):item.answer_type==="matching"?(
               <div className="teacher-answer-review__matching" aria-label={t("Associações respondidas e gabarito")}>
@@ -931,11 +931,11 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                     <div className="teacher-answer-review__match-values">
                       <div>
                         <small>{t("Sua resposta")}</small>
-                        <span>{studentMatch||"Não respondido"}</span>
+                        <span>{studentMatch||t("Não respondido")}</span>
                       </div>
                       <div>
                         <small>{t("Resposta correta")}</small>
-                        <span>{expectedMatch||"Gabarito não cadastrado"}</span>
+                        <span>{expectedMatch||t("Gabarito não cadastrado")}</span>
                       </div>
                     </div>
                   </div>;
@@ -962,7 +962,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
               </div>:null
             ):lockedCorrect?(
               <div className="activity-item-evaluation-result">
-                <span className="status-pill status-pill--active">Correto — resposta mantida</span>
+                <span className="status-pill status-pill--active">{t("Correto — resposta mantida")}</span>
                 {previousItemFeedback?.feedback?<p>{previousItemFeedback.feedback}</p>:null}
               </div>
             ):(
