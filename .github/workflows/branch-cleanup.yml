@@ -75,6 +75,15 @@ jobs:
               continue
             fi
 
+            # Re-read the ref immediately before deletion to avoid deleting
+            # work that was pushed while the ancestry check was running.
+            latest_sha="$(gh api "$read_ref" --jq '.object.sha')"
+            if [[ "$latest_sha" != "$branch_sha" ]]; then
+              echo "::warning::Keeping $branch: its head changed during cleanup ($branch_sha -> $latest_sha)."
+              skipped+=("$branch")
+              continue
+            fi
+
             gh api --method DELETE "$delete_ref"
             echo "Deleted merged branch: $branch ($branch_sha)"
             deleted+=("$branch")
