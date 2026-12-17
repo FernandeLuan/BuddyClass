@@ -23,7 +23,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
   });
 
   test("libera o login ao retornar de uma autenticação Google cancelada", async ({ page }) => {
-    await page.route("https://example.supabase.co/auth/v1/authorize**", async (route) => {
+    await page.route("**/auth/v1/authorize**", async (route) => {
       await route.fulfill({
         status: 200,
         contentType: "text/html",
