@@ -48,6 +48,9 @@ test.describe("Buddy Class — acesso público mobile", () => {
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
     const userId = "00000000-0000-4000-8000-000000000001";
+    const supabaseUrl = process.env.VITE_SUPABASE_URL ?? "https://example.supabase.co";
+    const supabaseProjectRef = new URL(supabaseUrl).hostname.split(".")[0];
+    const supabaseStorageKey = "sb-" + supabaseProjectRef + "-auth-token";
     const session = {
       access_token: "test-access-token",
       token_type: "bearer",
@@ -66,10 +69,10 @@ test.describe("Buddy Class — acesso público mobile", () => {
     };
 
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.addInitScript((storedSession) => {
-      window.localStorage.setItem("sb-example-auth-token", JSON.stringify(storedSession));
+    await page.addInitScript(({ storedSession, storageKey }) => {
+      window.localStorage.setItem(storageKey, JSON.stringify(storedSession));
       window.localStorage.setItem("buddyclass-theme-mode", "light");
-    }, session);
+    }, { storedSession: session, storageKey: supabaseStorageKey });
 
     const corsHeaders = {
       "access-control-allow-origin": "*",
@@ -122,7 +125,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await confirmation.getByRole("button", { name: "Sair da conta", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: "Vamos começar?" })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("sb-example-auth-token"))).toBeNull();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem(supabaseStorageKey))).toBeNull();
   });
 
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
