@@ -258,14 +258,14 @@ export function StudentsPage() {
               {visibleRows.map((row) => (
                 <button
                   type="button"
-                  className="student-row directory-student-row directory-student-row--button"
+                  className="student-row directory-student-row directory-student-row--button student-name-row"
                   key={row.profile_id}
                   onClick={() => setSelectedStudent(row)}
                   disabled={updatingStudentId !== null}
                   aria-label={"Abrir detalhes de " + (row.profile?.full_name ?? "aluno")}
                 >
                   <span className="student-row__copy">
-                    <strong>{row.profile?.full_name ?? "Nome não informado"}</strong>
+                    <strong className="student-name-label">{row.profile?.full_name ?? "Nome não informado"}</strong>
                     {statusFilter !== "active" ? (
                       <span className="student-row__footer">
                         <span className={"status-pill status-pill--" + row.account_status}>
