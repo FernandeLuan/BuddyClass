@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-build-info.mjs && npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b && vite build",
+    "build": "node scripts/generate-pwa-icons.mjs && node scripts/generate-build-info.mjs && npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b",
     "test": "node --experimental-strip-types --test tests/domain.test.ts",
@@ -30,7 +30,8 @@
     "vite": "^8.4.0",
     "wrangler": "4.173.1",
     "@playwright/test": "^1.66.0",
-    "@types/node": "^22.12.0"
+    "@types/node": "^22.12.0",
+    "sharp": "^0.35.5"
   },
   "packageManager": "npm@10.9.9"
 }
