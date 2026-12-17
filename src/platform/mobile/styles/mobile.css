@@ -4670,6 +4670,18 @@ a.directory-student-row__email:hover {
   caret-color:var(--primary);
   color-scheme:dark;
 }
+/* Some shared light-theme field rules paint a white gradient with background-image.
+   Remove that image on text fields so the dark surface color is actually visible. */
+:root[data-theme="dark"] body :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+  textarea
+) {
+  background-image:none !important;
+}
+/* Preserve the dropdown chevrons while keeping the select surface dark. */
+:root[data-theme="dark"] body select {
+  background-color:var(--surface-soft) !important;
+}
 :root[data-theme="dark"] body :is(
   input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
   textarea
@@ -4687,6 +4699,12 @@ a.directory-student-row__email:hover {
   color:var(--ink) !important;
   box-shadow:0 0 0 3px var(--focus-ring) !important;
   outline:none;
+}
+:root[data-theme="dark"] body :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+  textarea
+):focus {
+  background-image:none !important;
 }
 :root[data-theme="dark"] body select option {
   background:var(--surface);
