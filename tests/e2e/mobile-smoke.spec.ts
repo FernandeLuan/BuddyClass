@@ -22,8 +22,17 @@ async function signIn(page: Page, email: string, password: string | undefined) {
   await page.goto("/");
   await page.getByRole("button", { name: /Entrar com e-mail/ }).click();
   await page.getByLabel("E-mail").fill(email);
+  await page.getByRole("button", { name: "Entrar com senha", exact: true }).click();
   await page.locator("#login-password").fill(password);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
+}
+
+async function openStudentModule(page: Page) {
+  await page.getByRole("button", { name: "Atividades", exact: true }).click();
+  const moduleCard = page.locator("button.student-module-card__summary").first();
+  await expect(moduleCard).toBeVisible();
+  await moduleCard.click();
+  await expect(page.locator(".student-module-modal")).toBeVisible();
 }
 
 test.describe("Homologação mobile do Buddy Class", () => {
@@ -122,7 +131,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Fechar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
-    await expect(page.locator(".finance-overview .metric-card")).toHaveCount(3);
+    await expect(page.locator(".finance-overview .metric-card")).toHaveCount(0);
     await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
     await expect(page.getByText(qaStudentName, { exact: true })).toBeVisible();
@@ -180,14 +189,14 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.locator(".finance-overview .overview-stat")).toHaveCount(3);
     await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
     await expect(page.getByText(/Registrada em/)).toHaveCount(0);
-    await page.getByRole("button", { name: "Atividades", exact: true }).click();
+    await openStudentModule(page);
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
     const moduleList = page.locator(".student-activity-list");
     await expect(moduleList).toHaveCSS("row-gap", "14px");
     await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");
 
-    const releasedUnit = page.locator("details.student-activity-item");
+    const releasedUnit = page.locator(".student-module-modal details.student-activity-item");
     await expect(releasedUnit).toHaveCount(1);
     await expect(releasedUnit).not.toHaveAttribute("open", "");
     await expect(releasedUnit.locator("summary")).toContainText("Unit 1");
@@ -249,7 +258,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await signIn(page, studentEmail, studentPassword);
     await expect(page.getByRole("heading", { name: "Olá, QA!" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Atividades", exact: true }).click();
+    await openStudentModule(page);
     const releasedUnit = page.locator("details.student-activity-item");
     await expect(releasedUnit).toHaveCount(1);
     await expect(releasedUnit.locator("summary")).toContainText("Precisa revisar");

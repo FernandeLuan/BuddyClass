@@ -43,7 +43,7 @@
 .mobile-bottom-nav {
   position: fixed; z-index: 50; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom));
   width: min(calc(100% - 20px), 620px); min-height: var(--mobile-nav-height);
-  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; margin: 0 auto; padding: 6px;
+  display: grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap: 3px; margin: 0 auto; padding: 6px;
   border: 1px solid rgba(202,219,232,.88); border-radius: 20px; background: rgba(255,255,255,.94);
   box-shadow: 0 10px 30px rgba(22,55,86,.13); backdrop-filter: blur(18px);
   transform: translateY(0) scale(1);
@@ -115,7 +115,7 @@
   .mobile-shell__brand-copy strong { font-size: 14px; }
   .mobile-shell__brand-copy small { font-size: 8px; }
   .mobile-shell__content { padding-right: 11px; padding-left: 11px; }
-  .mobile-bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); left:7px; right:7px; width:calc(100% - 14px); padding:5px; }
+  .mobile-bottom-nav { grid-template-columns:repeat(4,minmax(0,1fr)); left:7px; right:7px; width:calc(100% - 14px); padding:5px; }
   .mobile-bottom-nav__item { min-height: 54px; font-size: 8px; }
   .mobile-bottom-nav__item i { font-size: 15px; }
   .student-row__copy small, .session-row__copy small, .class-row__copy small { max-width: 160px; }
@@ -3591,3 +3591,109 @@ a.directory-student-row__email:hover {
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
+
+
+/* Shared preferences and compact mobile presentation. */
+.app-settings-trigger { margin-inline-start:8px; }
+.app-settings-modal { width:min(560px,100%); }
+.app-settings-body { display:grid; gap:16px; }
+.app-settings-section { display:grid; gap:10px; padding:14px; border:1px solid var(--line); border-radius:15px; background:var(--surface); }
+.app-settings-section h3 { margin:0; color:var(--ink); font-size:13px; font-weight:850; }
+.app-settings-section p { margin:0; color:var(--muted-strong); font-size:12px; line-height:1.5; }
+.app-settings-theme-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.app-settings-theme-options button { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; border:1px solid var(--line-strong); border-radius:11px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:12px; font-weight:750; }
+.app-settings-theme-options button[aria-pressed="true"] { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); }
+.app-settings-push-status { color:var(--muted-strong); font-size:11px; line-height:1.5; }
+.app-settings-signout { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:46px; border:1px solid #e4b6b3; border-radius:12px; background:var(--danger-soft); color:var(--danger); font:inherit; font-size:13px; font-weight:850; }
+.month-calendar__month-title { display:block; max-width:100%; white-space:nowrap; font-size:clamp(12px,3.6vw,15px); letter-spacing:-.02em; }
+.student-payment-method--pix { width:100%; min-width:0; }
+.student-payment-method--pix .student-payment-method__heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.student-payment-method--pix .student-payment-key-row { display:grid; grid-template-columns:minmax(0,1fr) 42px; align-items:center; gap:8px; width:100%; }
+.student-payment-method--pix .student-payment-method__value { min-width:0; overflow-wrap:anywhere; }
+.student-class-material__link { width:100%; display:flex; align-items:center; gap:12px; color:inherit; text-decoration:none; }
+.student-class-material__copy { display:grid; flex:1; min-width:0; gap:4px; }
+.student-class-material__copy strong { color:var(--ink); }
+.student-class-material__copy small { color:var(--muted); }
+.student-class-material__action { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; border-radius:11px; background:var(--primary-soft); color:var(--primary); }
+:root[data-theme="dark"] .app-settings-section { background:var(--surface-soft); }
+
+
+.calendar-event-export { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 2px; }
+.calendar-event-export a, .calendar-event-export button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--primary); font:inherit; font-size:10px; font-weight:800; text-decoration:none; }
+.calendar-event-export button { cursor:pointer; }
+:root[data-theme="dark"] .calendar-event-export a, :root[data-theme="dark"] .calendar-event-export button { background:var(--surface-blue); }
+
+
+/* Module cards now open a single full-height, scrollable activity sheet. */
+.student-learning button.student-module-card__summary {
+  width:100%;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+}
+.student-module-modal { width:min(760px,100%); max-height:calc(100dvh - 24px); }
+.student-module-modal .modal__body {
+  max-height:calc(100dvh - 170px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.student-module-modal__activities { gap:10px; padding:0; }
+.app-settings-system > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  list-style:none;
+  cursor:pointer;
+}
+.app-settings-system > summary::-webkit-details-marker { display:none; }
+.app-settings-system > summary strong { color:var(--ink); font-size:13px; }
+.app-settings-system[open] > summary > i { transform:rotate(180deg); }
+.app-settings-system .system-version-page { padding:0; gap:12px; }
+.app-settings-system .system-version-page__heading { display:none; }
+.app-settings-system .system-version-card { padding:12px; box-shadow:none; }
+:root[data-theme="dark"] .mobile-shell__header,
+:root[data-theme="dark"] .mobile-bottom-nav,
+:root[data-theme="dark"] .mobile-shell__content { background:var(--page); }
+:root[data-theme="dark"] .dashboard-card,
+:root[data-theme="dark"] .feature-panel,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .student-class-card,
+:root[data-theme="dark"] .student-module-card,
+:root[data-theme="dark"] .charge-row,
+:root[data-theme="dark"] .notification-popover,
+:root[data-theme="dark"] .feedback-dialog,
+:root[data-theme="dark"] .system-version-card {
+  background:var(--surface) !important;
+  border-color:var(--line) !important;
+  color:var(--ink);
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color:var(--ink);
+  background:var(--surface-soft);
+  border-color:var(--line-strong);
+}
+:root[data-theme="dark"] .student-module-card__identity strong,
+:root[data-theme="dark"] .student-module-card__progress-copy strong,
+:root[data-theme="dark"] .home-calendar__day-heading strong,
+:root[data-theme="dark"] .finance-section__heading h2,
+:root[data-theme="dark"] .page-heading h1 { color:var(--ink); }
+:root[data-theme="dark"] .student-module-card__identity small,
+:root[data-theme="dark"] .student-module-card__progress-copy small { color:var(--muted); }
+
+
+.calendar-subscription-settings { display:grid; gap:10px; }
+.calendar-subscription-settings__link { display:grid; gap:6px; color:var(--muted-strong); font-size:11px; font-weight:750; }
+.calendar-subscription-settings__link input { width:100%; min-width:0; padding:10px; border:1px solid var(--line-strong); border-radius:9px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:10px; }
+.calendar-subscription-settings__actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.calendar-subscription-settings__actions a,
+.calendar-subscription-settings__actions button,
+.calendar-subscription-settings__revoke { min-height:38px; display:flex; align-items:center; justify-content:center; gap:7px; padding:8px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--primary); font:inherit; font-size:10px; font-weight:800; text-decoration:none; }
+.calendar-subscription-settings__revoke { width:100%; color:var(--danger); background:var(--danger-soft); border-color:color-mix(in srgb,var(--danger) 35%,var(--line)); }
+.calendar-subscription-settings__message { color:var(--primary); font-size:11px; line-height:1.4; }
+.calendar-subscription-settings__note { color:var(--muted); font-size:10px; line-height:1.45; }

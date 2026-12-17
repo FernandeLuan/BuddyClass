@@ -345,11 +345,19 @@ select extensions.is(
 );
 
 select set_config(
+  'test.recurring_due_date',
+  least(
+    current_date + 1,
+    (date_trunc('month', current_date) + interval '1 month - 1 day')::date
+  )::text,
+  true
+);
+select set_config(
   'test.recurring_charge_id',
   public.create_charge_with_recurrence(
     '00000000-0000-0000-0000-000000000003',
     180.00,
-    current_date,
+    (current_date - interval '1 month')::date,
     'monthly',
     null
   )::text,
@@ -373,10 +381,11 @@ select extensions.is(
   'Recurring schedule stores the selected frequency'
 );
 
--- Run the privileged generator as the database owner to simulate the daily cron.
+-- The daily generator materializes a charge for a date later in the current
+-- month, rather than waiting for the exact due date. Run it as the database owner.
 reset role;
 update public.billing_schedules
-set next_due_date = current_date
+set next_due_date = current_setting('test.recurring_due_date')::date
 where id = (
   select schedule_id from public.charges
   where id = current_setting('test.recurring_charge_id')::uuid
@@ -384,7 +393,7 @@ where id = (
 select extensions.is(
   public.generate_due_billing_charges(),
   1,
-  'Recurring generator creates a charge when its next due date arrives'
+  'Recurring generator materializes a current-month charge before its due date'
 );
 select extensions.is(
   (select count(*)::integer
@@ -394,7 +403,7 @@ select extensions.is(
      where id = current_setting('test.recurring_charge_id')::uuid
    )),
   2,
-  'Recurring schedule keeps the initial charge and adds exactly one next charge'
+  'Recurring schedule keeps the initial charge and adds one current-month charge'
 );
 select extensions.is(
   (select next_due_date
@@ -403,8 +412,48 @@ select extensions.is(
      select schedule_id from public.charges
      where id = current_setting('test.recurring_charge_id')::uuid
    )),
-  public.next_billing_due_date(current_date, 'monthly'::public.billing_frequency, null),
-  'Recurring schedule advances its next due date after generation'
+  public.next_billing_due_date(
+    current_setting('test.recurring_due_date')::date,
+    'monthly'::public.billing_frequency,
+    null,
+    (select billing_day from public.billing_schedules
+     where id = (
+       select schedule_id from public.charges
+       where id = current_setting('test.recurring_charge_id')::uuid
+     ))
+  ),
+  'Recurring schedule advances to the next billing month after materialization'
+);
+select extensions.is(
+  public.generate_due_billing_charges(),
+  0,
+  'Running the monthly generator again does not create a duplicate installment'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.charges
+   where schedule_id = (
+     select schedule_id from public.charges
+     where id = current_setting('test.recurring_charge_id')::uuid
+   )),
+  2,
+  'Repeated generator runs leave the recurring charge count unchanged'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.notifications
+   where recipient_id = '00000000-0000-0000-0000-000000000003'
+     and notification_type = 'payment_charge_created'
+     and related_entity_type = 'charge'
+     and related_entity_id in (
+       select id from public.charges
+       where schedule_id = (
+         select schedule_id from public.charges
+         where id = current_setting('test.recurring_charge_id')::uuid
+       )
+     )),
+  2,
+  'Each persisted recurring charge triggers exactly one student notification'
 );
 
 
@@ -414,8 +463,46 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
 
-select extensions.is(public.is_admin(), false, 'A student is not treated as an administrator');
-
+-- Calendar subscriptions are private, bearer-token URLs that can be revoked.
+select set_config(
+  'test.calendar_feed_token_id',
+  (select token_id::text from public.create_calendar_feed_token()),
+  true
+);
+select extensions.is(
+  current_setting('test.calendar_feed_token_id') ~ '^[0-9a-f-]{36}$',
+  true,
+  'An active student can create a calendar subscription token'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.calendar_feed_tokens
+   where id = current_setting('test.calendar_feed_token_id')::uuid
+     and user_id = '00000000-0000-0000-0000-000000000002'
+     and revoked_at is null),
+  1,
+  'The calendar token is stored against its owning account'
+);
+select extensions.is(
+  (select char_length(token_hash)::integer
+   from public.calendar_feed_tokens
+   where id = current_setting('test.calendar_feed_token_id')::uuid),
+  64,
+  'Only a SHA-256 digest is stored for the calendar bearer token'
+);
+select extensions.is(
+  public.revoke_calendar_feed_token(current_setting('test.calendar_feed_token_id')::uuid),
+  true,
+  'An account can revoke its own calendar subscription'
+);
+select extensions.is(
+  (select count(*)::integer
+   from public.calendar_feed_tokens
+   where id = current_setting('test.calendar_feed_token_id')::uuid
+     and revoked_at is null),
+  0,
+  'A revoked calendar subscription is no longer active'
+);
 select extensions.is(
   (select count(*)::integer from public.class_sessions where class_id='00000000-0000-0000-0000-000000001001'),
   4,

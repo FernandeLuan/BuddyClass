@@ -10,13 +10,14 @@ import type {
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { StudentFinancePage } from "./StudentFinancePage";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
+import { CalendarEventExport } from "../../../../components/calendar/CalendarEventExport";
+import { Modal } from "../../../../components/ui/Modal";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { formatAnswerValue, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
-import { PasskeyManager } from "../../../../components/auth/PasskeyManager";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
@@ -252,6 +253,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         };
       });
   },[data]);
+  const [selectedModuleKey, setSelectedModuleKey] = useState<string | null>(null);
+  const selectedModuleGroup = moduleGroups.find(group => group.key === selectedModuleKey);
+
   const latestResponses=useMemo(
     ()=>getLatestActivitySubmissions(data?.responses??[]),
     [data?.responses],
@@ -307,34 +311,34 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     const response=evaluation?data.responses.find(item=>item.id===evaluation.response_id):undefined;
     if(!response)return;
     handledFocusId.current=focusEvaluationId;
+    const focusGroup = moduleGroups.find(group => group.activities.some(activity => activity.id === response.activity_id));
+    if (focusGroup) setSelectedModuleKey(focusGroup.key);
     const timeoutId=window.setTimeout(()=>{
       const target=document.getElementById("student-activity-"+response.activity_id+"-"+response.enrollment_id);
-      const moduleCard=target?.closest("details.student-module-card") as HTMLDetailsElement|null;
       const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
-      if(moduleCard)moduleCard.open=true;
       if(activityCard)activityCard.open=true;
       target?.scrollIntoView({behavior:"smooth",block:"center"});
       target?.focus({preventScroll:true});
     },100);
     return ()=>window.clearTimeout(timeoutId);
-  },[section,focusEvaluationId,data]);
+  },[section,focusEvaluationId,data,moduleGroups]);
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusActivityId||!data||handledActivityFocusId.current===focusActivityId)return;
     if(!visibleActivities.some(activity=>activity.id===focusActivityId))return;
     handledActivityFocusId.current=focusActivityId;
+    const focusGroup = moduleGroups.find(group => group.activities.some(activity => activity.id === focusActivityId));
+    if (focusGroup) setSelectedModuleKey(focusGroup.key);
     const timeoutId=window.setTimeout(()=>{
       const targets=Array.from(document.querySelectorAll<HTMLElement>('[id^="student-activity-'+focusActivityId+'-"]'));
       const target=targets[0];
-      const moduleCard=target?.closest("details.student-module-card") as HTMLDetailsElement|null;
       const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
-      if(moduleCard)moduleCard.open=true;
       if(activityCard)activityCard.open=true;
       target?.scrollIntoView({behavior:"smooth",block:"center"});
       target?.focus({preventScroll:true});
     },140);
     return ()=>window.clearTimeout(timeoutId);
-  },[section,focusActivityId,data,visibleActivities]);
+  },[section,focusActivityId,data,visibleActivities,moduleGroups]);
 
   function changeCalendarMonth(nextMonth:Date){
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
@@ -407,6 +411,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 onMonthChange={changeCalendarMonth}
                 loading={calendarLoading}
               />
+              {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
               <div className="home-calendar__day">
                 <div className="home-calendar__day-heading">
                   <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR")+selectedDateLabel.slice(1)}</strong>
@@ -432,6 +437,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                               </a>
                             ) : <span aria-hidden="true"/>}
                           </div>
+                          <CalendarEventExport title={"Aula: " + session.class_name} startsAt={session.starts_at} durationMinutes={session.duration_minutes} description={session.meet_url ? "Link da aula: " + session.meet_url : "Aula agendada no Buddy Class."} />
                           {session.status==="completed" ? <small className="home-calendar__completed">Aula concluída</small>:null}
                         </article>
                       ))}
@@ -445,14 +451,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </button>
                     ):null}
                     </div>
-                  ) : (
-                    <p className="home-calendar__empty">Nenhuma aula programada para este dia.</p>
-                  )
-                }
+                  ) : null}
               </div>
+              ) : null}
             </div>
           </section>
-          <PasskeyManager />
         </>
       ) : section==="Turma" ? (
         <section className="student-class-area">
@@ -543,14 +546,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <i className="fa-solid fa-book-open" aria-hidden="true"/>
                     </div>
                     {classRow.auxiliary_content_url ? (
-                      <div className="student-class-material__link">
+                      <a className="student-class-material__link" href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">
                         <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
-                        <div>
+                        <span className="student-class-material__copy">
                           <strong>{classRow.auxiliary_content_title||"Material de apoio"}</strong>
                           <small>Conteúdo disponibilizado pelo professor</small>
-                        </div>
-                        <a href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">Acessar <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a>
-                      </div>
+                        </span>
+                        <span className="student-class-material__action" aria-label="Abrir material"><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
+                      </a>
                     ) : <p className="student-class-card__empty">O professor ainda não disponibilizou um link de apoio para esta turma.</p>}
                   </section>
                   <footer className="student-class-card__footer">
@@ -579,47 +582,57 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               moduleGroups.map(group=>{
                 const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
                 const releasedCount=group.previewItems.filter(item=>item.is_released).length;
-                return <details className="student-module-card" key={group.key}>
-                  <summary className="student-module-card__summary">
-                    <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
-                    <span className="student-module-card__identity">
-                      <strong>{group.moduleTitle}</strong>
-                      <small>{releasedCount} de {group.totalCount} atividades liberadas</small>
-                    </span>
-                    <span className="student-module-card__progress-copy">
-                      <strong>{group.completedCount} de {group.totalCount}</strong>
-                      <small>concluídas</small>
-                    </span>
-                    <span className="student-module-card__progress" role="progressbar" aria-label={"Progresso de "+group.moduleTitle}
-                      aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
-                      <span style={{width:progress+"%"}}/>
-                    </span>
-                    <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
-                  </summary>
-                  <div className="student-module-card__activities">
-                    {group.previewItems.length===0?<div className="student-module-empty">Ainda não há atividades cadastradas neste módulo.</div>:null}
-                    {group.previewItems.map(preview=>{
-                      const activity=preview.activity_id
-                        ? group.activities.find(item=>item.id===preview.activity_id)
-                        : undefined;
-                      return activity&&preview.is_released
-                        ? <StudentActivity key={activity.id+group.enrollmentId} activity={activity}
-                            unitNumber={preview.activity_position}
-                            enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                            responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
-                        : <article className="student-activity-preview student-activity-preview--locked" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
-                            <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
-                            <span className="student-activity-preview__copy">
-                              <strong>Unit {preview.activity_position+((group.modulePosition-1)*15)}</strong>
-                              <small>Ainda não liberada</small>
-                            </span>
-                          </article>;
-                    })}
-                  </div>
-                </details>;
+                return <button type="button" className="student-module-card student-module-card__summary"
+                  key={group.key} onClick={()=>setSelectedModuleKey(group.key)} aria-haspopup="dialog">
+                  <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
+                  <span className="student-module-card__identity">
+                    <strong>{group.moduleTitle}</strong>
+                    <small>{releasedCount} de {group.totalCount} atividades liberadas</small>
+                  </span>
+                  <span className="student-module-card__progress-copy">
+                    <strong>{group.completedCount} de {group.totalCount}</strong>
+                    <small>concluídas</small>
+                  </span>
+                  <span className="student-module-card__progress" role="progressbar" aria-label={"Progresso de "+group.moduleTitle}
+                    aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
+                    <span style={{width:progress+"%"}}/>
+                  </span>
+                  <i className="fa-solid fa-chevron-right student-module-card__chevron" aria-hidden="true"/>
+                </button>;
               })
             )
           }
+          {selectedModuleGroup && data ? (
+            <Modal
+              title={selectedModuleGroup.moduleTitle}
+              description={selectedModuleGroup.previewItems.filter(item=>item.is_released).length + " de " + selectedModuleGroup.totalCount + " atividades liberadas · " + selectedModuleGroup.completedCount + " concluídas"}
+              eyebrow="MÓDULO"
+              icon="fa-book-open"
+              className="student-module-modal"
+              onClose={()=>setSelectedModuleKey(null)}
+            >
+              <div className="student-module-card__activities student-module-modal__activities">
+                {selectedModuleGroup.previewItems.length===0?<div className="student-module-empty">Ainda não há atividades cadastradas neste módulo.</div>:null}
+                {selectedModuleGroup.previewItems.map(preview=>{
+                  const activity=preview.activity_id
+                    ? selectedModuleGroup.activities.find(item=>item.id===preview.activity_id)
+                    : undefined;
+                  return activity&&preview.is_released
+                    ? <StudentActivity key={activity.id+selectedModuleGroup.enrollmentId} activity={activity}
+                        unitNumber={preview.activity_position}
+                        enrollmentId={selectedModuleGroup.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                        responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
+                    : <article className="student-activity-preview student-activity-preview--locked" key={selectedModuleGroup.key+"-preview-"+preview.activity_position} aria-disabled="true">
+                        <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
+                        <span className="student-activity-preview__copy">
+                          <strong>Unit {preview.activity_position+((selectedModuleGroup.modulePosition-1)*15)}</strong>
+                          <small>Ainda não liberada</small>
+                        </span>
+                      </article>;
+                })}
+              </div>
+            </Modal>
+          ) : null}
         </section>
       ) : (
         <StudentFinancePage userId={userId}/>

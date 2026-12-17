@@ -22,6 +22,9 @@ export function StudentsPage() {
 
   const rows = data?.students ?? [];
   const classes = data?.classes ?? [];
+  const activeCount = rows.filter((row) => row.account_status === "active").length;
+  const invitedCount = rows.filter((row) => row.account_status === "invited").length;
+  const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -45,9 +48,6 @@ export function StudentsPage() {
   const loadError = queryError
     ? describeSupabaseError("Carregamento dos alunos", queryError)
     : "";
-  const activeCount = rows.filter((row) => row.account_status === "active").length;
-  const invitedCount = rows.filter((row) => row.account_status === "invited").length;
-  const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
   const visibleRows = filterStudentDirectory({
     rows,
     search,
@@ -199,57 +199,6 @@ export function StudentsPage() {
 
   return (
     <section className="feature-page directory-page">
-      <div className="dashboard-metrics students-overview" aria-label="Resumo dos alunos">
-        <button
-          type="button"
-          className={"metric-card metric-card--interactive" + (statusFilter === "active" ? " is-selected" : "")}
-          aria-pressed={statusFilter === "active"}
-          onClick={() => {
-            const next = statusFilter === "active" ? "all" : "active";
-            setStatusFilter(next);
-            setDraftStatusFilter(next);
-          }}
-        >
-          <span className="metric-card__top">
-            <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-user-check" /></span>
-            <strong>{activeCount}</strong>
-          </span>
-          <span>Ativos</span>
-        </button>
-        <button
-          type="button"
-          className={"metric-card metric-card--interactive" + (statusFilter === "invited" ? " is-selected" : "")}
-          aria-pressed={statusFilter === "invited"}
-          onClick={() => {
-            const next = statusFilter === "invited" ? "all" : "invited";
-            setStatusFilter(next);
-            setDraftStatusFilter(next);
-          }}
-        >
-          <span className="metric-card__top">
-            <span className="metric-card__icon metric-card__icon--amber" aria-hidden="true"><i className="fa-solid fa-envelope" /></span>
-            <strong>{invitedCount}</strong>
-          </span>
-          <span>Convites</span>
-        </button>
-        <button
-          type="button"
-          className={"metric-card metric-card--interactive" + (statusFilter === "inactive" ? " is-selected" : "")}
-          aria-pressed={statusFilter === "inactive"}
-          onClick={() => {
-            const next = statusFilter === "inactive" ? "all" : "inactive";
-            setStatusFilter(next);
-            setDraftStatusFilter(next);
-          }}
-        >
-          <span className="metric-card__top">
-            <span className="metric-card__icon metric-card__icon--slate" aria-hidden="true"><i className="fa-solid fa-user-lock" /></span>
-            <strong>{inactiveCount}</strong>
-          </span>
-          <span>Inativos</span>
-        </button>
-      </div>
-
       <div className="student-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />

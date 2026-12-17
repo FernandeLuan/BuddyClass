@@ -53,3 +53,7 @@
   --focus-ring: rgba(61, 120, 170, .3);
   --touch-target: 44px;
 }
+
+
+:root[data-theme="dark"] { color-scheme: dark; color:#e7edf4; background:#111a23; --page:#111a23; --ink:#e7edf4; --ink-soft:#c4d0dc; --muted:#9aabba; --muted-strong:#b0bfcc; --surface:#1b2834; --surface-soft:#202f3c; --surface-blue:#24394a; --line:#344655; --line-strong:#465b6c; --primary-soft:#243f55; --cyan-soft:#253d4b; --success-soft:#183d31; --warning-soft:#493a22; --danger-soft:#482b2b; --shadow-soft:0 2px 8px rgba(0,0,0,.22),0 8px 24px rgba(0,0,0,.24); --shadow-card:0 2px 8px rgba(0,0,0,.24),0 14px 28px rgba(0,0,0,.3); }
+:root[data-theme="dark"] body { color:var(--ink); background:var(--page); }

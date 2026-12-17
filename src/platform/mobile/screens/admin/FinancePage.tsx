@@ -85,7 +85,7 @@ export function FinancePage() {
   const today = localDateValue();
   const paymentState = (charge: Charge): ChargeState => {
     if (charge.status !== "pending") return charge.status;
-    if (charge.due_date > today) return "future";
+    if (charge.due_date.slice(0, 7) > today.slice(0, 7)) return "future";
     return "pending";
   };
   const futureForecasts = useMemo(
@@ -390,27 +390,6 @@ export function FinancePage() {
 
       {!isLoading && !loadError ? (
         <>
-          <div className="dashboard-metrics finance-overview finance-overview--three" aria-label="Resumo financeiro">
-            <button type="button" className={"metric-card metric-card--interactive" + (filter==="pending" ? " is-selected" : "")} aria-pressed={filter==="pending"} onClick={()=>{setFilter(current=>current==="pending"?"all":"pending");setDraftFilter(current=>current==="pending"?"all":"pending");}}>
-              <span className="metric-card__top">
-                <strong className="finance-overview__value finance-overview__value--pending">{formatMoney(totals.pending, "BRL")}</strong>
-              </span>
-              <span>Em aberto</span>
-            </button>
-            <button type="button" className={"metric-card metric-card--interactive" + (filter==="future" ? " is-selected" : "")} aria-pressed={filter==="future"} onClick={()=>{setFilter(current=>current==="future"?"all":"future");setDraftFilter(current=>current==="future"?"all":"future");}}>
-              <span className="metric-card__top">
-                <strong className="finance-overview__value finance-overview__value--future">{formatMoney(totals.future, "BRL")}</strong>
-              </span>
-              <span>Futuros</span>
-            </button>
-            <button type="button" className={"metric-card metric-card--interactive" + (filter==="paid" ? " is-selected" : "")} aria-pressed={filter==="paid"} onClick={()=>{setFilter(current=>current==="paid"?"all":"paid");setDraftFilter(current=>current==="paid"?"all":"paid");}}>
-              <span className="metric-card__top">
-                <strong className="finance-overview__value finance-overview__value--paid">{formatMoney(totals.paid, "BRL")}</strong>
-              </span>
-              <span>Já pago</span>
-            </button>
-          </div>
-
           <div className="finance-toolbar student-toolbar">
             <label className="directory-search">
               <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />

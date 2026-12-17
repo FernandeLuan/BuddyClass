@@ -38,6 +38,14 @@ jobs:
         with:
           version: 3.6.0
 
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check the public ICS feed
+        run: deno check --no-lock supabase/functions/calendar-feed/index.ts
+
       # Supabase start applies migrations on startup. Keep only the schema
       # prerequisite migrations visible until the local CI admin is bootstrapped.
       - name: Start Supabase with prerequisite migrations
