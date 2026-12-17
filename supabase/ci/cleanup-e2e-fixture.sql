@@ -20,12 +20,12 @@ do $qa$
 begin
   if not exists (
     select 1 from auth.users
-    where email = 'qa-admin@buddyclass.invalid'
+    where email = 'e2e-admin@buddyclass.invalid'
       and raw_user_meta_data->>'buddyclass_qa' = 'true'
       and raw_user_meta_data->>'buddyclass_qa_seed' = 'mobile-e2e-v1'
   ) or not exists (
     select 1 from auth.users
-    where email = 'qa-student@buddyclass.invalid'
+    where email = 'e2e-student@buddyclass.invalid'
       and raw_user_meta_data->>'buddyclass_qa' = 'true'
       and raw_user_meta_data->>'buddyclass_qa_seed' = 'mobile-e2e-v1'
   ) then
@@ -35,11 +35,11 @@ end;
 $qa$;
 
 -- Notifications reference recipient profiles. Remove only notifications belonging
--- to the two reserved QA identities before the workflow deletes those Auth users.
+-- to the two reserved E2E identities before the workflow deletes those Auth users.
 delete from public.notifications
 where recipient_id in (
   select id from public.profiles
-  where email in ('qa-admin@buddyclass.invalid','qa-student@buddyclass.invalid')
+  where email in ('e2e-admin@buddyclass.invalid','e2e-student@buddyclass.invalid')
 );
 
 delete from public.evaluation_attempts
@@ -72,7 +72,7 @@ where id in (
 
 delete from public.billing_schedules where id = 'e1000000-0000-4000-8000-000000000015';
 delete from public.billing_profiles
-where student_id = (select id from auth.users where email = 'qa-student@buddyclass.invalid');
+where student_id = (select id from auth.users where email = 'e2e-student@buddyclass.invalid');
 
 delete from public.activity_release_batch_items
 where batch_id in (
