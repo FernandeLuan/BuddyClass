@@ -82,7 +82,7 @@ export function MonthCalendar({
     <section className={compact ? "month-calendar month-calendar--compact" : "month-calendar"} aria-label="Calendário mensal">
       <header className="month-calendar__toolbar">
         <div className="month-calendar__month">
-          <strong>{monthTitle.charAt(0).toLocaleUpperCase("pt-BR") + monthTitle.slice(1)}</strong>
+          <strong className="month-calendar__month-title">{monthTitle.charAt(0).toLocaleUpperCase("pt-BR") + monthTitle.slice(1)}</strong>
           <small>{loading ? "Carregando encontros..." : sessions.length + " encontro(s) neste mês"}</small>
         </div>
         <div className="month-calendar__controls">
