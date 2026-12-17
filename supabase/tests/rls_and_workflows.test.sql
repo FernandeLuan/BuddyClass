@@ -1283,5 +1283,11 @@ select extensions.lives_ok(
   'Student can submit valid written, fill-blank, multiple-choice, and matching answers'
 );
 
+select extensions.is(
+  to_regprocedure('public.cancel_charge(uuid)') is null,
+  true,
+  'The obsolete charge-rejection RPC is removed'
+);
+
 select * from extensions.finish();
 rollback;
