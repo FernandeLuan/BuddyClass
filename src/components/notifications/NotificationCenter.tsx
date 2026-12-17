@@ -16,7 +16,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [realtimeStatus, setRealtimeStatus] = useState("Conectando às notificações...");
+  const hasConnectedRealtimeRef = useRef(false);
   const activeUserIdRef = useRef(userId);
   const titleId = useId();
   const panelId = useId();
@@ -49,7 +49,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
           }
           return [...byId.values()]
             .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
-            .slice(0, 20);
+            .slice(0, 5);
         });
       } catch {
         if (activeUserIdRef.current === requestedUserId) {
@@ -73,7 +73,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
     loadingRequestRef.current = null;
     setItems([]);
     setLoadError("");
-    setRealtimeStatus("Conectando às notificações...");
+    hasConnectedRealtimeRef.current = false;
     if (!userId) return;
 
     let active = true;
@@ -83,39 +83,23 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
       setItems((current) => [
         inserted,
         ...current.filter((item) => item.id !== inserted.id),
-      ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 20));
+      ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5));
       setLoadError("");
     }, (status) => {
       if (!active || activeUserIdRef.current !== userId) return;
       if (status === "SUBSCRIBED") {
-        setRealtimeStatus("Atualizações em tempo real conectadas.");
-        void load();
-      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-        setRealtimeStatus("Conexão ao vivo instável. A lista será atualizada automaticamente.");
-        void load();
+        if (hasConnectedRealtimeRef.current) void load();
+        hasConnectedRealtimeRef.current = true;
       }
     });
-    const onFocus = () => { void load(); };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") void load();
-    };
-    const poll = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 30_000);
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       active = false;
-      window.clearInterval(poll);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
       unsubscribe();
     };
   }, [userId]);
 
   useEffect(() => {
     if (!open) return;
-    void load();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const frame = window.requestAnimationFrame(() => closeRef.current?.focus());
@@ -204,8 +188,8 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
+        {unread > 0 ? <span className="notification-count">{unread > 5 ? "5+" : unread}</span> : null}
         <i className="fa-regular fa-bell" aria-hidden="true" />
-        {unread > 0 ? <span className="notification-count">{unread > 99 ? "99+" : unread}</span> : null}
       </button>
 
       {open && typeof document !== "undefined" ? createPortal(
@@ -216,12 +200,18 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
               <div>
                 <strong id={titleId}>Notificações</strong>
                 <small>{unread ? unread + " não lida(s)" : "Tudo em dia"}</small>
-                <small className="notification-realtime-status" role="status">{realtimeStatus}</small>
               </div>
               <div className="notification-popover__actions">
                 {unread > 0 ? (
-                  <button type="button" onClick={() => void markAllRead()} disabled={markingAll}>
-                    {markingAll ? "Atualizando..." : "Marcar todas como lidas"}
+                  <button
+                    type="button"
+                    className="notification-popover__mark-all"
+                    onClick={() => void markAllRead()}
+                    disabled={markingAll}
+                    aria-label={markingAll ? "Marcando notificações como lidas" : "Marcar todas como lidas"}
+                    title="Marcar todas como lidas"
+                  >
+                    <i className={markingAll ? "fa-solid fa-circle-notch fa-spin" : "fa-solid fa-check"} aria-hidden="true" />
                   </button>
                 ) : null}
                 <button ref={closeRef} type="button" className="notification-popover__close" onClick={closePanel} aria-label="Fechar notificações">
