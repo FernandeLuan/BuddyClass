@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useLanguage } from "../../i18n/LanguageProvider";
 
 export type CalendarSession = {
   id: string;
@@ -41,9 +42,12 @@ export function MonthCalendar({
   loading = false,
   onAddSession,
 }: MonthCalendarProps) {
+  const { language, t } = useLanguage();
+  const locale = language === "en" ? "en-US" : "pt-BR";
+  const weekdays = language === "en" ? ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] : ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
-  const monthTitle = new Date(year, monthIndex, 1).toLocaleDateString("pt-BR", {
+  const monthTitle = new Date(year, monthIndex, 1).toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
   });
@@ -79,23 +83,23 @@ export function MonthCalendar({
   }
 
   return (
-    <section className={compact ? "month-calendar month-calendar--compact" : "month-calendar"} aria-label="Calendário mensal">
+    <section className={compact ? "month-calendar month-calendar--compact" : "month-calendar"} aria-label={t("Calendário mensal")}>
       <header className="month-calendar__toolbar">
         <div className="month-calendar__month">
-          <strong className="month-calendar__month-title">{monthTitle.charAt(0).toLocaleUpperCase("pt-BR") + monthTitle.slice(1)}</strong>
-          <small>{loading ? "Carregando encontros..." : sessions.length + " encontro(s) neste mês"}</small>
+          <strong className="month-calendar__month-title">{monthTitle.charAt(0).toLocaleUpperCase(locale) + monthTitle.slice(1)}</strong>
+          <small>{loading ? t("Carregando encontros...") : sessions.length + " " + t(sessions.length === 1 ? "encontro neste mês" : "encontros neste mês")}</small>
         </div>
         <div className="month-calendar__controls">
           {onAddSession ? (
-            <button type="button" className="month-calendar__add" onClick={onAddSession} aria-label="Adicionar novo encontro">
+            <button type="button" className="month-calendar__add" onClick={onAddSession} aria-label={t("Adicionar novo encontro")}>
               <i className="fa-solid fa-plus" aria-hidden="true" />
             </button>
           ) : null}
-          <button type="button" onClick={() => changeMonth(-1)} aria-label="Mês anterior">
+          <button type="button" onClick={() => changeMonth(-1)} aria-label={t("Mês anterior")}>
             <i className="fa-solid fa-chevron-left" />
           </button>
-          <button type="button" className="month-calendar__today" onClick={goToToday}>Hoje</button>
-          <button type="button" onClick={() => changeMonth(1)} aria-label="Próximo mês">
+          <button type="button" className="month-calendar__today" onClick={goToToday}>{t("Hoje")}</button>
+          <button type="button" onClick={() => changeMonth(1)} aria-label={t("Próximo mês")}>
             <i className="fa-solid fa-chevron-right" />
           </button>
         </div>
@@ -127,7 +131,7 @@ export function MonthCalendar({
               type="button"
               onClick={() => onSelectDate(key)}
               aria-pressed={isSelected}
-              aria-label={day + " de " + monthTitle + (dayEvents.length ? ", " + dayEvents.length + " encontro(s)" : ", sem encontros")}
+              aria-label={new Date(year, monthIndex, day).toLocaleDateString(locale, { dateStyle: "full" }) + (dayEvents.length ? ", " + dayEvents.length + " " + t(dayEvents.length === 1 ? "encontro" : "encontros") : ", " + t("sem encontros"))}
             >
               <span>{day}</span>
               {dayEvents.length ? (
@@ -140,8 +144,8 @@ export function MonthCalendar({
         })}
       </div>
       <div className="month-calendar__legend">
-        <span><i className="month-calendar__legend-dot" /> Dia com encontro</span>
-        <span><i className="month-calendar__legend-today" /> Hoje</span>
+        <span><i className="month-calendar__legend-dot" /> {t("Dia com encontro")}</span>
+        <span><i className="month-calendar__legend-today" /> {t("Hoje")}</span>
       </div>
     </section>
   );
