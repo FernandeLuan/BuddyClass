@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import {
   archiveActivityCourse,
   archiveActivityModule,
@@ -82,8 +83,8 @@ type ActivitiesPageProps = {
   focusResponseId?: string | null;
 };
 
-export function ActivitiesPage({
-  const { t } = useLanguage(); section, onBack, focusResponseId = null }: ActivitiesPageProps){
+export function ActivitiesPage({ section, onBack, focusResponseId = null }: ActivitiesPageProps){
+  const { t } = useLanguage();
   // Activities belong to modules; each class receives independent releases.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
     "admin:activities:builder",getActivityBuilderData,30000,section !== "responses",
