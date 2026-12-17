@@ -10,7 +10,7 @@
 
 ## Bloquear novas identidades OAuth sem convite
 
-A migration `202612170001_restrict_uninvited_oauth_signups.sql` cria a função
+A migration `20261217004501_restrict_uninvited_oauth_signups.sql` cria a função e a migration `20261217004658_harden_oauth_hook_search_path.sql` fixa seu `search_path`. A função
 `public.hook_restrict_uninvited_oauth_signups(jsonb)`. Ela rejeita a criação de novas identidades por provedores OAuth (por exemplo, Google) e permite o provedor `email`, usado pelos convites administrativos.
 
 Depois de aplicar a migration, habilite o hook no Dashboard do Supabase:
