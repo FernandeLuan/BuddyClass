@@ -23,15 +23,14 @@ type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;foc
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted}:{ 
-  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
+function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
+  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
 }){
   const attempts=responses
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
     .sort((a,b)=>a.attempt_number-b.attempt_number);
   const last=attempts[attempts.length-1];
   const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
-  const activityDetailsRef=useRef<HTMLDetailsElement>(null);
   const unitMatch=activity.title.match(/^(Unit\s+\d+)\b/i);
   const unitLabel=unitMatch?.[1]??("Unit "+unitNumber);
   const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
@@ -42,11 +41,6 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
     ? lastEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"
     : "status-pill";
 
-  useEffect(()=>{
-    if(lastEvaluation?.result==="correct"&&activityDetailsRef.current){
-      activityDetailsRef.current.open=false;
-    }
-  },[lastEvaluation?.id,lastEvaluation?.result]);
   const currentAttempt=last?last.attempt_number+1:1;
   const currentAnswers=last?parseAnswerMap(last.response_text):{};
   function latestPreviousAnswer(itemId:string):unknown{
@@ -135,15 +129,7 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
       maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
   }
 
-  return <details ref={activityDetailsRef} className="student-activity-item">
-    <summary className="student-activity-item__summary" aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
-      <span className="student-activity-item__copy">
-        <strong>{unitLabel}</strong>
-        <small>{activityDescriptor}</small>
-      </span>
-      <span className={activityStatusClass}>{activityStatus}</span>
-      <i className="fa-solid fa-chevron-down student-activity-item__chevron" aria-hidden="true"/>
-    </summary>
+  if(detailOnly) return (
     <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
       <p>{activity.instructions}</p>
     {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
@@ -169,39 +155,20 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
           {item.context?<small className="student-question__hint">{item.context}</small>:null}
           {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
           {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
-        </article>;
-      })}
-    </section>:null}
+        </article>
+  );
 
-    {attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.</p>:null}
-    {canSubmit?<form className="student-activity-form" onSubmit={submit}>
-      <div className="student-attempt-label">
-        Tentativa {currentAttempt} de 3
-        {hasItemFeedback?<small> · Somente as questões marcadas para revisão</small>:null}
-      </div>
-      {itemsToAnswer.map(item=>{
-        const index=items.findIndex(candidate=>candidate.id===item.id);
-        const previousFeedback=feedbackByItem.get(item.id);
-        const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
-        return <div className="student-question" key={item.id}>
-          <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
-            <span>{index+1}. </span>{item.prompt}
-          </label>
-          {item.context?<small className="student-question__hint">{item.context}</small>:null}
-          {previousFeedback?.feedback?<div className="student-question-prior-note">
-            <small>Comentário do professor</small>
-            <p>{previousFeedback.feedback}</p>
-          </div>:null}
-          {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>Resposta anterior:</b> {formatAnswerValue(previousAnswer)}</p>:null}
-          {renderAnswerControl(item)}
-        </div>;
-      })}
-      {error?<p className="inline-error" role="alert">{error}</p>:null}
-      <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
-    </form>:null}
-    {attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
-    </article>
-  </details>;
+  return (
+    <button type="button" className="student-activity-item__summary" onClick={onOpen}
+      aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
+      <span className="student-activity-item__copy">
+        <strong>{unitLabel}</strong>
+        <small>{activityDescriptor}</small>
+      </span>
+      <span className={activityStatusClass}>{activityStatus}</span>
+      <i className="fa-solid fa-chevron-right student-activity-item__chevron" aria-hidden="true"/>
+    </button>
+  );
 }
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
