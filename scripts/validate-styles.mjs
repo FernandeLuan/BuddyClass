@@ -17,6 +17,7 @@ const requiredSelectors = [
   ["src/platform/mobile/styles/mobile.css", [
     ".mobile-shell",
     ".student-dashboard-overview",
+    ':root[data-theme="dark"] body :is(',
   ]],
 ];
 

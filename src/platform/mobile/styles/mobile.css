@@ -4655,3 +4655,50 @@ a.directory-student-row__email:hover {
   border-color:var(--primary);
   background:var(--surface-blue);
 }
+
+
+/* Global dark-theme form controls, including dialogs portaled to document.body.
+   Keep this rule outside .mobile-shell so Admin, Student and auth dialogs share it. */
+:root[data-theme="dark"] body :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+  select,
+  textarea
+) {
+  border-color:var(--line-strong) !important;
+  background-color:var(--surface-soft) !important;
+  color:var(--ink) !important;
+  caret-color:var(--primary);
+  color-scheme:dark;
+}
+:root[data-theme="dark"] body :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+  textarea
+)::placeholder {
+  color:var(--muted-strong) !important;
+  opacity:1;
+}
+:root[data-theme="dark"] body :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]),
+  select,
+  textarea
+):focus {
+  border-color:var(--primary) !important;
+  background-color:var(--surface-soft) !important;
+  color:var(--ink) !important;
+  box-shadow:0 0 0 3px var(--focus-ring) !important;
+  outline:none;
+}
+:root[data-theme="dark"] body select option {
+  background:var(--surface);
+  color:var(--ink);
+}
+:root[data-theme="dark"] body input[type="checkbox"],
+:root[data-theme="dark"] body input[type="radio"] {
+  accent-color:var(--primary);
+}
+:root[data-theme="dark"] .feedback-dialog .modal__body .form-field > label {
+  color:var(--ink-soft) !important;
+}
+:root[data-theme="dark"] .feedback-dialog .modal__body .form-field__optional {
+  color:var(--muted) !important;
+}
