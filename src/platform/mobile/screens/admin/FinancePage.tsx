@@ -466,7 +466,7 @@ export function FinancePage() {
                       <span className="charge-row__value">
                         <span className="charge-row__value-copy">
                           <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
-                          <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                          <small className="charge-row__due">{t("Vence:")} {formatShortDate(row.dueDate)}</small>
                         </span>
                         <i className="fa-solid fa-chevron-right charge-row__chevron" aria-hidden="true"/>
                       </span>
@@ -499,8 +499,8 @@ export function FinancePage() {
                       </span>
                     </div>
                     <div className="charge-row__meta">
-                      <span className="status-pill status-pill--future">Prevista</span>
-                      <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span>
+                      <span className="status-pill status-pill--future">{t("Prevista")}</span>
+                      <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> {t("Recorrente")}</span>
                     </div>
                   </article>
                 ))}
@@ -532,7 +532,7 @@ export function FinancePage() {
               <>
                 <Button type="button" variant="secondary" disabled={busyChargeId !== null}
                   onClick={() => openChargeEditor(selectedCharge)}>
-                  <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cobrança
+                  <i className="fa-solid fa-pen" aria-hidden="true"/> {t("Editar cobrança")}
                 </Button>
                 <Button type="button" isLoading={busyChargeId === selectedCharge.id}
                   loadingLabel={t("Registrando pagamento...")} disabled={busyChargeId !== null}
