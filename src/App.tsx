@@ -27,11 +27,15 @@ function AdminPageContent({
   onNavigate,
   displayName,
   focusResponseId,
+  userId,
+  onSignOut,
 }: {
   page: AdminPage;
   onNavigate: (page: AdminPage) => void;
   displayName: string;
   focusResponseId: string | null;
+  userId: string;
+  onSignOut: () => void;
 }) {
   switch (page) {
     case "Início":
@@ -41,7 +45,7 @@ function AdminPageContent({
     case "Turmas":
       return <ClassesPage onBack={() => onNavigate("Mais")} />;
     case "Mais":
-      return <MorePage onNavigate={onNavigate} />;
+      return <MorePage userId={userId} onSignOut={onSignOut} onNavigate={onNavigate} />;
     case "Atividades":
       return <ActivitiesPage section="responses" onBack={() => onNavigate("Mais")} focusResponseId={focusResponseId} />;
     case "Cursos e módulos":
@@ -343,9 +347,9 @@ export default function App() {
 
   const displayName = profile.full_name || session.user.email || "Professor";
   return (
-    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onSignOut={signOut} onNotificationSelect={handleAdminNotification}>
+    <AdminAppShell userId={session.user.id} activePage={page} onNavigate={navigate} onNotificationSelect={handleAdminNotification}>
       <AdminPageErrorBoundary key={page} onNavigate={navigate}>
-        <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} focusResponseId={adminFocusResponseId}/>
+        <AdminPageContent page={page} onNavigate={navigate} displayName={displayName} focusResponseId={adminFocusResponseId} userId={session.user.id} onSignOut={signOut}/>
       </AdminPageErrorBoundary>
     </AdminAppShell>
   );

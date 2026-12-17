@@ -1106,12 +1106,6 @@ select extensions.throws_ok(
   'Somente o administrador pode confirmar pagamentos.',
   'Student cannot confirm a charge'
 );
-select extensions.throws_ok(
-  $$select public.cancel_charge('00000000-0000-0000-0000-000000008002')$$,
-  'P0001',
-  'Somente o administrador pode cancelar cobranças.',
-  'Student cannot cancel a charge'
-);
 select extensions.lives_ok(
   $$update public.charges set status = 'paid'
     where id = '00000000-0000-0000-0000-000000008002'$$,
@@ -1156,16 +1150,6 @@ select extensions.is(
    where charge_id = '00000000-0000-0000-0000-000000008001'),
   1,
   'Payment confirmation creates exactly one payment record'
-);
-select extensions.lives_ok(
-  $$select public.cancel_charge('00000000-0000-0000-0000-000000008002')$$,
-  'Admin can cancel a pending charge'
-);
-select extensions.is(
-  (select status::text from public.charges
-   where id = '00000000-0000-0000-0000-000000008002'),
-  'canceled',
-  'Canceled charge is persisted as canceled'
 );
 
 reset role;
@@ -1281,6 +1265,12 @@ select extensions.lives_ok(
     )::text)
   )$typed_answer_validation$,
   'Student can submit valid written, fill-blank, multiple-choice, and matching answers'
+);
+
+select extensions.is(
+  to_regprocedure('public.cancel_charge(uuid)') is null,
+  true,
+  'The obsolete charge-rejection RPC is removed'
 );
 
 select * from extensions.finish();

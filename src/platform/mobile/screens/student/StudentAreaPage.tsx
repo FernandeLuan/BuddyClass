@@ -23,15 +23,14 @@ type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;foc
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted}:{ 
-  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;
+function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
+  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
 }){
   const attempts=responses
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
     .sort((a,b)=>a.attempt_number-b.attempt_number);
   const last=attempts[attempts.length-1];
   const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
-  const activityDetailsRef=useRef<HTMLDetailsElement>(null);
   const unitMatch=activity.title.match(/^(Unit\s+\d+)\b/i);
   const unitLabel=unitMatch?.[1]??("Unit "+unitNumber);
   const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
@@ -42,11 +41,6 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
     ? lastEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"
     : "status-pill";
 
-  useEffect(()=>{
-    if(lastEvaluation?.result==="correct"&&activityDetailsRef.current){
-      activityDetailsRef.current.open=false;
-    }
-  },[lastEvaluation?.id,lastEvaluation?.result]);
   const currentAttempt=last?last.attempt_number+1:1;
   const currentAnswers=last?parseAnswerMap(last.response_text):{};
   function latestPreviousAnswer(itemId:string):unknown{
@@ -135,73 +129,79 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
       maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
   }
 
-  return <details ref={activityDetailsRef} className="student-activity-item">
-    <summary className="student-activity-item__summary" aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
+  const activityContent = (
+<article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
+  <p>{activity.instructions}</p>
+{activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
+{lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
+{last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
+
+{hasItemFeedback?<section className="student-question-feedback-list" aria-label="Correção por questão">
+  <div className="student-question-feedback-list__heading">
+    <strong>Correção das questões</strong>
+    <small>O professor indicou o resultado de cada item.</small>
+  </div>
+  {items.map((item,index)=>{
+    const itemFeedback=feedbackByItem.get(item.id);
+    if(!itemFeedback)return null;
+    const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
+    return <article className="student-question-feedback" key={item.id}>
+      <div className="student-question-feedback__top">
+        <strong>{index+1}. {item.prompt}</strong>
+        <span className={itemFeedback.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
+          {itemFeedback.result==="correct"?"Correto":"Precisa revisar"}
+        </span>
+      </div>
+      {item.context?<small className="student-question__hint">{item.context}</small>:null}
+      {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
+      {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
+    </article>;
+  })}
+</section>:null}
+
+{attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.</p>:null}
+{canSubmit?<form className="student-activity-form" onSubmit={submit}>
+  <div className="student-attempt-label">
+    Tentativa {currentAttempt} de 3
+    {hasItemFeedback?<small> · Somente as questões marcadas para revisão</small>:null}
+  </div>
+  {itemsToAnswer.map(item=>{
+    const index=items.findIndex(candidate=>candidate.id===item.id);
+    const previousFeedback=feedbackByItem.get(item.id);
+    const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
+    return <div className="student-question" key={item.id}>
+      <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
+        <span>{index+1}. </span>{item.prompt}
+      </label>
+      {item.context?<small className="student-question__hint">{item.context}</small>:null}
+      {previousFeedback?.feedback?<div className="student-question-prior-note">
+        <small>Comentário do professor</small>
+        <p>{previousFeedback.feedback}</p>
+      </div>:null}
+      {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>Resposta anterior:</b> {formatAnswerValue(previousAnswer)}</p>:null}
+      {renderAnswerControl(item)}
+    </div>;
+  })}
+  {error?<p className="inline-error" role="alert">{error}</p>:null}
+  <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
+</form>:null}
+{attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
+</article>
+  );
+
+  if(detailOnly) return activityContent;
+
+  return (
+    <button type="button" className="student-activity-item__summary" onClick={onOpen}
+      aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
       <span className="student-activity-item__copy">
         <strong>{unitLabel}</strong>
         <small>{activityDescriptor}</small>
       </span>
       <span className={activityStatusClass}>{activityStatus}</span>
-      <i className="fa-solid fa-chevron-down student-activity-item__chevron" aria-hidden="true"/>
-    </summary>
-    <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
-      <p>{activity.instructions}</p>
-    {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
-    {lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
-    {last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
-
-    {hasItemFeedback?<section className="student-question-feedback-list" aria-label="Correção por questão">
-      <div className="student-question-feedback-list__heading">
-        <strong>Correção das questões</strong>
-        <small>O professor indicou o resultado de cada item.</small>
-      </div>
-      {items.map((item,index)=>{
-        const itemFeedback=feedbackByItem.get(item.id);
-        if(!itemFeedback)return null;
-        const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
-        return <article className="student-question-feedback" key={item.id}>
-          <div className="student-question-feedback__top">
-            <strong>{index+1}. {item.prompt}</strong>
-            <span className={itemFeedback.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
-              {itemFeedback.result==="correct"?"Correto":"Precisa revisar"}
-            </span>
-          </div>
-          {item.context?<small className="student-question__hint">{item.context}</small>:null}
-          {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
-          {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
-        </article>;
-      })}
-    </section>:null}
-
-    {attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.</p>:null}
-    {canSubmit?<form className="student-activity-form" onSubmit={submit}>
-      <div className="student-attempt-label">
-        Tentativa {currentAttempt} de 3
-        {hasItemFeedback?<small> · Somente as questões marcadas para revisão</small>:null}
-      </div>
-      {itemsToAnswer.map(item=>{
-        const index=items.findIndex(candidate=>candidate.id===item.id);
-        const previousFeedback=feedbackByItem.get(item.id);
-        const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
-        return <div className="student-question" key={item.id}>
-          <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
-            <span>{index+1}. </span>{item.prompt}
-          </label>
-          {item.context?<small className="student-question__hint">{item.context}</small>:null}
-          {previousFeedback?.feedback?<div className="student-question-prior-note">
-            <small>Comentário do professor</small>
-            <p>{previousFeedback.feedback}</p>
-          </div>:null}
-          {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>Resposta anterior:</b> {formatAnswerValue(previousAnswer)}</p>:null}
-          {renderAnswerControl(item)}
-        </div>;
-      })}
-      {error?<p className="inline-error" role="alert">{error}</p>:null}
-      <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
-    </form>:null}
-    {attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
-    </article>
-  </details>;
+      <i className="fa-solid fa-chevron-right student-activity-item__chevron" aria-hidden="true"/>
+    </button>
+  );
 }
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
@@ -254,7 +254,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       });
   },[data]);
   const [selectedModuleKey, setSelectedModuleKey] = useState<string | null>(null);
+  const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const selectedModuleGroup = moduleGroups.find(group => group.key === selectedModuleKey);
+  const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
+  const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
+  function returnToModule() {
+    if (!selectedUnit) return;
+    setSelectedModuleKey(selectedUnit.moduleKey);
+    setSelectedUnit(null);
+  }
 
   const latestResponses=useMemo(
     ()=>getLatestActivitySubmissions(data?.responses??[]),
@@ -310,35 +318,41 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     const evaluation=data.evaluations.find(item=>item.id===focusEvaluationId);
     const response=evaluation?data.responses.find(item=>item.id===evaluation.response_id):undefined;
     if(!response)return;
+    const focusGroup=moduleGroups.find(group=>group.enrollmentId===response.enrollment_id&&group.activities.some(activity=>activity.id===response.activity_id));
+    const preview=focusGroup?.previewItems.find(item=>item.activity_id===response.activity_id&&item.is_released);
+    if(!focusGroup||!preview)return;
     handledFocusId.current=focusEvaluationId;
-    const focusGroup = moduleGroups.find(group => group.activities.some(activity => activity.id === response.activity_id));
-    if (focusGroup) setSelectedModuleKey(focusGroup.key);
-    const timeoutId=window.setTimeout(()=>{
-      const target=document.getElementById("student-activity-"+response.activity_id+"-"+response.enrollment_id);
-      const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
-      if(activityCard)activityCard.open=true;
-      target?.scrollIntoView({behavior:"smooth",block:"center"});
-      target?.focus({preventScroll:true});
-    },100);
-    return ()=>window.clearTimeout(timeoutId);
+    setSelectedModuleKey(null);
+    setSelectedUnit({
+      moduleKey:focusGroup.key,
+      activityId:response.activity_id,
+      enrollmentId:response.enrollment_id,
+      unitNumber:preview.activity_position+((focusGroup.modulePosition-1)*15),
+    });
   },[section,focusEvaluationId,data,moduleGroups]);
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusActivityId||!data||handledActivityFocusId.current===focusActivityId)return;
     if(!visibleActivities.some(activity=>activity.id===focusActivityId))return;
+    const focusGroup=moduleGroups.find(group=>group.activities.some(activity=>activity.id===focusActivityId));
+    const preview=focusGroup?.previewItems.find(item=>item.activity_id===focusActivityId&&item.is_released);
+    if(!focusGroup||!preview)return;
     handledActivityFocusId.current=focusActivityId;
-    const focusGroup = moduleGroups.find(group => group.activities.some(activity => activity.id === focusActivityId));
-    if (focusGroup) setSelectedModuleKey(focusGroup.key);
-    const timeoutId=window.setTimeout(()=>{
-      const targets=Array.from(document.querySelectorAll<HTMLElement>('[id^="student-activity-'+focusActivityId+'-"]'));
-      const target=targets[0];
-      const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
-      if(activityCard)activityCard.open=true;
-      target?.scrollIntoView({behavior:"smooth",block:"center"});
-      target?.focus({preventScroll:true});
-    },140);
-    return ()=>window.clearTimeout(timeoutId);
+    setSelectedModuleKey(null);
+    setSelectedUnit({
+      moduleKey:focusGroup.key,
+      activityId:focusActivityId,
+      enrollmentId:focusGroup.enrollmentId,
+      unitNumber:preview.activity_position+((focusGroup.modulePosition-1)*15),
+    });
   },[section,focusActivityId,data,visibleActivities,moduleGroups]);
+
+  useEffect(()=>{
+    if(section!=="Atividades"){
+      setSelectedModuleKey(null);
+      setSelectedUnit(null);
+    }
+  },[section]);
 
   function changeCalendarMonth(nextMonth:Date){
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
@@ -360,27 +374,27 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               </div>
             </div>
             <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
-              <article className="metric-card">
+              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades disponíveis" onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
                   <strong>{isLoading?"—":visibleActivities.length}</strong>
                 </span>
                 <span>Disponíveis</span>
-              </article>
-              <article className="metric-card">
+              </button>
+              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades aguardando correção" onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-clock"/></span>
                   <strong>{isLoading?"—":pendingCorrections}</strong>
                 </span>
                 <span>Aguardando correção</span>
-              </article>
-              <article className="metric-card">
+              </button>
+              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir devolutivas do professor" onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                   <strong>{isLoading?"—":publishedFeedback}</strong>
                 </span>
                 <span>Devolutivas</span>
-              </article>
+              </button>
             </div>
           </section>
 
@@ -619,9 +633,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     : undefined;
                   return activity&&preview.is_released
                     ? <StudentActivity key={activity.id+selectedModuleGroup.enrollmentId} activity={activity}
-                        unitNumber={preview.activity_position}
+                        unitNumber={preview.activity_position+((selectedModuleGroup.modulePosition-1)*15)}
                         enrollmentId={selectedModuleGroup.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                        responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
+                        responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                        onOpen={()=>{setSelectedModuleKey(null);setSelectedUnit({
+                          moduleKey:selectedModuleGroup.key,
+                          activityId:activity.id,
+                          enrollmentId:selectedModuleGroup.enrollmentId,
+                          unitNumber:preview.activity_position+((selectedModuleGroup.modulePosition-1)*15),
+                        });}}/>
                     : <article className="student-activity-preview student-activity-preview--locked" key={selectedModuleGroup.key+"-preview-"+preview.activity_position} aria-disabled="true">
                         <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                         <span className="student-activity-preview__copy">
@@ -631,6 +651,29 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </article>;
                 })}
               </div>
+            </Modal>
+          ) : null}
+          {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
+            <Modal
+              title={"Unit "+selectedUnit.unitNumber}
+              description={selectedUnitActivity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim()||"Atividade da unidade"}
+              eyebrow="ATIVIDADE"
+              icon="fa-book-open"
+              className="student-unit-modal"
+              onClose={returnToModule}
+              footer={<Button type="button" variant="secondary" onClick={returnToModule}><i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar ao módulo</Button>}
+            >
+              <StudentActivity
+                activity={selectedUnitActivity}
+                unitNumber={selectedUnit.unitNumber}
+                enrollmentId={selectedUnit.enrollmentId}
+                items={data.items.filter(item=>item.activity_id===selectedUnitActivity.id)}
+                responses={data.responses}
+                evaluations={data.evaluations}
+                onSubmitted={()=>void refetch()}
+                onOpen={()=>undefined}
+                detailOnly
+              />
             </Modal>
           ) : null}
         </section>
