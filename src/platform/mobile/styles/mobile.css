@@ -3754,7 +3754,6 @@ a.directory-student-row__email:hover {
 
 /* Dark theme uses layered blue/slate surfaces and semantic contrast, not black
    overlays. The hero stays blue; cards, counts, labels and status colors adapt. */
-:root[data-theme="dark"] html,
 :root[data-theme="dark"] body,
 :root[data-theme="dark"] #root { background:var(--page); color:var(--ink); }
 :root[data-theme="dark"] .mobile-shell,
@@ -3862,3 +3861,30 @@ a.directory-student-row__email:hover {
 :root[data-theme="dark"] .ui-button--secondary { border-color:var(--line-strong); background:var(--surface-soft); color:var(--ink); }
 :root[data-theme="dark"] .student-unit-modal .student-activity-card { background:var(--surface); color:var(--ink); }
 :root[data-theme="dark"] .modal__drag-indicator { background:#6b8191; }
+
+/* Compact version metadata inside its settings accordion. */
+.app-settings-card--system .system-version-page { padding:0; gap:10px; }
+.app-settings-card--system .system-version-page__heading { display:none; }
+.app-settings-card--system .system-version-card { padding:11px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); box-shadow:none; }
+.app-settings-card--system .system-version-card__heading { gap:8px; }
+.app-settings-card--system .system-version-card__details { gap:8px; }
+
+/* The module sheet contains tappable unit cards; answers are shown only in
+   the separate student-unit-modal sheet. */
+.student-module-modal__activities .student-activity-item__summary {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto 12px;
+  align-items:center;
+  gap:9px;
+  min-height:62px;
+  padding:11px 12px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--surface);
+  box-shadow:var(--shadow-soft);
+}
+.student-module-modal__activities .student-activity-item__summary .student-activity-item__copy { display:grid; gap:3px; min-width:0; }
+.student-module-modal__activities .student-activity-item__summary .student-activity-item__copy strong { color:var(--ink); font-size:13px; font-weight:850; }
+.student-module-modal__activities .student-activity-item__summary .student-activity-item__copy small { color:var(--muted); font-size:10px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.student-module-modal__activities .student-activity-item__summary .status-pill { white-space:nowrap; }
+:root[data-theme="dark"] .student-module-modal__activities .student-activity-item__summary { border-color:var(--line); background:var(--surface); }
