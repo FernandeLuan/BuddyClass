@@ -69,8 +69,6 @@ export function ClassesPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [meetUrl, setMeetUrl] = useState("");
-  const [auxiliaryContentTitle, setAuxiliaryContentTitle] = useState("");
-  const [auxiliaryContentUrl, setAuxiliaryContentUrl] = useState("");
   const [status, setStatus] = useState("planned");
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [editingRecurrence, setEditingRecurrence] = useState<ClassRecurrenceRow | null>(null);
@@ -112,8 +110,6 @@ export function ClassesPage() {
     setName("");
     setDescription("");
     setMeetUrl("");
-    setAuxiliaryContentTitle("");
-    setAuxiliaryContentUrl("");
     setStatus("planned");
     setCreateOpen(true);
   }
@@ -123,8 +119,6 @@ export function ClassesPage() {
     setName(item.name);
     setDescription(item.description ?? "");
     setMeetUrl(item.meet_url ?? "");
-    setAuxiliaryContentTitle(item.auxiliary_content_title ?? "");
-    setAuxiliaryContentUrl(item.auxiliary_content_url ?? "");
     setStatus(item.status);
     setCreateOpen(true);
   }
@@ -144,8 +138,6 @@ export function ClassesPage() {
         name: name.trim(),
         description: description.trim() || null,
         meet_url: meetUrl.trim() || null,
-        auxiliary_content_title: auxiliaryContentTitle.trim() || null,
-        auxiliary_content_url: auxiliaryContentUrl.trim() || null,
         status,
         updated_at: new Date().toISOString(),
       };
@@ -158,8 +150,6 @@ export function ClassesPage() {
       setName("");
       setDescription("");
       setMeetUrl("");
-      setAuxiliaryContentTitle("");
-      setAuxiliaryContentUrl("");
       setStatus("planned");
       invalidateCachedQueries("classes:list");
       invalidateCachedQueries("classes:select-options");
@@ -828,17 +818,6 @@ export function ClassesPage() {
           <FormField label="Link do Google Meet" htmlFor="class-meet" optional>
             <input id="class-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
           </FormField>
-          <div className="class-auxiliary-content-fields">
-            <span className="section-heading__eyebrow">{t("CONTEÚDO AUXILIAR DA AULA")}</span>
-            <p>{t("Disponibilize um material de apoio, apresentação ou documento para os alunos desta turma.")}</p>
-            <FormField label="Nome do conteúdo" htmlFor="class-auxiliary-title" optional>
-              <input id="class-auxiliary-title" value={auxiliaryContentTitle} onChange={(event) => setAuxiliaryContentTitle(event.target.value)} maxLength={120} placeholder="Ex.: Material da aula — Food & Drinks"/>
-            </FormField>
-            <FormField label="Link do conteúdo" htmlFor="class-auxiliary-url" optional>
-              <input id="class-auxiliary-url" type="url" value={auxiliaryContentUrl} onChange={(event) => setAuxiliaryContentUrl(event.target.value)} placeholder="https://..."/>
-            </FormField>
-            <small>{t("O link precisa começar com https:// e ficará visível para os alunos matriculados nesta turma.")}</small>
-          </div>
           <FormField label="Situação" htmlFor="class-status">
             <select id="class-status" value={status} onChange={(event) => setStatus(event.target.value)}>
               <option value="planned">{t("Planejada")}</option><option value="active">{t("Ativa")}</option><option value="paused">{t("Pausada")}</option><option value="ended">{t("Encerrada")}</option>

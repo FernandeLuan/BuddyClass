@@ -18,14 +18,20 @@ function readableErrorField(value: unknown): string {
   return "";
 }
 
-export function describeSupabaseError(operation: string, error: unknown): string {
+export type ErrorTranslator = (text: string) => string;
+
+export function describeSupabaseError(
+  operation: string,
+  error: unknown,
+  translate: ErrorTranslator = (text) => text,
+): string {
   if (!error || typeof error !== "object") {
-    return `${operation}: erro inesperado ao consultar o Supabase.`;
+    return `${operation}: ${translate("erro inesperado ao consultar o Supabase.")}`;
   }
 
   const value = error as SupabaseErrorLike;
   const code = readableErrorField(value.code);
-  const message = readableErrorField(value.message) || "O Supabase não informou a mensagem do erro.";
+  const message = readableErrorField(value.message) || translate("O Supabase não informou a mensagem do erro.");
   const details = readableErrorField(value.details);
   const hint = readableErrorField(value.hint);
 
@@ -33,7 +39,7 @@ export function describeSupabaseError(operation: string, error: unknown): string
     operation,
     code ? `[${code}]` : "",
     message,
-    details ? `Detalhes: ${details}` : "",
-    hint ? `Orientação: ${hint}` : "",
+    details ? `${translate("Detalhes:")} ${details}` : "",
+    hint ? `${translate("Orientação:")} ${hint}` : "",
   ].filter(Boolean).join(" — ");
 }

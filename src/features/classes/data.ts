@@ -6,8 +6,6 @@ export type ClassRow = {
   description: string | null;
   status: string;
   meet_url: string | null;
-  auxiliary_content_title: string | null;
-  auxiliary_content_url: string | null;
 };
 export type ModuleRow = {
   id: string;
@@ -45,7 +43,7 @@ function requireSupabase() {
 export async function getClassCatalog(): Promise<ClassCatalog> {
   const client = requireSupabase();
   const [classesQuery, coursesQuery, modulesQuery] = await Promise.all([
-    client.from("classes").select("id,name,description,status,meet_url,auxiliary_content_title,auxiliary_content_url").order("created_at", { ascending: false }),
+    client.from("classes").select("id,name,description,status,meet_url").order("created_at", { ascending: false }),
     client.from("courses").select("id,name,language_code").order("name"),
     client.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
   ]);
@@ -123,8 +121,6 @@ export type ClassRecordInput = {
   name: string;
   description: string | null;
   meet_url: string | null;
-  auxiliary_content_title: string | null;
-  auxiliary_content_url: string | null;
   status: string;
   updated_at: string;
 };

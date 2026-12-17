@@ -26,7 +26,8 @@ function resultLabel(result:string){return result==="correct"?"Correto":"Precisa
 function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
   activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
 }){
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const locale = language === "en" ? "en-US" : "pt-BR";
   const attempts=responses
     .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
     .sort((a,b)=>a.attempt_number-b.attempt_number);
@@ -81,9 +82,9 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
       }
       return typeof value!=="string"||!value.trim();
     });
-    if(unanswered){setError("Responda todos os itens que precisam de revisão antes de enviar.");return}
+    if(unanswered){setError(t("Responda todos os itens que precisam de revisão antes de enviar."));return}
     const responseText=JSON.stringify(Object.fromEntries(itemsToAnswer.map(item=>[item.id,answers[item.id]])));
-    if(responseText.length>12000){setError("As respostas ultrapassaram o limite permitido.");return}
+    if(responseText.length>12000){setError(t("As respostas ultrapassaram o limite permitido."));return}
     setSending(true);setError("");
     try{
       await submitStudentActivityResponse(enrollmentId,activity.id,responseText);
@@ -91,7 +92,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
       invalidateCachedQueries("home:dashboard:");
       invalidateCachedQueries("student:learning:");
       onSubmitted();
-    }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}
+    }catch(cause){setError(describeSupabaseError(t("Envio da atividade"),cause,t))}
     finally{setSending(false)}
   }
 
@@ -100,7 +101,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
     const answerId=`answer-${activity.id}-${item.id}`;
     const matchingAnswer:Record<string,string>=answer&&typeof answer==="object"?answer:{};
     if(item.answer_type==="multiple_choice"){
-      return <div className="student-question__choices" role="radiogroup" aria-label={"Alternativas da questão"}>
+      return <div className="student-question__choices" role="radiogroup" aria-label={t("Alternativas da questão")}>
         {(item.answer_options.choices??[]).map(choice=><label className="student-question__choice" key={choice}>
           <input type="radio" name={answerId} value={choice} checked={answer===choice} onChange={()=>setAnswers(old=>({...old,[item.id]:choice}))} required/>
           <span>{choice}</span>
@@ -111,9 +112,9 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
       return <div className="student-question__matching">
         {(item.answer_options.left_items??[]).map(left=><label className="student-question__match-row" key={left}>
           <span>{left}</span>
-          <select aria-label={"Correspondência para "+left} value={matchingAnswer[left]??""}
+          <select aria-label={t("Correspondência para")+" "+left} value={matchingAnswer[left]??""}
             onChange={event=>setAnswers(old=>({...old,[item.id]:{...(typeof old[item.id]==="object"?old[item.id] as Record<string,string>:{}),[left]:event.target.value}}))} required>
-            <option value="">Selecione</option>
+            <option value="">{t("Selecione")}</option>
             {(item.answer_options.right_items??[]).map(option=><option key={option} value={option}>{option}</option>)}
           </select>
         </label>)}
@@ -123,19 +124,19 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
       return <input id={answerId} className="student-question__short-answer"
         value={typeof answer==="string"?answer:""}
         onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))}
-        maxLength={4000} required spellCheck placeholder="Complete the sentence..."/>;
+        maxLength={4000} required spellCheck placeholder={t("Complete a frase...")}/>;
     }
     return <textarea id={answerId} value={typeof answer==="string"?answer:""}
       onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))}
-      maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
+      maxLength={4000} required rows={3} spellCheck placeholder={t("Escreva sua resposta aqui...")}/>;
   }
 
   // The language provider keeps document.documentElement.lang in sync with the selected UI locale.
   const activityContent = (
 <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
   <p>{activity.instructions}</p>
-{activity.due_at?<small className="activity-deadline">{t("Prazo:")} {new Date(activity.due_at).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pt-BR")}</small>:null}
-{lastEvaluation?.feedback?<div className="student-feedback"><strong>{t("Orientação geral do professor")}</strong><p>{lastEvaluation.feedback}</p><small>{t("Enviado em")} {new Date(lastEvaluation.published_at).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pt-BR")}</small></div>:null}
+{activity.due_at?<small className="activity-deadline">{t("Prazo:")} {new Date(activity.due_at).toLocaleString(locale)}</small>:null}
+{lastEvaluation?.feedback?<div className="student-feedback"><strong>{t("Orientação geral do professor")}</strong><p>{lastEvaluation.feedback}</p><small>{t("Enviado em")} {new Date(lastEvaluation.published_at).toLocaleString(locale)}</small></div>:null}
 {last&&!lastEvaluation?<div className="student-waiting">{t("Sua resposta foi enviada. O professor ainda está corrigindo.")}</div>:null}
 
 {hasItemFeedback?<section className="student-question-feedback-list" aria-label={t("Correção por questão")}>
@@ -164,7 +165,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
 {attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">{t("Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.")}</p>:null}
 {canSubmit?<form className="student-activity-form" onSubmit={submit}>
   <div className="student-attempt-label">
-    Tentativa {currentAttempt} de 3
+    {t("Tentativa")} {currentAttempt} {t("de")} 3
     {hasItemFeedback?<small> · {t("Somente as questões marcadas para revisão")}</small>:null}
   </div>
   {itemsToAnswer.map(item=>{
@@ -187,7 +188,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   {error?<p className="inline-error" role="alert">{error}</p>:null}
   <Button type="submit" isLoading={sending} loadingLabel={t("Enviando...")} disabled={!itemsToAnswer.length}>{t("Enviar revisão")}</Button>
 </form>:null}
-{attempts.length>0?<details className="student-attempt-history"><summary>{t("Histórico de tentativas")} ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>{t("Tentativa")} {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString(document.documentElement.lang === "en" ? "en-US" : "pt-BR")}</small></div>)}</details>:null}
+{attempts.length>0?<details className="student-attempt-history"><summary>{t("Histórico de tentativas")} ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>{t("Tentativa")} {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString(locale)}</small></div>)}</details>:null}
 </article>
   );
 
@@ -207,7 +208,8 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
 }
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const locale = language === "en" ? "en-US" : "pt-BR";
   const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
     "student:learning:"+userId,
     ()=>getStudentLearningData(userId),
@@ -235,7 +237,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       groups.set(key,{
         key,
         moduleId:assignment.module_id,
-        moduleTitle:module?.title??"Módulo",
+        moduleTitle:module?.title??t("Módulo"),
         modulePosition:module?.position??0,
         enrollmentId:enrollment.id,
         previewItems,
@@ -255,7 +257,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           totalCount:group.previewItems.length,
         };
       });
-  },[data]);
+  },[data,t]);
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
   const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
@@ -274,7 +276,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   );
   const pendingCorrections=latestResponses.filter(response=>!publishedResponseIds.has(response.id)).length;
   const publishedFeedback=publishedResponseIds.size;
-  const firstName=fullName.trim().split(/\s+/)[0]||"Aluno";
+  const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
 
@@ -307,10 +309,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     setShowAllSessions(false);
     if(section!=="Turma")setExpandedUpcomingClassIds([]);
   },[selectedDate,section]);
-  const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString("pt-BR",{
+  const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString(locale,{
     weekday:"long",day:"numeric",month:"long",
   });
-  const calendarLoadError=calendarError?describeSupabaseError("Calendário de aulas",calendarError):"";
+  const calendarLoadError=calendarError?describeSupabaseError(t("Calendário de aulas"),calendarError,t):"";
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusEvaluationId||!data||handledFocusId.current===focusEvaluationId)return;
@@ -357,7 +359,27 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
   }
   function formatTime(value:string){
-    return new Date(value).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+    return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
+  }
+
+  function renderPostClassMaterial(){
+    if(!data?.postClassMaterialUrl)return null;
+    return (
+      <article className="student-class-card student-class-material student-class-material--individual">
+        <div className="student-class-card__section-title">
+          <strong>{t("Material pós-aula")}</strong>
+          <i className="fa-solid fa-book-open" aria-hidden="true"/>
+        </div>
+        <a className="student-class-material__link" href={data.postClassMaterialUrl} target="_blank" rel="noopener noreferrer">
+          <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
+          <span className="student-class-material__copy">
+            <strong>{t("Abrir material")}</strong>
+            <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+          </span>
+          <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
+        </a>
+      </article>
+    );
   }
 
   return (
@@ -367,7 +389,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           <section className="dashboard-overview dashboard-overview--welcome student-dashboard-overview" aria-label={t("Resumo do aluno")}>
             <div className="dashboard-welcome">
               <div className="dashboard-welcome__copy">
-                <span className="dashboard-welcome__eyebrow">BUDDY CLASS · SUA JORNADA</span>
+                <span className="dashboard-welcome__eyebrow">{t("BUDDY CLASS · SUA JORNADA")}</span>
                 <h1>{t("Olá,")} {firstName}!</h1>
                 <p>{t("Acompanhe suas atividades e as devolutivas do professor.")}</p>
               </div>
@@ -410,7 +432,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           <section className="dashboard-section" id="student-calendar">
             <div className="section-heading">
               <div>
-                <span className="section-heading__eyebrow">ACOMPANHAMENTO</span>
+                <span className="section-heading__eyebrow">{t("ACOMPANHAMENTO")}</span>
                 <h2>{t("Calendário de aulas")}</h2>
               </div>
             </div>
@@ -427,11 +449,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
               <div className="home-calendar__day">
                 <div className="home-calendar__day-heading">
-                  <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR")+selectedDateLabel.slice(1)}</strong>
-                  <span>{selectedSessions.length} aula(s)</span>
+                  <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
+                  <span>{selectedSessions.length} {t(selectedSessions.length === 1 ? "aula" : "aulas")}</span>
                 </div>
                 {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p>:
-                  calendarLoading ? <p className="home-calendar__empty">Carregando aulas...</p>:
+                  calendarLoading ? <p className="home-calendar__empty">{t("Carregando aulas...")}</p>:
                   selectedSessions.length ? (
                     <div className="home-calendar__events-wrap">
                     <div className="home-calendar__events">
@@ -441,16 +463,16 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                             <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
                             <span className="home-calendar__event-title">
                               <span className="home-calendar__event-name">{session.class_name}</span>
-                              <span className="home-calendar__event-duration">{session.duration_minutes} min</span>
+                              <span className="home-calendar__event-duration">{session.duration_minutes} {t("min")}</span>
                             </span>
                             {session.meet_url&&session.status==="scheduled" ? (
-                              <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={"Entrar na aula de "+session.class_name}>
+                              <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
                                 <i className="fa-solid fa-video" aria-hidden="true"/>
                                 <span>{t("Entrar")}</span>
                               </a>
                             ) : <span aria-hidden="true"/>}
                           </div>
-                          {session.status==="completed" ? <small className="home-calendar__completed">Aula concluída</small>:null}
+                          {session.status==="completed" ? <small className="home-calendar__completed">{t("Aula concluída")}</small>:null}
                         </article>
                       ))}
                     </div>
@@ -458,7 +480,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <button type="button" className="home-calendar__show-more"
                         aria-expanded={showAllSessions}
                         onClick={()=>setShowAllSessions(current=>!current)}>
-                        {showAllSessions?"Ver menos":"Ver mais ("+(selectedSessions.length-1)+")"}
+                        {showAllSessions?t("Ver menos"):t("Ver mais (")+(selectedSessions.length-1)+")"}
                         <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
                       </button>
                     ):null}
@@ -472,12 +494,16 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       ) : section==="Turma" ? (
         <section className="student-class-area">
           {isLoading ? <ListSkeleton rows={3}/> : error ? (
-            <p className="inline-error" role="alert">{describeSupabaseError("Turmas",error)}</p>
+            <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),error,t)}</p>
           ) : !data?.classes.length ? (
+            <>
             <div className="student-empty-panel">
               <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.")}/>
             </div>
+            {renderPostClassMaterial()}
+            </>
           ) : (
+            <>
             <div className="student-class-area__list">
               {data.classes.map(classRow=>{
                 const showAllUpcoming=expandedUpcomingClassIds.includes(classRow.class_id);
@@ -490,26 +516,26 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     <span className="student-class-card__icon" aria-hidden="true"><i className="fa-solid fa-chalkboard-user"/></span>
                     <div>
                       <h2>{classRow.class_name}</h2>
-                      <p>{classRow.class_description||"Sua turma de inglês no Buddy Class."}</p>
+                      <p>{classRow.class_description||t("Sua turma de inglês no Buddy Class.")}</p>
                     </div>
-                    <span className="status-pill status-pill--active">Ativa</span>
+                    <span className="status-pill status-pill--active">{t("Ativa")}</span>
                   </header>
                   <section className="student-class-card__section">
                     <div className="student-class-card__section-title">
                       <strong>{t("Alunos da turma")}</strong>
-                      <span>{classRow.classmates.length} participante(s)</span>
+                      <span>{classRow.classmates.length} {t(classRow.classmates.length === 1 ? "participante" : "participantes")}</span>
                     </div>
                     {classRow.classmates.length ? (
                       <div className="student-classmates">
                         {classRow.classmates.map((student,index)=>(
                           <div className="student-classmate" key={student.full_name+"-"+index}>
-                            <span className="student-classmate__avatar" aria-hidden="true">{student.full_name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"A"}</span>
+                            <span className="student-classmate__avatar" aria-hidden="true">{student.full_name.trim().charAt(0).toLocaleUpperCase(locale)||"A"}</span>
                             <strong>{student.full_name}</strong>
                             {student.is_self?<small>{t("Você")}</small>:null}
                           </div>
                         ))}
                       </div>
-                    ) : <p className="student-class-card__empty">Nenhum aluno listado.</p>}
+                    ) : <p className="student-class-card__empty">{t("Nenhum aluno listado.")}</p>}
                   </section>
                   <section className="student-class-card__section">
                     <div className="student-class-card__section-title">
@@ -521,22 +547,22 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         {visibleUpcomingSessions.map(session=>(
                           <article className="student-class-session" key={session.id}>
                             <span className="student-class-session__date">
-                              <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{day:"2-digit"})}</strong>
-                              <small>{new Date(session.starts_at).toLocaleDateString("pt-BR",{month:"short"})}</small>
+                              <strong>{new Date(session.starts_at).toLocaleDateString(locale,{day:"2-digit"})}</strong>
+                              <small>{new Date(session.starts_at).toLocaleDateString(locale,{month:"short"})}</small>
                             </span>
                             <div className="student-class-session__copy">
-                              <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{weekday:"long"})}</strong>
-                              <small>{new Date(session.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} · {session.duration_minutes} min</small>
+                              <strong>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"long"})}</strong>
+                              <small>{new Date(session.starts_at).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"})} · {session.duration_minutes} {t("min")}</small>
                             </div>
                             {session.meet_url ? (
-                              <a className="student-class-session__join" href={session.meet_url} target="_blank" rel="noopener noreferrer" aria-label={"Entrar no encontro de "+classRow.class_name}>
-                                <i className="fa-solid fa-video" aria-hidden="true"/> Entrar
+                              <a className="student-class-session__join" href={session.meet_url} target="_blank" rel="noopener noreferrer" aria-label={t("Entrar na aula de")+" "+classRow.class_name}>
+                                <i className="fa-solid fa-video" aria-hidden="true"/> {t("Entrar")}
                               </a>
-                            ) : <span className="student-class-session__no-link">Sem link</span>}
+                            ) : <span className="student-class-session__no-link">{t("Sem link")}</span>}
                           </article>
                         ))}
                       </div>
-                    ) : <p className="student-class-card__empty">Ainda não há encontros futuros agendados.</p>}
+                    ) : <p className="student-class-card__empty">{t("Ainda não há encontros futuros agendados.")}</p>}
                     {classRow.upcoming_sessions.length>1 ? (
                       <button type="button" className="home-calendar__show-more"
                         aria-expanded={showAllUpcoming}
@@ -546,42 +572,28 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                             : [...current,classRow.class_id]
                         )}>
                         {showAllUpcoming
-                          ? "Ver menos"
-                          : "Ver mais ("+(classRow.upcoming_sessions.length-1)+")"}
+                          ? t("Ver menos")
+                          : t("Ver mais (")+(classRow.upcoming_sessions.length-1)+")"}
                         <i className={"fa-solid "+(showAllUpcoming?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
                       </button>
                     ) : null}
                   </section>
-                  <section className="student-class-card__section student-class-material">
-                    <div className="student-class-card__section-title">
-                      <strong>{t("Conteúdo auxiliar da aula")}</strong>
-                      <i className="fa-solid fa-book-open" aria-hidden="true"/>
-                    </div>
-                    {classRow.auxiliary_content_url ? (
-                      <a className="student-class-material__link" href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">
-                        <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
-                        <span className="student-class-material__copy">
-                          <strong>{classRow.auxiliary_content_title||"Material de apoio"}</strong>
-                          <small>{t("Conteúdo disponibilizado pelo professor")}</small>
-                        </span>
-                        <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
-                      </a>
-                    ) : <p className="student-class-card__empty">{t("O professor ainda não disponibilizou um link de apoio para esta turma.")}</p>}
-                  </section>
                   <footer className="student-class-card__footer">
                     <Button type="button" onClick={()=>onNavigate("Atividades")}>
-                      <i className="fa-solid fa-list-check" aria-hidden="true"/> Ver atividades da turma
+                      <i className="fa-solid fa-list-check" aria-hidden="true"/> {t("Ver atividades da turma")}
                     </Button>
                   </footer>
                 </article>
                 );
               })}
             </div>
+            {renderPostClassMaterial()}
+            </>
           )}
         </section>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
-          {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
+          {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
                 <EmptyState icon="fa-user-clock" title={t("Sua conta ainda não está vinculada a uma turma")} description={t("O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui.")}/>
@@ -606,14 +618,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         <strong>{group.completedCount} {t("de")} {group.totalCount}</strong>
                         <small>{t("Concluídas")}</small>
                       </span>
-                      <span className="student-module-card__progress" role="progressbar" aria-label={"Progresso de "+group.moduleTitle}
+                      <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
                         aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
                         <span style={{width:progress+"%"}}/>
                       </span>
                       <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
                     </summary>
                     <div className="student-module-card__activities">
-                      {group.previewItems.length===0 ? <div className="student-module-empty">Ainda não há atividades cadastradas neste módulo.</div> : null}
+                      {group.previewItems.length===0 ? <div className="student-module-empty">{t("Ainda não há atividades cadastradas neste módulo.")}</div> : null}
                       {group.previewItems.map(preview=>{
                         const activity=preview.activity_id
                           ? group.activities.find(item=>item.id===preview.activity_id)
@@ -633,7 +645,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           : <article className="student-activity-preview student-activity-preview--locked" key={group.key+"-preview-"+preview.activity_position} aria-disabled="true">
                               <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                               <span className="student-activity-preview__copy">
-                                <strong>Unit {unitNumber}</strong>
+                                <strong>{t("Unit")} {unitNumber}</strong>
                                 <small>{t("Ainda não liberada")}</small>
                               </span>
                             </article>;
@@ -646,9 +658,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           }
           {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
             <Modal
-              title={"Unit "+selectedUnit.unitNumber}
+              title={t("Unit")+" "+selectedUnit.unitNumber}
               description={selectedUnitActivity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim()||t("Atividade da unidade")}
-              eyebrow="ATIVIDADE"
+              eyebrow={t("ATIVIDADE")}
               icon="fa-book-open"
               className="student-unit-modal"
               onClose={returnToModule}

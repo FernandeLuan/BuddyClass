@@ -24,6 +24,7 @@ const e2eClassName = "[E2E] Turma E2E - Buddy Class";
 const e2eCourseName = "[E2E] Curso E2E - Buddy Class";
 const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
+const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
 const e2ePrompt = "E2E: What is your name and what do you enjoy doing?";
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
@@ -139,7 +140,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await signIn(page, adminEmail, adminPassword);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=7");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=9");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
@@ -157,13 +158,13 @@ test.describe("E2E mobile do Buddy Class", () => {
     )).toBeTruthy();
 
     const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
-    expect(appleIcon).toContain("apple-touch-icon.png?v=7");
+    expect(appleIcon).toContain("apple-touch-icon.png?v=9");
 
     const iconFiles = [
-      ["/buddy-icon-192.png?v=7", 192],
-      ["/buddy-icon-512.png?v=7", 512],
-      ["/buddy-icon-maskable-512.png?v=7", 512],
-      ["/apple-touch-icon.png?v=7", 180],
+      ["/buddy-icon-192.png?v=9", 192],
+      ["/buddy-icon-512.png?v=9", 512],
+      ["/buddy-icon-maskable-512.png?v=9", 512],
+      ["/apple-touch-icon.png?v=9", 180],
     ] as const;
     for (const [url, expectedSize] of iconFiles) {
       const response = await page.request.get(url);
@@ -180,6 +181,11 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("dialog")).toContainText(studentEmail);
     await expect(page.getByRole("button", { name: "Inativar acesso" })).toBeVisible();
+    await page.getByRole("button", { name: "Editar cadastro", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Editar cadastro" })).toBeVisible();
+    await page.locator("#student-edit-post-class-material").fill(e2eStudentMaterialUrl);
+    await page.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    await expect(page.locator(".directory-detail a").filter({ hasText: "Abrir material" })).toHaveAttribute("href", e2eStudentMaterialUrl);
     await page.getByRole("button", { name: "Fechar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
@@ -267,6 +273,13 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await signIn(page, studentEmail, studentPassword);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Turma", exact: true }).click();
+    const personalMaterial = page.locator(".student-class-material--individual .student-class-material__link");
+    await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
+    await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
+    await expect(page.locator(".student-class-material:not(.student-class-material--individual)")).toHaveCount(0);
+    await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.getByRole("button", { name: "Abrir atividades disponíveis" }).click();
     await expect(page.locator(".student-activity-list")).toBeVisible();

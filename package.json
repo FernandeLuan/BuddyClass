@@ -8,7 +8,7 @@
     "build": "node scripts/generate-pwa-icons.mjs && node scripts/generate-build-info.mjs && npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b",
-    "test": "node --experimental-strip-types --test tests/domain.test.ts",
+    "test": "node --experimental-strip-types --test tests/domain.test.ts tests/i18n.test.ts",
     "deploy": "npm run build && wrangler deploy",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
     "test:e2e": "playwright test",

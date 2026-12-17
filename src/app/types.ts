@@ -29,6 +29,7 @@ export type StudentRow = {
   profile_id: string;
   account_status: "invited" | "active" | "inactive";
   entry_date: string;
+  post_class_material_url: string | null;
   profile: {
     full_name: string;
     email: string | null;

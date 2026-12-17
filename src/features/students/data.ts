@@ -10,7 +10,7 @@ export async function getStudentDirectory(): Promise<StudentDirectoryData> {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
   const [studentQuery, classQuery] = await Promise.all([
     supabase.from("student_profiles")
-      .select("profile_id,account_status,entry_date,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,email,phone,role)")
+      .select("profile_id,account_status,entry_date,post_class_material_url,profile:profiles!student_profiles_profile_id_fkey!inner(full_name,email,phone,role)")
       .eq("profile.role", "student").order("entry_date", { ascending: false }),
     supabase.from("classes").select("id,name").order("name"),
   ]);
@@ -95,18 +95,31 @@ export async function updateStudentAccountStatus(
 
 export async function updateStudentDetails(
   profileId: string,
-  input: { fullName: string; phone: string | null },
+  input: { fullName: string; phone: string | null; postClassMaterialUrl: string | null },
 ): Promise<void> {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
   const fullName = input.fullName.trim();
+  const phone = input.phone?.trim() || null;
+  const postClassMaterialUrl = input.postClassMaterialUrl?.trim() || null;
+
   if (fullName.length < 2 || fullName.length > 160) {
     throw new Error("O nome completo deve ter entre 2 e 160 caracteres.");
   }
-  if (input.phone && input.phone.length > 30) {
+  if (phone && phone.length > 30) {
     throw new Error("O telefone deve ter no máximo 30 caracteres.");
   }
-  const { error } = await supabase.from("profiles")
-    .update({ full_name: fullName, phone: input.phone?.trim() || null })
-    .eq("id", profileId);
+  if (postClassMaterialUrl && (
+    postClassMaterialUrl.length > 2048
+    || !/^https:\/\/[^\\s]+$/i.test(postClassMaterialUrl)
+  )) {
+    throw new Error("O link do material deve ser uma URL HTTPS válida.");
+  }
+
+  const { error } = await supabase.rpc("admin_update_student_profile", {
+    p_profile_id: profileId,
+    p_full_name: fullName,
+    p_phone: phone,
+    p_post_class_material_url: postClassMaterialUrl,
+  });
   if (error) throw error;
 }

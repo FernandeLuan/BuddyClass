@@ -1303,5 +1303,115 @@ select extensions.is(
   'The obsolete charge-rejection RPC is removed'
 );
 
+-- Student-specific post-class material is writable only through the
+-- admin-only atomic update function and is readable only by its owner/admin.
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+
+select extensions.lives_ok(
+  $student_material$select public.admin_update_student_profile(
+    '00000000-0000-0000-0000-000000000002',
+    'E2E Student A',
+    null,
+    'https://drive.google.com/file/d/student-a-material'
+  )$student_material$,
+  'Admin can save one individual post-class material link atomically with student details'
+);
+
+select extensions.throws_ok(
+  $student_material$select public.admin_update_student_profile(
+    '00000000-0000-0000-0000-000000000002',
+    'E2E Student A',
+    null,
+    'http://drive.google.com/file/d/not-secure'
+  )$student_material$,
+  '22023',
+  'O link do material deve ser uma URL HTTPS válida.',
+  'Admin material link must use HTTPS'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000002', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000002","role":"authenticated"}', true);
+
+select extensions.is(
+  (select post_class_material_url from public.student_profiles
+   where profile_id = '00000000-0000-0000-0000-000000000002'),
+  'https://drive.google.com/file/d/student-a-material',
+  'Student A can read their own individual post-class material link'
+);
+
+select extensions.is(
+  (select count(*)::integer from public.student_profiles
+   where profile_id = '00000000-0000-0000-0000-000000000003'),
+  0,
+  'Student A cannot read Student B post-class material link'
+);
+
+select extensions.throws_ok(
+  $student_material$select public.admin_update_student_profile(
+    '00000000-0000-0000-0000-000000000002',
+    'E2E Student A',
+    null,
+    'https://drive.google.com/file/d/student-a-overwrite'
+  )$student_material$,
+  '42501',
+  'Apenas administradores podem editar o cadastro do aluno.',
+  'Student cannot overwrite an individual post-class material link'
+);
+
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000003', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
+select extensions.is(
+  (select post_class_material_url from public.student_profiles
+   where profile_id = '00000000-0000-0000-0000-000000000003'),
+  null::text,
+  'Student B does not inherit Student A post-class material link'
+);
+
+select extensions.ok(
+  pg_get_function_result('public.get_student_class_overview()'::regprocedure)
+    not like '%auxiliary_content_url%'
+  and pg_get_function_result('public.get_student_class_overview()'::regprocedure)
+    not like '%auxiliary_content_title%',
+  'Student class overview no longer exposes class-wide auxiliary material fields'
+);
+
+-- Unit 1 course content is provisioned separately in some environments.
+-- If it exists, all five assertions below must hold; a clean schema-only CI
+-- database is allowed to omit this separately managed content seed.
+with unit_one as (
+  select a.id
+  from public.activities a
+  join public.modules m on m.id=a.module_id
+  join public.courses c on c.id=m.course_id
+  where a.title='Unit 1 — Practice: Food & Drinks'
+    and m.position=1
+    and c.name='Ingles'
+)
+select extensions.ok(
+  not exists(select 1 from unit_one)
+  or exists(
+    select 1
+    from unit_one u
+    join public.activity_items q3 on q3.activity_id=u.id and q3.position=3
+    join public.activity_items q5 on q5.activity_id=u.id and q5.position=5
+    join public.activity_items q9 on q9.activity_id=u.id and q9.position=9
+    join public.activity_items q10 on q10.activity_id=u.id and q10.position=10
+    where q3.context='Complete with the correct verb.'
+      and q5.context='Answer in English.'
+      and q9.prompt='Complete: I _____ a glass of milk.'
+      and q9.context='Use the correct verb.'
+      and q10.prompt='Choose the correct sentence.'
+      and q10.context='Review food and drinks with the Simple Present.'
+  ),
+  'Unit 1 wording corrections are applied and question 10 review context is preserved when the content seed exists'
+);
+
 select * from extensions.finish();
 rollback;
