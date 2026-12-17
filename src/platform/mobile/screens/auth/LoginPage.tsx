@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { decodeAuthRedirectMessage } from "../../../../features/auth/redirectError";
 import { isSupabaseConfigured, supabase } from "../../../../lib/supabase";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
@@ -65,8 +66,9 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     const description = params.get("error_description");
     if (!description) return;
 
-    const message = description.replace(/\+/g, " ");
-    setError(/not authorized|não foi autorizado|before user created|hook/i.test(message)
+    const message = decodeAuthRedirectMessage(description);
+    const normalizedMessage = message.toLocaleLowerCase("pt-BR");
+    setError(/not authorized|não foi autorizado|before user created|hook/i.test(normalizedMessage)
       ? "Este e-mail ainda não tem acesso autorizado ao Buddy Class. Peça ao administrador para cadastrar seu aluno antes de entrar com Google."
       : message);
 
