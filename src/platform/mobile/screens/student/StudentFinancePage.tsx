@@ -271,7 +271,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
               </div>
               <div className="student-finance-plan__detail">
                 <strong>{formatMoney(Number(data.profile.amount), data.profile.currency)}</strong>
-                {data.profile.due_day ? <span>Vencimento todo dia {data.profile.due_day}</span> : null}
+                {data.profile.due_day ? <span>{t("Vencimento todo dia")} {data.profile.due_day}</span> : null}
               </div>
               {data.profile.payment_instructions ? (
                 <div className="student-finance-instructions">
@@ -305,7 +305,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                       <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
                     </div>
                     <div className="charge-row__meta">
-                      <span>Vencimento: {formatDate(row.dueDate)}</span>
+                      <span>{t("Vencimento:")} {formatDate(row.dueDate)}</span>
                       <span className="status-pill status-pill--future">{t("Previsto")}</span>
                     </div>
                   </article>
@@ -322,7 +322,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                         <strong className="charge-row__amount">{formatMoney(Number(charge.amount), charge.currency)}</strong>
                       </div>
                       <div className="charge-row__meta">
-                        <span>Vencimento: {formatDate(charge.due_date)}</span>
+                        <span>{t("Vencimento:")} {formatDate(charge.due_date)}</span>
                         <span className={"status-pill status-pill--" + (charge.status === "pending" && charge.due_date < today ? "pending" : state)}>
                           {t(charge.status === "pending" && charge.due_date < today ? "Vencida" : statusLabel(state))}
                         </span>
