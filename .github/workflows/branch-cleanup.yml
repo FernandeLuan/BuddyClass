@@ -24,39 +24,35 @@ jobs:
 
       - name: Delete only approved branches already contained in main
         env:
-          GH_TOKEN: \${{ github.token }}
-          REPOSITORY: \${{ github.repository }}
-          DEFAULT_BRANCH: \${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         shell: bash
         run: |
           set -euo pipefail
-
           manifest=".github/branch-cleanup.json"
           jq -e '(.delete | type == "array") and (.preserve | type == "array")' "$manifest" >/dev/null
-
           mapfile -t branches < <(jq -r '.delete[]' "$manifest")
           mapfile -t preserved < <(jq -r '.preserve[]' "$manifest")
           actual_before="$(gh api "repos/$REPOSITORY/branches?per_page=100" --jq '.[].name')"
 
           is_preserved() {
             local candidate="$1"
-            printf '%s\n' "\${preserved[@]}" | grep -Fxq -- "$candidate"
+            printf '%s\n' "${preserved[@]}" | grep -Fxq -- "$candidate"
           }
 
           deleted=()
           skipped=()
 
-          for branch in "\${branches[@]}"; do
+          for branch in "${branches[@]}"; do
             if [[ -z "$branch" || "$branch" == "$DEFAULT_BRANCH" || "$branch" == "main" || "$branch" == "backup/production-2026-12-17" || "$branch" == "work/production-copy-2026-12-17" ]] || is_preserved "$branch"; then
               echo "::error::Refusing to delete protected/default/preserved branch: $branch"
               exit 1
             fi
-
             if [[ ! "$branch" =~ ^[A-Za-z0-9._/-]+$ ]]; then
               echo "::error::Invalid branch name in cleanup manifest: $branch"
               exit 1
             fi
-
             if ! grep -Fxq -- "$branch" <<< "$actual_before"; then
               echo "Already absent: $branch"
               continue
@@ -86,7 +82,7 @@ jobs:
             "main" \
             "backup/production-2026-12-17" \
             "work/production-copy-2026-12-17" \
-            "\${preserved[@]}" | sort -u)"
+            "${preserved[@]}" | sort -u)"
 
           unexpected="$(comm -23 <(printf '%s\n' "$actual_after") <(printf '%s\n' "$expected_protected"))"
           if [[ -n "$unexpected" ]]; then
@@ -107,10 +103,10 @@ jobs:
             echo "Deleted only allowlisted branches whose tip was already contained in \`main\`."
             echo
             echo "**Deleted:**"
-            if (( \${#deleted[@]} )); then printf '%s\n' "\${deleted[@]}" | sed 's/^/- /'; else echo "- None"; fi
+            if (( ${#deleted[@]} )); then printf '%s\n' "${deleted[@]}" | sed 's/^/- /'; else echo "- None"; fi
             echo
             echo "**Preserved or skipped:**"
-            if (( \${#skipped[@]} )); then printf '%s\n' "\${skipped[@]}" | sed 's/^/- /'; else echo "- None"; fi
+            if (( ${#skipped[@]} )); then printf '%s\n' "${skipped[@]}" | sed 's/^/- /'; else echo "- None"; fi
             echo
             echo "Unlisted branches are never deleted automatically."
           } >> "$GITHUB_STEP_SUMMARY"
