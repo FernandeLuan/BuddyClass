@@ -2985,6 +2985,7 @@
 .class-status-panel__heading > div { display:grid; gap:3px; min-width:0; }
 .class-status-panel__heading strong { color:var(--ink); font-size:12px; }
 .class-status-panel__heading small { color:var(--muted); font-size:10px; line-height:1.35; }
+.class-status-panel__value { display:flex; align-items:center; min-height:28px; }
 
 .activity-item-view-button { min-height:30px !important; min-width:0; padding:0 8px !important; font-size:10px !important; white-space:nowrap; }
 .activity-batch-item--managed { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 9px; }
