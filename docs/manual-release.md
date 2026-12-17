@@ -28,6 +28,7 @@ As migrations desta entrega foram aplicadas e confirmadas em produção:
 
 - `20261217114953_monthly_charges_and_notifications`
 - `20261217115012_calendar_feed_tokens`
+- `20261217123246_remove_charge_rejection_rpc`
 
 Os arquivos versionados no repositório devem manter exatamente esses identificadores.
 
