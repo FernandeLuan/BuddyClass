@@ -623,7 +623,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
             <Modal
               title={"Unit "+selectedUnit.unitNumber}
-              description={selectedUnitActivity.title.replace(/^Unit\\s+\\d+\\s*[—–-]\\s*/i,"").trim()||"Atividade da unidade"}
+              description={selectedUnitActivity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim()||"Atividade da unidade"}
               eyebrow="ATIVIDADE"
               icon="fa-book-open"
               className="student-unit-modal"
