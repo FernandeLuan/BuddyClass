@@ -46,7 +46,7 @@ function AdminPageContent({
     case "Alunos":
       return <StudentsPage />;
     case "Turmas":
-      return <ClassesPage onBack={backToMore} />;
+      return <ClassesPage />;
     case "Mais":
       return (
         <MorePage
@@ -66,17 +66,17 @@ function AdminPageContent({
         />
       );
     case "Atividades":
-      return <ActivitiesPage section="responses" onBack={backToMore} focusResponseId={focusResponseId} />;
+      return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
     case "Cursos e módulos":
-      return <ActivitiesPage section="courses" onBack={backToMore} />;
+      return <ActivitiesPage section="courses" />;
     case "Respostas dos alunos":
-      return <ActivitiesPage section="responses" onBack={backToMore} focusResponseId={focusResponseId} />;
+      return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
     case "Atividades cadastradas":
-      return <ActivitiesPage section="published" onBack={backToMore} />;
+      return <ActivitiesPage section="published" />;
     case "Financeiro":
       return <FinancePage />;
     case "Dados para recebimento":
-      return <PaymentSettingsPage onBack={backToMore} />;
+      return <PaymentSettingsPage />;
     case "Sistema":
       return <SystemPage />;
     default:
