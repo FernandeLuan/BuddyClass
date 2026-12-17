@@ -83,14 +83,24 @@ export function CalendarSubscriptionSettings({ userId }: CalendarSubscriptionSet
       <p>Assine sua agenda para receber novas aulas, reagendamentos e cancelamentos no calendário externo. O link é privado e pode ser revogado quando quiser.</p>
       {feed ? (
         <>
-          <label className="calendar-subscription-settings__link">
-            <span>Link privado da agenda</span>
-            <input type="url" readOnly value={feed.url} aria-label="Link privado da agenda" onFocus={event=>event.currentTarget.select()} />
-          </label>
+          <div className="calendar-subscription-settings__link-row">
+            <label className="calendar-subscription-settings__link">
+              <span>Link da agenda</span>
+              <input type="url" readOnly value={feed.url} aria-label="Link privado da agenda" onFocus={event=>event.currentTarget.select()} />
+            </label>
+            <button
+              type="button"
+              className="calendar-subscription-settings__copy"
+              onClick={() => void copyFeed()}
+              aria-label="Copiar link da agenda"
+              title="Copiar link"
+            >
+              <i className="fa-regular fa-copy" aria-hidden="true" />
+            </button>
+          </div>
           <div className="calendar-subscription-settings__actions">
-            <button type="button" onClick={()=>void copyFeed()}><i className="fa-regular fa-copy" aria-hidden="true"/> Copiar link</button>
-            <a href={googleUrl} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-google" aria-hidden="true"/> Assinar no Google</a>
-            <a href={appleUrl}><i className="fa-brands fa-apple" aria-hidden="true"/> Assinar no Apple</a>
+            <a href={googleUrl} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-google" aria-hidden="true"/> Google</a>
+            <a href={appleUrl}><i className="fa-brands fa-apple" aria-hidden="true"/> Apple</a>
           </div>
           <button type="button" className="calendar-subscription-settings__revoke" disabled={busy} onClick={()=>void revokeFeed()}>
             {busy ? "Processando..." : "Revogar link de assinatura"}

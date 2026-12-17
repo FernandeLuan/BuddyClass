@@ -36,6 +36,10 @@ function formatDate(value: string) {
   return new Date(value + "T12:00:00").toLocaleDateString("pt-BR");
 }
 
+function formatShortDate(value: string) {
+  return value.slice(8, 10) + "/" + value.slice(5, 7);
+}
+
 export function FinancePage() {
   const { data, isLoading, error, refetch } = useCachedQuery<FinanceData>(
     "admin:finance",
@@ -117,11 +121,7 @@ export function FinancePage() {
   }, [charges, today, futureForecasts]);
 
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
-  const studentDisplayName = (id: string) => {
-    const fullName = studentName(id).trim();
-    const parts = fullName.split(/\s+/);
-    return parts.length > 2 ? parts[0] + " " + parts[parts.length - 1] : fullName;
-  };
+  const studentDisplayName = (id: string) => studentName(id).trim();
   const scheduleById = new Map<string, AdminBillingSchedule>(
     (data?.billingSchedules ?? []).map((schedule) => [schedule.id, schedule] as const),
   );
@@ -461,13 +461,21 @@ export function FinancePage() {
                       <span className="charge-row__identity">
                         <strong>{studentDisplayName(row.studentId)}</strong>
                       </span>
-                      <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                      <span className="charge-row__value">
+                        <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                        <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                      </span>
                     </span>
                     <span className="charge-row__meta">
-                      <span>Vencimento: {formatDate(row.dueDate)}</span>
-                      <span className={"status-pill status-pill--" + (row.charge.status === "pending" && row.charge.due_date < today ? "pending" : paymentState(row.charge) === "future" ? "future" : row.charge.status)}>
-                        {row.charge.status === "pending" && row.charge.due_date < today ? "Vencida" : paymentState(row.charge) === "pending" ? "Em aberto" : paymentState(row.charge) === "future" ? "Futuro" : row.charge.status === "paid" ? "Já pago" : "Cancelado"}
-                      </span>
+                      {row.charge.status === "pending" && row.charge.due_date < today ? (
+                        <span className="status-pill status-pill--pending">Vencida</span>
+                      ) : paymentState(row.charge) === "future" ? (
+                        <span className="status-pill status-pill--future">Prevista</span>
+                      ) : row.charge.status === "paid" ? (
+                        <span className="status-pill status-pill--paid">Paga</span>
+                      ) : row.charge.status === "canceled" ? (
+                        <span className="status-pill status-pill--canceled">Cancelada</span>
+                      ) : null}
                       {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
                       <i className="fa-solid fa-chevron-right charge-row__chevron" aria-hidden="true"/>
                     </span>
@@ -479,11 +487,13 @@ export function FinancePage() {
                         <strong>{studentDisplayName(row.studentId)}</strong>
                         <small>Parcela prevista da recorrência</small>
                       </div>
-                      <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                      <span className="charge-row__value">
+                        <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                        <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                      </span>
                     </div>
                     <div className="charge-row__meta">
-                      <span>Vencimento: {formatDate(row.dueDate)}</span>
-                      <span className="status-pill status-pill--future">Previsto</span>
+                      <span className="status-pill status-pill--future">Prevista</span>
                       <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span>
                     </div>
                   </article>

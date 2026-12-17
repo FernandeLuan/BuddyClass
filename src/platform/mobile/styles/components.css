@@ -3744,13 +3744,6 @@
   outline: 3px solid rgba(61, 120, 170, .2);
   outline-offset: 2px;
 }
-.notification-realtime-status {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.35;
-}
 @media (max-width: 760px) {
   .finance-overview--three {
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
