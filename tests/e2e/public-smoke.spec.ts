@@ -42,7 +42,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     const darkPalette = await page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--page").trim(),
     );
-    expect(darkPalette).toBe("#151d25");
+    expect(darkPalette).toBe("#102432");
     expect(darkPalette).not.toBe("#000000");
   });
 
@@ -119,7 +119,11 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await expect(page.locator(".more-page")).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
-    await page.locator(".app-settings-signout--footer").click();
+    const signOutButton = page.locator(".more-page__signout .app-settings-signout");
+    await expect(signOutButton).toBeVisible();
+    await expect(page.locator(".more-page__footer")).toHaveCount(0);
+    await expect(signOutButton).toHaveCSS("position", "static");
+    await signOutButton.click();
     const confirmation = page.getByRole("alertdialog");
     await expect(confirmation).toBeVisible();
     await confirmation.getByRole("button", { name: "Sair da conta", exact: true }).click();
