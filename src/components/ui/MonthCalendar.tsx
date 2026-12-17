@@ -22,8 +22,6 @@ type MonthCalendarProps = {
   onAddSession?: () => void;
 };
 
-const weekdays = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
-
 export function localDateKey(date: Date): string {
   return [
     date.getFullYear(),
