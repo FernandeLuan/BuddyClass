@@ -126,6 +126,17 @@ jobs:
             fi
           done
 
+      - name: Report optional Web Push configuration
+        shell: bash
+        env:
+          VITE_WEB_PUSH_PUBLIC_KEY: ${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
+        run: |
+          if [[ -z "${VITE_WEB_PUSH_PUBLIC_KEY:-}" ]]; then
+            echo "::warning::VITE_WEB_PUSH_PUBLIC_KEY is not configured; in-app notifications will work, but browser push cannot be enabled."
+          else
+            echo "Web Push public VAPID key is configured for the production build."
+          fi
+
       - name: Build production assets
         run: npm run build
         env:
