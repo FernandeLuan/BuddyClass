@@ -15,6 +15,7 @@ function escapeCalendarText(value: string) {
 
 export function CalendarEventExport({ title, startsAt, durationMinutes, description = "" }: CalendarEventExportProps) {
   const start = new Date(startsAt);
+  if (!Number.isFinite(start.getTime())) return null;
   const end = new Date(start.getTime() + Math.max(15, durationMinutes) * 60_000);
   const googleUrl = new URL("https://calendar.google.com/calendar/render");
   googleUrl.searchParams.set("action", "TEMPLATE");
@@ -48,10 +49,8 @@ export function CalendarEventExport({ title, startsAt, durationMinutes, descript
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   }
-
-  if (!Number.isFinite(start.getTime())) return null;
 
   return (
     <div className="calendar-event-export">
