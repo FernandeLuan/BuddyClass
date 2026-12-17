@@ -236,8 +236,10 @@ test.describe("Homologação mobile do Buddy Class", () => {
     const studentSettings = page.locator(".app-settings-modal");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
-    await expect(studentSettings.locator(".modal__footer .app-settings-signout")).toBeVisible();
-    await expect(studentSettings.locator(".modal__body .app-settings-signout")).toHaveCount(0);
+    await expect(studentSettings.locator(".modal__footer")).toHaveCount(0);
+    const listSignOut = studentSettings.locator(".modal__body .app-settings-modal__signout .app-settings-signout");
+    await expect(listSignOut).toBeVisible();
+    await expect(listSignOut).toHaveCSS("position", "static");
     await expect(settingsCards).toHaveCount(6);
     await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
     const studentLanguage = studentSettings.locator(".app-settings-card:has(.app-settings-language-options)");
