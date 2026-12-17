@@ -44,12 +44,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await expect(page.getByText(/autenticação foi interrompida/i)).toBeVisible();
   });
 
-  test("libera a biometria ao retornar de uma solicitação interrompida", async ({ page }) => {
-    let releaseAuthRequest: (() => void) | undefined;
-    const authRequestGate = new Promise<void>((resolve) => {
-      releaseAuthRequest = resolve;
-    });
-
+  test("cancela a biometria ao sair da página e libera o botão no retorno", async ({ page }) => {
     await page.addInitScript(() => {
       if (!("PublicKeyCredential" in window)) {
         Object.defineProperty(window, "PublicKeyCredential", {
@@ -61,7 +56,11 @@ test.describe("Buddy Class — acesso público mobile", () => {
       const credentials = navigator.credentials ?? {};
       Object.defineProperty(credentials, "get", {
         configurable: true,
-        value: () => new Promise(() => {}),
+        value: (options: { signal?: AbortSignal }) => new Promise<Credential | null>((_resolve, reject) => {
+          const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+          if (options?.signal?.aborted) abort();
+          else options?.signal?.addEventListener("abort", abort, { once: true });
+        }),
       });
       if (!navigator.credentials) {
         Object.defineProperty(navigator, "credentials", {
@@ -71,26 +70,40 @@ test.describe("Buddy Class — acesso público mobile", () => {
       }
     });
 
-    try {
-      await page.goto("/", { waitUntil: "domcontentloaded" });
-      await page.route("**/auth/v1/**", async (route) => {
-        await authRequestGate;
-        await route.abort();
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const relyingPartyId = new URL(page.url()).hostname;
+    await page.route("**/auth/v1/passkeys/authentication/options**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          challenge_id: "11111111-1111-4111-8111-111111111111",
+          expires_at: Math.floor(Date.now() / 1000) + 60,
+          options: {
+            challenge: "ZmFrZS1jaGFsbGVuZ2U",
+            timeout: 60000,
+            rpId: relyingPartyId,
+            allowCredentials: [],
+            userVerification: "preferred",
+          },
+        }),
       });
+    });
 
-      const passkeyButton = page.locator(".auth-provider--passkey");
-      await expect(passkeyButton).toBeVisible();
-      await passkeyButton.click();
-      await expect(passkeyButton).toContainText("Validando biometria...");
+    const passkeyButton = page.locator(".auth-provider--passkey");
+    await expect(passkeyButton).toBeVisible();
+    await passkeyButton.click();
+    await expect(passkeyButton).toContainText("Validando biometria...");
 
-      // A restauração precisa liberar a passkey mesmo quando a solicitação original ainda aguarda.
-      await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    // A saída real da página aborta a cerimônia; o simples retorno de foco não a cancela.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      window.dispatchEvent(new Event("pageshow"));
+    });
 
-      await expect(passkeyButton).toBeEnabled();
-      await expect(passkeyButton).not.toContainText("Validando biometria...");
-    } finally {
-      releaseAuthRequest?.();
-    }
+    await expect(passkeyButton).toBeEnabled();
+    await expect(passkeyButton).not.toContainText("Validando biometria...");
+    await expect(page.getByText(/solicitação de biometria foi cancelada/i)).toBeVisible();
   });
 
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
