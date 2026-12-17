@@ -9,6 +9,7 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUnmaterializedBillingForecasts, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "pending" | "future" | "paid" | "canceled";
@@ -41,6 +42,7 @@ function formatShortDate(value: string) {
 }
 
 export function FinancePage() {
+  const { t } = useLanguage();
   const { data, isLoading, error, refetch } = useCachedQuery<FinanceData>(
     "admin:finance",
     getFinanceDashboard,
@@ -386,14 +388,14 @@ export function FinancePage() {
                 type="search"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Buscar cobrança"
-                aria-label="Buscar por nome do aluno, valor ou vencimento"
+                placeholder={t("Buscar cobrança")}
+                aria-label={t("Buscar por nome do aluno, valor ou vencimento")}
               />
             </label>
             <button
               type="button"
               className={filterOpen || filter !== "all" ? "student-toolbar__icon-button is-active" : "student-toolbar__icon-button"}
-              aria-label="Filtrar cobranças"
+              aria-label={t("Filtrar cobranças")}
               aria-expanded={filterOpen}
               onClick={openFilters}
             >
@@ -404,8 +406,8 @@ export function FinancePage() {
               type="button"
               className="student-toolbar__add"
               onClick={openCreateModal}
-              aria-label="Registrar cobrança"
-              title="Registrar cobrança"
+              aria-label={t("Registrar cobrança")}
+              title={t("Registrar cobrança")}
             >
               <i className="fa-solid fa-plus" aria-hidden="true" />
             </button>
@@ -413,14 +415,14 @@ export function FinancePage() {
 
           {filterOpen ? (
             <FilterModal
-              description="Escolha quais cobranças deseja visualizar."
+              description={t("Escolha quais cobranças deseja visualizar.")}
               onClose={() => setFilterOpen(false)}
               onClear={() => setDraftFilter("all")}
               onApply={() => { setFilter(draftFilter); setFilterOpen(false); }}
             >
               <FormField label="Situação" htmlFor="finance-status-filter">
                 <select id="finance-status-filter" value={draftFilter} onChange={(event) => setDraftFilter(event.target.value as ChargeFilter)}>
-                  {filterOptions.map((option) => <option key={option.value} value={option.value}>{option.label} ({option.count})</option>)}
+                  {filterOptions.map((option) => <option key={option.value} value={option.value}>{t(option.label)} ({option.count})</option>)}
                 </select>
               </FormField>
             </FilterModal>
@@ -429,7 +431,7 @@ export function FinancePage() {
           <section className="feature-panel finance-charges" aria-labelledby="finance-charges-title">
             <div className="directory-list-heading">
               <div>
-                <h2 id="finance-charges-title">{filter === "pending" ? "Cobranças em aberto" : filter === "future" ? "Cobranças futuras e previstas" : filter === "paid" ? "Cobranças pagas" : filter === "canceled" ? "Cobranças canceladas" : "Cobranças registradas"}</h2>
+                <h2 id="finance-charges-title">{filter === "pending" ? t("Cobranças em aberto") : filter === "future" ? t("Cobranças futuras e previstas") : filter === "paid" ? t("Cobranças pagas") : filter === "canceled" ? t("Cobranças canceladas") : t("Cobranças registradas")}</h2>
                 <p className="form-hint">{filter === "future"
                   ? visibleFinanceRows.length + " de " + futureRows.length + " previsões/lançamentos futuros"
                   : visibleFinanceRows.length + " de " + charges.length + " lançamento(s)"}</p>
@@ -441,8 +443,8 @@ export function FinancePage() {
               <div className="finance-empty">
                 <EmptyState
                   icon={search || filter !== "all" ? "fa-filter-circle-xmark" : "fa-receipt"}
-                  title={search || filter !== "all" ? "Nenhuma cobrança encontrada" : "Nenhuma cobrança registrada"}
-                  description={search || filter !== "all" ? "Ajuste a busca ou selecione outra situação no filtro." : "Use o botão + para registrar a primeira cobrança individual."}
+                  title={search || filter !== "all" ? t("Nenhuma cobrança encontrada") : t("Nenhuma cobrança registrada")}
+                  description={search || filter !== "all" ? t("Ajuste a busca ou selecione outra situação no filtro.") : t("Use o botão + para registrar a primeira cobrança individual.")}
                 />
               </div>
             ) : (
@@ -518,7 +520,7 @@ export function FinancePage() {
 
       {selectedCharge && !editingCharge && !editingSchedule ? (
         <Modal
-          title="Detalhes da cobrança"
+          title={t("Detalhes da cobrança")}
           description={studentName(selectedCharge.student_id)}
           eyebrow="FINANCEIRO"
           icon="fa-wallet"
@@ -574,8 +576,8 @@ export function FinancePage() {
 
       {editingCharge ? (
         <FormModal
-          title="Editar cobrança"
-          description="Altere somente este lançamento em aberto. Se estiver ligado a uma recorrência, as próximas cobranças não serão modificadas."
+          title={t("Editar cobrança")}
+          description={t("Altere somente este lançamento em aberto. Se estiver ligado a uma recorrência, as próximas cobranças não serão modificadas.")}
           eyebrow="FINANCEIRO"
           icon="fa-pen-to-square"
           className="directory-create-modal"
@@ -601,8 +603,8 @@ export function FinancePage() {
 
       {editingSchedule ? (
         <FormModal
-          title="Editar recorrência"
-          description="As alterações serão aplicadas às próximas cobranças geradas. Lançamentos existentes e pagamentos confirmados permanecem iguais."
+          title={t("Editar recorrência")}
+          description={t("As alterações serão aplicadas às próximas cobranças geradas. Lançamentos existentes e pagamentos confirmados permanecem iguais.")}
           eyebrow="FINANCEIRO"
           icon="fa-repeat"
           className="directory-create-modal"
@@ -643,7 +645,7 @@ export function FinancePage() {
       {createOpen ? (
         <FormModal
           title="Registrar cobrança"
-          description="Lançamento individual ou recorrente para um aluno ativo."
+          description={t("Lançamento individual ou recorrente para um aluno ativo.")}
           eyebrow="FINANCEIRO"
           icon="fa-file-invoice-dollar"
           className="directory-create-modal"
