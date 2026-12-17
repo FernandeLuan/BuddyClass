@@ -23,48 +23,14 @@ async function createIcon(size, filename) {
     <circle cx="${size * .80}" cy="${size * .18}" r="${size * .30}" fill="url(#glow)"/>
     <circle cx="${size * .16}" cy="${size * .83}" r="${size * .32}" fill="url(#glow)"/>
   </svg>`);
-
-  const metadata = await sharp(mascotPath).metadata();
-  if (!metadata.width || !metadata.height) {
-    throw new Error("Could not read Buddy mascot dimensions.");
-  }
-
-  // The v3 mascot asset contains two black vertical strips in its far left/right
-  // margins. Clear only those margins before resizing so the app background shows
-  // through; the central mascot artwork remains untouched.
-  const sideStripMask = Buffer.from(`<svg width="${metadata.width}" height="${metadata.height}" xmlns="http://www.w3.org/2000/svg">
-    <rect x="0" y="0" width="${Math.round(metadata.width * .16)}" height="${metadata.height}" fill="#fff"/>
-    <rect x="${Math.round(metadata.width * .84)}" y="0" width="${metadata.width - Math.round(metadata.width * .84)}" height="${metadata.height}" fill="#fff"/>
-  </svg>`);
-  const cleanedMascot = await sharp(mascotPath)
-    .ensureAlpha()
-    .composite([{ input: sideStripMask, blend: "dest-out" }])
-    .png()
-    .toBuffer();
-
-  const mascot = await sharp(cleanedMascot)
+  const mascot = await sharp(mascotPath)
     .resize({ width: Math.round(size * .68), height: Math.round(size * .90), fit: "contain", withoutEnlargement: false })
     .png()
     .toBuffer();
-  const outputPath = join(root, filename);
   await sharp(background)
     .composite([{ input: mascot, gravity: "centre" }])
     .png({ compressionLevel: 9, adaptiveFiltering: true })
-    .toFile(outputPath);
-
-  // Verify the cleanup directly on the mascot alpha channel, away from its silhouette.
-  const cleanedPixels = await sharp(cleanedMascot).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (const relativeX of [.08, .12, .88, .92]) {
-    for (const relativeY of [.10, .50, .90]) {
-      const pixelX = Math.min(cleanedPixels.info.width - 1, Math.round(cleanedPixels.info.width * relativeX));
-      const pixelY = Math.min(cleanedPixels.info.height - 1, Math.round(cleanedPixels.info.height * relativeY));
-      const offset = (pixelY * cleanedPixels.info.width + pixelX) * cleanedPixels.info.channels;
-      const alpha = cleanedPixels.data[offset + 3];
-      if (alpha > 8) {
-        throw new Error(`PWA mascot side-strip cleanup missed x=${pixelX}, y=${pixelY} in ${filename}.`);
-      }
-    }
-  }
+    .toFile(join(root, filename));
 }
 
 await Promise.all([
@@ -72,4 +38,4 @@ await Promise.all([
   createIcon(512, "buddy-icon-512.png"),
   createIcon(180, "apple-touch-icon.png"),
 ]);
-process.stdout.write("PWA icons generated from the cleaned Buddy Class mascot (192, 512, and 180 px).\n");
+process.stdout.write("PWA icons generated from the Buddy Class header mascot (192, 512, and 180 px).\n");
