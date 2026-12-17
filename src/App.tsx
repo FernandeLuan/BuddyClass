@@ -321,7 +321,15 @@ export default function App() {
   }, [sessionUserId]);
 
   const signOut = () => {
-    void supabase?.auth.signOut();
+    if (!supabase) return;
+
+    // Clear this browser session before attempting best-effort server revocation.
+    // Global sign-out can leave the local session intact when the network fails.
+    void supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
+      if (error) reportApplicationError(error, "auth-signout");
+    }).catch((error: unknown) => {
+      reportApplicationError(error, "auth-signout");
+    });
   };
 
   if (!authReady) {
