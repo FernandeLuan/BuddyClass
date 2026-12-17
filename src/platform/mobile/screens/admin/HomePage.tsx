@@ -9,7 +9,6 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { FormField } from "../../../../components/ui/FormField";
 import { FormModal } from "../../../../components/ui/FormModal";
-import { EmptyState } from "../../../../components/ui/EmptyState";
 
 type DashboardData = DashboardSummary;
 type ClassOption = { id: string; name: string; meet_url: string | null };
@@ -237,6 +236,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
             onAddSession={openCreateModal}
             loading={calendarLoading}
           />
+          {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 ? (
           <div className="home-calendar__day">
             <div className="home-calendar__day-heading">
               <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR") + selectedDateLabel.slice(1)}</strong>
@@ -298,10 +298,9 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                   </button>
                 ) : null}
                 </div>
-              ) : (
-                <EmptyState icon="fa-calendar-day" title="Nenhum encontro neste dia" description="Selecione outra data ou use o botão + para adicionar um encontro." />
-              )}
+              ) : null}
           </div>
+          ) : null}
         </div>
       </section>
 
