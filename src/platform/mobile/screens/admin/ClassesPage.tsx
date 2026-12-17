@@ -10,6 +10,7 @@ import { FormModal } from "../../../../components/ui/FormModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
 import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, updateClassRecurrence, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
+import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { PageTitle } from "../../../../components/ui/PageTitle";
 
 type ClassesPageProps = { onBack: () => void };
@@ -44,6 +45,7 @@ function classWeekdayLabel(value:number){
 }
 
 export function ClassesPage({ onBack }: ClassesPageProps) {
+  const { t } = useLanguage();
   const { data, isLoading: loading, error: queryError, refetch } = useCachedQuery<ClassCatalog>(
     "classes:list",
     getClassCatalog,
@@ -438,19 +440,19 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
         </button>
         <span className="section-heading__eyebrow">GESTÃO DE TURMAS</span>
-        <PageTitle title="Turmas" />
+        <PageTitle title={t("Turmas")} />
         <p>Gerencie seus grupos, alunos e encontros de aula.</p>
       </header>
       <div className="student-toolbar classes-toolbar">
         <label className="directory-search">
           <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar turma" aria-label="Buscar turmas por nome ou descrição" />
+          <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("Buscar turma")} aria-label={t("Buscar turmas por nome ou descrição")} />
         </label>
         <details className="class-actions-menu">
-          <summary aria-label="Abrir ações de turma" title="Ações de turma">
+          <summary aria-label={t("Abrir ações de turma")} title={t("Ações de turma")}>
             <i className="fa-solid fa-plus" aria-hidden="true"/>
           </summary>
-          <div className="class-actions-menu__panel" role="group" aria-label="Ações de turma">
+          <div className="class-actions-menu__panel" role="group" aria-label={t("Ações de turma")}>
             <FormField label="Turma existente" htmlFor="class-actions-target">
               <select id="class-actions-target" value={managedClass?.id ?? ""} onChange={(event) => setManagedClassId(event.target.value)}>
                 <option value="">Selecione uma turma</option>
@@ -490,7 +492,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           visibleClasses.length === 0 ? (
             <EmptyState
               icon={search ? "fa-filter-circle-xmark" : "fa-chalkboard-user"}
-              title={search ? "Nenhum resultado" : "Nenhuma turma criada"}
+              title={t(search ? "Nenhum resultado" : "Nenhuma turma criada")}
               description={search ? "Ajuste a busca por nome ou descrição." : "Crie a primeira turma pelo botão de adicionar."}
             />
           ) : (
@@ -539,7 +541,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                 const current=selectedClass;
                 setSelectedClass(null);
                 openEditClass(current);
-              }} aria-label="Editar situação da turma" title="Editar situação da turma">
+              }} aria-label={t("Editar situação da turma")} title={t("Editar situação da turma")}>
                 <i className="fa-solid fa-pen" aria-hidden="true"/>
               </Button>
             </div>
@@ -549,14 +551,14 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>Alunos da turma</strong><small>{detail?.students.filter((student) => student.status === "active").length ?? 0} ativos · {detail?.students.length ?? 0} matrícula(s)</small></div>
-                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openAddStudents} aria-label="Adicionar aluno" title="Adicionar aluno">
+                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openAddStudents} aria-label={t("Adicionar aluno")} title={t("Adicionar aluno")}>
                   <i className="fa-solid fa-user-plus" aria-hidden="true"/>
                 </Button>
               </div>
               {detailLoading ? <ListSkeleton rows={3} /> :
                 detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
                 !detail?.students.length ? (
-                  <EmptyState icon="fa-users" title="Nenhum aluno matriculado" description="Use Adicionar aluno para escolher entre os cadastros ativos." />
+                  <EmptyState icon="fa-users" title={t("Nenhum aluno matriculado")} description={t("Use Adicionar aluno para escolher entre os cadastros ativos.")} />
                 ) : (
                   <div className="class-roster-list">
                     {detail.students.map((student) => (
@@ -588,7 +590,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>Horários de aula</strong><small>Defina os dias e horários recorrentes desta turma.</small></div>
                 <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openScheduleModal}
-                  aria-label="Adicionar horário recorrente" title="Adicionar horário recorrente">
+                  aria-label={t("Adicionar horário recorrente")} title={t("Adicionar horário recorrente")}>
                   <i className="fa-solid fa-calendar-plus" aria-hidden="true"/>
                 </Button>
               </div>
@@ -606,13 +608,13 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                         <div className="class-schedule-row__actions">
                           <button type="button" className="class-schedule-row__edit"
                             aria-label={"Editar horário de "+classWeekdayLabel(rule.weekday)}
-                            title="Editar horário" disabled={cancellingRecurrenceId!==null||savingSchedule}
+                            title={t("Editar horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
                             onClick={()=>openEditScheduleModal(rule)}>
                             <i className="fa-solid fa-pen" aria-hidden="true"/>
                           </button>
                           <button type="button" className="class-schedule-row__remove"
                             aria-label={"Remover horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)}
-                            title="Remover horário" disabled={cancellingRecurrenceId!==null||savingSchedule}
+                            title={t("Remover horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
                             onClick={()=>void removeClassSchedule(rule)}>
                             {cancellingRecurrenceId===rule.id
                               ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
@@ -623,7 +625,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                     ))}
                   </div>
                 ) : (
-                  <EmptyState icon="fa-calendar-plus" title="Nenhum horário recorrente"
+                  <EmptyState icon="fa-calendar-plus" title={t("Nenhum horário recorrente")}
                     description="Cadastre aqui os dias fixos e o horário semanal da turma. A agenda geral ficará para encontros avulsos."/>
                 )
               }
@@ -638,8 +640,8 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                   className="class-add-student-icon"
                   onClick={openLinkModules}
                   disabled={!availableModules.length}
-                  aria-label="Vincular módulos"
-                  title="Vincular módulos"
+                  aria-label={t("Vincular módulos")}
+                  title={t("Vincular módulos")}
                 >
                   <i className="fa-solid fa-link" aria-hidden="true"/>
                 </Button>
@@ -682,7 +684,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {linkModulesOpen && selectedClass ? (
         <Modal
-          title="Vincular módulos"
+          title={t("Vincular módulos")}
           description={"Escolha um ou vários módulos já cadastrados para " + selectedClass.name + ". Você pode acrescentar novos módulos depois, sem criar outro curso."}
           eyebrow="CONTEÚDO DA TURMA"
           icon="fa-layer-group"
@@ -727,7 +729,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
               );
             })}
             {!availableModules.length ? (
-              <EmptyState icon="fa-layer-group" title="Nenhum módulo disponível" description="Cadastre os módulos em Atividades antes de vinculá-los a uma turma."/>
+              <EmptyState icon="fa-layer-group" title={t("Nenhum módulo disponível")} description={t("Cadastre os módulos em Atividades antes de vinculá-los a uma turma.")}/>
             ) : null}
           </div>
         </Modal>
@@ -799,7 +801,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {addStudentsOpen && selectedClass ? (
         <Modal
-          title="Adicionar alunos"
+          title={t("Adicionar alunos")}
           description={"Selecione os alunos ativos que devem participar de " + selectedClass.name + "."}
           eyebrow="TURMAS"
           icon="fa-user-plus"
@@ -818,7 +820,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
           <div className="class-student-picker">
             <label className="directory-search">
               <i className="fa-solid fa-magnifying-glass" aria-hidden="true"/>
-              <input type="search" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Buscar aluno pelo nome" aria-label="Buscar aluno ativo"/>
+              <input type="search" value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder={t("Buscar aluno pelo nome")} aria-label={t("Buscar aluno ativo")}/>
             </label>
             {detailLoading ? <ListSkeleton rows={3}/> :
               detailLoadError ? <p className="inline-error" role="alert">{detailLoadError}</p> :
@@ -841,7 +843,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
                   ))}
                 </div>
               ) : (
-                <EmptyState icon="fa-users" title="Nenhum aluno disponível" description="Todos os alunos ativos já estão vinculados a esta turma ou ainda não há cadastros ativos."/>
+                <EmptyState icon="fa-users" title={t("Nenhum aluno disponível")} description={t("Todos os alunos ativos já estão vinculados a esta turma ou ainda não há cadastros ativos.")}/>
               )
             }
           </div>
@@ -850,7 +852,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
 
       {createOpen ? (
         <FormModal
-          title={editingClass ? "Editar turma" : "Nova turma"}
+          title={t(editingClass ? "Editar turma" : "Nova turma")}
           description={editingClass ? "Atualize o nome, a descrição, o link e a situação da turma." : "Organize os alunos e encontros em um mesmo grupo."}
           eyebrow="TURMAS"
           icon="fa-chalkboard-user"
@@ -866,7 +868,7 @@ export function ClassesPage({ onBack }: ClassesPageProps) {
             <input id="class-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Inglês iniciante — noite"/>
           </FormField>
           <FormField label="Descrição" htmlFor="class-description" optional>
-            <textarea id="class-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder="Objetivo ou observações"/>
+            <textarea id="class-description" value={description} onChange={(event) => setDescription(event.target.value)} rows={3} placeholder={t("Objetivo ou observações")}/>
           </FormField>
           <FormField label="Link do Google Meet" htmlFor="class-meet" optional>
             <input id="class-meet" type="url" value={meetUrl} onChange={(event) => setMeetUrl(event.target.value)} placeholder="https://meet.google.com/..."/>
