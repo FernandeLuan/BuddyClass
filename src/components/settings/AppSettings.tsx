@@ -4,6 +4,7 @@ import { useFeedback } from "../feedback/FeedbackProvider";
 import { Modal } from "../ui/Modal";
 import { PasskeyManager } from "../auth/PasskeyManager";
 import { SystemPage } from "../../platform/mobile/screens/admin/SystemPage";
+import { CalendarSubscriptionSettings } from "../calendar/CalendarSubscriptionSettings";
 
 type AppSettingsProps = { userId: string; onSignOut: () => void };
 
@@ -108,6 +109,11 @@ export function AppSettings({ userId, onSignOut }: AppSettingsProps) {
               <h3>Segurança e acesso</h3>
               <p>Gerencie as chaves de acesso e a autenticação deste dispositivo.</p>
               <PasskeyManager />
+            </section>
+
+            <section className="app-settings-section">
+              <h3>Agenda externa</h3>
+              <CalendarSubscriptionSettings userId={userId} />
             </section>
 
             <section className="app-settings-section">
