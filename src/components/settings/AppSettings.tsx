@@ -51,7 +51,7 @@ export function AppSettingsSignOut({ onSignOut }: AppSettingsSignOutProps) {
   return (
     <button
       type="button"
-      className="app-settings-signout app-settings-signout--footer"
+      className="app-settings-signout"
       onClick={() => void requestSignOut()}
     >
       <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
