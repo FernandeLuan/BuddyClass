@@ -202,6 +202,29 @@ Deno.serve(async (request) => {
       inviteOptions,
     );
     if (inviteError || !inviteData.user) {
+      const code = String((inviteError as { code?: string } | null)?.code ?? "").toLowerCase();
+      const message = String(inviteError?.message ?? "").toLowerCase();
+
+      if (
+        code === "over_email_send_rate_limit" ||
+        /email rate limit exceeded|over_email_send_rate_limit/.test(message)
+      ) {
+        return jsonResponse({
+          code: "EMAIL_RATE_LIMIT",
+          error: "O Supabase atingiu o limite de envio de convites por e-mail. O convite não foi enviado. Configure um SMTP próprio em Authentication → SMTP Settings ou aguarde a liberação do limite e tente novamente.",
+        }, 429);
+      }
+
+      if (
+        code === "email_address_not_authorized" ||
+        /email address not authorized|email_address_not_authorized/.test(message)
+      ) {
+        return jsonResponse({
+          code: "EMAIL_ADDRESS_NOT_AUTHORIZED",
+          error: "O SMTP padrão do Supabase só envia e-mails para endereços autorizados da equipe do projeto. Para convidar alunos externos, configure um SMTP próprio em Authentication → SMTP Settings.",
+        }, 502);
+      }
+
       return jsonResponse({
         error: "Não foi possível enviar o convite. Verifique o endereço e a configuração de e-mail do Supabase.",
       }, 502);
