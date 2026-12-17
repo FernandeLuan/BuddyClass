@@ -126,9 +126,9 @@ export function Modal({
         <header className="feedback-dialog__head modal__head">
           <span className="feedback-dialog__mark" aria-hidden="true"><i className={"fa-solid " + icon} /></span>
           <div className="feedback-dialog__copy">
-            {eyebrow ? <span className="modal__eyebrow">{eyebrow}</span> : null}
-            <h2 id={titleId}>{title}</h2>
-            {description ? <p id={descriptionId}>{description}</p> : null}
+            {eyebrow ? <span className="modal__eyebrow">{t(eyebrow)}</span> : null}
+            <h2 id={titleId}>{t(title)}</h2>
+            {description ? <p id={descriptionId}>{t(description)}</p> : null}
           </div>
           <button className="feedback-dialog__close" type="button" onClick={onClose} aria-label={t("Fechar")}>
             <i className="fa-solid fa-xmark" />
