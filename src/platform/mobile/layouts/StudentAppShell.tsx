@@ -6,6 +6,7 @@ import { MobileBottomNavigation } from "../../../components/navigation/MobileBot
 import { NotificationCenter } from "../../../components/notifications/NotificationCenter";
 import type { NotificationRow } from "../../../features/notifications/data";
 import { AppSettings } from "../../../components/settings/AppSettings";
+import { VersionUpdateMonitor } from "../../../components/system/VersionUpdateMonitor";
 import { useLanguage } from "../../../i18n/LanguageProvider";
 
 type StudentAppShellProps = {
@@ -28,6 +29,7 @@ export function StudentAppShell({
   const { t } = useLanguage();
   return (
     <div className="mobile-shell mobile-shell--student">
+      <VersionUpdateMonitor />
       <a className="skip-link" href="#main-content">{t("Pular para o conteúdo")}</a>
       <MobileBrandHeader
         onHome={() => onNavigate("Início")}
