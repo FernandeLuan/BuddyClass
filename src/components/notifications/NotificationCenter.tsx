@@ -78,20 +78,29 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
 
     let active = true;
     void load();
-    const unsubscribe = subscribeToNotifications(userId, (inserted) => {
-      if (!active || activeUserIdRef.current !== userId) return;
-      setItems((current) => [
-        inserted,
-        ...current.filter((item) => item.id !== inserted.id),
-      ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5));
-      setLoadError("");
-    }, (status) => {
-      if (!active || activeUserIdRef.current !== userId) return;
-      if (status === "SUBSCRIBED") {
-        if (hasConnectedRealtimeRef.current) void load();
-        hasConnectedRealtimeRef.current = true;
-      }
-    });
+    const unsubscribe = subscribeToNotifications(
+      userId,
+      (inserted) => {
+        if (!active || activeUserIdRef.current !== userId) return;
+        setItems((current) => [
+          inserted,
+          ...current.filter((item) => item.id !== inserted.id),
+        ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5));
+        setLoadError("");
+      },
+      (updated) => {
+        if (!active || activeUserIdRef.current !== userId) return;
+        setItems((current) => current.map((item) =>
+          item.id === updated.id ? { ...item, ...updated } : item,
+        ));
+      },
+      (status) => {
+        if (!active || activeUserIdRef.current !== userId) return;
+        if (status === "SUBSCRIBED") {
+          void load();
+        }
+      },
+    );
     return () => {
       active = false;
       unsubscribe();
