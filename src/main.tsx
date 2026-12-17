@@ -23,11 +23,11 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <AppErrorBoundary>
-      <FeedbackProvider>
-        <LanguageProvider>
+      <LanguageProvider>
+        <FeedbackProvider>
           <App />
-        </LanguageProvider>
-      </FeedbackProvider>
+        </FeedbackProvider>
+      </LanguageProvider>
     </AppErrorBoundary>
   </React.StrictMode>,
 );
