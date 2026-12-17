@@ -38,7 +38,11 @@ jobs:
 
           is_preserved() {
             local candidate="$1"
-            printf '%s\n' "${preserved[@]}" | grep -Fxq -- "$candidate"
+            local preserved_branch
+            for preserved_branch in "${preserved[@]}"; do
+              if [[ "$candidate" == "$preserved_branch" ]]; then return 0; fi
+            done
+            return 1
           }
 
           deleted=()
