@@ -22,6 +22,50 @@ test.describe("Buddy Class — acesso público mobile", () => {
     expect(pageErrors, "A página não deve lançar exceções JavaScript").toEqual([]);
   });
 
+  test("serve os ícones PWA padrão, maskable e Apple com dimensões corretas", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
+    expect(manifestHref).toContain("manifest.webmanifest?v=7");
+
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=7");
+    expect(manifestResponse.ok()).toBeTruthy();
+    const manifest = await manifestResponse.json() as {
+      icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
+    };
+
+    expect(manifest.icons.some(icon =>
+      icon.src.includes("buddy-icon-192.png") && icon.sizes === "192x192" && icon.purpose === "any"
+    )).toBeTruthy();
+    expect(manifest.icons.some(icon =>
+      icon.src.includes("buddy-icon-512.png") && icon.sizes === "512x512" && icon.purpose === "any"
+    )).toBeTruthy();
+    expect(manifest.icons.some(icon =>
+      icon.src.includes("buddy-icon-maskable-512.png") &&
+      icon.sizes === "512x512" &&
+      icon.purpose === "maskable"
+    )).toBeTruthy();
+
+    const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
+    expect(appleIcon).toContain("apple-touch-icon.png?v=7");
+
+    const iconFiles = [
+      ["/buddy-icon-192.png?v=7", 192],
+      ["/buddy-icon-512.png?v=7", 512],
+      ["/buddy-icon-maskable-512.png?v=7", 512],
+      ["/apple-touch-icon.png?v=7", 180],
+    ] as const;
+
+    for (const [url, expectedSize] of iconFiles) {
+      const response = await page.request.get(url);
+      expect(response.ok(), `Ícone PWA indisponível: ${url}`).toBeTruthy();
+      const png = Buffer.from(await response.body());
+      expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      expect(png.readUInt32BE(16)).toBe(expectedSize);
+      expect(png.readUInt32BE(20)).toBe(expectedSize);
+    }
+  });
+
   test("mantém a interface clara mesmo quando o iPhone está em modo escuro", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/", { waitUntil: "domcontentloaded" });
