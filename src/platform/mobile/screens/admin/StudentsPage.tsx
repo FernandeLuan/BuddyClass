@@ -222,7 +222,7 @@ export function StudentsPage() {
       </div>
       {filterOpen ? (
         <FilterModal
-          description="Escolha quais alunos deseja visualizar."
+          description={t("Escolha quais alunos deseja visualizar.")}
           onClose={() => setFilterOpen(false)}
           onClear={() => setDraftStatusFilter("all")}
           onApply={() => { setStatusFilter(draftStatusFilter); setFilterOpen(false); }}
@@ -253,7 +253,7 @@ export function StudentsPage() {
             <EmptyState
               icon={search || statusFilter !== "all" ? "fa-filter-circle-xmark" : "fa-users"}
               title={search || statusFilter !== "all" ? "Nenhum resultado" : "Nenhum aluno cadastrado"}
-              description={search || statusFilter !== "all" ? "Ajuste a busca ou escolha outra situação no filtro." : "Cadastre o primeiro aluno pelo botão de adicionar. Ele receberá um convite para ativar o acesso."}
+              description={t(search || statusFilter !== "all" ? "Ajuste a busca ou escolha outra situação no filtro." : "Cadastre o primeiro aluno pelo botão de adicionar. Ele receberá um convite para ativar o acesso.")}
             />
           ) : (
             <div className="student-list">
@@ -286,8 +286,8 @@ export function StudentsPage() {
 
       {selectedStudent && !editingStudent ? (
         <Modal
-          title={selectedStudent.profile?.full_name ?? "Detalhes do aluno"}
-          description="Gerencie o acesso deste aluno ao Buddy Class. O histórico das aulas e das atividades é preservado."
+          title={selectedStudent.profile?.full_name ?? t("Detalhes do aluno")}
+          description={t("Gerencie o acesso deste aluno ao Buddy Class. O histórico das aulas e das atividades é preservado.")}
           eyebrow="ALUNOS"
           icon="fa-user"
           tone={selectedStudent.account_status === "active" ? "warning" : "primary"}
@@ -318,10 +318,10 @@ export function StudentsPage() {
           }
         >
           <div className="directory-detail">
-            <div><span>E-mail</span><strong>{selectedStudent.profile?.email ?? "Não informado"}</strong></div>
-            <div><span>Telefone</span><strong>{selectedStudent.profile?.phone || "Não informado"}</strong></div>
-            <div><span>Status do acesso</span><strong>{selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo"}</strong></div>
-            <div><span>Cadastro desde</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
+            <div><span>{t("E-mail")}</span><strong>{selectedStudent.profile?.email ?? t("Não informado")}</strong></div>
+            <div><span>{t("Telefone")}</span><strong>{selectedStudent.profile?.phone || t("Não informado")}</strong></div>
+            <div><span>{t("Status do acesso")}</span><strong>{t(selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo")}</strong></div>
+            <div><span>{t("Cadastro desde")}</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
             <p className="form-hint">Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.</p>
           </div>
         </Modal>
@@ -330,7 +330,7 @@ export function StudentsPage() {
       {editingStudent && selectedStudent ? (
         <FormModal
           title={t("Editar cadastro")}
-          description="Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth."
+          description={t("Atualize o nome e o telefone do aluno. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth.")}
           eyebrow="ALUNOS"
           icon="fa-user-pen"
           className="directory-create-modal"
@@ -356,7 +356,7 @@ export function StudentsPage() {
       {createOpen ? (
         <FormModal
           title={t("Novo aluno")}
-          description="O aluno receberá um convite por e-mail para ativar o acesso."
+          description={t("O aluno receberá um convite por e-mail para ativar o acesso.")}
           eyebrow="ALUNOS"
           icon="fa-user-plus"
           className="directory-create-modal"
