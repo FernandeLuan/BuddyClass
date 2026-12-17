@@ -60,8 +60,10 @@ test.describe("Buddy Class — acesso público mobile", () => {
       },
     };
 
+    await page.emulateMedia({ colorScheme: "dark" });
     await page.addInitScript((storedSession) => {
       window.localStorage.setItem("sb-example-auth-token", JSON.stringify(storedSession));
+      window.localStorage.setItem("buddyclass-theme-mode", "light");
     }, session);
 
     const corsHeaders = {
@@ -99,8 +101,10 @@ test.describe("Buddy Class — acesso público mobile", () => {
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".mobile-shell--admin")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await expect(page.locator(".more-page")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
     await page.locator(".app-settings-signout--footer").click();
     const confirmation = page.getByRole("alertdialog");
