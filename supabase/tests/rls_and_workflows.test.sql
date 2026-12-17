@@ -1374,6 +1374,14 @@ select extensions.is(
   'Student B does not inherit Student A post-class material link'
 );
 
+select extensions.ok(
+  pg_get_function_result('public.get_student_class_overview()'::regprocedure)
+    not like '%auxiliary_content_url%'
+  and pg_get_function_result('public.get_student_class_overview()'::regprocedure)
+    not like '%auxiliary_content_title%',
+  'Student class overview no longer exposes class-wide auxiliary material fields'
+);
+
 -- Unit 1 course content is provisioned separately in some environments.
 -- If it exists, all five assertions below must hold; a clean schema-only CI
 -- database is allowed to omit this separately managed content seed.
