@@ -6,7 +6,6 @@ import { FormField } from "../../../../components/ui/FormField";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { getPaymentSettings, savePaymentSettings, type PaymentSettingsData } from "../../../../features/finance/data";
-import { PageTitle } from "../../../../components/ui/PageTitle";
 
 type PaymentSettingsDraft = {
   recipient_name: string;
@@ -28,15 +27,12 @@ const emptyPaymentDraft: PaymentSettingsDraft = {
   bank_account_digit: "", bank_account_type: "", payment_instructions: "",
 };
 
-type PaymentSettingsPageProps = { onBack: () => void };
-
-export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
+export function PaymentSettingsPage() {
   const { data, isLoading, error, refetch } = useCachedQuery<PaymentSettingsData>(
     "admin:finance:settings",
     getPaymentSettings,
     30_000,
   );
-  const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<PaymentSettingsDraft>(emptyPaymentDraft);
   const { notify } = useFeedback();
@@ -88,7 +84,6 @@ export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
       invalidateCachedQueries("admin:finance:settings");
       invalidateCachedQueries("admin:finance");
       await refetch();
-      setEditing(false);
       notify("Dados para recebimento atualizados. Os alunos ativos já podem consultá-los.", "success");
     } catch (cause) {
       notify(describeSupabaseError("Dados para recebimento", cause), "error");
@@ -107,15 +102,6 @@ export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
 
   return (
     <section className="feature-page directory-page payment-settings-page">
-      <header className="activity-subpage-heading">
-        <button type="button" className="activity-back-link" onClick={onBack}>
-          <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
-        </button>
-        <span className="section-heading__eyebrow">CONFIGURAÇÕES FINANCEIRAS</span>
-        <PageTitle title="Dados para recebimento" />
-        <p>Configure as informações que os alunos ativos verão na área Meu financeiro.</p>
-      </header>
-
       {isLoading ? <ListSkeleton rows={3}/> : null}
       {error ? <p className="inline-error" role="alert">{describeSupabaseError("Dados para recebimento", error)}</p> : null}
       {!isLoading && !error ? (
@@ -125,12 +111,7 @@ export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
               <h2>Informações de recebimento</h2>
               <p className="form-hint">Esses dados ficam disponíveis aos alunos ativos para facilitar os pagamentos.</p>
             </div>
-            {!data?.paymentSettingsUnavailable ? (
-              <Button type="button" variant="secondary" className="finance-payment-settings__toggle" onClick={() => setEditing((open) => !open)}>
-                <i className={"fa-solid " + (editing ? "fa-chevron-up" : "fa-pen")} aria-hidden="true"/>
-                {editing ? "Fechar" : hasSettings ? "Editar" : "Configurar"}
-              </Button>
-            ) : null}
+
           </div>
 
           {data?.paymentSettingsUnavailable ? (
@@ -148,7 +129,7 @@ export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
             <p className="form-hint">Nenhum dado de recebimento cadastrado. Adicione uma chave Pix ou os dados bancários para que o aluno possa pagar sem depender de mensagens externas.</p>
           )}
 
-          {editing && !data?.paymentSettingsUnavailable ? (
+          {!data?.paymentSettingsUnavailable ? (
             <form className="finance-payment-form" onSubmit={handleSave}>
               <div className="finance-payment-form__grid">
                 <FormField label="Nome do titular" htmlFor="payment-recipient-name" optional>
@@ -198,7 +179,6 @@ export function PaymentSettingsPage({ onBack }: PaymentSettingsPageProps) {
                 <textarea id="payment-instructions" value={draft.payment_instructions} onChange={(event) => updateDraft("payment_instructions", event.target.value)} rows={3} maxLength={1200} placeholder="Informe detalhes como identificação do pagamento ou prazo para envio do comprovante."/>
               </FormField>
               <div className="finance-payment-form__actions">
-                <Button type="button" variant="secondary" onClick={() => setEditing(false)} disabled={saving}>Cancelar</Button>
                 <Button type="submit" isLoading={saving} loadingLabel="Salvando...">Salvar dados de recebimento</Button>
               </div>
             </form>
