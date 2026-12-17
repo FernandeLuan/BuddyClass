@@ -1,11 +1,14 @@
 import { moreNavigation } from "../../../../app/navigation";
 import type { AdminPage } from "../../../../app/types";
+import { AppSettings } from "../../../../components/settings/AppSettings";
 
 type MorePageProps = {
+  userId: string;
+  onSignOut: () => void;
   onNavigate: (page: AdminPage) => void;
 };
 
-export function MorePage({ onNavigate }: MorePageProps) {
+export function MorePage({ userId, onSignOut, onNavigate }: MorePageProps) {
   return (
     <section className="feature-page">
       <div className="more-grid activity-hub-grid">
@@ -21,6 +24,7 @@ export function MorePage({ onNavigate }: MorePageProps) {
           </button>
         ))}
       </div>
+      <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" />
     </section>
   );
 }
