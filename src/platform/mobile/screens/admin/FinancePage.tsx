@@ -9,7 +9,7 @@ import { Modal } from "../../../../components/ui/Modal";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { FilterModal } from "../../../../components/ui/FilterModal";
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
-import { cancelChargeRecord, confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUnmaterializedBillingForecasts, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
+import { confirmChargePayment, createChargeWithRecurrence, deactivateBillingSchedule, getFinanceDashboard, getUnmaterializedBillingForecasts, updatePendingCharge, updateBillingSchedule, type AdminBillingSchedule, type Charge, type FinanceData } from "../../../../features/finance/data";
 
 type ChargeFilter = "all" | "pending" | "future" | "paid" | "canceled";
 type ChargeState = Exclude<ChargeFilter, "all">;
@@ -117,6 +117,11 @@ export function FinancePage() {
   }, [charges, today, futureForecasts]);
 
   const studentName = (id: string) => students.find((student) => student.profile_id === id)?.profile?.full_name ?? "Aluno não localizado";
+  const studentDisplayName = (id: string) => {
+    const fullName = studentName(id).trim();
+    const parts = fullName.split(/\s+/);
+    return parts.length > 2 ? parts[0] + " " + parts[parts.length - 1] : fullName;
+  };
   const scheduleById = new Map<string, AdminBillingSchedule>(
     (data?.billingSchedules ?? []).map((schedule) => [schedule.id, schedule] as const),
   );
@@ -365,22 +370,6 @@ export function FinancePage() {
     }
   }
 
-  async function cancelCharge(charge: Charge) {
-    if (busyChargeId) return;
-    setBusyChargeId(charge.id);
-    try {
-      await cancelChargeRecord(charge.id);
-      invalidateCachedQueries("admin:finance");
-      await refetch();
-      setSelectedCharge(null);
-      notify("Cobrança cancelada.", "success");
-    } catch (cause) {
-      notify(describeSupabaseError("Cancelamento da cobrança", cause), "error");
-    } finally {
-      setBusyChargeId(null);
-    }
-  }
-
   const loadError = error ? describeSupabaseError("Financeiro", error) : "";
 
   return (
@@ -470,7 +459,7 @@ export function FinancePage() {
                   >
                     <span className="charge-row__top">
                       <span className="charge-row__identity">
-                        <strong>{studentName(row.studentId)}</strong>
+                        <strong>{studentDisplayName(row.studentId)}</strong>
                       </span>
                       <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
                     </span>
@@ -487,7 +476,7 @@ export function FinancePage() {
                   <article className="charge-row" key={row.key}>
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
-                        <strong>{studentName(row.studentId)}</strong>
+                        <strong>{studentDisplayName(row.studentId)}</strong>
                         <small>Parcela prevista da recorrência</small>
                       </div>
                       <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
