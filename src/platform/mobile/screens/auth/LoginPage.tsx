@@ -73,6 +73,45 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     window.history.replaceState({}, document.title, window.location.pathname);
   }, []);
 
+  useEffect(() => {
+    const clearInterruptedAuthentication = () => {
+      if (document.visibilityState !== "visible") return;
+
+      // Keep the loading state while Supabase is processing a real OAuth callback.
+      const callbackParams = new URLSearchParams(window.location.search);
+      new URLSearchParams(window.location.hash.replace(/^#/, "")).forEach((value, key) => {
+        callbackParams.set(key, value);
+      });
+      if (
+        callbackParams.has("code") ||
+        callbackParams.has("access_token") ||
+        callbackParams.has("refresh_token")
+      ) {
+        return;
+      }
+
+      if (!oauthBusy && !passkeyBusy) return;
+
+      // Safari can restore this screen from its back-forward cache with React state intact.
+      // Returning from a cancelled provider or system passkey prompt must unlock both actions.
+      setOauthBusy(false);
+      setPasskeyBusy(false);
+      setError((currentError) =>
+        currentError || "A autenticação foi interrompida antes da conclusão. Você pode tentar novamente.",
+      );
+    };
+
+    window.addEventListener("pageshow", clearInterruptedAuthentication);
+    window.addEventListener("focus", clearInterruptedAuthentication);
+    document.addEventListener("visibilitychange", clearInterruptedAuthentication);
+
+    return () => {
+      window.removeEventListener("pageshow", clearInterruptedAuthentication);
+      window.removeEventListener("focus", clearInterruptedAuthentication);
+      document.removeEventListener("visibilitychange", clearInterruptedAuthentication);
+    };
+  }, [oauthBusy, passkeyBusy]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase || busy || oauthBusy) return;
