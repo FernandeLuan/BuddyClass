@@ -48,3 +48,15 @@ jobs:
               echo "Branch already absent: $branch"
             fi
           done
+
+          expected="$(printf '%s\\n' \
+            "backup/production-2026-12-17" \
+            "main" \
+            "work/production-copy-2026-12-17" | sort)"
+          actual="$(gh api "repos/$REPOSITORY/branches?per_page=100" --jq '.[].name' | sort)"
+          if [[ "$actual" != "$expected" ]]; then
+            echo "Unexpected repository branch inventory after cleanup:"
+            printf '%s\\n' "$actual"
+            exit 1
+          fi
+          echo "Branch inventory verified: main, backup, and work only."
