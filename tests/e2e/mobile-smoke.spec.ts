@@ -24,7 +24,7 @@ async function signIn(page: Page, email: string, password: string | undefined) {
   await page.getByLabel("E-mail").fill(email);
   await page.getByRole("button", { name: "Entrar com senha", exact: true }).click();
   await page.locator("#login-password").fill(password);
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await page.locator("#email-login form").last().getByRole("button", { name: "Entrar com senha", exact: true }).click();
 }
 
 async function openStudentModule(page: Page) {
