@@ -237,7 +237,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
             onAddSession={openCreateModal}
             loading={calendarLoading}
           />
-          {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 ? (
+          {selectedSessions.length > 0 ? (
           <div className="home-calendar__day">
             <div className="home-calendar__day-heading">
               <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase("pt-BR") + selectedDateLabel.slice(1)}</strong>
