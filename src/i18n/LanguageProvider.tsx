@@ -258,6 +258,7 @@ Object.assign(english, {
   "Próximo mês": "Next month",
   "Hoje": "Today",
   "sem encontros": "no lessons",
+  "encontro": "lesson",
   "encontros": "lessons",
   "Dia com encontro": "Lesson day",
   "Ajuste a busca ou selecione outra situação no filtro.": "Adjust your search or select another status in the filter.",
