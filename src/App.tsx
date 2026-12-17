@@ -148,6 +148,7 @@ export default function App() {
   const [studentFocusActivityId, setStudentFocusActivityId] = useState<string | null>(null);
   const [adminFocusResponseId, setAdminFocusResponseId] = useState<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
+  const signingOutRef = useRef(false);
   const receivedAuthEventRef = useRef(false);
   const navigate = (nextPage: AdminPage) => {
     if (nextPage === page) return;
@@ -321,15 +322,35 @@ export default function App() {
   }, [sessionUserId]);
 
   const signOut = () => {
-    if (!supabase) return;
+    if (!supabase || signingOutRef.current) return;
+    signingOutRef.current = true;
 
-    // Clear this browser session before attempting best-effort server revocation.
-    // Global sign-out can leave the local session intact when the network fails.
-    void supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
-      if (error) reportApplicationError(error, "auth-signout");
-    }).catch((error: unknown) => {
-      reportApplicationError(error, "auth-signout");
-    });
+    // Leave the authenticated area immediately; local session removal then finishes
+    // through Supabase and its SIGNED_OUT event. This avoids keeping the user on an
+    // authenticated screen while a refresh-token revocation request is pending.
+    activeUserIdRef.current = null;
+    setQueryCacheScope(null);
+    setSession(null);
+    setProfile(null);
+    setProfileLoading(false);
+    setProfileError("");
+    setPasswordRecovery(false);
+    setPage("Início");
+    setStudentPage("Início");
+    setStudentFocusEvaluationId(null);
+    setStudentFocusActivityId(null);
+    setAdminFocusResponseId(null);
+
+    void supabase.auth.signOut({ scope: "local" })
+      .then(({ error }) => {
+        if (error) reportApplicationError(error, "auth-signout");
+      })
+      .catch((error: unknown) => {
+        reportApplicationError(error, "auth-signout");
+      })
+      .finally(() => {
+        signingOutRef.current = false;
+      });
   };
 
   if (!authReady) {
