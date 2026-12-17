@@ -14,12 +14,14 @@ as $$
 declare
   v_schedule record;
   v_due_date date;
+  v_month_start date;
   v_month_end date;
   v_created integer := 0;
   v_inserted integer := 0;
 begin
+  v_month_start := date_trunc('month', current_date)::date;
   v_month_end := (
-    date_trunc('month', current_date) + interval '1 month - 1 day'
+    v_month_start + interval '1 month - 1 day'
   )::date;
 
   for v_schedule in
@@ -32,6 +34,18 @@ begin
     for update skip locked
   loop
     v_due_date := v_schedule.next_due_date;
+
+    -- Do not retroactively create missed installments from older months.
+    -- The objective is to make every remaining installment of this month
+    -- available from the start of the month, without producing a backlog.
+    while v_due_date < v_month_start loop
+      v_due_date := public.next_billing_due_date(
+        v_due_date,
+        v_schedule.frequency,
+        v_schedule.custom_interval_days,
+        v_schedule.billing_day
+      );
+    end loop;
 
     while v_due_date <= v_month_end loop
       insert into public.charges (
@@ -116,3 +130,7 @@ comment on function public.generate_due_billing_charges() is
   'Materializes all recurring installments whose due dates fall in the current month, then advances each schedule. The unique schedule/date index makes daily execution idempotent.';
 comment on function public.notify_student_of_new_charge() is
   'Creates one in-app notification for each actual charge record. Forecast rows are not notified because they are not persisted charges.';
+
+-- Populate the current month immediately when this migration is released.
+-- The unique schedule/date index keeps this safe if the daily cron already ran.
+select public.generate_due_billing_charges();
