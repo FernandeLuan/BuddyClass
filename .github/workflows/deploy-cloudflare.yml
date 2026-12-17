@@ -16,24 +16,29 @@ permissions:
 
 concurrency:
   group: buddyclass-cloudflare-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   gate:
     name: Confirm all main checks passed
+    # Mobile E2E is the single deployment trigger. The gate waits for the
+    # other required workflows, avoiding one premature failed deployment
+    # notification for every workflow_run event.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (
+        github.event.workflow_run.name == 'Buddy Class mobile E2E' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' &&
         github.event.workflow_run.head_repository.full_name == github.repository
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       ready: ${{ steps.verify.outputs.ready }}
       commit_sha: ${{ steps.verify.outputs.commit_sha }}
     steps:
-      - name: Verify checks for the exact commit
+      - name: Verify required checks for the exact current main commit
         id: verify
         env:
           GH_TOKEN: ${{ github.token }}
@@ -44,52 +49,72 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           if [[ "$EVENT_NAME" == "workflow_dispatch" && "$REF" != "refs/heads/main" ]]; then
             echo "Manual production deployment is only allowed from main."
             exit 1
           fi
-
           if [[ "$EVENT_NAME" == "workflow_run" && "$WORKFLOW_CONCLUSION" != "success" ]]; then
-            echo "Source validation workflow did not succeed ($WORKFLOW_CONCLUSION); production deployment is blocked."
+            echo "The mobile E2E workflow did not succeed ($WORKFLOW_CONCLUSION); production deployment is blocked."
             exit 1
           fi
-
           commit_sha="$WORKFLOW_SHA"
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            commit_sha="$GITHUB_SHA"
-          fi
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then commit_sha="$GITHUB_SHA"; fi
           if [[ -z "$commit_sha" ]]; then
-            echo "Could not determine the commit to deploy."
+            echo "::error::Could not determine the commit to deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
+          current_main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
+          if [[ "$commit_sha" != "$current_main_sha" ]]; then
+            echo "Commit $commit_sha is no longer the head of main ($current_main_sha). Skipping this outdated deployment."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-
-          echo "Checking required workflows for commit $commit_sha"
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$commit_sha&event=push&per_page=100" --jq '.workflow_runs')"
-
-          ready=true
-          for workflow_name in "Validate Buddy Class" "Buddy Class database integration" "Buddy Class mobile E2E"; do
-            conclusion="$(jq -r --arg name "$workflow_name" '
-              (map(select(.name == $name)) | sort_by(.created_at) | last) as $run
-              | if $run == null then "missing"
-                elif $run.status != "completed" then "pending"
-                else ($run.conclusion // "missing")
-                end
-            ' <<< "$runs")"
-            echo "$workflow_name: $conclusion"
-            if [[ "$conclusion" != "success" ]]; then
-              ready=false
+          required_workflows=("Validate Buddy Class" "Buddy Class database integration" "Buddy Class mobile E2E")
+          max_attempts=36
+          ready=false
+          for attempt in $(seq 1 "$max_attempts"); do
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$commit_sha&event=push&per_page=100" --jq '.workflow_runs')"
+            pending=false
+            failures=()
+            for workflow_name in "${required_workflows[@]}"; do
+              conclusion="$(jq -r --arg name "$workflow_name" --arg sha "$commit_sha" '
+                [ .[] | select(.name == $name and .head_sha == $sha and .event == "push") ]
+                | sort_by(.created_at)
+                | last
+                | if . == null then "missing"
+                  elif .status != "completed" then "pending"
+                  else (.conclusion // "missing")
+                  end
+              ' <<< "$runs")"
+              echo "$workflow_name: $conclusion"
+              if [[ "$conclusion" == "success" ]]; then
+                continue
+              elif [[ "$conclusion" == "pending" || "$conclusion" == "missing" ]]; then
+                pending=true
+              else
+                failures+=("$workflow_name ($conclusion)")
+              fi
+            done
+            if (( ${#failures[@]} > 0 )); then
+              printf '::error::Required checks failed: %s\n' "$(IFS=', '; echo "${failures[*]}")"
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+            if [[ "$pending" == "false" ]]; then ready=true; break; fi
+            if (( attempt < max_attempts )); then
+              echo "Required checks are still running for $commit_sha (attempt $attempt/$max_attempts). Waiting 10 seconds."
+              sleep 10
             fi
           done
-
-          echo "commit_sha=$commit_sha" >> "$GITHUB_OUTPUT"
-          echo "ready=$ready" >> "$GITHUB_OUTPUT"
-
           if [[ "$ready" != "true" ]]; then
-            echo "Deployment blocked: all three required checks have not passed for this exact commit."
+            echo "::error::Timed out waiting for all required checks to complete successfully for $commit_sha."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 1
           fi
+          echo "All required checks passed for the current main commit $commit_sha."
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
   deploy:
     name: Build and deploy production
@@ -101,16 +126,13 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: ${{ needs.gate.outputs.commit_sha }}
-
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           package-manager-cache: false
           node-version-file: .node-version
-
       - name: Install dependencies
         run: npm ci
-
       - name: Verify required deployment secrets
         shell: bash
         env:
@@ -125,7 +147,6 @@ jobs:
               exit 1
             fi
           done
-
       - name: Report optional Web Push configuration
         shell: bash
         env:
@@ -136,7 +157,6 @@ jobs:
           else
             echo "Web Push public VAPID key is configured for the production build."
           fi
-
       - name: Build production assets
         run: npm run build
         env:
@@ -145,7 +165,6 @@ jobs:
           VITE_WEB_PUSH_PUBLIC_KEY: ${{ secrets.VITE_WEB_PUSH_PUBLIC_KEY }}
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           VITE_APP_VERSION: ${{ needs.gate.outputs.commit_sha }}
-
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v4
         with:
@@ -153,7 +172,6 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           command: deploy
-
       - name: Verify production responds
         shell: bash
         run: |
@@ -168,5 +186,5 @@ jobs:
             echo "Attempt $attempt: production returned HTTP $status; retrying."
             sleep 5
           done
-          echo "Production health check failed after deployment."
+          echo "::error::Production health check failed after deployment."
           exit 1
