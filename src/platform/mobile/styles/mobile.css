@@ -3685,3 +3685,15 @@ a.directory-student-row__email:hover {
 :root[data-theme="dark"] .page-heading h1 { color:var(--ink); }
 :root[data-theme="dark"] .student-module-card__identity small,
 :root[data-theme="dark"] .student-module-card__progress-copy small { color:var(--muted); }
+
+
+.calendar-subscription-settings { display:grid; gap:10px; }
+.calendar-subscription-settings__link { display:grid; gap:6px; color:var(--muted-strong); font-size:11px; font-weight:750; }
+.calendar-subscription-settings__link input { width:100%; min-width:0; padding:10px; border:1px solid var(--line-strong); border-radius:9px; background:var(--surface-soft); color:var(--ink); font:inherit; font-size:10px; }
+.calendar-subscription-settings__actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.calendar-subscription-settings__actions a,
+.calendar-subscription-settings__actions button,
+.calendar-subscription-settings__revoke { min-height:38px; display:flex; align-items:center; justify-content:center; gap:7px; padding:8px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--primary); font:inherit; font-size:10px; font-weight:800; text-decoration:none; }
+.calendar-subscription-settings__revoke { width:100%; color:var(--danger); background:var(--danger-soft); border-color:color-mix(in srgb,var(--danger) 35%,var(--line)); }
+.calendar-subscription-settings__message { color:var(--primary); font-size:11px; line-height:1.4; }
+.calendar-subscription-settings__note { color:var(--muted); font-size:10px; line-height:1.45; }
