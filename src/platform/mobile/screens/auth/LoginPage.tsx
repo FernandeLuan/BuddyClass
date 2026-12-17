@@ -47,6 +47,8 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [magicLinkBusy, setMagicLinkBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [oauthBusy, setOauthBusy] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
@@ -99,6 +101,36 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       setError("Não foi possível conectar ao Buddy Class. Verifique a internet e tente novamente.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function sendMagicLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || magicLinkBusy || !email.trim()) return;
+    setMagicLinkBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error: linkError } = await supabase.auth.signInWithOtp({
+        email: email.trim(),
+        options: {
+          shouldCreateUser: false,
+          emailRedirectTo: window.location.origin,
+        },
+      });
+      if (linkError) {
+        setError(
+          String(linkError.code ?? "") === "too_many_requests" || /rate limit/i.test(linkError.message)
+            ? "Você solicitou muitos links em sequência. Aguarde um minuto e tente novamente."
+            : "Não foi possível enviar o link agora. Confira o e-mail e tente novamente.",
+        );
+      } else {
+        setNotice("Se este e-mail estiver cadastrado e ativo no Buddy Class, enviaremos um link de acesso. Confira sua caixa de entrada e o spam.");
+      }
+    } catch {
+      setError("Não foi possível conectar para enviar o link. Verifique sua internet.");
+    } finally {
+      setMagicLinkBusy(false);
     }
   }
 
@@ -225,6 +257,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   type="button"
                   onClick={() => {
                     setShowEmailForm(false);
+                    setShowPasswordForm(false);
                     setError("");
                     setNotice("");
                   }}
@@ -233,7 +266,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                   Voltar às opções de acesso
                 </button>
 
-                <form className="auth-form auth-login__form" onSubmit={submit}>
+                <form className="auth-form auth-login__form" onSubmit={sendMagicLink}>
                   <FormField label="E-mail" htmlFor="login-email">
                     <input
                       id="login-email"
@@ -246,48 +279,56 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                       required
                     />
                   </FormField>
-
-                  <FormField label="Senha" htmlFor="login-password">
-                    <div className="auth-password-field">
-                      <input
-                        id="login-password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        placeholder="Digite sua senha"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        required
-                      />
-                      <button
-                        className="auth-password-toggle"
-                        type="button"
-                        onClick={() => setShowPassword((visible) => !visible)}
-                        aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                        aria-pressed={showPassword}
-                      >
-                        <i className={showPassword ? "fa-solid fa-eye-slash" : "fa-solid fa-eye"} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </FormField>
-
-                  <Button
-                    type="submit"
-                    isLoading={busy}
-                    loadingLabel="Entrando..."
-                    className="auth-submit"
-                  >
-                    Entrar
+                  <Button type="submit" isLoading={magicLinkBusy} loadingLabel="Enviando link..." className="auth-submit">
+                    Enviar link de acesso
                   </Button>
-
-                  <button
-                    className="auth-forgot"
-                    type="button"
-                    onClick={recoverPassword}
-                    disabled={recovering}
-                  >
-                    {recovering ? "Enviando link..." : "Esqueci minha senha"}
-                  </button>
                 </form>
+
+                <button
+                  className="auth-forgot"
+                  type="button"
+                  onClick={() => {
+                    setShowPasswordForm((value) => !value);
+                    setError("");
+                    setNotice("");
+                  }}
+                  aria-expanded={showPasswordForm}
+                >
+                  {showPasswordForm ? "Ocultar acesso por senha" : "Entrar com senha"}
+                </button>
+
+                {showPasswordForm ? (
+                  <form className="auth-form auth-login__form" onSubmit={submit}>
+                    <FormField label="Senha" htmlFor="login-password">
+                      <div className="auth-password-field">
+                        <input
+                          id="login-password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          placeholder="Digite sua senha"
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          required
+                        />
+                        <button
+                          className="auth-password-toggle"
+                          type="button"
+                          onClick={() => setShowPassword((visible) => !visible)}
+                          aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                          aria-pressed={showPassword}
+                        >
+                          <i className={showPassword ? "fa-solid fa-eye-slash" : "fa-solid fa-eye"} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </FormField>
+                    <Button type="submit" isLoading={busy} loadingLabel="Entrando..." className="auth-submit">
+                      Entrar com senha
+                    </Button>
+                    <button className="auth-forgot" type="button" onClick={recoverPassword} disabled={recovering}>
+                      {recovering ? "Enviando link..." : "Esqueci minha senha"}
+                    </button>
+                  </form>
+                ) : null}
               </div>
             ) : (
               <div className="auth-login__providers">
