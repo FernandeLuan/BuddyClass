@@ -4269,3 +4269,158 @@ a.directory-student-row__email:hover {
   background:var(--surface-soft);
   color:var(--muted);
 }
+
+
+/* More is a true accordion workspace: the list scrolls, while sign-out stays
+   docked above the bottom navigation instead of extending the page. */
+.mobile-shell__content:has(.more-page) {
+  box-sizing:border-box;
+  height:calc(100dvh - 72px - var(--mobile-nav-height, 70px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height:0;
+  overflow:hidden;
+  padding-top:13px;
+  padding-bottom:8px;
+}
+.more-page {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  min-height:0;
+  height:100%;
+  gap:9px;
+  overflow:hidden;
+}
+.more-page__scroll {
+  display:grid;
+  align-content:start;
+  gap:10px;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:6px;
+}
+.more-page__list { display:grid; gap:9px; min-width:0; }
+.more-page__item {
+  display:block;
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--surface);
+  box-shadow:var(--shadow-soft);
+}
+.more-page__summary {
+  display:grid;
+  width:100%;
+  list-style:none;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.more-page__summary::-webkit-details-marker { display:none; }
+.more-page__summary::marker { content:""; }
+.more-page__item[open] > .more-page__summary {
+  border-bottom:1px solid var(--line);
+  border-radius:16px 16px 0 0;
+  background:var(--surface-soft);
+}
+.more-page__summary .more-card__chevron { transition:transform .18s ease; }
+.more-page__summary[aria-expanded="true"] .more-card__chevron { transform:rotate(180deg); }
+.more-page__expanded {
+  min-width:0;
+  padding:13px 10px 5px;
+  background:var(--surface);
+}
+.more-page__expanded > .feature-page { min-width:0; }
+.more-page__settings { display:grid; gap:9px; min-width:0; }
+.more-page__footer {
+  position:relative;
+  z-index:2;
+  min-width:0;
+  padding:9px 0 10px;
+  border-top:1px solid var(--line);
+  background:var(--page);
+}
+.app-settings-signout {
+  box-sizing:border-box;
+  width:100%;
+  min-height:68px;
+  padding:11px 13px;
+  border-radius:16px;
+  font-size:13px;
+  font-weight:850;
+}
+.more-page__footer .app-settings-signout {
+  min-height:68px;
+  margin:0;
+  box-shadow:var(--shadow-soft);
+}
+@media (display-mode:standalone) {
+  .mobile-shell__content:has(.more-page) {
+    height:calc(100dvh - 72px - var(--mobile-nav-height, 70px) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+@media(max-width:390px) {
+  .more-page .more-card--compact { min-height:64px; }
+  .more-page__footer .app-settings-signout { min-height:64px; }
+  .more-page__expanded { padding-inline:8px; }
+}
+
+/* Student settings use a fixed dialog footer; only the settings sections scroll. */
+.app-settings-modal.feedback-dialog {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.app-settings-modal .modal__body {
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.app-settings-modal .modal__footer {
+  flex:0 0 auto;
+  padding:11px 16px calc(14px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);
+  background:var(--surface);
+}
+.app-settings-modal .modal__footer .app-settings-signout {
+  min-height:68px;
+  margin:0;
+}
+
+/* Admin directory and finance use one shared student-name component. */
+.student-name-row { padding-inline:10px !important; }
+.student-name-label {
+  display:block;
+  min-width:0;
+  color:var(--ink);
+  font-size:15px !important;
+  font-weight:850;
+  line-height:1.25;
+  letter-spacing:0;
+  overflow-wrap:anywhere;
+}
+.directory-student-row--button .student-name-label,
+.finance-charges .student-name-row .student-name-label {
+  font-size:15px !important;
+  font-weight:850;
+  line-height:1.25;
+}
+:root[data-theme="dark"] .more-page__item,
+:root[data-theme="dark"] .more-page__expanded {
+  border-color:var(--line);
+  background:var(--surface);
+}
+:root[data-theme="dark"] .more-page__item[open] > .more-page__summary {
+  border-bottom-color:var(--line);
+  background:var(--surface-soft);
+}
+:root[data-theme="dark"] .more-page__footer {
+  border-top-color:var(--line);
+  background:var(--page);
+}
+:root[data-theme="dark"] .app-settings-modal .modal__footer {
+  border-top-color:var(--line);
+  background:var(--surface);
+}
