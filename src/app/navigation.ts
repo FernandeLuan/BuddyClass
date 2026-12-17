@@ -20,35 +20,35 @@ export const moreNavigation: NavigationItem[] = [
     label: "Turmas",
     icon: "fa-chalkboard-user",
     eyebrow: "GESTÃO DE TURMAS",
-    description: "Gerencie seus grupos, alunos e encontros de aula.",
+    description: "Gerencie turmas e encontros.",
   },
   {
     page: "Dados para recebimento",
     label: "Dados para recebimento",
     icon: "fa-building-columns",
     eyebrow: "CONFIGURAÇÕES FINANCEIRAS",
-    description: "Configure sua chave Pix e seus dados bancários para os alunos.",
+    description: "Chave Pix e dados bancários.",
   },
   {
     page: "Cursos e módulos",
     label: "Cursos e módulos",
     icon: "fa-book-open",
     eyebrow: "ORGANIZAÇÃO DO CONTEÚDO",
-    description: "Consulte os cursos e gerencie a organização dos módulos."
+    description: "Organize cursos e módulos."
   },
   {
     page: "Respostas dos alunos",
     label: "Respostas dos alunos",
     icon: "fa-comments",
     eyebrow: "ACOMPANHAMENTO",
-    description: "Consulte, corrija e acompanhe as devolutivas.",
+    description: "Consulte e corrija respostas.",
   },
   {
     page: "Atividades cadastradas",
     label: "Atividades cadastradas",
     icon: "fa-list-check",
     eyebrow: "PUBLICAÇÃO PARA AS TURMAS",
-    description: "Selecione e libere cada atividade individualmente para cada turma.",
+    description: "Libere atividades por turma.",
   },
 ];
 
