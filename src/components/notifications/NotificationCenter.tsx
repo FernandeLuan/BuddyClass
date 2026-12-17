@@ -9,10 +9,9 @@ import {
 } from "../../features/notifications/data";
 
 type NotificationCenterProps = { userId: string; onSelect?: (notification: NotificationRow) => void };
-import { useLanguage } from "../../i18n/LanguageProvider";
 
-export function NotificationCenter({
-  const { t } = useLanguage(); userId, onSelect }: NotificationCenterProps) {
+export function NotificationCenter({ userId, onSelect }: NotificationCenterProps) {
+  const { t } = useLanguage();
   const [items, setItems] = useState<NotificationRow[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
