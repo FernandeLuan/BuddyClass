@@ -3,6 +3,36 @@ create extension if not exists pgtap with schema extensions;
 begin;
 select extensions.no_plan();
 
+-- API-facing roles must not hold DDL-style table privileges. RLS cannot
+-- constrain TRUNCATE; app sessions only need row-level CRUD grants.
+select extensions.ok(
+  not exists (
+    select 1
+    from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public'
+      and c.relkind in ('r','p','v','m','f')
+      and (
+        has_table_privilege('anon', c.oid, 'TRUNCATE')
+        or has_table_privilege('authenticated', c.oid, 'TRUNCATE')
+        or has_table_privilege('anon', c.oid, 'TRIGGER')
+        or has_table_privilege('authenticated', c.oid, 'TRIGGER')
+        or has_table_privilege('anon', c.oid, 'REFERENCES')
+        or has_table_privilege('authenticated', c.oid, 'REFERENCES')
+        or has_table_privilege('anon', c.oid, 'MAINTAIN')
+        or has_table_privilege('authenticated', c.oid, 'MAINTAIN')
+      )
+  ),
+  'anon and authenticated cannot TRUNCATE, create triggers/references, or MAINTAIN public tables'
+);
+select extensions.ok(
+  has_table_privilege('authenticated','public.profiles','SELECT')
+  and has_table_privilege('authenticated','public.student_responses','SELECT')
+  and has_table_privilege('authenticated','public.charges','SELECT')
+  and not has_table_privilege('authenticated','public.student_responses','INSERT'),
+  'Authenticated read access is preserved and student responses remain RPC-only'
+);
+
 -- Deterministic, transaction-scoped fixtures. auth.users triggers create the
 -- corresponding profiles and student_profiles records.
 insert into auth.users (id, email, invited_at) values

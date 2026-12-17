@@ -1,10 +1,18 @@
--- Buddy Class QA fixture — safe for the production project.
--- Prerequisites:
---   1) Create qa-admin@buddyclass.invalid and qa-student@buddyclass.invalid
---      in Supabase Auth, set strong unique passwords and mark both emails confirmed.
---   2) These reserved .invalid addresses are deliberately non-deliverable.
--- This script only touches the fixed [QA] identities and fixed e000... fixture IDs.
--- It does not send emails, create Auth identities, disable RLS or use service_role in the app.
+-- LOCAL/CI ONLY: never run against the production Supabase project.
+-- The CI workflow starts a fresh ephemeral Supabase instance and provisions
+-- the ci-admin identity before this fixture is allowed to execute.
+-- Uses only reserved .invalid Auth identities and fixed e100... fixture IDs.
+do $environment_guard$
+begin
+  if not exists (
+    select 1 from auth.users
+    where id = '00000000-0000-4000-8000-00000000c1a0'
+      and email = 'ci-admin@buddyclass.invalid'
+  ) then
+    raise exception 'E2E fixture seeding is restricted to the ephemeral CI Supabase database.';
+  end if;
+end;
+$environment_guard$;
 
 begin;
 
@@ -15,47 +23,47 @@ declare
 begin
   select id into v_admin
   from auth.users
-  where email = 'qa-admin@buddyclass.invalid';
+  where email = 'e2e-admin@buddyclass.invalid';
 
   select id into v_student
   from auth.users
-  where email = 'qa-student@buddyclass.invalid';
+  where email = 'e2e-student@buddyclass.invalid';
 
   if v_admin is null or v_student is null then
-    raise exception 'Create both reserved Auth users first: qa-admin@buddyclass.invalid and qa-student@buddyclass.invalid.';
+    raise exception 'Create both reserved Auth users first: e2e-admin@buddyclass.invalid and e2e-student@buddyclass.invalid.';
   end if;
 
   if v_admin = v_student then
-    raise exception 'QA professor and QA student must be two distinct Auth identities.';
+    raise exception 'E2E professor and E2E student must be two distinct Auth identities.';
   end if;
 
   if not exists (select 1 from auth.users where id = v_admin and email_confirmed_at is not null) then
-    raise exception 'Confirm the QA professor email in Supabase Auth before seeding.';
+    raise exception 'Confirm the E2E professor email in Supabase Auth before seeding.';
   end if;
 
   if not exists (select 1 from auth.users where id = v_student and email_confirmed_at is not null) then
-    raise exception 'Confirm the QA student email in Supabase Auth before seeding.';
+    raise exception 'Confirm the E2E student email in Supabase Auth before seeding.';
   end if;
 
   update auth.users
   set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb)
-    || jsonb_build_object('full_name', 'QA Professor', 'buddyclass_qa', true, 'buddyclass_qa_seed', 'mobile-e2e-v1'),
+    || jsonb_build_object('full_name', 'E2E Professor', 'buddyclass_qa', true, 'buddyclass_qa_seed', 'mobile-e2e-v1'),
       updated_at = now()
-  where id = v_admin and email = 'qa-admin@buddyclass.invalid';
+  where id = v_admin and email = 'e2e-admin@buddyclass.invalid';
 
   update auth.users
   set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb)
-    || jsonb_build_object('full_name', 'QA Aluno', 'buddyclass_qa', true, 'buddyclass_qa_seed', 'mobile-e2e-v1'),
+    || jsonb_build_object('full_name', 'E2E Aluno', 'buddyclass_qa', true, 'buddyclass_qa_seed', 'mobile-e2e-v1'),
       updated_at = now()
-  where id = v_student and email = 'qa-student@buddyclass.invalid';
+  where id = v_student and email = 'e2e-student@buddyclass.invalid';
 
   -- Dashboard-created Auth users have invited_at = NULL, so the application's
   -- uninvited-user guard intentionally skips automatic profile creation.
-  -- Provision only these two reserved QA identities here.
+  -- Provision only these two reserved E2E identities here.
   insert into public.profiles (id, full_name, email, role)
   values
-    (v_admin, 'QA Professor', 'qa-admin@buddyclass.invalid', 'admin'),
-    (v_student, 'QA Aluno', 'qa-student@buddyclass.invalid', 'student')
+    (v_admin, 'E2E Professor', 'e2e-admin@buddyclass.invalid', 'admin'),
+    (v_student, 'E2E Aluno', 'e2e-student@buddyclass.invalid', 'student')
   on conflict (id) do update set
     full_name = excluded.full_name,
     email = excluded.email,
@@ -67,18 +75,18 @@ begin
   on conflict (profile_id) do update
     set account_status = 'active', entry_date = current_date;
 
-  -- Keep the dedicated QA professor out of the learner directory.
+  -- Keep the dedicated E2E professor out of the learner directory.
   update public.student_profiles
   set account_status = 'inactive'
   where profile_id = v_admin;
 end;
 $qa$;
 
--- One class and one active enrollment for the dedicated QA student.
+-- One class and one active enrollment for the dedicated E2E student.
 insert into public.classes(id, name, description, status, start_date)
 values (
   'e1000000-0000-4000-8000-000000000001',
-  '[QA] Turma E2E - Buddy Class',
+  '[E2E] Turma E2E - Buddy Class',
   'Dados fictícios exclusivos para homologação do Buddy Class.',
   'active',
   current_date
@@ -98,23 +106,23 @@ select
   now(),
   null
 from public.profiles p
-where p.email = 'qa-student@buddyclass.invalid'
+where p.email = 'e2e-student@buddyclass.invalid'
 on conflict (id) do update set
   class_id = excluded.class_id,
   student_id = excluded.student_id,
   status = 'active',
   ended_at = null;
 
--- A module linked to the QA class, matching the active module-based activity model.
+-- A module linked to the E2E class, matching the active module-based activity model.
 insert into public.courses(id, name, language_code)
-values ('e1000000-0000-4000-8000-000000000003', '[QA] Curso E2E - Buddy Class', 'en')
+values ('e1000000-0000-4000-8000-000000000003', '[E2E] Curso E2E - Buddy Class', 'en')
 on conflict (id) do update set name = excluded.name, language_code = excluded.language_code;
 
 insert into public.modules(id, course_id, title, position, archived_at)
 values (
   'e1000000-0000-4000-8000-000000000004',
   'e1000000-0000-4000-8000-000000000003',
-  '[QA] Módulo E2E - Apresentações',
+  '[E2E] Módulo E2E - Apresentações',
   1,
   null
 )
@@ -147,11 +155,11 @@ on conflict (id) do update set
 insert into public.activities(id, module_id, title, instructions, position, active, due_at)
 values
   ('e1000000-0000-4000-8000-000000000007', 'e1000000-0000-4000-8000-000000000004',
-   '[QA] Atividade E2E - Apresentação pessoal',
+   '[E2E] Atividade E2E - Apresentação pessoal',
    'Responda em inglês. Esta atividade foi criada exclusivamente para homologação.',
    1, true, current_date + 7),
   ('e1000000-0000-4000-8000-000000000008', 'e1000000-0000-4000-8000-000000000004',
-   '[QA] Atividade não liberada - Deve ficar oculta',
+   '[E2E] Atividade não liberada - Deve ficar oculta',
    'Esta atividade permanece em um lote de rascunho.',
    2, true, current_date + 14)
 on conflict (id) do update set
@@ -167,7 +175,7 @@ values
   ('e1000000-0000-4000-8000-000000000009', 'e1000000-0000-4000-8000-000000000007',
    'What is your name and what do you enjoy doing?', 1),
   ('e1000000-0000-4000-8000-000000000010', 'e1000000-0000-4000-8000-000000000008',
-   'QA: This prompt must remain hidden until its batch is released.', 1)
+   'E2E: This prompt must remain hidden until its batch is released.', 1)
 on conflict (id) do update set
   activity_id = excluded.activity_id,
   prompt = excluded.prompt,
@@ -176,11 +184,11 @@ on conflict (id) do update set
 insert into public.activity_item_keys(activity_item_id, expected_answer, notes, alternate_answers)
 values
   ('e1000000-0000-4000-8000-000000000009',
-   'QA_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT',
+   'E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT',
    'Gabarito reservado ao professor na homologação.',
    '[]'::jsonb),
   ('e1000000-0000-4000-8000-000000000010',
-   'QA_HIDDEN_ACTIVITY_ANSWER',
+   'E2E_HIDDEN_ACTIVITY_ANSWER',
    'Gabarito de atividade não liberada.',
    '[]'::jsonb)
 on conflict (activity_item_id) do update set
@@ -236,9 +244,9 @@ on conflict (id) do update set
 
 -- Finance examples: open future, overdue, paid and canceled.
 insert into public.billing_profiles(student_id, amount, currency, due_day, payment_instructions, active)
-select id, 100.00, 'BRL', least(extract(day from current_date)::smallint, 28), 'Conta de teste [QA] — não realizar pagamento real.', true
+select id, 100.00, 'BRL', least(extract(day from current_date)::smallint, 28), 'Conta de teste [E2E] — não realizar pagamento real.', true
 from public.profiles
-where email = 'qa-student@buddyclass.invalid'
+where email = 'e2e-student@buddyclass.invalid'
 on conflict (student_id) do update set
   amount = excluded.amount,
   currency = excluded.currency,
@@ -258,7 +266,7 @@ select
   least(extract(day from (current_date + interval '1 month'))::smallint, 28),
   true
 from public.profiles
-where email = 'qa-student@buddyclass.invalid'
+where email = 'e2e-student@buddyclass.invalid'
 on conflict (id) do update set
   student_id = excluded.student_id,
   amount = excluded.amount,
@@ -285,7 +293,7 @@ cross join (values
   ('e1000000-0000-4000-8000-000000000018'::uuid, null::uuid, 100.00::numeric, current_date - 15, 'paid'),
   ('e1000000-0000-4000-8000-000000000019'::uuid, null::uuid, 100.00::numeric, current_date - 25, 'canceled')
 ) as x(id, schedule_id, amount, due_date, status)
-where p.email = 'qa-student@buddyclass.invalid'
+where p.email = 'e2e-student@buddyclass.invalid'
 on conflict (id) do update set
   student_id = excluded.student_id,
   schedule_id = excluded.schedule_id,
@@ -300,9 +308,9 @@ select
   100.00,
   p.id,
   now() - interval '14 days',
-  '[QA] Pagamento fictício — não representa transação real.'
+  '[E2E] Pagamento fictício — não representa transação real.'
 from public.profiles p
-where p.email = 'qa-admin@buddyclass.invalid'
+where p.email = 'e2e-admin@buddyclass.invalid'
 on conflict (charge_id) do update set
   amount = excluded.amount,
   confirmed_by = excluded.confirmed_by,

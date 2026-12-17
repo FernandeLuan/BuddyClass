@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { decodeAuthRedirectMessage } from "../../../../features/auth/redirectError";
 import { isSupabaseConfigured, supabase } from "../../../../lib/supabase";
 import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
@@ -35,7 +36,11 @@ function getPasskeyLoginError(code: string, name = "") {
   if (code === "webauthn_verification_failed") {
     return "O Supabase não validou a passkey. Confira o RP ID e a origem configurados em Authentication → Passkeys.";
   }
-  if (name === "NotAllowedError" || code === "ERROR_CEREMONY_ABORTED") {
+  if (
+    name === "NotAllowedError" ||
+    name === "AbortError" ||
+    code === "ERROR_CEREMONY_ABORTED"
+  ) {
     return "A solicitação de biometria foi cancelada ou expirou. Tente novamente.";
   }
   return "Não foi possível validar a passkey. Tente novamente ou entre com Google/e-mail.";
@@ -55,6 +60,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [recovering, setRecovering] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const passkeyAbortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const hash = window.location.hash.startsWith("#")
@@ -65,12 +71,62 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
     const description = params.get("error_description");
     if (!description) return;
 
-    const message = description.replace(/\+/g, " ");
-    setError(/not authorized|não foi autorizado|before user created|hook/i.test(message)
+    const message = decodeAuthRedirectMessage(description);
+    const normalizedMessage = message.toLocaleLowerCase("pt-BR");
+    setError(/not authorized|não foi autorizado|before user created|hook/i.test(normalizedMessage)
       ? "Este e-mail ainda não tem acesso autorizado ao Buddy Class. Peça ao administrador para cadastrar seu aluno antes de entrar com Google."
       : message);
 
     window.history.replaceState({}, document.title, window.location.pathname);
+  }, []);
+
+  useEffect(() => {
+    const clearInterruptedAuthentication = () => {
+      if (document.visibilityState !== "visible") return;
+
+      // Keep the loading state while Supabase is processing a real OAuth callback.
+      const callbackParams = new URLSearchParams(window.location.search);
+      new URLSearchParams(window.location.hash.replace(/^#/, "")).forEach((value, key) => {
+        callbackParams.set(key, value);
+      });
+      if (
+        callbackParams.has("code") ||
+        callbackParams.has("access_token") ||
+        callbackParams.has("refresh_token")
+      ) {
+        return;
+      }
+
+      if (!oauthBusy) return;
+
+      // Safari can restore this screen from its back-forward cache with React state intact.
+      // OAuth has no pending browser ceremony once the user returns without a callback.
+      setOauthBusy(false);
+      setError((currentError) =>
+        currentError || "A autenticação foi interrompida antes da conclusão. Você pode tentar novamente.",
+      );
+    };
+
+    window.addEventListener("pageshow", clearInterruptedAuthentication);
+    window.addEventListener("focus", clearInterruptedAuthentication);
+    document.addEventListener("visibilitychange", clearInterruptedAuthentication);
+
+    return () => {
+      window.removeEventListener("pageshow", clearInterruptedAuthentication);
+      window.removeEventListener("focus", clearInterruptedAuthentication);
+      document.removeEventListener("visibilitychange", clearInterruptedAuthentication);
+    };
+  }, [oauthBusy]);
+
+  useEffect(() => {
+    const abortPasskeyWhenLeavingPage = () => {
+      // Do not clear passkeyBusy merely on focus: iOS may still be completing Face ID.
+      // A real page navigation means the current WebAuthn ceremony should be cancelled.
+      passkeyAbortControllerRef.current?.abort();
+    };
+
+    window.addEventListener("pagehide", abortPasskeyWhenLeavingPage);
+    return () => window.removeEventListener("pagehide", abortPasskeyWhenLeavingPage);
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -163,11 +219,15 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
 
   async function signInWithPasskey() {
     if (!supabase || busy || oauthBusy || passkeyBusy) return;
+    const abortController = new AbortController();
+    passkeyAbortControllerRef.current = abortController;
     setPasskeyBusy(true);
     setError("");
     setNotice("");
     try {
-      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey();
+      const { data, error: passkeyError } = await supabase.auth.signInWithPasskey({
+        options: { signal: abortController.signal },
+      });
       if (passkeyError) {
         setError(getPasskeyLoginError(String(passkeyError.code ?? ""), passkeyError.name));
         return;
@@ -178,6 +238,9 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
       const issue = cause as { code?: string; name?: string };
       setError(getPasskeyLoginError(String(issue.code ?? ""), String(issue.name ?? "")));
     } finally {
+      if (passkeyAbortControllerRef.current === abortController) {
+        passkeyAbortControllerRef.current = null;
+      }
       setPasskeyBusy(false);
     }
   }

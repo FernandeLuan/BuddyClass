@@ -1,6 +1,6 @@
 # Auditoria técnica — BuddyClass
 
-Atualização: 14/12/2026
+Atualização: 17/12/2026
 
 ## Escopo desta revisão
 
@@ -46,10 +46,10 @@ A correção é feita integralmente pelo professor. A chamada de IA, o tipo de s
 
 ## Limitações e validações ainda necessárias
 
-1. Os testes autenticados Playwright usam duas contas técnicas isoladas de professor e aluno. A automação pós-deploy exige os secrets correspondentes; sem eles, a validação falha explicitamente.
+1. Os testes E2E autenticados de professor/aluno só podem executar em ambiente Supabase isolado; não há seed nem contas de teste no projeto de produção.
 2. Testar a experiência de Realtime, responsividade e acessibilidade em Safari/iPhone.
 3. A fila do professor limita a consulta às 150 respostas mais recentes; implementar paginação para um histórico maior.
-4. A central de notificações exibe as 20 notificações mais recentes; implementar paginação conforme necessidade.
+4. O sino exibe as 5 notificações mais recentes; manter a política de retenção alinhada a esse limite.
 5. A configuração de planos por aluno via `billing_profiles` e a validação física em aparelhos, OAuth Google e entrega de e-mails permanecem etapas manuais. A recorrência de cobranças via `billing_schedules` e a geração diária automática já estão implementadas.
 
 ## Observação
@@ -61,15 +61,14 @@ Build, deploy Cloudflare, migrations Supabase e testes automatizados de banco/RL
 - **Plataforma:** `src/App.tsx` importa somente telas e shells de `src/platform/mobile`. `src/platform/web` contém apenas dois READMEs de planejamento; não há rotas, componentes, telas ou CSS desktop ativos.
 - **Pastas:** a separação atual `app`, `components`, `features`, `lib`, `platform/mobile`, `platform/web`, `styles` e `supabase` é coerente. Nenhuma pasta foi movida ou criada nesta revisão.
 - **Código morto:** o TypeScript está em modo `strict`, com `noUnusedLocals` e `noUnusedParameters`, e o build executa `tsc -b`. Isso detecta imports/variáveis locais não usados, mas não prova ausência de CSS morto ou exports públicos sem consumidores. Migrations históricas, placeholders da futura plataforma Web e assets sem referência comprovadamente obsoleta foram preservados.
-- **IA:** não há pacote de IA no `package.json`, chamada de modelo no frontend nem Edge Function de IA no repositório. A única Edge Function local é `invite-student`. A remoção da função remota `suggest-evaluation` e do secret `GEMINI_API_KEY` foi confirmada pelo workflow Supabase em 14/12/2026.
+- **IA:** não há pacote de IA no `package.json`, chamada de modelo no frontend nem Edge Function de IA no repositório. As Edge Functions do produto são `invite-student`, `calendar-feed` e `send-web-push`. A remoção da função remota `suggest-evaluation` e do secret `GEMINI_API_KEY` foi confirmada pelo workflow Supabase em 14/12/2026.
 - **Dados:** os principais padrões e limites de consultas estão documentados em `docs/architecture.md`. O banco remoto não foi submetido a `EXPLAIN ANALYZE` nesta revisão, pois isso exige acesso SQL ao projeto.
 - **Testes:** existem testes unitários de domínio e testes automatizados pgTAP de integração/RLS, executados com Supabase local; a execução mais recente concluiu com sucesso em 14/12/2026. Os testes Playwright cobrem smoke público do build candidato e produção, além de navegação autenticada de leitura para contas técnicas. A suíte pgTAP cobre os fluxos transacionais e permissões de banco.
 
 
 ## Estabilização técnica — 15/12/2026
 
-- **QA:** a pipeline de PR executa testes unitários, TypeScript, build, smoke mobile em Chromium/WebKit e integração Supabase local em todas as PRs. O QA autenticado de produção roda após deploy bem-sucedido e em agenda nos dias úteis; usa contas técnicas exclusivas e remove a massa após execuções automáticas e `seed-and-test`. Sem os três secrets obrigatórios, a etapa falha explicitamente em vez de apresentar um falso verde.
-- **Limite operacional do QA:** `SUPABASE_SERVICE_ROLE_KEY`, `QA_ADMIN_PASSWORD` e `QA_STUDENT_PASSWORD` precisam ser cadastrados manualmente em GitHub → Settings → Secrets and variables → Actions. A conexão atual não permite gravar secrets no repositório.
+- **Testes:** a pipeline de PR executa testes unitários, TypeScript, build, smoke mobile em Chromium/WebKit e integração Supabase local/efêmera. O workflow de QA de produção foi removido. Testes autenticados ficam condicionados a `E2E_ENVIRONMENT=isolated` e a Supabase não produtivo; o smoke público de produção não autentica usuários e não grava dados.
 - **Fronteira de dados:** mutações de turmas, vínculos de alunos/módulos, agenda, dashboard, convites, status de acesso e financeiro do aluno foram extraídas para `src/features/*`. As telas de negócio não devem acessar Supabase diretamente; a validação de arquitetura é executada no build.
 - **Qualidade estática:** o build valida imports CSS, balanceamento de regras e seletores essenciais, além de TypeScript estrito. O script `scripts/validate-architecture.mjs` bloqueia consultas Supabase dentro das telas de negócio.
 - **Repositório:** PRs mesclados e branches temporárias estão listados em `.github/branch-cleanup.json`; o workflow de limpeza remove essas refs após a atualização do manifesto chegar à `main`. As branches de manutenção antigas foram revisadas: os índices úteis foram incorporados à migration atual, a auditoria foi preservada em `docs/performance-audit.md` e o restante foi classificado como obsoleto. O manifesto remove essas refs após o merge.
@@ -87,3 +86,19 @@ Build, deploy Cloudflare, migrations Supabase e testes automatizados de banco/RL
 - Os índices recém-criados aparecem como sem uso porque o projeto ainda tem pouco tráfego real; não removê-los com base apenas nessa métrica.
 - QA autenticado pós-deploy foi ignorado por ausência dos secrets obrigatórios. O pipeline de PR e a integração local foram aprovados; a ativação do QA de produção depende da configuração manual dos secrets.
 - A limpeza removeu 20 branches antigas. Cinco branches com trabalho/ativos ainda não integrados foram preservadas; as branches de lockfile e Node typings serão removidas após o PR de lockfile ser mesclado.
+
+
+## Revisão de arquitetura, dados e segurança — 17/12/2026
+
+Esta seção atualiza os apontamentos históricos acima quando houver divergência.
+
+- **Branches:** criada a branch `backup/production-2026-12-17` no commit de produção `0ea2f8e` e `work/production-copy-2026-12-17` como cópia inicial do mesmo commit. O plano agora é manter apenas `main`, backup e trabalho.
+- **QA em produção:** removidos o workflow pós-deploy/agendado, o seeder com `service_role`, o runbook e os scripts operacionais de seed/cleanup. As contas técnicas e fixtures detectadas em produção foram excluídas. Uma execução antiga já estava ativa quando a remoção começou; a limpeza final deve ser repetida após o fim daquela execução.
+- **Testes preservados:** Playwright público e pgTAP ficam no CI. Os cenários autenticados de professor/aluno só rodam com `E2E_ENVIRONMENT=isolated` e Supabase não produtivo. Fixtures SQL agora ficam em `supabase/ci` e exigem a identidade técnica local da instância efêmera.
+- **RLS:** 28/28 tabelas públicas estão com RLS habilitado. As 17 ocorrências de policies permissivas sobrepostas são pares de leitura admin/aluno e foram preservadas após inspeção das predicates; não foram removidas sem teste específico.
+- **SECURITY DEFINER:** 18 funções públicas ficam executáveis por `authenticated`, nenhuma por `anon`. Todas usam `search_path = ''`; RPCs administrativos validam `is_admin()`, RPCs de aluno validam identidade/matrícula/liberação, tokens do calendário validam o proprietário, e funções de trigger não são executáveis por papéis da API.
+- **Privilégios de tabela:** foi encontrado que os default ACLs de plataforma concediam TRUNCATE, TRIGGER, REFERENCES e MAINTAIN a `anon`/`authenticated`. A migration `20261217185048_revoke_non_api_table_privileges.sql` foi aplicada em produção. Revalidação: 0 das 28 tabelas com esses privilégios para papéis de API; grants de leitura/CRUD usados pelo app foram preservados. Os defaults de objetos futuros criados por `postgres` também foram corrigidos. A conexão não permite alterar defaults geridos por `supabase_admin`; os objetos atuais do produto são todos propriedade de `postgres`.
+- **Edge Functions:** o uso server-side do service role fica nas funções `invite-student`, `calendar-feed` e `send-web-push`. A chave não é enviada ao navegador. A migration histórica `202612150002_qa_service_role_table_grants.sql` foi mantida no histórico por já ter sido aplicada; grants não são reescritos retroativamente.
+- **Advisor:** permanece o alerta de 18 funções SECURITY DEFINER executáveis por authenticated (intencional e protegido por validações), 17 pares de policies SELECT sobrepostas (admin/aluno), FKs sem índice em `activity_releases.activity_id`, `activity_releases.released_by` e `payment_settings.updated_by`. A última FK pertence a uma tabela singleton e não justifica índice. Há apenas um registro em `activity_releases` neste momento, então os outros dois índices devem ser reavaliados quando houver volume.
+- **Senha comprometida:** Leaked Password Protection continua desativada no Auth e requer habilitação manual no painel Supabase.
+- **Consultas:** dashboard ainda percorre todo o histórico de respostas/avaliações para calcular pendências; financeiro lista histórico completo sem paginação; catálogo de atividades carrega dados sem paginação e fila admin limita 150 respostas. Sem `EXPLAIN ANALYZE` ou benchmark com dados representativos, estes são riscos de escala inferidos do código, não medições de latência.

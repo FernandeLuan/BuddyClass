@@ -58,7 +58,7 @@ O Buddy usa uma única imagem WebP de alta qualidade em `public/images/buddy-mas
 
 ## Banco de dados e deploy
 
-As migrations ficam em `supabase/migrations/` e devem ser aplicadas de forma revisada antes da publicação do frontend. Durante a preparação desta entrega, os workflows de deploy e migrations ficam disponíveis apenas por execução manual; o roteiro de produção está em [docs/manual-release.md](docs/manual-release.md). A única Edge Function ativa no código é `invite-student`. Nenhuma integração de IA é usada pelo produto.
+As migrations ficam em `supabase/migrations/` e devem ser aplicadas de forma revisada antes da publicação do frontend. Durante a preparação desta entrega, os workflows de deploy e migrations ficam disponíveis apenas por execução manual; o roteiro de produção está em [docs/manual-release.md](docs/manual-release.md). Edge Functions do produto: `invite-student`, `calendar-feed` e `send-web-push`. Nenhuma integração de IA é usada pelo produto. O workflow de QA com seed, contas artificiais e `service_role` em produção foi removido; fixtures de integração existem somente no Supabase local/efêmero do CI.
 
 A migration `202612130023_unify_module_activity_model.sql` consolida o modelo ativo em atividades vinculadas a módulos e liberadas por lote, removendo tabelas, colunas e RPCs legados de unidades/preparações. A migration `202612130024_remove_demo_seed_data.sql` remove apenas usuários, turmas, módulos, respostas e registros financeiros sintéticos do seed de demonstração. As migrations históricas permanecem versionadas para preservar o histórico do Supabase; elas não representam o schema ativo nem requisitos do produto.
 
@@ -101,7 +101,7 @@ Consulte [docs/architecture.md](docs/architecture.md), [docs/STATUS-AUDIT.md](do
 ## Manutenção e qualidade
 
 - [Arquitetura](docs/architecture.md)
-- [Runbook de QA](docs/qa-runbook.md)
+- [Testes e qualidade](docs/testing.md)
 - [Governança do repositório](docs/repository-governance.md)
 - [Auditoria técnica](docs/STATUS-AUDIT.md)
 - [Auditoria de desempenho e segurança](docs/performance-audit.md)

@@ -1,6 +1,6 @@
 # Auditoria técnica e desempenho — Buddy Class
 
-Atualização: 15/12/2026
+Atualização: 17/12/2026
 
 ## Arquitetura confirmada
 
@@ -48,3 +48,26 @@ O build valida TypeScript estrito, integridade CSS e fronteira de dados. A suít
 ## Advisor pós-deploy — 15/12/2026
 
 Após a migration, o Advisor identifica 14 funções SECURITY DEFINER executáveis por authenticated (nenhuma por anon), 16 sobreposições de policies permissivas, uma FK sem índice em `payment_settings.updated_by` e 18 índices sem uso observado. A FK singleton permanece sem índice por baixa seletividade. Os índices novos ainda não aparecem como usados porque o ambiente tem pouco tráfego; manter até haver métricas representativas. A proteção contra senhas vazadas deve ser habilitada manualmente em Supabase Auth.
+
+
+## Revisão de produção — 17/12/2026
+
+### Segurança de privilégios
+
+- As 28 tabelas do schema `public` estão com RLS habilitado.
+- Foi identificado que os default ACLs concediam também `TRUNCATE`, `TRIGGER`, `REFERENCES` e `MAINTAIN` a `anon` e `authenticated`. RLS não protege `TRUNCATE`; esses privilégios não são usados pelo frontend.
+- A migration `20261217185048_revoke_non_api_table_privileges.sql` remove esses quatro privilégios das tabelas existentes e dos default ACLs de `postgres`, preservando os grants de CRUD e todas as policies RLS. Default privileges de `supabase_admin` são gerenciados pela plataforma e não são alterados por esta migration do projeto. O teste pgTAP garante a fronteira das tabelas e dos defaults de `postgres`.
+- O projeto tem 18 funções `SECURITY DEFINER` executáveis por `authenticated` e nenhuma por `anon`. Todas as 18 usam `search_path = ''`; as rotinas de escrita verificam `is_admin()`, e as rotinas do aluno verificam identidade, matrícula ativa, liberação e/ou propriedade. As funções de trigger e manutenção não são executáveis por papéis de API. O alerta do Advisor é genérico para funções `SECURITY DEFINER` expostas a usuários autenticados; não se deve revogar essas permissões em bloco.
+- O Advisor identifica 17 pares de policies permissivas de leitura (admin + aluno). Elas representam caminhos de leitura distintos e foram preservadas; consolidá-las exige testes positivos e negativos de RLS, não remoção automática.
+- `payment_settings.updated_by` é FK numa configuração singleton; manter sem índice é deliberado. `activity_releases.activity_id` e `released_by` devem ser reavaliadas quando a tabela crescer; hoje há apenas uma linha no ambiente de produção, portanto não há benefício mensurável em acrescentar índices agora.
+- A proteção contra senhas vazadas ainda está desativada. Habilitar em Supabase Authentication → Settings → Password Security.
+
+### Workflows e dados de teste
+
+- O workflow `.github/workflows/production-qa.yml`, o seeder JavaScript, o runbook de produção e os scripts operacionais de seed/cleanup foram removidos da branch de trabalho.
+- As fixtures autenticadas/SQL foram movidas para `supabase/ci`, usam identidades `.invalid` e exigem o administrador reservado da instância efêmera. Os testes Playwright continuam no repositório, mas ignoram os cenários autenticados quando o ambiente não for explicitamente isolado e nunca usam o Supabase/Worker de produção.
+- As duas identidades técnicas e os registros de produção que o fluxo antigo havia criado foram removidos. O cleanup será repetido após a execução de QA antiga, que já estava em andamento antes da remoção do workflow.
+
+### Limites de medição
+
+Não foi executado `EXPLAIN ANALYZE` com volume representativo nem benchmark de latência. O achado de maior custo no frontend segue sendo `getDashboardSummary`, que pagina todo o histórico de respostas e avaliações para calcular pendências. Financeiro e catálogo pedagógico também carregam conjuntos sem paginação. Próxima evolução recomendada: agregação no banco para pendências e paginação por cursor no financeiro/histórico, sem reduzir limites a ponto de ocultar dados.
