@@ -3616,3 +3616,9 @@ a.directory-student-row__email:hover {
 .student-class-material__copy small { color:var(--muted); }
 .student-class-material__action { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; border-radius:11px; background:var(--primary-soft); color:var(--primary); }
 :root[data-theme="dark"] .app-settings-section { background:var(--surface-soft); }
+
+
+.calendar-event-export { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 2px; }
+.calendar-event-export a, .calendar-event-export button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:34px; padding:6px 10px; border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); color:var(--primary); font:inherit; font-size:10px; font-weight:800; text-decoration:none; }
+.calendar-event-export button { cursor:pointer; }
+:root[data-theme="dark"] .calendar-event-export a, :root[data-theme="dark"] .calendar-event-export button { background:var(--surface-blue); }
