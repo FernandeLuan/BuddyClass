@@ -57,8 +57,9 @@ revoke all on function public.get_student_class_overview() from public, anon;
 grant execute on function public.get_student_class_overview() to authenticated;
 
 -- Update the student name, phone, and individual Drive link atomically.
--- SECURITY INVOKER means the existing authenticated grants and RLS policies
--- remain in force for both tables.
+-- This narrowly scoped SECURITY DEFINER RPC is admin-only, checks the caller
+-- before any write, and fixes the search_path. Students never receive direct
+-- UPDATE privileges on profiles or student_profiles.
 create or replace function public.admin_update_student_profile(
   p_profile_id uuid,
   p_full_name text,
@@ -67,7 +68,7 @@ create or replace function public.admin_update_student_profile(
 )
 returns void
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $function$
 declare
