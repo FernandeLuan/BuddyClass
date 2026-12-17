@@ -30,13 +30,14 @@ jobs:
             echo "Missing production merge SHA; refusing to move work branch."
             exit 1
           fi
-          ref="repos/$REPOSITORY/git/ref/heads/work%2Fproduction-copy-2026-12-17"
-          current="$(gh api "$ref" --jq '.object.sha')"
+          read_ref="repos/$REPOSITORY/git/ref/heads/work%2Fproduction-copy-2026-12-17"
+          update_ref="repos/$REPOSITORY/git/refs/heads/work%2Fproduction-copy-2026-12-17"
+          current="$(gh api "$read_ref" --jq '.object.sha')"
           if [[ "$current" != "$EXPECTED_WORK_SHA" ]]; then
             echo "Work branch advanced after this PR was opened; refusing to overwrite newer work."
             echo "Expected: $EXPECTED_WORK_SHA"
             echo "Current:  $current"
             exit 1
           fi
-          gh api --method PATCH "$ref" -f sha="$PRODUCTION_MERGE_SHA" -F force=true >/dev/null
+          gh api --method PATCH "$update_ref" -f sha="$PRODUCTION_MERGE_SHA" -F force=true >/dev/null
           echo "Work branch now matches production commit $PRODUCTION_MERGE_SHA."
