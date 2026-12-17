@@ -13,6 +13,7 @@ import {
   getActivitySubmissionWorkflowState,
 } from "../src/features/shared/domain.ts";
 import { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "../src/features/finance/billingForecast.ts";
+import { decodeAuthRedirectMessage } from "../src/features/auth/redirectError.ts";
 
 test("relationOne normalizes object, array and empty relations", () => {
   assert.deepEqual(relationOne({ id: "a" }), { id: "a" });
@@ -234,4 +235,17 @@ test("activity submission workflow separates pending, sent for revision, and com
     ...base,
     evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "correct" }],
   }), "completed");
+});
+
+
+test("decodeAuthRedirectMessage restores double-encoded Portuguese OAuth errors", () => {
+  assert.equal(
+    decodeAuthRedirectMessage("Este e-mail ainda n%25C3%25A3o foi autorizado. Pe%25C3%25A7a ao administrador."),
+    "Este e-mail ainda não foi autorizado. Peça ao administrador.",
+  );
+  assert.equal(
+    decodeAuthRedirectMessage("Acesso%20negado%3A%20conta%20n%C3%A3o%20cadastrada"),
+    "Acesso negado: conta não cadastrada",
+  );
+  assert.equal(decodeAuthRedirectMessage("Erro comum sem encoding"), "Erro comum sem encoding");
 });
