@@ -462,8 +462,11 @@ export function FinancePage() {
                         <strong>{studentDisplayName(row.studentId)}</strong>
                       </span>
                       <span className="charge-row__value">
-                        <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
-                        <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                        <span className="charge-row__value-copy">
+                          <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                          <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                        </span>
+                        <i className="fa-solid fa-chevron-right charge-row__chevron" aria-hidden="true"/>
                       </span>
                     </span>
                     <span className="charge-row__meta">
@@ -477,7 +480,6 @@ export function FinancePage() {
                         <span className="status-pill status-pill--canceled">Cancelada</span>
                       ) : null}
                       {row.charge.schedule_id && activeScheduleIds.has(row.charge.schedule_id) ? <span className="status-pill status-pill--active"><i className="fa-solid fa-repeat" aria-hidden="true"/> Recorrente</span> : null}
-                      <i className="fa-solid fa-chevron-right charge-row__chevron" aria-hidden="true"/>
                     </span>
                   </button>
                 ) : (
@@ -488,8 +490,10 @@ export function FinancePage() {
                         <small>Parcela prevista da recorrência</small>
                       </div>
                       <span className="charge-row__value">
-                        <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
-                        <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                        <span className="charge-row__value-copy">
+                          <strong className="charge-row__amount">{formatMoney(row.amount, row.currency)}</strong>
+                          <small className="charge-row__due">Vence: {formatShortDate(row.dueDate)}</small>
+                        </span>
                       </span>
                     </div>
                     <div className="charge-row__meta">
