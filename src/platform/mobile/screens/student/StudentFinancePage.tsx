@@ -49,8 +49,8 @@ function statusLabel(status: string) {
   return "Cancelado";
 }
 
-export function StudentFinancePage({
-  const { t } = useLanguage(); userId }: { userId: string }) {
+export function StudentFinancePage({ userId }: { userId: string }) {
+  const { t } = useLanguage();
   const { data, isLoading, error } = useCachedQuery<StudentFinanceData>(
     "student:finance:" + userId,
     () => getStudentFinanceData(userId),
