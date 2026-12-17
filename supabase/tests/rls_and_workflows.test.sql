@@ -27,9 +27,10 @@ select extensions.ok(
 );
 select extensions.ok(
   has_table_privilege('authenticated','public.profiles','SELECT')
-  and has_table_privilege('authenticated','public.student_responses','INSERT')
-  and has_table_privilege('authenticated','public.charges','SELECT'),
-  'Authenticated CRUD grants needed by the app are preserved'
+  and has_table_privilege('authenticated','public.student_responses','SELECT')
+  and has_table_privilege('authenticated','public.charges','SELECT')
+  and not has_table_privilege('authenticated','public.student_responses','INSERT'),
+  'Authenticated read access is preserved and student responses remain RPC-only'
 );
 
 -- Deterministic, transaction-scoped fixtures. auth.users triggers create the
