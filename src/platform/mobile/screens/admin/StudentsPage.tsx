@@ -242,11 +242,11 @@ export function StudentsPage() {
         <div className="directory-list-heading">
           <div>
             <h2>{t(statusFilter === "active" ? "Alunos ativos" : statusFilter === "invited" ? "Convites pendentes" : statusFilter === "inactive" ? "Alunos inativos" : "Todos os alunos")}</h2>
-            <p className="form-hint">{statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos."}</p>
+            <p className="form-hint">{t(statusFilter === "active" ? "Alunos com acesso liberado ao Buddy Class." : "Consulte cadastros e gerencie os acessos.")}</p>
           </div>
           <span className="page-count">{rows.length}</span>
         </div>
-        {loadError && rows.length > 0 ? <p className="inline-error" role="alert">A atualização falhou; mostrando os dados salvos anteriormente. {loadError}</p> : null}
+        {loadError && rows.length > 0 ? <p className="inline-error" role="alert">{t("A atualização falhou; mostrando os dados salvos anteriormente.")} {loadError}</p> : null}
         {isLoading ? <ListSkeleton rows={4} /> :
           !data && queryError ? <p className="inline-error" role="alert">{loadError}</p> :
           visibleRows.length === 0 ? (
@@ -302,13 +302,13 @@ export function StudentsPage() {
                 disabled={updatingStudentId !== null || savingStudentEdit}
                 onClick={() => openStudentEditor(selectedStudent)}
               >
-                <i className="fa-solid fa-pen" aria-hidden="true"/> Editar cadastro
+                <i className="fa-solid fa-pen" aria-hidden="true"/> {t("Editar cadastro")}
               </Button>
               <Button
                 type="button"
                 variant={selectedStudent.account_status === "inactive" ? "primary" : "danger"}
                 isLoading={updatingStudentId === selectedStudent.profile_id}
-                loadingLabel="Atualizando..."
+                loadingLabel={t("Atualizando...")}
                 disabled={updatingStudentId !== null || savingStudentEdit}
                 onClick={() => void changeStudentStatus(selectedStudent)}
               >
