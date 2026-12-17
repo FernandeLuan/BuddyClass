@@ -216,7 +216,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                 {paymentSettings?.pix_key ? (
                   <div className="student-payment-method student-payment-method--pix">
                     <div className="student-payment-method__heading">
-                      <strong><i className="fa-brands fa-pix" aria-hidden="true"/> Pix</strong>
+                      <strong><i className="fa-brands fa-pix" aria-hidden="true"/> {t("Pix")}</strong>
                       {paymentSettings.pix_key_type ? <span>{({cpf:"CPF",cnpj:"CNPJ",email:"E-mail",phone:"Telefone",random:"Aleatória"} as Record<string,string>)[paymentSettings.pix_key_type] ?? "Chave Pix"}</span> : null}
                     </div>
                     <div className="student-payment-key-row">
@@ -238,7 +238,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                     <strong><i className="fa-solid fa-building-columns" aria-hidden="true"/> {t("Transferência bancária")}</strong>
                     {paymentSettings.bank_name ? <div className="student-payment-details__line"><span>{t("Banco")}</span><strong>{bankName}{paymentSettings.bank_code ? " · " + paymentSettings.bank_code : ""}</strong></div> : null}
                     {paymentSettings.bank_branch ? <div className="student-payment-details__line"><span>{t("Agência")}</span><strong>{paymentSettings.bank_branch}</strong></div> : null}
-                    {paymentSettings.bank_account ? <div className="student-payment-details__line"><span>{t("Conta")}</span><strong>{paymentSettings.bank_account}{paymentSettings.bank_account_digit ? "-" + paymentSettings.bank_account_digit : ""}{paymentSettings.bank_account_type ? " · " + ({checking:"Corrente",savings:"Poupança",payment:"Pagamento"} as Record<string,string>)[paymentSettings.bank_account_type] : ""}</strong></div> : null}
+                    {paymentSettings.bank_account ? <div className="student-payment-details__line"><span>{t("Conta")}</span><strong>{paymentSettings.bank_account}{paymentSettings.bank_account_digit ? "-" + paymentSettings.bank_account_digit : ""}{paymentSettings.bank_account_type ? " · " + t(({checking:"Corrente",savings:"Poupança",payment:"Pagamento"} as Record<string,string>)[paymentSettings.bank_account_type]) : ""}</strong></div> : null}
                   </div>
                 ) : null}
                 {paymentSettings?.recipient_name ? (
