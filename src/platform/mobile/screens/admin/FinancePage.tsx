@@ -489,7 +489,7 @@ export function FinancePage() {
                     <div className="charge-row__top">
                       <div className="charge-row__identity">
                         <strong className="student-name-label">{studentDisplayName(row.studentId)}</strong>
-                        <small>Parcela prevista da recorrência</small>
+                        <small>{t("Parcela prevista da recorrência")}</small>
                       </div>
                       <span className="charge-row__value">
                         <span className="charge-row__value-copy">
@@ -546,12 +546,12 @@ export function FinancePage() {
           }
         >
           <div className="directory-detail">
-            <div><span>Aluno</span><strong>{studentName(selectedCharge.student_id)}</strong></div>
-            <div><span>Valor</span><strong>{formatMoney(Number(selectedCharge.amount),selectedCharge.currency)}</strong></div>
-            <div><span>Vencimento</span><strong>{formatDate(selectedCharge.due_date)}</strong></div>
-            <div><span>Situação</span><strong>{selectedCharge.status==="pending"&&selectedCharge.due_date<today?"Vencida":paymentState(selectedCharge)==="pending"?"Em aberto":paymentState(selectedCharge)==="future"?"Futuro":selectedCharge.status==="paid"?"Já pago":"Cancelado"}</strong></div>
+            <div><span>{t("Aluno")}</span><strong>{studentName(selectedCharge.student_id)}</strong></div>
+            <div><span>{t("Valor")}</span><strong>{formatMoney(Number(selectedCharge.amount),selectedCharge.currency)}</strong></div>
+            <div><span>{t("Vencimento")}</span><strong>{formatDate(selectedCharge.due_date)}</strong></div>
+            <div><span>{t("Situação")}</span><strong>{t(selectedCharge.status==="pending"&&selectedCharge.due_date<today?"Vencida":paymentState(selectedCharge)==="pending"?"Em aberto":paymentState(selectedCharge)==="future"?"Futuro":selectedCharge.status==="paid"?"Já pago":"Cancelado")}</strong></div>
             {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
-              <div><span>Recorrência</span><strong>Ativa</strong></div>
+              <div><span>{t("Recorrência")}</span><strong>{t("Ativa")}</strong></div>
             ) : null}
           </div>
           {selectedCharge.schedule_id && activeScheduleIds.has(selectedCharge.schedule_id) ? (
@@ -644,7 +644,7 @@ export function FinancePage() {
 
       {createOpen ? (
         <FormModal
-          title="Registrar cobrança"
+          title={t("Registrar cobrança")}
           description={t("Lançamento individual ou recorrente para um aluno ativo.")}
           eyebrow="FINANCEIRO"
           icon="fa-file-invoice-dollar"
