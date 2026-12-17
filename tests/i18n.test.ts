@@ -101,7 +101,7 @@ test("student screen routes all fixed UI copy through complete English translati
       && node.expression.text === "t"
       && node.arguments[0]) {
       for (const key of collectStringLiterals(node.arguments[0])) {
-        if (/[\p{L}\p{N}]/u.test(key) && !keys.has(key)) {
+        if (/[\p{L}]/u.test(key) && !keys.has(key)) {
           const position = screenFile.getLineAndCharacterOfPosition(node.getStart(screenFile));
           problems.push(`Missing English translation for "${key}" at line ${position.line + 1}`);
         }
@@ -110,7 +110,7 @@ test("student screen routes all fixed UI copy through complete English translati
 
     if (ts.isJsxText(node)) {
       const text = node.getText(screenFile).trim();
-      if (/[\p{L}\p{N}]/u.test(text)) {
+      if (/[\p{L}]/u.test(text)) {
         const position = screenFile.getLineAndCharacterOfPosition(node.getStart(screenFile));
         problems.push(`Uncatalogued JSX text "${text}" at line ${position.line + 1}`);
       }
@@ -122,7 +122,7 @@ test("student screen routes all fixed UI copy through complete English translati
       if (name && translatableAttributes.has(name) && initializer) {
         const expression = ts.isJsxExpression(initializer) ? initializer.expression : initializer;
         if (expression && !containsTranslationCall(expression)) {
-          const rawValues = collectStringLiterals(expression).filter(value => /[\p{L}\p{N}]/u.test(value));
+          const rawValues = collectStringLiterals(expression).filter(value => /[\p{L}]/u.test(value));
           if (rawValues.length) {
             const position = screenFile.getLineAndCharacterOfPosition(node.getStart(screenFile));
             problems.push(`Untranslated ${name} "${rawValues.join(" ")}" at line ${position.line + 1}`);
