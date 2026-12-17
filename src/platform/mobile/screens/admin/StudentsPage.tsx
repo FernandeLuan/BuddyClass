@@ -22,6 +22,9 @@ export function StudentsPage() {
 
   const rows = data?.students ?? [];
   const classes = data?.classes ?? [];
+  const activeCount = rows.filter((row) => row.account_status === "active").length;
+  const invitedCount = rows.filter((row) => row.account_status === "invited").length;
+  const inactiveCount = rows.filter((row) => row.account_status === "inactive").length;
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
