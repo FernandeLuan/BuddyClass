@@ -554,22 +554,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </button>
                     ) : null}
                   </section>
-                  <section className="student-class-card__section student-class-material">
-                    <div className="student-class-card__section-title">
-                      <strong>{t("Conteúdo auxiliar da aula")}</strong>
-                      <i className="fa-solid fa-book-open" aria-hidden="true"/>
-                    </div>
-                    {classRow.auxiliary_content_url ? (
-                      <a className="student-class-material__link" href={classRow.auxiliary_content_url} target="_blank" rel="noopener noreferrer">
-                        <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
-                        <span className="student-class-material__copy">
-                          <strong>{classRow.auxiliary_content_title||t("Material de apoio")}</strong>
-                          <small>{t("Conteúdo disponibilizado pelo professor")}</small>
-                        </span>
-                        <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
-                      </a>
-                    ) : <p className="student-class-card__empty">{t("O professor ainda não disponibilizou um link de apoio para esta turma.")}</p>}
-                  </section>
                   <footer className="student-class-card__footer">
                     <Button type="button" onClick={()=>onNavigate("Atividades")}>
                       <i className="fa-solid fa-list-check" aria-hidden="true"/> {t("Ver atividades da turma")}
@@ -579,6 +563,22 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 );
               })}
             </div>
+            {data.postClassMaterialUrl ? (
+              <article className="student-class-card student-class-material student-class-material--individual">
+                <div className="student-class-card__section-title">
+                  <strong>{t("Material pós-aula")}</strong>
+                  <i className="fa-solid fa-book-open" aria-hidden="true"/>
+                </div>
+                <a className="student-class-material__link" href={data.postClassMaterialUrl} target="_blank" rel="noopener noreferrer">
+                  <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
+                  <span className="student-class-material__copy">
+                    <strong>{t("Abrir material")}</strong>
+                    <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+                  </span>
+                  <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
+                </a>
+              </article>
+            ) : null}
           )}
         </section>
       ) : section==="Atividades" ? (
