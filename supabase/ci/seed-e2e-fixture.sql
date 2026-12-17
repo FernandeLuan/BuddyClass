@@ -113,7 +113,7 @@ on conflict (id) do update set
   status = 'active',
   ended_at = null;
 
--- A module linked to the QA class, matching the active module-based activity model.
+-- A module linked to the E2E class, matching the active module-based activity model.
 insert into public.courses(id, name, language_code)
 values ('e1000000-0000-4000-8000-000000000003', '[E2E] Curso E2E - Buddy Class', 'en')
 on conflict (id) do update set name = excluded.name, language_code = excluded.language_code;
@@ -175,7 +175,7 @@ values
   ('e1000000-0000-4000-8000-000000000009', 'e1000000-0000-4000-8000-000000000007',
    'What is your name and what do you enjoy doing?', 1),
   ('e1000000-0000-4000-8000-000000000010', 'e1000000-0000-4000-8000-000000000008',
-   'QA: This prompt must remain hidden until its batch is released.', 1)
+   'E2E: This prompt must remain hidden until its batch is released.', 1)
 on conflict (id) do update set
   activity_id = excluded.activity_id,
   prompt = excluded.prompt,
