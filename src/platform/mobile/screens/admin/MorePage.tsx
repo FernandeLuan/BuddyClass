@@ -11,7 +11,7 @@ type MorePageProps = {
 export function MorePage({ userId, onSignOut, onNavigate }: MorePageProps) {
   return (
     <section className="feature-page more-page">
-      <div className="more-grid more-page__list">
+      <div className="more-page__list">
         {moreNavigation.map((item) => (
           <button className="more-card more-card--compact" type="button" key={item.page} onClick={() => onNavigate(item.page)}>
             <span className="more-card__icon"><i className={"fa-solid " + item.icon} aria-hidden="true" /></span>
@@ -22,8 +22,8 @@ export function MorePage({ userId, onSignOut, onNavigate }: MorePageProps) {
             <i className="fa-solid fa-chevron-right more-card__chevron" aria-hidden="true" />
           </button>
         ))}
+        <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" showInlineHeading={false} />
       </div>
-      <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" showInlineHeading={false} />
     </section>
   );
 }
