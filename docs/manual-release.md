@@ -1,154 +1,54 @@
-# Publicação manual do Buddy Class
+# Publicação do Buddy Class
 
-Este roteiro prepara a publicação da PR #41 sem depender do GitHub Actions. Não publica automaticamente e não altera o banco ou o Worker até que cada etapa seja executada manualmente.
+Este procedimento descreve a sequência usada no repositório atual. A branch `main` é a única origem de produção; PR aberto e preview não alteram a aplicação ativa.
 
-## Estado conhecido em 15/12/2026
+## Pipeline de frontend
 
-- Projeto Supabase: `nbtyuqpuwxlqzjmemgcf` — status `ACTIVE_HEALTHY`.
-- Última migration registrada em produção: `20261215164500_class_weekly_schedule_management`.
-- Migration pendente incluída na PR #41: `20261215180000_editable_finance_and_recurrences.sql`.
-- Worker Cloudflare: `buddyclass`.
-- Branch da PR: `fix/crud-parity-students-classes`.
+1. Abrir PR para `main`.
+2. Aguardar `Validate Buddy Class`, `Buddy Class database integration` e `Buddy Class mobile E2E` concluírem com sucesso no mesmo commit.
+3. Fazer merge. O workflow `Deploy BuddyClass to Cloudflare Workers` verifica os três resultados do SHA exato, compila e publica no Worker `buddyclass`.
+4. Confirmar o sucesso do deploy e a resposta HTTP 200 do domínio de produção.
 
-Os workflows GitHub de deploy e migrations aceitam somente execução manual (`workflow_dispatch`). O CI de validação continua separado e não foi marcado como aprovado: os últimos jobs terminaram sem runner e sem etapas/logs.
+Não considere o merge como publicação. A versão só está disponível depois de o workflow de Cloudflare terminar com sucesso.
 
-## 1. Pausar a publicação automática do Cloudflare
+## Supabase: migrations
 
-Antes do merge, abra Cloudflare Dashboard → **Workers & Pages → buddyclass → Settings → Builds → Disconnect**. Isso desconecta o gatilho de build/deploy do GitHub para este Worker; não apaga o Worker nem os domínios. Depois disso, a publicação será feita diretamente pelo Wrangler. A documentação oficial descreve esse caminho em [Disconnecting builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+O workflow `Apply Supabase migrations` é manual (`workflow_dispatch`). Ele faz `supabase db push --dry-run`, depois aplica migrations pendentes e publica a Edge Function de convite e o feed de calendário.
 
-Se a integração permanecer conectada, um push/merge na branch configurada pode disparar build e deploy automáticos. Portanto, não faça o merge antes de desconectar essa integração caso queira manter a publicação exclusivamente manual.
+Secrets necessários em GitHub Actions:
+- `SUPABASE_ACCESS_TOKEN`
+- `SUPABASE_DB_PASSWORD`
+- `SUPABASE_PROJECT_ID` (referência `nbtyuqpuwxlqzjmemgcf`)
 
-## 2. Preparar e validar a branch da PR
+Antes de confirmar a execução, confira a lista exata de migrations pendentes. Não edite nem renomeie uma migration que já tenha sido aplicada. O nome/versão do arquivo precisa corresponder ao histórico remoto de `supabase_migrations.schema_migrations`.
 
-Em um computador, clone o repositório privado e entre na branch da PR, sem mesclar ainda:
+### Histórico de produção em 17/12/2026
 
-```bash
-git clone https://github.com/FernandeLuan/BuddyClass.git
-cd BuddyClass
-git fetch origin fix/crud-parity-students-classes
-git checkout fix/crud-parity-students-classes
-```
+As migrations desta entrega foram aplicadas e confirmadas em produção:
 
-Requisitos fixados pelo repositório:
-- Node.js: versão definida em `.node-version` (22.23.5).
-- npm: 10.9.9.
+- `20261217114953_monthly_charges_and_notifications`
+- `20261217115012_calendar_feed_tokens`
 
-Instale as dependências:
+Os arquivos versionados no repositório devem manter exatamente esses identificadores.
 
-```bash
-npm ci
-```
+## Edge Function de calendário
 
-## 3. Configurar as variáveis públicas do frontend
+A função `calendar-feed` está ativa com `verify_jwt=false` porque autentica cada requisição por token aleatório de 256 bits. O banco armazena somente SHA-256 do token. O token é privado, apresentado uma única vez no painel Configurações e revogável pelo usuário.
 
-Copie `.env.example` para `.env.local` e configure:
+Alunos recebem somente encontros das matrículas ativas; a situação da conta é revalidada em cada requisição. Administradores recebem os encontros de todas as turmas.
 
-```dotenv
-VITE_SUPABASE_URL=https://nbtyuqpuwxlqzjmemgcf.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sua_chave_publicavel_sb_publishable
-VITE_SENTRY_DSN=
-```
+## Notificações push externas
 
-Obtenha a chave publicável no painel do projeto Supabase. Essa chave é destinada ao frontend e depende de RLS para proteger os dados.
+As notificações dentro do aplicativo não dependem de Web Push. Para alertas quando o aplicativo estiver fechado, configure as variáveis descritas em [push-notifications-setup.md](./push-notifications-setup.md) e o Database Webhook. Nunca adicione chaves privadas ou segredos ao código.
 
-**Nunca** coloque no `.env.local` do frontend, no Git ou no navegador:
-- `service_role` ou secret key do Supabase;
-- senha do banco;
-- `SUPABASE_ACCESS_TOKEN`;
-- token de API do Cloudflare.
+## Verificações pós-release
 
-O arquivo `.env.local` é ignorado pelo Git.
+- Confirmar o workflow de Cloudflare como `success`.
+- Abrir o domínio de produção e entrar como administrador e aluno.
+- Conferir Alunos, Financeiro, Configurações e Atividades.
+- Em Configurações → Agenda externa, gerar um link de teste e revogá-lo depois.
+- Testar inscrições com uma conta QA; não alterar pagamentos ou atividades de alunos reais apenas para validar a interface.
 
-## 4. Validar o código e o pacote de publicação
+## Rollback
 
-Com as variáveis configuradas, execute:
-
-```bash
-npm test
-npm run build
-npm run deploy:dry-run
-```
-
-O build executa a auditoria arquitetural, valida os estilos, roda TypeScript e gera os arquivos de produção em `dist/`. O dry-run reconstrói o projeto e valida o pacote Wrangler sem publicar.
-
-Não prossiga se algum comando falhar; registre a mensagem completa. Não considere os testes aprovados antes de ver os comandos terminarem com sucesso.
-
-## 5. Mesclar a PR validada
-
-Depois dos comandos locais concluírem sem erros, abra [PR #41](https://github.com/FernandeLuan/BuddyClass/pull/41) e faça o merge para `main`.
-
-Os checks do GitHub continuam vermelhos porque os jobs recentes não receberam runner. Se uma regra de proteção impedir o merge por causa desses checks, não marque os checks manualmente como aprovados. Pare e compartilhe a mensagem de bloqueio para avaliarmos a regra apropriada.
-
-Depois do merge, atualize a cópia local:
-
-```bash
-git checkout main
-git pull
-```
-
-## 6. Aplicar a migration no Supabase
-
-Faça login no CLI:
-
-```bash
-npx supabase@3.6.0 login
-```
-
-Pré-visualize o que será aplicado:
-
-```bash
-npx supabase@3.6.0 db push --remote=nbtyuqpuwxlqzjmemgcf --dry-run
-```
-
-Confira a saída antes de prosseguir. Para esta entrega, o esperado é somente a migration:
-
-`20261215180000_editable_finance_and_recurrences.sql`
-
-Se aparecer qualquer outra migration, alteração inesperada ou erro de conexão, pare e não aplique.
-
-Quando o dry-run estiver correto, aplique:
-
-```bash
-npx supabase@3.6.0 db push --remote=nbtyuqpuwxlqzjmemgcf
-```
-
-O CLI pode solicitar a senha do banco e confirmação da alteração. Confirme somente depois de revisar a lista apresentada. O comando registra a migration no histórico remoto.
-
-Depois, confira no Supabase Dashboard que `20261215180000` aparece como aplicada. Não edite migrations que já foram aplicadas.
-
-## 7. Publicar no Cloudflare
-
-Autentique o Wrangler na conta Cloudflare que contém o Worker `buddyclass`:
-
-```bash
-npx wrangler login
-```
-
-Publique:
-
-```bash
-npm run deploy
-```
-
-O script `deploy` executa novamente `npm run build` antes de chamar `wrangler deploy`, evitando publicar uma pasta `dist/` antiga. A publicação direta pelo Wrangler não depende de um runner do GitHub Actions.
-
-Se houver erro, copie a saída integral do terminal; não tente contornar erros de autenticação, conta ou configuração.
-
-## 8. Verificação pós-publicação
-
-No Cloudflare Dashboard, abra **Workers & Pages → buddyclass → Deployments** e confira que a versão mais recente está ativa. Use o domínio exibido em **Settings → Domains & Routes** para abrir a aplicação.
-
-Faça o smoke test sem alterar dados reais desnecessariamente:
-1. Entrar com a conta administrativa.
-2. Abrir Alunos, Turmas, Atividades e Financeiro.
-3. Abrir os formulários de edição de aluno, cobrança pendente, recorrência e encontro.
-4. Entrar com uma conta de aluno e confirmar que a área de atividades continua acessível e respeita as liberações da turma.
-
-Para testar gravações, use registros de QA controlados; não altere pagamentos ou dados reais de alunos apenas para testar a interface.
-
-## Rollback e segurança
-
-- Se a versão do Worker apresentar falha, use **Deployments** no Cloudflare para reativar uma versão anterior conhecida como boa.
-- A migration de banco é uma alteração versionada e não deve ser desfeita apagando linhas do histórico. Uma reversão SQL exige uma migration corretiva revisada.
-- Não habilite planos pagos, não aumente orçamento e não publique uma chave administrativa no frontend para contornar os bloqueios de CI.
-- A publicação manual só deve ser considerada concluída depois que o Wrangler retornar sucesso e a versão ativa for conferida no Dashboard.
+Se a interface apresentar regressão, reverta o Worker para a implantação anterior estável pelo Cloudflare. Não apague linhas de histórico de migrations e não tente desfazer migrations já aplicadas por edição manual; correções de banco devem ser feitas por uma nova migration revisada.
