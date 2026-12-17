@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { enableDevicePushNotifications } from "../../features/notifications/push";
 import { useFeedback } from "../feedback/FeedbackProvider";
 import { Modal } from "../ui/Modal";
@@ -6,36 +6,61 @@ import { PasskeyManager } from "../auth/PasskeyManager";
 import { SystemPage } from "../../platform/mobile/screens/admin/SystemPage";
 import { CalendarSubscriptionSettings } from "../calendar/CalendarSubscriptionSettings";
 
-type AppSettingsProps = { userId: string; onSignOut: () => void };
+type AppSettingsProps = { userId: string; onSignOut: () => void; placement?: "header" | "inline" };
+type ThemeMode = "system" | "light" | "dark";
 
-type ThemeMode = "light" | "dark";
+function readThemeMode(): ThemeMode {
+  try {
+    const stored = window.localStorage.getItem("buddyclass-theme-mode");
+    if (stored === "system" || stored === "light" || stored === "dark") return stored;
+    if (window.localStorage.getItem("buddyclass-theme") === "dark") return "dark";
+  } catch {}
+  return "system";
+}
 
-export function AppSettings({ userId, onSignOut }: AppSettingsProps) {
+function applyTheme(mode: ThemeMode, prefersDark: boolean) {
+  document.documentElement.dataset.theme = mode === "system" ? (prefersDark ? "dark" : "light") : mode;
+}
+
+function SettingsCard({ icon, title, description, children, danger = false }: {
+  icon: string; title: string; description: string; children: ReactNode; danger?: boolean;
+}) {
+  return (
+    <details className={"app-settings-section app-settings-card" + (danger ? " app-settings-card--danger" : "")}>
+      <summary className="app-settings-card__summary">
+        <span className="app-settings-card__icon" aria-hidden="true"><i className={"fa-solid " + icon}/></span>
+        <span className="app-settings-card__copy"><strong>{title}</strong><small>{description}</small></span>
+        <i className="fa-solid fa-chevron-down app-settings-card__chevron" aria-hidden="true"/>
+      </summary>
+      <div className="app-settings-card__body">{children}</div>
+    </details>
+  );
+}
+
+export function AppSettings({ userId, onSignOut, placement = "header" }: AppSettingsProps) {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [theme, setTheme] = useState<ThemeMode>("system");
   const [pushBusy, setPushBusy] = useState(false);
   const [pushStatus, setPushStatus] = useState("");
   const { confirm } = useFeedback();
 
   useEffect(() => {
-    let next: ThemeMode = "light";
-    try {
-      next = window.localStorage.getItem("buddyclass-theme") === "dark" ? "dark" : "light";
-    } catch {
-      // Use the default theme when persistent storage is unavailable.
-    }
-    document.documentElement.dataset.theme = next;
-    setTheme(next);
+    const initial = readThemeMode();
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    setTheme(initial);
+    applyTheme(initial, media.matches);
+    const onChange = () => { if (initial === "system") applyTheme("system", media.matches); };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
   }, []);
 
   function selectTheme(next: ThemeMode) {
     setTheme(next);
-    document.documentElement.dataset.theme = next;
+    applyTheme(next, window.matchMedia("(prefers-color-scheme: dark)").matches);
     try {
-      window.localStorage.setItem("buddyclass-theme", next);
-    } catch {
-      // The preference remains active for this session.
-    }
+      window.localStorage.setItem("buddyclass-theme-mode", next);
+      window.localStorage.removeItem("buddyclass-theme");
+    } catch {}
   }
 
   async function enablePush() {
@@ -47,14 +72,10 @@ export function AppSettings({ userId, onSignOut }: AppSettingsProps) {
       setPushStatus("Notificações ativadas neste aparelho.");
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : "";
-      setPushStatus(
-        /vapid|public key|chave pública/i.test(message)
-          ? "As notificações push ainda não foram configuradas neste ambiente. As notificações dentro do aplicativo continuam funcionando."
-          : message || "Não foi possível ativar as notificações neste aparelho. Verifique as permissões do navegador.",
-      );
-    } finally {
-      setPushBusy(false);
-    }
+      setPushStatus(/vapid|public key|chave pública/i.test(message)
+        ? "As notificações push ainda não foram configuradas neste ambiente. As notificações dentro do aplicativo continuam funcionando."
+        : message || "Não foi possível ativar as notificações neste aparelho. Verifique as permissões do navegador.");
+    } finally { setPushBusy(false); }
   }
 
   async function requestSignOut() {
@@ -65,79 +86,48 @@ export function AppSettings({ userId, onSignOut }: AppSettingsProps) {
       tone: "danger",
       icon: "fa-arrow-right-from-bracket",
     });
-    if (accepted) {
-      setOpen(false);
-      onSignOut();
-    }
+    if (accepted) { setOpen(false); onSignOut(); }
   }
 
-  return (
-    <>
-      <button
-        type="button"
-        className="icon-button app-settings-trigger"
-        aria-label="Abrir configurações"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        <i className="fa-solid fa-gear" aria-hidden="true" />
-      </button>
-      {open ? (
-        <Modal
-          title="Configurações"
-          description="Preferências, segurança, notificações e informações do aplicativo."
-          eyebrow="SUA CONTA"
-          icon="fa-gear"
-          className="app-settings-modal"
-          onClose={() => setOpen(false)}
-        >
-          <div className="app-settings-body">
-            <section className="app-settings-section">
-              <h3>Aparência</h3>
-              <p>Escolha como o Buddy Class será exibido neste dispositivo.</p>
-              <div className="app-settings-theme-options" role="group" aria-label="Tema do aplicativo">
-                <button type="button" aria-pressed={theme === "light"} onClick={() => selectTheme("light")}>
-                  <i className="fa-regular fa-sun" aria-hidden="true" /> Claro
-                </button>
-                <button type="button" aria-pressed={theme === "dark"} onClick={() => selectTheme("dark")}>
-                  <i className="fa-regular fa-moon" aria-hidden="true" /> Escuro
-                </button>
-              </div>
-            </section>
-
-            <section className="app-settings-section">
-              <h3>Segurança e acesso</h3>
-              <p>Gerencie as chaves de acesso e a autenticação deste dispositivo.</p>
-              <PasskeyManager />
-            </section>
-
-            <section className="app-settings-section">
-              <h3>Agenda externa</h3>
-              <CalendarSubscriptionSettings userId={userId} />
-            </section>
-
-            <section className="app-settings-section">
-              <h3>Notificações no dispositivo</h3>
-              <p>Ative alertas neste aparelho para receber avisos mesmo quando o Buddy Class estiver fechado. A caixa de entrada do aplicativo continua funcionando independentemente dessa permissão.</p>
-              <button type="button" className="ui-button ui-button--secondary" onClick={() => void enablePush()} disabled={pushBusy}>
-                <i className={"fa-solid " + (pushBusy ? "fa-circle-notch fa-spin" : "fa-bell")} aria-hidden="true" />
-                {pushBusy ? "Ativando..." : "Ativar neste aparelho"}
-              </button>
-              {pushStatus ? <small className="app-settings-push-status" role="status">{pushStatus}</small> : null}
-            </section>
-
-            <details className="app-settings-section app-settings-system">
-              <summary><strong>Sistema e versão</strong><i className="fa-solid fa-chevron-down" aria-hidden="true" /></summary>
-              <SystemPage />
-            </details>
-
-            <button type="button" className="app-settings-signout" onClick={() => void requestSignOut()}>
-              <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true" />
-              Sair da conta
-            </button>
-          </div>
-        </Modal>
-      ) : null}
-    </>
+  const settingsCards = (
+    <div className="app-settings-body">
+      <SettingsCard icon="fa-palette" title="Aparência" description="Tema do aplicativo neste dispositivo.">
+        <p>Escolha entre acompanhar o iPhone, manter o modo claro ou forçar o modo escuro.</p>
+        <div className="app-settings-theme-options" role="group" aria-label="Tema do aplicativo">
+          <button type="button" aria-pressed={theme === "system"} onClick={() => selectTheme("system")}><i className="fa-solid fa-circle-half-stroke" aria-hidden="true"/> Sistema</button>
+          <button type="button" aria-pressed={theme === "light"} onClick={() => selectTheme("light")}><i className="fa-regular fa-sun" aria-hidden="true"/> Claro</button>
+          <button type="button" aria-pressed={theme === "dark"} onClick={() => selectTheme("dark")}><i className="fa-regular fa-moon" aria-hidden="true"/> Escuro</button>
+        </div>
+      </SettingsCard>
+      <SettingsCard icon="fa-fingerprint" title="Segurança e acesso" description="Passkeys, biometria e aparelhos autorizados."><PasskeyManager /></SettingsCard>
+      <SettingsCard icon="fa-calendar-days" title="Agenda externa" description="Google Agenda e Apple Calendar."><CalendarSubscriptionSettings userId={userId} /></SettingsCard>
+      <SettingsCard icon="fa-bell" title="Notificações" description="Alertas enviados para este aparelho.">
+        <p>Ative alertas neste aparelho para receber avisos mesmo quando o Buddy Class estiver fechado. A caixa de entrada do aplicativo funciona independentemente dessa permissão.</p>
+        <button type="button" className="ui-button ui-button--secondary" onClick={() => void enablePush()} disabled={pushBusy}>
+          <i className={"fa-solid " + (pushBusy ? "fa-circle-notch fa-spin" : "fa-bell")} aria-hidden="true"/>{pushBusy ? "Ativando..." : "Ativar neste aparelho"}
+        </button>
+        {pushStatus ? <small className="app-settings-push-status" role="status">{pushStatus}</small> : null}
+      </SettingsCard>
+      <SettingsCard icon="fa-circle-info" title="Sistema e versão" description="Versão instalada e atualização do Buddy Class."><SystemPage /></SettingsCard>
+      <SettingsCard icon="fa-arrow-right-from-bracket" title="Sair da conta" description="Encerrar sua sessão neste dispositivo." danger>
+        <button type="button" className="app-settings-signout" onClick={() => void requestSignOut()}><i className="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"/>Sair da conta</button>
+      </SettingsCard>
+    </div>
   );
+
+  if (placement === "inline") {
+    return <section className="app-settings-inline" aria-label="Configurações">
+      <header className="app-settings-inline__heading"><span className="section-heading__eyebrow">PREFERÊNCIAS DA CONTA</span><h2>Configurações</h2><p>Abra somente a seção que deseja alterar.</p></header>
+      {settingsCards}
+    </section>;
+  }
+
+  return <>
+    <button type="button" className="icon-button app-settings-trigger" aria-label="Abrir configurações" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <i className="fa-solid fa-gear" aria-hidden="true"/>
+    </button>
+    {open ? <Modal title="Configurações" description="Abra somente a seção que deseja consultar ou alterar." eyebrow="SUA CONTA" icon="fa-gear" className="app-settings-modal" onClose={() => setOpen(false)}>
+      {settingsCards}
+    </Modal> : null}
+  </>;
 }
