@@ -101,7 +101,12 @@ test.describe("Buddy Class — acesso público mobile", () => {
         await route.fulfill({ status: 204, headers: corsHeaders });
         return;
       }
-      await route.fulfill({ status: 204, headers: corsHeaders });
+      // The app must clear this device's session even when server-side revocation fails.
+      await route.fulfill({
+        status: 503,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: JSON.stringify({ message: "Temporary sign-out service failure" }),
+      });
     });
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
