@@ -1,0 +1,42 @@
+name: Sync work branch after production merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: buddyclass-sync-work-after-merge
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.event.pull_request.merged == true && github.event.pull_request.head.ref == 'work/production-copy-2026-12-17'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move work branch to the exact production merge commit
+        env:
+          GH_TOKEN: \${{ github.token }}
+          REPOSITORY: \${{ github.repository }}
+          EXPECTED_WORK_SHA: \${{ github.event.pull_request.head.sha }}
+          PRODUCTION_MERGE_SHA: \${{ github.event.pull_request.merge_commit_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$PRODUCTION_MERGE_SHA" ]]; then
+            echo "Missing production merge SHA; refusing to move work branch."
+            exit 1
+          fi
+          ref="repos/$REPOSITORY/git/ref/heads/work%2Fproduction-copy-2026-12-17"
+          current="$(gh api "$ref" --jq '.object.sha')"
+          if [[ "$current" != "$EXPECTED_WORK_SHA" ]]; then
+            echo "Work branch advanced after this PR was opened; refusing to overwrite newer work."
+            echo "Expected: $EXPECTED_WORK_SHA"
+            echo "Current:  $current"
+            exit 1
+          fi
+          gh api --method PATCH "$ref" -f sha="$PRODUCTION_MERGE_SHA" -F force=true >/dev/null
+          echo "Work branch now matches production commit $PRODUCTION_MERGE_SHA."
