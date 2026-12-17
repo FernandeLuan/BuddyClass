@@ -54,6 +54,12 @@ test.describe("Buddy Class — acesso público mobile", () => {
       }
 
       const credentials = navigator.credentials ?? {};
+      // Supabase checks for both WebAuthn methods before starting a passkey ceremony.
+      // Playwright WebKit may not expose either method, so provide the minimal API surface.
+      Object.defineProperty(credentials, "create", {
+        configurable: true,
+        value: () => Promise.reject(new DOMException("Not used by passkey sign-in.", "NotSupportedError")),
+      });
       Object.defineProperty(credentials, "get", {
         configurable: true,
         value: (options: { signal?: AbortSignal }) => new Promise<Credential | null>((_resolve, reject) => {
