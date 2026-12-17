@@ -129,34 +129,67 @@ function StudentActivity({activity,unitNumber,enrollmentId,items,responses,evalu
       maxLength={4000} required rows={3} spellCheck placeholder="Write your answer here..."/>;
   }
 
-  if(detailOnly) return (
-    <article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
-      <p>{activity.instructions}</p>
-    {activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
-    {lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
-    {last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
+  const activityContent = (
+<article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
+  <p>{activity.instructions}</p>
+{activity.due_at?<small className="activity-deadline">Prazo: {new Date(activity.due_at).toLocaleString("pt-BR")}</small>:null}
+{lastEvaluation?.feedback?<div className="student-feedback"><strong>Orientação geral do professor</strong><p>{lastEvaluation.feedback}</p><small>Enviado em {new Date(lastEvaluation.published_at).toLocaleString("pt-BR")}</small></div>:null}
+{last&&!lastEvaluation?<div className="student-waiting">Sua resposta foi enviada. O professor ainda está corrigindo.</div>:null}
 
-    {hasItemFeedback?<section className="student-question-feedback-list" aria-label="Correção por questão">
-      <div className="student-question-feedback-list__heading">
-        <strong>Correção das questões</strong>
-        <small>O professor indicou o resultado de cada item.</small>
+{hasItemFeedback?<section className="student-question-feedback-list" aria-label="Correção por questão">
+  <div className="student-question-feedback-list__heading">
+    <strong>Correção das questões</strong>
+    <small>O professor indicou o resultado de cada item.</small>
+  </div>
+  {items.map((item,index)=>{
+    const itemFeedback=feedbackByItem.get(item.id);
+    if(!itemFeedback)return null;
+    const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
+    return <article className="student-question-feedback" key={item.id}>
+      <div className="student-question-feedback__top">
+        <strong>{index+1}. {item.prompt}</strong>
+        <span className={itemFeedback.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
+          {itemFeedback.result==="correct"?"Correto":"Precisa revisar"}
+        </span>
       </div>
-      {items.map((item,index)=>{
-        const itemFeedback=feedbackByItem.get(item.id);
-        if(!itemFeedback)return null;
-        const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
-        return <article className="student-question-feedback" key={item.id}>
-          <div className="student-question-feedback__top">
-            <strong>{index+1}. {item.prompt}</strong>
-            <span className={itemFeedback.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
-              {itemFeedback.result==="correct"?"Correto":"Precisa revisar"}
-            </span>
-          </div>
-          {item.context?<small className="student-question__hint">{item.context}</small>:null}
-          {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
-          {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
-        </article>
+      {item.context?<small className="student-question__hint">{item.context}</small>:null}
+      {answer!==undefined?<p><b>Sua resposta:</b> {formatAnswerValue(answer)}</p>:null}
+      {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
+    </article>;
+  })}
+</section>:null}
+
+{attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.</p>:null}
+{canSubmit?<form className="student-activity-form" onSubmit={submit}>
+  <div className="student-attempt-label">
+    Tentativa {currentAttempt} de 3
+    {hasItemFeedback?<small> · Somente as questões marcadas para revisão</small>:null}
+  </div>
+  {itemsToAnswer.map(item=>{
+    const index=items.findIndex(candidate=>candidate.id===item.id);
+    const previousFeedback=feedbackByItem.get(item.id);
+    const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
+    return <div className="student-question" key={item.id}>
+      <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
+        <span>{index+1}. </span>{item.prompt}
+      </label>
+      {item.context?<small className="student-question__hint">{item.context}</small>:null}
+      {previousFeedback?.feedback?<div className="student-question-prior-note">
+        <small>Comentário do professor</small>
+        <p>{previousFeedback.feedback}</p>
+      </div>:null}
+      {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>Resposta anterior:</b> {formatAnswerValue(previousAnswer)}</p>:null}
+      {renderAnswerControl(item)}
+    </div>;
+  })}
+  {error?<p className="inline-error" role="alert">{error}</p>:null}
+  <Button type="submit" isLoading={sending} loadingLabel="Enviando..." disabled={!itemsToAnswer.length}>Enviar revisão</Button>
+</form>:null}
+{attempts.length>0?<details className="student-attempt-history"><summary>Histórico de tentativas ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>Tentativa {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString("pt-BR")}</small></div>)}</details>:null}
+</article>
   );
+
+  if(detailOnly) return activityContent;
 
   return (
     <button type="button" className="student-activity-item__summary" onClick={onOpen}
