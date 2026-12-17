@@ -82,7 +82,8 @@ type ActivitiesPageProps = {
   focusResponseId?: string | null;
 };
 
-export function ActivitiesPage({ section, onBack, focusResponseId = null }: ActivitiesPageProps){
+export function ActivitiesPage({
+  const { t } = useLanguage(); section, onBack, focusResponseId = null }: ActivitiesPageProps){
   // Activities belong to modules; each class receives independent releases.
   const {data:builderData,isLoading:builderLoading,error:builderError,refetch:refetchBuilder}=useCachedQuery<ActivityBuilderData>(
     "admin:activities:builder",getActivityBuilderData,30000,section !== "responses",
@@ -434,8 +435,8 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         <i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar para Mais
       </button>
       <span className="section-heading__eyebrow">{sectionMeta.eyebrow}</span>
-      <PageTitle title={sectionMeta.title} />
-      <p>{sectionMeta.description}</p>
+      <PageTitle title={t(sectionMeta.title)} />
+      <p>{t(sectionMeta.description)}</p>
     </header>
     {builderError?<p className="inline-error" role="alert">{describeSupabaseError("Carregamento do formulário",builderError)}</p>:null}
     <div className="activity-accordion-list activity-subpage__content">
@@ -467,10 +468,10 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                   </select>
                 </FormField>
                 <details className="activity-course-actions-menu">
-                  <summary aria-label="Abrir ações do curso" title="Ações do curso">
+                  <summary aria-label={t("Abrir ações do curso")} title="Ações do curso">
                     <i className="fa-solid fa-plus" aria-hidden="true"/>
                   </summary>
-                  <div className="activity-course-actions-menu__panel" role="group" aria-label="Ações do curso">
+                  <div className="activity-course-actions-menu__panel" role="group" aria-label={t("Ações do curso")}>
                     <button type="button" className="activity-course-actions-menu__action" onClick={event=>{event.currentTarget.closest("details")?.removeAttribute("open");setCreateCourseOpen(true);}}>
                       <i className="fa-solid fa-plus" aria-hidden="true"/><span>Adicionar</span>
                     </button>
@@ -495,7 +496,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
             </form>
           </section>
           {!builderLoading&&!(builderData?.courses.length) ? (
-            <EmptyState icon="fa-book-open" title="Comece criando um curso" description="Crie o curso uma única vez. Depois, adicione quantos módulos precisar dentro dele."/>
+            <EmptyState icon="fa-book-open" title={t("Comece criando um curso")} description={t("Crie o curso uma única vez. Depois, adicione quantos módulos precisar dentro dele.")}/>
           ) : null}
           <div className="activity-module-catalog">
             <div className="activity-module-catalog__heading">
@@ -515,10 +516,10 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                         <i className="fa-solid fa-chevron-right activity-module-catalog__arrow" aria-hidden="true"/>
                       </button>
                       <div className="activity-module-catalog__actions">
-                        <Button type="button" variant="ghost" className="activity-module-action" onClick={()=>openEditModule(module)} aria-label="Editar módulo" title="Editar módulo">
+                        <Button type="button" variant="ghost" className="activity-module-action" onClick={()=>openEditModule(module)} aria-label={t("Editar módulo")} title={t("Editar módulo")}>
                           <i className="fa-solid fa-pen" aria-hidden="true"/>
                         </Button>
-                        <Button type="button" variant="ghost" className="activity-module-action activity-module-action--archive" onClick={()=>void archiveModule(module)} disabled={archivingId!==null} aria-label="Arquivar módulo" title="Arquivar módulo">
+                        <Button type="button" variant="ghost" className="activity-module-action activity-module-action--archive" onClick={()=>void archiveModule(module)} disabled={archivingId!==null} aria-label={t("Arquivar módulo")} title={t("Arquivar módulo")}>
                           <i className="fa-solid fa-box-archive" aria-hidden="true"/>
                         </Button>
                       </div>
@@ -582,12 +583,12 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           <i className="fa-solid fa-chevron-down activity-accordion__chevron" aria-hidden="true"/>
         </summary>
         <section className="activity-accordion__body activity-accordion__body--queue">
-        <div className="activity-queue-tabs" role="group" aria-label="Etapa atual das atividades">
-          <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>Pendentes ({pending.length})</button>
-          <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"} onClick={()=>{setQueueTab("sent");setSelected(null)}}>Enviadas ({sent.length})</button>
-          <button type="button" className={queueTab==="completed"?"is-active":""} aria-pressed={queueTab==="completed"} onClick={()=>{setQueueTab("completed");setSelected(null)}}>Concluídas ({completed.length})</button>
+        <div className="activity-queue-tabs" role="group" aria-label={t("Etapa atual das atividades")}>
+          <button type="button" className={queueTab==="pending"?"is-active":""} aria-pressed={queueTab==="pending"} onClick={()=>{setQueueTab("pending");setSelected(null)}}>{t("Pendentes")} ({pending.length})</button>
+          <button type="button" className={queueTab==="sent"?"is-active":""} aria-pressed={queueTab==="sent"} onClick={()=>{setQueueTab("sent");setSelected(null)}}>{t("Enviadas")} ({sent.length})</button>
+          <button type="button" className={queueTab==="completed"?"is-active":""} aria-pressed={queueTab==="completed"} onClick={()=>{setQueueTab("completed");setSelected(null)}}>{t("Concluídas")} ({completed.length})</button>
         </div>
-        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma atividade aguardando o aluno":"Nenhuma atividade concluída"} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":"As atividades com todas as questões corretas ficam aqui."}/>:
+        {isLoading?<ListSkeleton rows={4}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Fila de correção",error)}</p>:queueRows.length===0?<EmptyState icon={queueTab==="pending"?"fa-inbox":queueTab==="completed"?"fa-check-circle":"fa-paper-plane"} title={t(queueTab==="pending"?"Nenhuma resposta pendente":queueTab==="sent"?"Nenhuma atividade aguardando o aluno":"Nenhuma atividade concluída")} description={queueTab==="pending"?"Respostas novas e reenvios dos alunos aguardando correção aparecerão aqui.":queueTab==="sent"?"As devolutivas que pedem ajustes ficam aqui até o aluno enviar uma nova tentativa.":"As atividades com todas as questões corretas ficam aqui."}/>:
         <div className="student-list">{queueRows.map(r=>{
           const state=getActivitySubmissionWorkflowState(r);
           const icon=state==="completed"?"fa-solid fa-check-circle":state==="sent"?"fa-solid fa-paper-plane":"fa-solid fa-file-pen";
@@ -614,11 +615,11 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
           {builderLoading ? <ListSkeleton rows={3}/> :
             builderError ? <p className="inline-error" role="alert">{describeSupabaseError("Carregamento das liberações",builderError)}</p> :
             !builderData?.classModules.length ? (
-              <EmptyState icon="fa-layer-group" title="Nenhum módulo vinculado às turmas" description="Abra Turmas, escolha um grupo e vincule os módulos que ele deve receber."/>
+              <EmptyState icon="fa-layer-group" title={t("Nenhum módulo vinculado às turmas")} description={t("Abra Turmas, escolha um grupo e vincule os módulos que ele deve receber.")}/>
             ) : !publicationTargets.length ? (
-              <EmptyState icon="fa-triangle-exclamation" title="Não encontramos vínculos válidos" description="Revise os módulos vinculados às turmas para continuar com a publicação."/>
+              <EmptyState icon="fa-triangle-exclamation" title={t("Não encontramos vínculos válidos")} description={t("Revise os módulos vinculados às turmas para continuar com a publicação.")}/>
             ) : !hasPublicationActivities ? (
-              <EmptyState icon="fa-file-circle-plus" title="Nenhuma atividade cadastrada" description="As atividades preparadas para este módulo aparecerão aqui. Depois, escolha quais serão liberadas para cada turma."/>
+              <EmptyState icon="fa-file-circle-plus" title={t("Nenhuma atividade cadastrada")} description="As atividades preparadas para este módulo aparecerão aqui. Depois, escolha quais serão liberadas para cada turma."/>
             ) : (
               <div className="activity-release-board__classes">
                 {publicationTargets.map(({classRow,moduleRow}) => {
@@ -747,7 +748,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
               <div className="student-question__prompt"><span>{index+1}. </span>{item.prompt}</div>
               {item.context?<small className="student-question__hint">{item.context}</small>:null}
               {item.answer_type==="multiple_choice"?(
-                <div className="student-question__choices" aria-label="Alternativas da questão">
+                <div className="student-question__choices" aria-label={t("Alternativas da questão")}>
                   {(item.answer_options.choices??[]).map(choice=>(
                     <label className="student-question__choice" key={choice}>
                       <input
@@ -807,7 +808,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     {createCourseOpen?(
       <FormModal
         formClassName="activity-course-form"
-        title="Novo curso"
+        title={t("Novo curso")}
         description="Crie um curso para organizar os módulos e as atividades."
         eyebrow="BIBLIOTECA"
         icon="fa-book-open"
@@ -828,7 +829,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     {editingCourse?(
       <FormModal
         formClassName="activity-course-form"
-        title="Editar curso"
+        title={t("Editar curso")}
         description="Atualize o nome do curso sem alterar os módulos e o histórico já criado."
         eyebrow="BIBLIOTECA"
         icon="fa-book-open"
@@ -849,7 +850,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
     {editingModule?(
       <FormModal
         formClassName="activity-course-form"
-        title="Editar módulo"
+        title={t("Editar módulo")}
         description={"Altere o tema do módulo "+formatModuleNumber(editingModule.position)+". Deixe vazio para manter apenas a numeração."}
         eyebrow="BIBLIOTECA"
         icon="fa-layer-group"
@@ -898,7 +899,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
             <strong>{item.prompt}</strong>
             {item.context?<small>{item.context}</small>:null}
             {item.answer_type==="multiple_choice"?(
-              <div className="teacher-answer-review__choices" aria-label="Alternativas, resposta do aluno e gabarito">
+              <div className="teacher-answer-review__choices" aria-label={t("Alternativas, resposta do aluno e gabarito")}>
                 {(item.answer_options?.choices??[]).map((choice,choiceIndex)=>{
                   const isStudentChoice=answerValuesMatch(displayedAnswer,choice);
                   const isCorrectChoice=answerValuesMatch(relationOne(item.answer_key)?.expected_answer,choice);
@@ -917,7 +918,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                 {!relationOne(item.answer_key)?.expected_answer?<small className="teacher-answer-review__missing-key">Gabarito não cadastrado para esta questão.</small>:null}
               </div>
             ):item.answer_type==="matching"?(
-              <div className="teacher-answer-review__matching" aria-label="Associações respondidas e gabarito">
+              <div className="teacher-answer-review__matching" aria-label={t("Associações respondidas e gabarito")}>
                 {(item.answer_options?.left_items??[]).map(left=>{
                   const studentMatch=displayedAnswer&&typeof displayedAnswer==="object"&&!Array.isArray(displayedAnswer)
                     ?String((displayedAnswer as Record<string,unknown>)[left]??""):"";
@@ -986,7 +987,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
                 <FormField label="Comentário desta questão" htmlFor={"item-feedback-"+item.id} optional>
                   <textarea id={"item-feedback-"+item.id} rows={2} value={itemComments[item.id]??""}
                     onChange={event=>setItemComments(old=>({...old,[item.id]:event.target.value}))}
-                    maxLength={2000} placeholder="Explique o que precisa ser ajustado ou reforce o acerto."/>
+                    maxLength={2000} placeholder={t("Explique o que precisa ser ajustado ou reforce o acerto.")}/>
                 </FormField>
               </>
             )}
@@ -1006,7 +1007,7 @@ export function ActivitiesPage({ section, onBack, focusResponseId = null }: Acti
         <form className="evaluation-form" onSubmit={publish}>
           <FormField label="Observação geral para o aluno" htmlFor="evaluation-feedback" optional>
             <textarea id="evaluation-feedback" rows={3} value={feedback} onChange={event=>setFeedback(event.target.value)}
-              maxLength={2000} placeholder="Uma orientação geral para complementar os comentários de cada questão."/>
+              maxLength={2000} placeholder={t("Uma orientação geral para complementar os comentários de cada questão.")}/>
           </FormField>
           <div className="evaluation-form__progress">
             {Object.keys(itemResults).filter(id=>itemResults[id]).length} de {(selectedActivity?.activity_items??[]).filter(item=>
