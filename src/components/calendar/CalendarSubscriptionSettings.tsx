@@ -83,20 +83,28 @@ export function CalendarSubscriptionSettings({ userId }: CalendarSubscriptionSet
       <p>Assine sua agenda para receber novas aulas, reagendamentos e cancelamentos no calendário externo. O link é privado e pode ser revogado quando quiser.</p>
       {feed ? (
         <>
-          <div className="calendar-subscription-settings__link-row">
-            <label className="calendar-subscription-settings__link">
-              <span>Link da agenda</span>
-              <input type="url" readOnly value={feed.url} aria-label="Link privado da agenda" onFocus={event=>event.currentTarget.select()} />
-            </label>
-            <button
-              type="button"
-              className="calendar-subscription-settings__copy"
-              onClick={() => void copyFeed()}
-              aria-label="Copiar link da agenda"
-              title="Copiar link"
-            >
-              <i className="fa-regular fa-copy" aria-hidden="true" />
-            </button>
+          <div className="calendar-subscription-settings__link-group">
+            <label className="calendar-subscription-settings__link-label" htmlFor="calendar-feed-url">Link da agenda</label>
+            <div className="calendar-subscription-settings__link-row">
+              <input
+                id="calendar-feed-url"
+                className="calendar-subscription-settings__link-input"
+                type="url"
+                readOnly
+                value={feed.url}
+                aria-label="Link privado da agenda"
+                onFocus={event=>event.currentTarget.select()}
+              />
+              <button
+                type="button"
+                className="calendar-subscription-settings__copy"
+                onClick={() => void copyFeed()}
+                aria-label="Copiar link da agenda"
+                title="Copiar link"
+              >
+                <i className="fa-regular fa-copy" aria-hidden="true" />
+              </button>
+            </div>
           </div>
           <div className="calendar-subscription-settings__actions">
             <a href={googleUrl} target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-google" aria-hidden="true"/> Google</a>

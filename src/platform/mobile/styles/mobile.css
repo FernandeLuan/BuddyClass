@@ -4088,3 +4088,184 @@ a.directory-student-row__email:hover {
   .charge-row__amount { font-size:15px; }
   .charge-row__due { font-size:9px; }
 }
+
+
+/* Consistent settings spacing and equal-height calendar URL/copy controls. */
+.more-page .app-settings-signout--footer { margin-top:14px; }
+.calendar-subscription-settings__link-group { display:grid; gap:6px; min-width:0; }
+.calendar-subscription-settings__link-label {
+  color:var(--muted-strong);
+  font-size:11px;
+  font-weight:750;
+  line-height:1.25;
+}
+.calendar-subscription-settings__link-row { align-items:center; }
+.calendar-subscription-settings__link-input {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  height:42px;
+  min-height:42px;
+  padding:9px 10px;
+  border:1px solid var(--line-strong);
+  border-radius:11px;
+  background:var(--surface-soft);
+  color:var(--ink);
+  font:inherit;
+  font-size:10px;
+}
+.calendar-subscription-settings__copy {
+  box-sizing:border-box;
+  width:42px;
+  min-width:42px;
+  height:42px;
+  min-height:42px;
+  align-self:center;
+}
+
+/* Dark-mode surfaces for class management, activity management and filters.
+   These explicit component states override older light-theme gradients. */
+:root[data-theme="dark"] .class-directory-card,
+:root[data-theme="dark"] .class-directory-card--interactive,
+:root[data-theme="dark"] .class-status-panel,
+:root[data-theme="dark"] .class-detail-section,
+:root[data-theme="dark"] .class-module-chip,
+:root[data-theme="dark"] .class-module-picker__course,
+:root[data-theme="dark"] .class-module-picker__option,
+:root[data-theme="dark"] .class-actions-menu__panel,
+:root[data-theme="dark"] .class-actions-menu__action,
+:root[data-theme="dark"] .class-schedule-row,
+:root[data-theme="dark"] .activity-accordion,
+:root[data-theme="dark"] .activity-module-catalog,
+:root[data-theme="dark"] .activity-module-catalog__item,
+:root[data-theme="dark"] .activity-module-create-card,
+:root[data-theme="dark"] .activity-release-module,
+:root[data-theme="dark"] .activity-module-pick,
+:root[data-theme="dark"] .activity-legacy-group,
+:root[data-theme="dark"] .activity-editor-question,
+:root[data-theme="dark"] .system-version-card__message,
+:root[data-theme="dark"] .system-version-modal__meta {
+  border-color:var(--line) !important;
+  background:var(--surface) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .class-detail-section,
+:root[data-theme="dark"] .class-status-panel,
+:root[data-theme="dark"] .activity-accordion__body,
+:root[data-theme="dark"] .activity-release-module__body {
+  background:var(--surface-soft) !important;
+}
+:root[data-theme="dark"] .class-directory-card__name,
+:root[data-theme="dark"] .class-directory-card__body p,
+:root[data-theme="dark"] .class-detail-section__heading strong,
+:root[data-theme="dark"] .class-roster-row > strong,
+:root[data-theme="dark"] .class-schedule-row__copy strong,
+:root[data-theme="dark"] .class-module-chip__details > span,
+:root[data-theme="dark"] .class-module-picker__label strong,
+:root[data-theme="dark"] .class-module-picker__course-heading strong,
+:root[data-theme="dark"] .class-status-panel__heading strong,
+:root[data-theme="dark"] .activity-accordion__copy strong,
+:root[data-theme="dark"] .activity-module-catalog__copy strong,
+:root[data-theme="dark"] .activity-module-create-card__heading strong,
+:root[data-theme="dark"] .activity-module-pick__copy strong,
+:root[data-theme="dark"] .activity-editor-question__heading strong,
+:root[data-theme="dark"] .system-version-card__message dd {
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .class-directory-card__body p,
+:root[data-theme="dark"] .class-detail-section__heading small,
+:root[data-theme="dark"] .class-schedule-row__copy small,
+:root[data-theme="dark"] .class-schedule-row__copy a,
+:root[data-theme="dark"] .class-module-chip__details > small,
+:root[data-theme="dark"] .class-module-picker__hint,
+:root[data-theme="dark"] .class-module-picker__label small,
+:root[data-theme="dark"] .class-module-picker__course-heading small,
+:root[data-theme="dark"] .class-status-panel__heading small,
+:root[data-theme="dark"] .activity-accordion__copy small,
+:root[data-theme="dark"] .activity-module-catalog__copy small,
+:root[data-theme="dark"] .activity-module-create-card__heading small,
+:root[data-theme="dark"] .activity-module-pick__copy small,
+:root[data-theme="dark"] .system-version-card__message dt {
+  color:var(--muted) !important;
+}
+:root[data-theme="dark"] .class-add-student-icon,
+:root[data-theme="dark"] .class-module-chip > strong,
+:root[data-theme="dark"] .class-module-picker__number,
+:root[data-theme="dark"] .class-module-picker__course-icon,
+:root[data-theme="dark"] .activity-module-catalog__number {
+  border-color:var(--line-strong) !important;
+  background:var(--surface-blue) !important;
+  color:var(--primary) !important;
+}
+:root[data-theme="dark"] .class-actions-menu__action:hover,
+:root[data-theme="dark"] .class-module-picker__option:has(input:checked) {
+  background:var(--surface-blue) !important;
+  border-color:var(--line-strong) !important;
+}
+:root[data-theme="dark"] .class-module-chip__remove {
+  border-color:color-mix(in srgb,var(--danger) 35%,var(--line));
+  background:var(--danger-soft);
+  color:var(--danger);
+}
+:root[data-theme="dark"] .activity-editor-question,
+:root[data-theme="dark"] .activity-module-create-card,
+:root[data-theme="dark"] .activity-module-picker__course {
+  box-shadow:none;
+}
+:root[data-theme="dark"] .activity-editor-lock {
+  border-color:var(--line);
+  background:var(--surface-soft);
+  color:var(--muted-strong);
+}
+:root[data-theme="dark"] .activity-editor-lock i { color:var(--warning); }
+:root[data-theme="dark"] .system-version-card__message {
+  background:var(--surface-soft) !important;
+}
+:root[data-theme="dark"] .system-version-card__version {
+  border-color:var(--line-strong);
+  background:var(--surface-blue);
+}
+:root[data-theme="dark"] .system-version-card__version small { color:var(--muted); }
+:root[data-theme="dark"] .system-version-card__version strong { color:var(--primary); }
+:root[data-theme="dark"] .system-update-notice {
+  border-color:color-mix(in srgb,var(--warning) 38%,var(--line));
+  background:var(--warning-soft);
+}
+:root[data-theme="dark"] .system-update-notice strong,
+:root[data-theme="dark"] .system-update-notice p { color:var(--ink-soft); }
+:root[data-theme="dark"] .system-version-card__status.is-current { color:var(--success); }
+:root[data-theme="dark"] .system-version-card__status.is-update { color:var(--warning); }
+:root[data-theme="dark"] .filter-modal :is(input,select,textarea) {
+  border-color:var(--line-strong) !important;
+  background:var(--surface-soft) !important;
+  color:var(--ink) !important;
+}
+:root[data-theme="dark"] .filter-modal :is(input,select,textarea)::placeholder { color:var(--muted); }
+:root[data-theme="dark"] .filter-modal option {
+  background:var(--surface-soft);
+  color:var(--ink);
+}
+:root[data-theme="dark"] .feedback-dialog__head,
+:root[data-theme="dark"] .modal__body,
+:root[data-theme="dark"] .modal__footer {
+  color:var(--ink);
+}
+:root[data-theme="dark"] .activity-release-module .student-module-card__summary {
+  border-color:var(--line);
+  background:var(--surface);
+}
+:root[data-theme="dark"] .activity-release-module[open] > .student-module-card__summary,
+:root[data-theme="dark"] .activity-accordion[open] > .activity-accordion__summary {
+  border-bottom-color:var(--line);
+}
+:root[data-theme="dark"] .student-module-card__activities .student-activity-item,
+:root[data-theme="dark"] .student-module-card__activities .student-activity-card {
+  border-color:var(--line);
+  background:var(--surface-soft);
+  color:var(--ink);
+}
+:root[data-theme="dark"] .student-activity-preview--locked {
+  border-color:var(--line);
+  background:var(--surface-soft);
+  color:var(--muted);
+}
