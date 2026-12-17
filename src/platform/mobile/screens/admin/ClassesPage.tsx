@@ -150,8 +150,6 @@ export function ClassesPage() {
       setName("");
       setDescription("");
       setMeetUrl("");
-      setAuxiliaryContentTitle("");
-      setAuxiliaryContentUrl("");
       setStatus("planned");
       invalidateCachedQueries("classes:list");
       invalidateCachedQueries("classes:select-options");
