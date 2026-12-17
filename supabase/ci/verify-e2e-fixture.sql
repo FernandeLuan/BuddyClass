@@ -28,7 +28,7 @@ begin
     raise exception 'Released E2E activity is missing or inactive.';
   end if;
   if not exists (select 1 from public.activity_item_keys where activity_item_id = 'e1000000-0000-4000-8000-000000000009') then
-    raise exception 'Private QA answer key is missing.';
+    raise exception 'Private E2E answer key is missing.';
   end if;
   if (select count(*) from public.charges where id::text like 'e1000000-0000-4000-8000-00000000001%') <> 4 then
     raise exception 'The four E2E charge states were not seeded.';
