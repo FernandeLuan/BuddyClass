@@ -13,50 +13,106 @@ concurrency:
 
 jobs:
   cleanup:
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout cleanup manifest
         uses: actions/checkout@v7
         with:
           ref: main
+          fetch-depth: 1
 
-      - name: Delete only explicitly approved refs
+      - name: Delete only approved branches already contained in main
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: \${{ github.token }}
+          REPOSITORY: \${{ github.repository }}
+          DEFAULT_BRANCH: \${{ github.event.repository.default_branch }}
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -t branches < <(jq -r '.delete[]' .github/branch-cleanup.json)
-          for branch in "${branches[@]}"; do
-            if [[ -z "$branch" || "$branch" == "$DEFAULT_BRANCH" || "$branch" == "main" || "$branch" == "backup/production-2026-12-17" || "$branch" == "work/production-copy-2026-12-17" ]]; then
-              echo "Refusing to delete protected/default/backup/work branch: $branch"
+
+          manifest=".github/branch-cleanup.json"
+          jq -e '(.delete | type == "array") and (.preserve | type == "array")' "$manifest" >/dev/null
+
+          mapfile -t branches < <(jq -r '.delete[]' "$manifest")
+          mapfile -t preserved < <(jq -r '.preserve[]' "$manifest")
+          actual_before="$(gh api "repos/$REPOSITORY/branches?per_page=100" --jq '.[].name')"
+
+          is_preserved() {
+            local candidate="$1"
+            printf '%s\n' "\${preserved[@]}" | grep -Fxq -- "$candidate"
+          }
+
+          deleted=()
+          skipped=()
+
+          for branch in "\${branches[@]}"; do
+            if [[ -z "$branch" || "$branch" == "$DEFAULT_BRANCH" || "$branch" == "main" || "$branch" == "backup/production-2026-12-17" || "$branch" == "work/production-copy-2026-12-17" ]] || is_preserved "$branch"; then
+              echo "::error::Refusing to delete protected/default/preserved branch: $branch"
               exit 1
             fi
+
             if [[ ! "$branch" =~ ^[A-Za-z0-9._/-]+$ ]]; then
-              echo "Invalid branch name in cleanup manifest: $branch"
+              echo "::error::Invalid branch name in cleanup manifest: $branch"
               exit 1
             fi
+
+            if ! grep -Fxq -- "$branch" <<< "$actual_before"; then
+              echo "Already absent: $branch"
+              continue
+            fi
+
             read_ref="repos/$REPOSITORY/git/ref/heads/$branch"
             delete_ref="repos/$REPOSITORY/git/refs/heads/$branch"
-            if gh api "$read_ref" >/dev/null 2>&1; then
-              gh api --method DELETE "$delete_ref"
-              echo "Deleted stale branch: $branch"
-            else
-              echo "Branch already absent: $branch"
+            branch_sha="$(gh api "$read_ref" --jq '.object.sha')"
+
+            # A branch is deletable only when every commit on it is already
+            # reachable from main. Diverged or unmerged work is kept.
+            ahead_by="$(gh api "repos/$REPOSITORY/compare/main...$branch_sha" --jq '.ahead_by')"
+            if [[ "$ahead_by" != "0" ]]; then
+              echo "::warning::Keeping $branch: it has $ahead_by commit(s) not contained in main."
+              skipped+=("$branch")
+              continue
             fi
+
+            gh api --method DELETE "$delete_ref"
+            echo "Deleted merged branch: $branch ($branch_sha)"
+            deleted+=("$branch")
           done
 
-          expected="$(printf '%s\n' \
-            "backup/production-2026-12-17" \
+          actual_after="$(gh api "repos/$REPOSITORY/branches?per_page=100" --jq '.[].name' | sort)"
+          expected_protected="$(printf '%s\n' \
+            "$DEFAULT_BRANCH" \
             "main" \
-            "work/production-copy-2026-12-17" | sort)"
-          actual="$(gh api "repos/$REPOSITORY/branches?per_page=100" --jq '.[].name' | sort)"
-          if [[ "$actual" != "$expected" ]]; then
-            echo "Unexpected repository branch inventory after cleanup:"
-            printf '%s\n' "$actual"
-            exit 1
+            "backup/production-2026-12-17" \
+            "work/production-copy-2026-12-17" \
+            "\${preserved[@]}" | sort -u)"
+
+          unexpected="$(comm -23 <(printf '%s\n' "$actual_after") <(printf '%s\n' "$expected_protected"))"
+          if [[ -n "$unexpected" ]]; then
+            echo "::warning::Unlisted branches were preserved, not deleted. Review these refs before adding them to the cleanup manifest:"
+            printf '%s\n' "$unexpected"
+            skipped+=("$unexpected")
           fi
-          echo "Branch inventory verified: main, backup, and work only."
+
+          missing_protected="$(comm -23 <(printf '%s\n' "$expected_protected") <(printf '%s\n' "$actual_after"))"
+          if [[ -n "$missing_protected" ]]; then
+            echo "::warning::Some protected/preserved refs are not present:"
+            printf '%s\n' "$missing_protected"
+          fi
+
+          {
+            echo "### Branch cleanup"
+            echo
+            echo "Deleted only allowlisted branches whose tip was already contained in \`main\`."
+            echo
+            echo "**Deleted:**"
+            if (( \${#deleted[@]} )); then printf '%s\n' "\${deleted[@]}" | sed 's/^/- /'; else echo "- None"; fi
+            echo
+            echo "**Preserved or skipped:**"
+            if (( \${#skipped[@]} )); then printf '%s\n' "\${skipped[@]}" | sed 's/^/- /'; else echo "- None"; fi
+            echo
+            echo "Unlisted branches are never deleted automatically."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Branch cleanup completed without deleting unapproved or unmerged refs."
