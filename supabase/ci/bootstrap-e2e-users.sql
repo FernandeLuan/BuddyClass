@@ -21,7 +21,7 @@ begin
     select 1 from public.profiles
     where email in ('e2e-admin@buddyclass.invalid', 'e2e-student@buddyclass.invalid')
   ) then
-    raise exception 'QA profiles should be provisioned by the [E2E] fixture seed, not by the uninvited-user Auth trigger.';
+    raise exception 'E2E profiles should be provisioned by the [E2E] fixture seed, not by the uninvited-user Auth trigger.';
   end if;
 end;
 $bootstrap$;
