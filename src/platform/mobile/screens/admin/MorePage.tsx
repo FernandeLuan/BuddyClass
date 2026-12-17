@@ -7,7 +7,7 @@ import { useLanguage } from "../../../../i18n/LanguageProvider";
 type MorePageProps = {
   userId: string;
   onSignOut: () => void;
-  renderExpandedContent: (page: AdminPage, onCollapse: () => void) => ReactNode;
+  renderExpandedContent: (page: AdminPage) => ReactNode;
 };
 
 export function MorePage({ userId, onSignOut, renderExpandedContent }: MorePageProps) {
@@ -41,7 +41,7 @@ export function MorePage({ userId, onSignOut, renderExpandedContent }: MorePageP
                 </summary>
                 {isExpanded ? (
                   <div className="more-page__expanded" id={panelId}>
-                    {renderExpandedContent(item.page, () => setExpandedPage(null))}
+                    {renderExpandedContent(item.page)}
                   </div>
                 ) : null}
               </details>
