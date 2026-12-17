@@ -164,7 +164,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     expect(signOutBox).not.toBeNull();
     expect(bottomNavigationBox).not.toBeNull();
     expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(bottomNavigationBox!.y + 1);
-    const adminLanguage = page.locator(".app-settings-inline .app-settings-card").filter({ hasText: "Idioma e tradução" });
+    const adminLanguage = page.locator(".more-page__settings .app-settings-card").filter({ hasText: "Idioma e tradução" });
     await expect(adminLanguage).toBeVisible();
     await adminLanguage.locator("summary").click();
     await adminLanguage.getByRole("button", { name: "English", exact: true }).click();
@@ -174,7 +174,7 @@ test.describe("Homologação mobile do Buddy Class", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await adminLanguage.locator("summary").click();
 
-    const adminAppearance = page.locator(".app-settings-inline .app-settings-card").filter({ hasText: "Aparência" });
+    const adminAppearance = page.locator(".more-page__settings .app-settings-card").filter({ hasText: "Aparência" });
     await expect(adminAppearance).toBeVisible();
     await expect(adminAppearance).not.toHaveAttribute("open", "");
     await adminAppearance.locator("summary").click();
