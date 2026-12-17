@@ -92,7 +92,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
       invalidateCachedQueries("home:dashboard:");
       invalidateCachedQueries("student:learning:");
       onSubmitted();
-    }catch(cause){setError(describeSupabaseError("Envio da atividade",cause))}
+    }catch(cause){setError(describeSupabaseError(t("Envio da atividade"),cause,t))}
     finally{setSending(false)}
   }
 
@@ -257,7 +257,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           totalCount:group.previewItems.length,
         };
       });
-  },[data]);
+  },[data,t]);
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
   const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
@@ -312,7 +312,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString(locale,{
     weekday:"long",day:"numeric",month:"long",
   });
-  const calendarLoadError=calendarError?describeSupabaseError(t("Calendário de aulas"),calendarError):"";
+  const calendarLoadError=calendarError?describeSupabaseError(t("Calendário de aulas"),calendarError,t):"";
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusEvaluationId||!data||handledFocusId.current===focusEvaluationId)return;
@@ -474,7 +474,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       ) : section==="Turma" ? (
         <section className="student-class-area">
           {isLoading ? <ListSkeleton rows={3}/> : error ? (
-            <p className="inline-error" role="alert">{describeSupabaseError("Turmas",error)}</p>
+            <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),error,t)}</p>
           ) : !data?.classes.length ? (
             <div className="student-empty-panel">
               <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.")}/>
@@ -583,7 +583,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         </section>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
-          {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError("Atividades",error)}</p>:
+          {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
                 <EmptyState icon="fa-user-clock" title={t("Sua conta ainda não está vinculada a uma turma")} description={t("O professor precisa vincular sua conta a uma turma. Depois disso, as atividades liberadas aparecerão aqui.")}/>
@@ -648,7 +648,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           }
           {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
             <Modal
-              title={"Unit "+selectedUnit.unitNumber}
+              title={t("Unit")+" "+selectedUnit.unitNumber}
               description={selectedUnitActivity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim()||t("Atividade da unidade")}
               eyebrow={t("ATIVIDADE")}
               icon="fa-book-open"
