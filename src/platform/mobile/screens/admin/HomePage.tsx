@@ -9,6 +9,7 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { useFeedback } from "../../../../components/feedback/FeedbackProvider";
 import { FormField } from "../../../../components/ui/FormField";
 import { FormModal } from "../../../../components/ui/FormModal";
+import { CalendarEventExport } from "../../../../components/calendar/CalendarEventExport";
 
 type DashboardData = DashboardSummary;
 type ClassOption = { id: string; name: string; meet_url: string | null };
@@ -273,6 +274,7 @@ export function HomePage({ displayName, onNavigate }: HomePageProps) {
                           </a>
                         ) : <span aria-hidden="true"/>}
                       </div>
+                      <CalendarEventExport title={"Aula: " + session.class_name} startsAt={session.starts_at} durationMinutes={session.duration_minutes} description={session.meet_url ? "Link da aula: " + session.meet_url : "Aula agendada no Buddy Class."} />
                       {session.status !== "completed" && expandedSessionId===session.id ? (
                         <div className="home-calendar__event-actions">
                           <button type="button" onClick={() => {
