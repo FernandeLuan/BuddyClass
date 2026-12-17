@@ -376,6 +376,7 @@ export function StudentsPage() {
             <div><span>Telefone</span><strong>{selectedStudent.profile?.phone || "Não informado"}</strong></div>
             <div><span>Status do acesso</span><strong>{selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo"}</strong></div>
             <div><span>Cadastro desde</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
+            <p className="form-hint">Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.</p>
           </div>
         </Modal>
       ) : null}
@@ -426,6 +427,7 @@ export function StudentsPage() {
           <FormField label="E-mail de acesso" htmlFor="student-email">
             <input id="student-email" type="email" value={email} onChange={(event) => { setEmail(event.target.value); clearCreateError(); }} maxLength={254} autoComplete="email" required placeholder="aluno@email.com"/>
           </FormField>
+          <p className="form-hint">Enviaremos um convite por e-mail. O aluno define a própria senha ao aceitar ou entra com Google usando esse mesmo e-mail.</p>
           <FormField label="Telefone" htmlFor="student-phone" optional>
             <input id="student-phone" type="tel" value={phone} onChange={(event) => { setPhone(event.target.value); clearCreateError(); }} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
           </FormField>
