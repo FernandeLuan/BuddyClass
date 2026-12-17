@@ -626,4 +626,5 @@ Object.assign(english, {
   "O Supabase não informou a mensagem do erro.": "Supabase did not provide an error message.",
   "Detalhes:": "Details:",
   "Orientação:": "Guidance:",
+  "min": "min",
 });
