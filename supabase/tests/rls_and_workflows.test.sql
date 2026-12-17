@@ -1374,5 +1374,49 @@ select extensions.is(
   'Student B does not inherit Student A post-class material link'
 );
 
+-- The Unit 1 lesson language remains within the vocabulary/grammar level
+-- explicitly requested by the teacher.
+reset role;
+select extensions.is(
+  (select ai.context
+   from public.activity_items ai
+   join public.activities a on a.id = ai.activity_id
+   where a.title = 'Unit 1 — Practice: Food & Drinks' and ai.position = 3),
+  'Complete with the correct verb.',
+  'Unit 1 question 3 uses the simpler verb instruction'
+);
+select extensions.is(
+  (select ai.context
+   from public.activity_items ai
+   join public.activities a on a.id = ai.activity_id
+   where a.title = 'Unit 1 — Practice: Food & Drinks' and ai.position = 5),
+  'Answer in English.',
+  'Unit 1 question 5 asks only for an English answer'
+);
+select extensions.is(
+  (select ai.prompt
+   from public.activity_items ai
+   join public.activities a on a.id = ai.activity_id
+   where a.title = 'Unit 1 — Practice: Food & Drinks' and ai.position = 9),
+  'Complete: I _____ a glass of milk.',
+  'Unit 1 question 9 removes the unstudied time expression'
+);
+select extensions.is(
+  (select ai.context
+   from public.activity_items ai
+   join public.activities a on a.id = ai.activity_id
+   where a.title = 'Unit 1 — Practice: Food & Drinks' and ai.position = 9),
+  'Use the correct verb.',
+  'Unit 1 question 9 uses the simpler verb instruction'
+);
+select extensions.is(
+  (select ai.prompt
+   from public.activity_items ai
+   join public.activities a on a.id = ai.activity_id
+   where a.title = 'Unit 1 — Practice: Food & Drinks' and ai.position = 10),
+  'Choose the correct sentence.',
+  'Unit 1 question 10 uses the simpler instruction'
+);
+
 select * from extensions.finish();
 rollback;
