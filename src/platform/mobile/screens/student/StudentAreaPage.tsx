@@ -221,7 +221,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       });
   },[data]);
   const [selectedModuleKey, setSelectedModuleKey] = useState<string | null>(null);
+  const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const selectedModuleGroup = moduleGroups.find(group => group.key === selectedModuleKey);
+  const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
+  const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
+  function returnToModule() {
+    if (!selectedUnit) return;
+    setSelectedModuleKey(selectedUnit.moduleKey);
+    setSelectedUnit(null);
+  }
 
   const latestResponses=useMemo(
     ()=>getLatestActivitySubmissions(data?.responses??[]),
@@ -277,35 +285,41 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     const evaluation=data.evaluations.find(item=>item.id===focusEvaluationId);
     const response=evaluation?data.responses.find(item=>item.id===evaluation.response_id):undefined;
     if(!response)return;
+    const focusGroup=moduleGroups.find(group=>group.enrollmentId===response.enrollment_id&&group.activities.some(activity=>activity.id===response.activity_id));
+    const preview=focusGroup?.previewItems.find(item=>item.activity_id===response.activity_id&&item.is_released);
+    if(!focusGroup||!preview)return;
     handledFocusId.current=focusEvaluationId;
-    const focusGroup = moduleGroups.find(group => group.activities.some(activity => activity.id === response.activity_id));
-    if (focusGroup) setSelectedModuleKey(focusGroup.key);
-    const timeoutId=window.setTimeout(()=>{
-      const target=document.getElementById("student-activity-"+response.activity_id+"-"+response.enrollment_id);
-      const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
-      if(activityCard)activityCard.open=true;
-      target?.scrollIntoView({behavior:"smooth",block:"center"});
-      target?.focus({preventScroll:true});
-    },100);
-    return ()=>window.clearTimeout(timeoutId);
+    setSelectedModuleKey(null);
+    setSelectedUnit({
+      moduleKey:focusGroup.key,
+      activityId:response.activity_id,
+      enrollmentId:response.enrollment_id,
+      unitNumber:preview.activity_position+((focusGroup.modulePosition-1)*15),
+    });
   },[section,focusEvaluationId,data,moduleGroups]);
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusActivityId||!data||handledActivityFocusId.current===focusActivityId)return;
     if(!visibleActivities.some(activity=>activity.id===focusActivityId))return;
+    const focusGroup=moduleGroups.find(group=>group.activities.some(activity=>activity.id===focusActivityId));
+    const preview=focusGroup?.previewItems.find(item=>item.activity_id===focusActivityId&&item.is_released);
+    if(!focusGroup||!preview)return;
     handledActivityFocusId.current=focusActivityId;
-    const focusGroup = moduleGroups.find(group => group.activities.some(activity => activity.id === focusActivityId));
-    if (focusGroup) setSelectedModuleKey(focusGroup.key);
-    const timeoutId=window.setTimeout(()=>{
-      const targets=Array.from(document.querySelectorAll<HTMLElement>('[id^="student-activity-'+focusActivityId+'-"]'));
-      const target=targets[0];
-      const activityCard=target?.closest("details.student-activity-item") as HTMLDetailsElement|null;
-      if(activityCard)activityCard.open=true;
-      target?.scrollIntoView({behavior:"smooth",block:"center"});
-      target?.focus({preventScroll:true});
-    },140);
-    return ()=>window.clearTimeout(timeoutId);
+    setSelectedModuleKey(null);
+    setSelectedUnit({
+      moduleKey:focusGroup.key,
+      activityId:focusActivityId,
+      enrollmentId:focusGroup.enrollmentId,
+      unitNumber:preview.activity_position+((focusGroup.modulePosition-1)*15),
+    });
   },[section,focusActivityId,data,visibleActivities,moduleGroups]);
+
+  useEffect(()=>{
+    if(section!=="Atividades"){
+      setSelectedModuleKey(null);
+      setSelectedUnit(null);
+    }
+  },[section]);
 
   function changeCalendarMonth(nextMonth:Date){
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
@@ -327,27 +341,27 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               </div>
             </div>
             <div className="dashboard-metrics" aria-label="Resumo das atividades" aria-busy={isLoading||undefined}>
-              <article className="metric-card">
+              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades disponíveis" onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
                   <strong>{isLoading?"—":visibleActivities.length}</strong>
                 </span>
                 <span>Disponíveis</span>
-              </article>
-              <article className="metric-card">
+              </button>
+              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir atividades aguardando correção" onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--violet" aria-hidden="true"><i className="fa-solid fa-clock"/></span>
                   <strong>{isLoading?"—":pendingCorrections}</strong>
                 </span>
                 <span>Aguardando correção</span>
-              </article>
-              <article className="metric-card">
+              </button>
+              <button type="button" className="metric-card metric-card--interactive" aria-label="Abrir devolutivas do professor" onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                   <strong>{isLoading?"—":publishedFeedback}</strong>
                 </span>
                 <span>Devolutivas</span>
-              </article>
+              </button>
             </div>
           </section>
 
@@ -586,9 +600,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     : undefined;
                   return activity&&preview.is_released
                     ? <StudentActivity key={activity.id+selectedModuleGroup.enrollmentId} activity={activity}
-                        unitNumber={preview.activity_position}
+                        unitNumber={preview.activity_position+((selectedModuleGroup.modulePosition-1)*15)}
                         enrollmentId={selectedModuleGroup.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                        responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}/>
+                        responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                        onOpen={()=>{setSelectedModuleKey(null);setSelectedUnit({
+                          moduleKey:selectedModuleGroup.key,
+                          activityId:activity.id,
+                          enrollmentId:selectedModuleGroup.enrollmentId,
+                          unitNumber:preview.activity_position+((selectedModuleGroup.modulePosition-1)*15),
+                        });}}/>
                     : <article className="student-activity-preview student-activity-preview--locked" key={selectedModuleGroup.key+"-preview-"+preview.activity_position} aria-disabled="true">
                         <span className="student-activity-preview__icon" aria-hidden="true"><i className="fa-solid fa-lock"/></span>
                         <span className="student-activity-preview__copy">
@@ -598,6 +618,29 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </article>;
                 })}
               </div>
+            </Modal>
+          ) : null}
+          {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
+            <Modal
+              title={"Unit "+selectedUnit.unitNumber}
+              description={selectedUnitActivity.title.replace(/^Unit\\s+\\d+\\s*[—–-]\\s*/i,"").trim()||"Atividade da unidade"}
+              eyebrow="ATIVIDADE"
+              icon="fa-book-open"
+              className="student-unit-modal"
+              onClose={returnToModule}
+              footer={<Button type="button" variant="secondary" onClick={returnToModule}><i className="fa-solid fa-arrow-left" aria-hidden="true"/> Voltar ao módulo</Button>}
+            >
+              <StudentActivity
+                activity={selectedUnitActivity}
+                unitNumber={selectedUnit.unitNumber}
+                enrollmentId={selectedUnit.enrollmentId}
+                items={data.items.filter(item=>item.activity_id===selectedUnitActivity.id)}
+                responses={data.responses}
+                evaluations={data.evaluations}
+                onSubmitted={()=>void refetch()}
+                onOpen={()=>undefined}
+                detailOnly
+              />
             </Modal>
           ) : null}
         </section>
