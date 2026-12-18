@@ -2,13 +2,13 @@
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css");
 
 * { box-sizing: border-box; }
-html { min-width: 320px; min-height: 100%; background: var(--page, #f6f4ee); scroll-behavior: smooth; }
+html { min-width: 320px; min-height: 100%; background: var(--page, #f2f6fb); scroll-behavior: smooth; }
 body {
   min-width: 320px;
   min-height: 100vh;
   min-height: 100svh;
   margin: 0;
-  background: var(--page, #f6f4ee);
+  background: var(--page, #f2f6fb);
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
@@ -18,14 +18,14 @@ button, input, select, textarea { font: inherit; }
 button, a, [role="button"] { touch-action: manipulation; }
 button { color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid var(--focus-ring, rgba(61, 120, 170, .3));
+  outline: 3px solid var(--focus-ring, rgba(8, 117, 209, .3));
   outline-offset: 3px;
 }
 a { color: inherit; }
 #root { min-height: 100vh; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2, h3, strong { text-wrap: pretty; }
-::selection { background: rgba(61, 120, 170, 0.18); }
+::selection { background: rgba(8, 117, 209, 0.18); }
 .sr-only {
   position: absolute;
   width: 1px;
