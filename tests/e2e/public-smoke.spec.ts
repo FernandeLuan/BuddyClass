@@ -26,17 +26,17 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
-    expect(manifestHref).toContain("manifest.webmanifest?v=11");
+    expect(manifestHref).toContain("manifest.webmanifest?v=12");
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=11");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=12");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       background_color: string;
       theme_color: string;
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
     };
-    expect(manifest.background_color).toBe("#e7f2fc");
-    expect(manifest.theme_color).toBe("#e7f2fc");
+    expect(manifest.background_color).toBe("#f2f6fb");
+    expect(manifest.theme_color).toBe("#0875d1");
 
     const appIconResponse = await page.request.get("/buddy-app-icon.svg?v=11");
     expect(appIconResponse.ok()).toBeTruthy();
@@ -104,7 +104,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     const pageColor = await page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--page").trim(),
     );
-    expect(pageColor).toBe("#f3f6fa");
+    expect(pageColor).toBe("#f2f6fb");
   });
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
@@ -277,6 +277,29 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await expect(passkeyButton).toBeEnabled();
     await expect(passkeyButton).not.toContainText("Validando biometria...");
     await expect(page.getByText(/solicitação de biometria foi cancelada/i)).toBeVisible();
+  });
+
+  test("aplica a nova hierarquia de azul-marinho, azul e ciano", async ({ page }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    const palette = await page.locator("html").evaluate((element) => {
+      const styles = getComputedStyle(element);
+      return {
+        ink: styles.getPropertyValue("--ink").trim(),
+        primary: styles.getPropertyValue("--primary").trim(),
+        cyan: styles.getPropertyValue("--cyan").trim(),
+        cyanStrong: styles.getPropertyValue("--cyan-strong").trim(),
+        page: styles.getPropertyValue("--page").trim(),
+      };
+    });
+
+    expect(palette).toEqual({
+      ink: "#0b1f3a",
+      primary: "#0875d1",
+      cyan: "#08bfe8",
+      cyanStrong: "#087b9e",
+      page: "#f2f6fb",
+    });
   });
 
   test("mantém o layout dentro da largura de um celular", async ({ page }) => {
