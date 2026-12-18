@@ -2,7 +2,7 @@
 @import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css");
 
 * { box-sizing: border-box; }
-html { min-width: 320px; min-height: 100%; background: var(--page, #f2f6fb); scroll-behavior: smooth; }
+html { min-width: 320px; min-height: 100%; background: var(--page, #dfedf6); scroll-behavior: smooth; }
 body {
   min-width: 320px;
   min-height: 100vh;
