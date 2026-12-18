@@ -38,7 +38,7 @@
 .mobile-shell__brand-copy small { color: var(--muted); font-size: 9px; font-weight: 600; }
 .mobile-shell__account { display: flex; align-items: center; gap: 7px; min-width: 0; margin-left: auto; }
 .icon-button { width: 40px; height: 40px; display: inline-grid; flex: 0 0 40px; place-items: center; border: 1px solid var(--line); border-radius: 13px; background: #fff; color: var(--ink-soft); box-shadow: var(--shadow-soft); cursor: pointer; }
-.icon-button:hover { border-color: #c4ddf0; color: var(--primary); }
+.icon-button:hover { border-color: var(--line-strong); color: var(--primary); }
 .mobile-shell__content { min-height: calc(100svh - 68px); padding: 17px 14px calc(var(--mobile-nav-height) + 36px + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
 .mobile-bottom-nav {
   position: fixed; z-index: 50; left: 10px; right: 10px; bottom: max(8px, env(safe-area-inset-bottom));
@@ -780,7 +780,7 @@ body {
 }
 
 .icon-button:hover {
-  border-color: #cbdbea;
+  border-color: var(--line-strong);
   background: #f8fbfe;
   color: var(--primary);
 }
@@ -819,7 +819,7 @@ body {
 
 .dashboard-overview {
   border-color: #dce6ef;
-  background: linear-gradient(145deg, #ffffff 0%, #edf4fa 100%);
+  background: linear-gradient(145deg, #ffffff 0%, var(--primary-soft) 100%);
   box-shadow: 0 3px 12px rgba(35, 57, 77, .045), 0 12px 24px rgba(35, 57, 77, .045);
 }
 
@@ -835,13 +835,13 @@ body {
 }
 
 .class-directory-card__icon {
-  border-color: #d8e6f2;
+  border-color: var(--line-strong);
   background: linear-gradient(145deg, #eff5fa, #e6eff7);
   color: var(--primary);
 }
 
 .class-directory-card--interactive:hover {
-  border-color: #cbdbea;
+  border-color: var(--line-strong);
   box-shadow: 0 6px 16px rgba(35, 57, 77, .065);
 }
 
@@ -851,7 +851,7 @@ body {
 }
 
 .more-card:hover {
-  border-color: #cbdbea;
+  border-color: var(--line-strong);
   background: #ffffff;
 }
 
@@ -878,7 +878,7 @@ body {
 .evaluation-form :is(input, select, textarea):focus {
   border-color: var(--primary);
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(61, 120, 170, .12);
+  box-shadow: 0 0 0 3px rgba(8, 117, 209, .12);
 }
 
 .feature-panel :is(input, textarea)::placeholder,
@@ -888,11 +888,11 @@ body {
 }
 
 .ui-button {
-  box-shadow: 0 3px 9px rgba(61, 120, 170, .14);
+  box-shadow: 0 3px 9px rgba(8, 117, 209, .14);
 }
 
 .ui-button:hover:not(:disabled) {
-  box-shadow: 0 5px 14px rgba(61, 120, 170, .18);
+  box-shadow: 0 5px 14px rgba(8, 117, 209, .18);
 }
 
 .ui-button--secondary:hover:not(:disabled) {
@@ -905,13 +905,13 @@ body {
 }
 
 .empty-state__icon {
-  border-color: #d8e6f2;
+  border-color: var(--line-strong);
   background: var(--primary-soft);
   color: var(--primary-dark);
 }
 
 .page-count {
-  border-color: #d8e6f2;
+  border-color: var(--line-strong);
   background: var(--primary-soft);
   color: var(--primary-dark);
 }
@@ -951,13 +951,13 @@ body {
 }
 
 .student-finance-plan__detail {
-  background: linear-gradient(145deg, #edf4fa, #e7f0f8);
+  background: linear-gradient(145deg, var(--primary-soft), #e7f0f8);
 }
 
 .class-actions-menu > summary {
-  border-color: #cbdbea;
+  border-color: var(--line-strong);
   background: var(--primary);
-  box-shadow: 0 5px 13px rgba(61, 120, 170, .17);
+  box-shadow: 0 5px 13px rgba(8, 117, 209, .17);
 }
 
 .class-actions-menu[open] > summary {
@@ -992,7 +992,7 @@ body {
 .student-row,
 .session-row,
 .class-row {
-  -webkit-tap-highlight-color: rgba(61, 120, 170, .07);
+  -webkit-tap-highlight-color: rgba(8, 117, 209, .07);
 }
 
 .activity-response-row:hover,
@@ -1009,7 +1009,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline-color: rgba(61, 120, 170, .34);
+  outline-color: rgba(8, 117, 209, .34);
 }
 
 /* Buddy Class greeting hero — brand-forward, welcoming and character-led. */
@@ -1021,7 +1021,7 @@ textarea:focus-visible {
   background:
     radial-gradient(circle at 94% 10%, rgba(146, 190, 222, .25), transparent 28%),
     radial-gradient(circle at 0% 100%, rgba(17, 54, 84, .26), transparent 42%),
-    linear-gradient(132deg, #173f63 0%, #245b82 52%, #367da1 100%);
+    linear-gradient(132deg, #0b1f3a 0%, #064b78 52%, #087fa8 100%);
   box-shadow: 0 12px 28px rgba(35, 86, 126, .17);
 }
 
@@ -1191,7 +1191,7 @@ body,
 
 .mobile-shell,
 .mobile-shell--admin {
-  background: linear-gradient(180deg, #eaf2f9 0, #f2f6fa 220px, #f2f6fa 100%);
+  background: linear-gradient(180deg, var(--primary-soft) 0, #f2f6fa 220px, #f2f6fa 100%);
 }
 
 .mobile-shell__header {
@@ -1219,11 +1219,11 @@ body,
 .dashboard-overview--welcome {
   gap: 15px;
   padding: 18px;
-  border: 1px solid #2d6089;
+  border: 1px solid #074b70;
   border-radius: 23px;
   background:
     radial-gradient(circle at 91% 8%, rgba(153, 201, 232, .19), transparent 31%),
-    linear-gradient(128deg, #173f63 0%, #245b82 57%, #367da1 100%);
+    linear-gradient(128deg, #0b1f3a 0%, #064b78 57%, #087fa8 100%);
   box-shadow: 0 9px 24px rgba(31, 77, 115, .13);
 }
 
@@ -1299,8 +1299,8 @@ body,
 }
 
 .dashboard-overview--welcome .metric-card__icon--blue {
-  background: #e6f0f8;
-  color: #3d78aa;
+  background: var(--surface-blue);
+  color: var(--primary);
 }
 
 .dashboard-overview--welcome .metric-card__icon--violet {
@@ -1397,31 +1397,31 @@ body,
 
 .home-page .month-calendar__controls button:hover {
   border-color: #bfd4e6;
-  background: #edf4fa;
+  background: var(--primary-soft);
 }
 
 .home-page .month-calendar__controls .month-calendar__add {
   width: 42px;
   height: 42px;
-  border: 1px solid #3d78aa;
+  border: 1px solid var(--primary);
   border-radius: 12px;
-  background: linear-gradient(145deg, #4c8abd, #326d9f);
+  background: linear-gradient(135deg, var(--cyan), var(--primary));
   color: #ffffff;
   box-shadow: 0 4px 10px rgba(43, 105, 157, .18);
 }
 
 .home-page .month-calendar__controls .month-calendar__add:hover {
-  border-color: #2d638f;
-  background: #2d638f;
+  border-color: var(--primary-dark);
+  background: var(--primary-dark);
 }
 
 .home-page .month-calendar__controls .month-calendar__today {
   width: auto;
   min-width: 48px;
   padding: 0 10px;
-  background: #eaf2f9;
+  background: var(--primary-soft);
   border-color: #d5e4f0;
-  color: #326d9f;
+  color: var(--primary-dark);
   font-size: 10px;
 }
 
@@ -1447,21 +1447,21 @@ body,
 }
 
 .home-page .month-calendar__day:hover {
-  border-color: #d7e4ef;
+  border-color: var(--line-strong);
   background: #f5f9fc;
 }
 
 .home-page .month-calendar__day.is-today {
   border-color: #b7d0e4;
-  background: #eaf2f9;
-  color: #2d638f;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
 .home-page .month-calendar__day.is-selected {
-  border-color: #3d78aa;
-  background: #3d78aa;
+  border-color: var(--primary);
+  background: var(--primary);
   color: #ffffff;
-  box-shadow: 0 3px 9px rgba(61, 120, 170, .18);
+  box-shadow: 0 3px 9px rgba(8, 117, 209, .18);
 }
 
 .home-page .month-calendar__legend {
@@ -1471,7 +1471,7 @@ body,
 
 .home-page .month-calendar__legend-today {
   border-color: #8fb2cf;
-  background: #eaf2f9;
+  background: var(--primary-soft);
 }
 
 .home-page .home-calendar__day {
@@ -1494,7 +1494,7 @@ body,
 }
 
 .home-page .home-calendar__event-time {
-  color: #3675a8;
+  color: var(--primary);
 }
 
 .home-page .home-calendar__event-name {
@@ -1502,8 +1502,8 @@ body,
 }
 
 .home-page .home-calendar__event a {
-  background: #eaf2f9;
-  color: #326d9f;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
 .home-page .home-calendar__empty {
@@ -1663,7 +1663,7 @@ body,
 .finance-overview .metric-card.is-selected {
   border-color: #b9d2e6;
   background: linear-gradient(145deg, #ffffff 0%, #f5f9fd 100%);
-  box-shadow: 0 0 0 3px rgba(61, 120, 170, .11), 0 7px 18px rgba(35, 73, 108, .075);
+  box-shadow: 0 0 0 3px rgba(8, 117, 209, .11), 0 7px 18px rgba(35, 73, 108, .075);
 }
 
 .charge-row__meta {
@@ -1724,7 +1724,7 @@ body,
 
 .charge-row__quick-action:focus-visible,
 .student-row__quick-action:focus-visible {
-  outline: 3px solid rgba(61, 120, 170, .2);
+  outline: 3px solid rgba(8, 117, 209, .2);
   outline-offset: 2px;
 }
 
@@ -1732,7 +1732,7 @@ body,
 .students-overview .metric-card.is-selected {
   border-color: #b9d2e6;
   background: linear-gradient(145deg, #ffffff 0%, #f5f9fd 100%);
-  box-shadow: 0 0 0 3px rgba(61, 120, 170, .11), 0 7px 18px rgba(35, 73, 108, .075);
+  box-shadow: 0 0 0 3px rgba(8, 117, 209, .11), 0 7px 18px rgba(35, 73, 108, .075);
 }
 
 .directory-student-row .student-row__copy {
@@ -1838,7 +1838,7 @@ a.directory-student-row__email:hover {
 
 /* Student experience — share the admin's blue brand and component language. */
 .mobile-shell--student {
-  background: linear-gradient(180deg, #eaf2f9 0, #f2f6fa 220px, #f2f6fa 100%);
+  background: linear-gradient(180deg, var(--primary-soft) 0, #f2f6fa 220px, #f2f6fa 100%);
 }
 
 .mobile-shell--student .mobile-shell__header {
@@ -1865,11 +1865,11 @@ a.directory-student-row__email:hover {
   overflow: hidden;
   gap: 15px;
   padding: 18px;
-  border: 1px solid #2d6089;
+  border: 1px solid #074b70;
   border-radius: 23px;
   background:
     radial-gradient(circle at 91% 8%, rgba(153, 201, 232, .19), transparent 31%),
-    linear-gradient(128deg, #173f63 0%, #245b82 57%, #367da1 100%);
+    linear-gradient(128deg, #0b1f3a 0%, #064b78 57%, #087fa8 100%);
   box-shadow: 0 9px 24px rgba(31, 77, 115, .13);
 }
 
@@ -1984,8 +1984,8 @@ a.directory-student-row__email:hover {
 }
 
 .student-dashboard-overview .metric-card__icon--blue {
-  background: #e6f0f8;
-  color: #3d78aa;
+  background: var(--surface-blue);
+  color: var(--primary);
 }
 
 .student-dashboard-overview .metric-card__icon--violet {
@@ -2029,21 +2029,21 @@ a.directory-student-row__email:hover {
 }
 
 .student-learning .month-calendar__controls .month-calendar__add {
-  border-color: #3d78aa;
-  background: linear-gradient(145deg, #4c8abd, #326d9f);
+  border-color: var(--primary);
+  background: linear-gradient(135deg, var(--cyan), var(--primary));
   color: #fff;
   box-shadow: 0 4px 10px rgba(43, 105, 157, .18);
 }
 
 .student-learning .month-calendar__controls .month-calendar__today {
   border-color: #d5e4f0;
-  background: #eaf2f9;
-  color: #326d9f;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
 .student-learning .month-calendar__day.is-selected {
-  border-color: #3d78aa;
-  background: #3d78aa;
+  border-color: var(--primary);
+  background: var(--primary);
   color: #fff;
 }
 
@@ -2056,12 +2056,12 @@ a.directory-student-row__email:hover {
 }
 
 .student-learning .home-calendar__event-time {
-  color: #3675a8;
+  color: var(--primary);
 }
 
 .student-learning .home-calendar__event a {
-  background: #eaf2f9;
-  color: #326d9f;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
 }
 
 .student-learning .student-class-notice {
@@ -2069,9 +2069,9 @@ a.directory-student-row__email:hover {
 }
 
 .student-learning .student-class-notice__icon {
-  border: 1px solid #d8e6f2;
-  background: #eaf2f9;
-  color: #3d78aa;
+  border: 1px solid var(--line-strong);
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .student-learning .student-feedback,
@@ -2087,20 +2087,20 @@ a.directory-student-row__email:hover {
 
 .student-learning .student-attempt-label,
 .student-learning .student-question label span {
-  color: #3d78aa;
+  color: var(--primary);
 }
 
 .student-finance-page .student-finance-plan__detail {
   border: 1px solid #dce8f2;
-  background: linear-gradient(145deg, #eef5fb, #e5eff7);
+  background: linear-gradient(145deg, #eef5fb, var(--surface-blue));
   color: #263b4d;
 }
 
 .student-finance-page .student-payment-details__icon,
 .student-finance-page .student-payment-copy-icon {
   border-color: #d5e4f0;
-  background: #eaf2f9;
-  color: #3d78aa;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .student-finance-page .student-payment-method {
@@ -2164,7 +2164,7 @@ a.directory-student-row__email:hover {
 
 /* Student area — align the learning experience with the admin blue identity. */
 .mobile-shell--student {
-  background: linear-gradient(180deg, #eaf2f9 0, #f2f6fa 220px, #f2f6fa 100%);
+  background: linear-gradient(180deg, var(--primary-soft) 0, #f2f6fa 220px, #f2f6fa 100%);
 }
 .mobile-shell--student .mobile-shell__header {
   border-bottom-color: #d4e3ef;
@@ -2174,11 +2174,11 @@ a.directory-student-row__email:hover {
 .student-dashboard-overview.dashboard-overview--welcome {
   gap: 14px;
   padding: 17px;
-  border-color: #2d6089;
+  border-color: #074b70;
   border-radius: 23px;
   background:
     radial-gradient(circle at 91% 8%, rgba(153, 201, 232, .19), transparent 31%),
-    linear-gradient(128deg, #173f63 0%, #245b82 57%, #367da1 100%);
+    linear-gradient(128deg, #0b1f3a 0%, #064b78 57%, #087fa8 100%);
   box-shadow: 0 9px 24px rgba(31, 77, 115, .13);
 }
 .student-dashboard-overview.dashboard-overview--welcome .dashboard-welcome {
@@ -2243,8 +2243,8 @@ a.directory-student-row__email:hover {
 }
 .mobile-shell--student .student-question textarea:focus,
 .mobile-shell--student .student-question input:focus {
-  border-color: #3d78aa;
-  box-shadow: 0 0 0 3px rgba(61, 120, 170, .12);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(8, 117, 209, .12);
 }
 .mobile-shell--student .student-calendar-card,
 .mobile-shell--student .dashboard-card--calendar {
@@ -2966,7 +2966,7 @@ a.directory-student-row__email:hover {
 .student-module-card__identity strong { color: #263f56; font-size: 15px; font-weight: 850; }
 .student-module-card__identity small { color: #7b91a5; font-size: 11px; }
 .student-module-card__progress-copy { display: grid; gap: 3px; text-align: right; white-space: nowrap; }
-.student-module-card__progress-copy strong { color: #2d6f9f; font-size: 13px; font-weight: 850; }
+.student-module-card__progress-copy strong { color: var(--primary-dark); font-size: 13px; font-weight: 850; }
 .student-module-card__progress-copy small { color: #8195a7; font-size: 10px; }
 .student-module-card__progress {
   display: block;
@@ -3116,7 +3116,7 @@ a.directory-student-row__email:hover {
   color: inherit;
   font: inherit;
   cursor: pointer;
-  -webkit-tap-highlight-color: rgba(61,120,170,.08);
+  -webkit-tap-highlight-color: rgba(8, 117, 209, .08);
 }
 .directory-student-row--button {
   align-items: center;
@@ -3565,7 +3565,7 @@ a.directory-student-row__email:hover {
 .student-finance-schedule > div:first-child small {
   text-align:right;
 }
-.finance-overview__value--future { color:#326d9f !important; }
+.finance-overview__value--future { color:var(--primary-dark) !important; }
 @media(max-width:760px) {
   .mobile-shell--admin .dashboard-metrics.finance-overview,
   .mobile-shell--student .overview-stat-grid--4 {
