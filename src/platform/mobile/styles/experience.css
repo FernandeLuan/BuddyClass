@@ -439,7 +439,7 @@
 /* Stronger brand hierarchy: bright cyan highlights, navy hero, clear active states. */
 .mobile-shell .mobile-shell__header {
   border-bottom-color: #c5ddea;
-  background: linear-gradient(118deg, #eaf5fb 0%, #f3f9fd 55%, #ffffff 100%);
+  background: linear-gradient(118deg, #e6f2f8 0%, #edf5fa 55%, #f3f8fc 100%);
   box-shadow: 0 3px 16px rgba(8, 79, 126, .075);
 }
 
