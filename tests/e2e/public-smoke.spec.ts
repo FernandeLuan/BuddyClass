@@ -26,9 +26,9 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
-    expect(manifestHref).toContain("manifest.webmanifest?v=10");
+    expect(manifestHref).toContain("manifest.webmanifest?v=11");
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=10");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=11");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       background_color: string;
@@ -38,32 +38,34 @@ test.describe("Buddy Class — acesso público mobile", () => {
     expect(manifest.background_color).toBe("#e7f2fc");
     expect(manifest.theme_color).toBe("#e7f2fc");
 
-    const appIconResponse = await page.request.get("/buddy-app-icon.svg?v=9");
+    const appIconResponse = await page.request.get("/buddy-app-icon.svg?v=11");
     expect(appIconResponse.ok()).toBeTruthy();
     const appIconSvg = await appIconResponse.text();
     expect(appIconSvg).toContain("/images/buddy-mascot-english-v3.webp");
-    expect(appIconSvg).toContain("#e7f2fc");
+    expect(appIconSvg).toContain("#03cdfc");
+    expect(appIconSvg).toContain("#0269ec");
+    expect(appIconSvg).toContain('fill="url(#buddy-background)"');
 
     expect(manifest.icons.some(icon =>
-      icon.src.includes("buddy-icon-192-v10.png") && icon.sizes === "192x192" && icon.purpose === "any"
+      icon.src.includes("buddy-icon-192-v11.png") && icon.sizes === "192x192" && icon.purpose === "any"
     )).toBeTruthy();
     expect(manifest.icons.some(icon =>
-      icon.src.includes("buddy-icon-512-v10.png") && icon.sizes === "512x512" && icon.purpose === "any"
+      icon.src.includes("buddy-icon-512-v11.png") && icon.sizes === "512x512" && icon.purpose === "any"
     )).toBeTruthy();
     expect(manifest.icons.some(icon =>
-      icon.src.includes("buddy-icon-maskable-512-v10.png") &&
+      icon.src.includes("buddy-icon-maskable-512-v11.png") &&
       icon.sizes === "512x512" &&
       icon.purpose === "maskable"
     )).toBeTruthy();
 
     const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
-    expect(appleIcon).toContain("apple-touch-icon-v10.png");
+    expect(appleIcon).toContain("apple-touch-icon-v11.png");
 
     const iconFiles = [
-      ["/buddy-icon-192-v10.png", 192],
-      ["/buddy-icon-512-v10.png", 512],
-      ["/buddy-icon-maskable-512-v10.png", 512],
-      ["/apple-touch-icon-v10.png", 180],
+      ["/buddy-icon-192-v11.png", 192],
+      ["/buddy-icon-512-v11.png", 512],
+      ["/buddy-icon-maskable-512-v11.png", 512],
+      ["/apple-touch-icon-v11.png", 180],
     ] as const;
 
     for (const [url, expectedSize] of iconFiles) {

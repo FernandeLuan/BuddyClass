@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#e7f2fc"/>
+  <defs>
+    <linearGradient id="buddy-background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#03cdfc"/>
+      <stop offset="48%" stop-color="#0393f9"/>
+      <stop offset="100%" stop-color="#0269ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#buddy-background)"/>
   <image href="/images/buddy-mascot-english-v3.webp"
     x="16" y="12" width="480" height="488"
     preserveAspectRatio="xMidYMid meet"/>
