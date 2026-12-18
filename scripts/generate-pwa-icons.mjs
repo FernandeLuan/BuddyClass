@@ -5,11 +5,23 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../public/", import.meta.url));
 const mascotPath = join(root, "images", "buddy-mascot-english-v3.webp");
-const background = { r: 231, g: 242, b: 252 };
+const flattenBackground = { r: 3, g: 147, b: 249 };
+const backgroundSvg = Buffer.from(`
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="buddy-background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#03cdfc"/>
+      <stop offset="48%" stop-color="#0393f9"/>
+      <stop offset="100%" stop-color="#0269ec"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#buddy-background)"/>
+</svg>
+`);
 await mkdir(root, { recursive: true });
 
-// Remove transparent padding before scaling. This prevents empty side regions
-// from becoming part of the exported iOS artwork.
+// Remove transparent padding before scaling. This preserves the original mascot
+// artwork and prevents empty side regions from becoming part of the exported icon.
 const trimmedMascot = await sharp(mascotPath)
   .trim({
     background: { r: 0, g: 0, b: 0, alpha: 0 },
@@ -39,19 +51,17 @@ async function createIcon(size, filename, mascotScale) {
     .png()
     .toBuffer();
 
+  const iconBackground = await sharp(backgroundSvg)
+    .resize(size, size, { fit: "fill" })
+    .png()
+    .toBuffer();
+
   const outputPath = join(root, filename);
-  await sharp({
-    create: {
-      width: size,
-      height: size,
-      channels: 3,
-      background,
-    },
-  })
+  await sharp(iconBackground)
     .composite([{ input: mascot, gravity: "centre" }])
     // Explicitly flatten and strip alpha after compositing. Sharp can
     // otherwise retain a four-channel PNG even when the canvas began RGB.
-    .flatten({ background })
+    .flatten({ background: flattenBackground })
     .removeAlpha()
     .png({ palette: false, compressionLevel: 9, adaptiveFiltering: true })
     .toFile(outputPath);
@@ -82,12 +92,12 @@ async function createIcon(size, filename, mascotScale) {
 }
 
 await Promise.all([
-  createIcon(192, "buddy-icon-192-v10.png", 0.90),
-  createIcon(512, "buddy-icon-512-v10.png", 0.90),
-  createIcon(512, "buddy-icon-maskable-512-v10.png", 0.80),
-  createIcon(180, "apple-touch-icon-v10.png", 0.90),
+  createIcon(192, "buddy-icon-192-v11.png", 0.90),
+  createIcon(512, "buddy-icon-512-v11.png", 0.90),
+  createIcon(512, "buddy-icon-maskable-512-v11.png", 0.80),
+  createIcon(180, "apple-touch-icon-v11.png", 0.90),
 ]);
 
 process.stdout.write(
-  "PWA v10 icons generated from trimmed BuddyMascot artwork with an opaque background.\n",
+  "PWA v11 icons generated with the original Buddy mascot on an opaque cyan-to-blue gradient background.\n",
 );
