@@ -49,18 +49,35 @@ async function createIcon(size, filename, mascotScale) {
     },
   })
     .composite([{ input: mascot, gravity: "centre" }])
+    // Explicitly flatten and strip alpha after compositing. Sharp can
+    // otherwise retain a four-channel PNG even when the canvas began RGB.
+    .flatten({ background })
+    .removeAlpha()
     .png({ palette: false, compressionLevel: 9, adaptiveFiltering: true })
     .toFile(outputPath);
 
   const metadata = await sharp(outputPath).metadata();
-  if (
-    metadata.width !== size ||
-    metadata.height !== size ||
-    metadata.format !== "png" ||
-    metadata.channels !== 3 ||
-    metadata.hasAlpha
-  ) {
-    throw new Error("Invalid opaque PWA icon generated: " + filename);
+  const valid =
+    metadata.width === size &&
+    metadata.height === size &&
+    metadata.format === "png" &&
+    metadata.channels === 3 &&
+    metadata.hasAlpha === false;
+
+  if (!valid) {
+    throw new Error(
+      "Invalid opaque PWA icon generated: " +
+        filename +
+        " (" +
+        JSON.stringify({
+          width: metadata.width,
+          height: metadata.height,
+          format: metadata.format,
+          channels: metadata.channels,
+          hasAlpha: metadata.hasAlpha,
+        }) +
+        ")",
+    );
   }
 }
 
