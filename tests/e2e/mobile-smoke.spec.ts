@@ -140,31 +140,31 @@ test.describe("E2E mobile do Buddy Class", () => {
     await signIn(page, adminEmail, adminPassword);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=9");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=10");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
     };
     expect(manifest.icons.some(icon =>
-      icon.src.includes("buddy-icon-192.png") && icon.sizes === "192x192" && icon.purpose === "any"
+      icon.src.includes("buddy-icon-192-v10.png") && icon.sizes === "192x192" && icon.purpose === "any"
     )).toBeTruthy();
     expect(manifest.icons.some(icon =>
-      icon.src.includes("buddy-icon-512.png") && icon.sizes === "512x512" && icon.purpose === "any"
+      icon.src.includes("buddy-icon-512-v10.png") && icon.sizes === "512x512" && icon.purpose === "any"
     )).toBeTruthy();
     expect(manifest.icons.some(icon =>
-      icon.src.includes("buddy-icon-maskable-512.png") &&
+      icon.src.includes("buddy-icon-maskable-512-v10.png") &&
       icon.sizes === "512x512" &&
       icon.purpose === "maskable"
     )).toBeTruthy();
 
     const appleIcon = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
-    expect(appleIcon).toContain("apple-touch-icon.png?v=9");
+    expect(appleIcon).toContain("apple-touch-icon-v10.png");
 
     const iconFiles = [
-      ["/buddy-icon-192.png?v=9", 192],
-      ["/buddy-icon-512.png?v=9", 512],
-      ["/buddy-icon-maskable-512.png?v=9", 512],
-      ["/apple-touch-icon.png?v=9", 180],
+      ["/buddy-icon-192-v10.png", 192],
+      ["/buddy-icon-512-v10.png", 512],
+      ["/buddy-icon-maskable-512-v10.png", 512],
+      ["/apple-touch-icon-v10.png", 180],
     ] as const;
     for (const [url, expectedSize] of iconFiles) {
       const response = await page.request.get(url);
