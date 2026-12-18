@@ -26,7 +26,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
-    expect(manifestHref).toContain("manifest.webmanifest?v=12");
+    expect(manifestHref).toContain("manifest.webmanifest?v=13");
 
     const manifestResponse = await page.request.get("/manifest.webmanifest?v=13");
     expect(manifestResponse.ok()).toBeTruthy();
@@ -281,6 +281,12 @@ test.describe("Buddy Class — acesso público mobile", () => {
 
   test("aplica a nova hierarquia de azul-marinho, azul e ciano", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
+
+    // The application entrypoint imports the shared style bundle asynchronously.
+    // Wait until the root design tokens exist before asserting their values.
+    await page.waitForFunction(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() !== ""
+    );
 
     const palette = await page.locator("html").evaluate((element) => {
       const styles = getComputedStyle(element);
