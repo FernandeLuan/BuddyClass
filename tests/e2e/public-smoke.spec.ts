@@ -28,14 +28,14 @@ test.describe("Buddy Class — acesso público mobile", () => {
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
     expect(manifestHref).toContain("manifest.webmanifest?v=13");
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=13");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=14");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       background_color: string;
       theme_color: string;
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
     };
-    expect(manifest.background_color).toBe("#edf4fa");
+    expect(manifest.background_color).toBe("#dfedf6");
     expect(manifest.theme_color).toBe("#1678b9");
 
     const appIconResponse = await page.request.get("/buddy-app-icon.svg?v=11");
@@ -104,7 +104,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     const pageColor = await page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--page").trim(),
     );
-    expect(pageColor).toBe("#edf4fa");
+    expect(pageColor).toBe("#dfedf6");
   });
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
@@ -296,6 +296,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
         cyan: styles.getPropertyValue("--cyan").trim(),
         cyanStrong: styles.getPropertyValue("--cyan-strong").trim(),
         page: styles.getPropertyValue("--page").trim(),
+        surface: styles.getPropertyValue("--surface").trim(),
       };
     });
 
@@ -304,7 +305,8 @@ test.describe("Buddy Class — acesso público mobile", () => {
       primary: "#1678b9",
       cyan: "#22b0d1",
       cyanStrong: "#0b7898",
-      page: "#edf4fa",
+      page: "#dfedf6",
+      surface: "#f2f8fc",
     });
   });
 
