@@ -470,7 +470,7 @@
 
 .mobile-shell .ui-button--primary {
   border-color: var(--primary);
-  background: linear-gradient(135deg, #08a9df 0%, var(--primary) 72%);
+  background: linear-gradient(135deg, #0870b8 0%, var(--primary) 72%);
   box-shadow: 0 5px 14px rgba(8, 117, 209, .22);
 }
 
