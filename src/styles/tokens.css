@@ -2,8 +2,8 @@
   color-scheme: light;
   font-family: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #0b1f3a;
-  --page: #edf4fa;
-  background: #edf4fa;
+  --page: #dfedf6;
+  background: #dfedf6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --font-heading: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -21,11 +21,11 @@
   --cyan-strong: #0b7898;
   --cyan-soft: #e4f3f8;
 
-  --surface: #ffffff;
-  --surface-soft: #f5f9fc;
-  --surface-blue: #e4eff7;
-  --line: #d7e3ed;
-  --line-strong: #bdd0de;
+  --surface: #f2f8fc;
+  --surface-soft: #eaf3f9;
+  --surface-blue: #e5f1f8;
+  --line: #cbdde9;
+  --line-strong: #b7cfdf;
 
   /* Semantic status colors stay distinct for finance and feedback. */
   --success: #27835c;
