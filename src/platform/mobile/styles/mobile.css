@@ -759,12 +759,12 @@ body {
 }
 
 .mobile-shell {
-  background: linear-gradient(180deg, #f7faff 0%, var(--page) 54%, #eef3f8 100%);
+  background: linear-gradient(180deg, #eaf4fa 0%, var(--page) 54%, #e5f0f7 100%);
 }
 
 .mobile-shell__header {
   border-bottom-color: rgba(213, 224, 234, .88);
-  background: linear-gradient(135deg, rgba(255, 255, 255, .98), rgba(246, 250, 254, .95));
+  background: linear-gradient(135deg, rgba(241, 247, 251, .98), rgba(234, 243, 249, .96));
   box-shadow: 0 2px 12px rgba(35, 57, 77, .04);
 }
 
@@ -787,7 +787,7 @@ body {
 
 .mobile-bottom-nav {
   border-color: rgba(213, 224, 234, .94);
-  background: rgba(255, 255, 255, .97);
+  background: rgba(241, 247, 251, .98);
   box-shadow: 0 8px 24px rgba(35, 57, 77, .09);
 }
 
@@ -807,30 +807,30 @@ body {
 .feature-panel,
 .dashboard-card {
   border-color: var(--line);
-  background: linear-gradient(155deg, #ffffff 0%, #fbfdff 100%);
+  background: linear-gradient(155deg, #f4f9fd 0%, #edf5fa 100%);
   box-shadow: 0 1px 4px rgba(35, 57, 77, .025), 0 8px 20px rgba(35, 57, 77, .045);
 }
 
 .metric-card {
   border-color: rgba(223, 232, 240, .96);
-  background: linear-gradient(145deg, #ffffff 0%, #f8fbfe 100%);
+  background: linear-gradient(145deg, #f3f8fc 0%, #eaf3f9 100%);
   box-shadow: 0 2px 6px rgba(35, 57, 77, .025), 0 7px 18px rgba(35, 57, 77, .045);
 }
 
 .dashboard-overview {
   border-color: #dce6ef;
-  background: linear-gradient(145deg, #ffffff 0%, var(--primary-soft) 100%);
+  background: linear-gradient(145deg, #f3f8fc 0%, var(--primary-soft) 100%);
   box-shadow: 0 3px 12px rgba(35, 57, 77, .045), 0 12px 24px rgba(35, 57, 77, .045);
 }
 
 .dashboard-card--calendar {
-  background: linear-gradient(155deg, #ffffff 0%, #f8fbfe 100%);
+  background: linear-gradient(155deg, #f3f8fc 0%, #eaf3f9 100%);
 }
 
 .class-directory-card,
 .more-card {
   border-color: var(--line);
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: 0 2px 8px rgba(35, 57, 77, .035), 0 7px 17px rgba(35, 57, 77, .035);
 }
 
@@ -852,12 +852,12 @@ body {
 
 .more-card:hover {
   border-color: var(--line-strong);
-  background: #ffffff;
+  background: var(--surface);
 }
 
 .directory-search {
   border-color: var(--line);
-  background: linear-gradient(140deg, #ffffff, #f5f9fd);
+  background: linear-gradient(140deg, #f3f8fc, #eaf3f9);
   color: var(--muted-strong);
 }
 
@@ -869,7 +869,7 @@ body {
 .feedback-dialog .modal__body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), select, textarea),
 .evaluation-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), select, textarea) {
   border-color: var(--line-strong);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -946,7 +946,7 @@ body {
 
 .more-account-panel {
   border-color: var(--line);
-  background: linear-gradient(150deg, #ffffff, #f8fbff);
+  background: linear-gradient(150deg, #f3f8fc, #eaf3f9);
   box-shadow: 0 2px 9px rgba(35, 57, 77, .04);
 }
 
@@ -1102,7 +1102,7 @@ textarea:focus-visible {
 
 .dashboard-overview--welcome .metric-card {
   border: 1px solid rgba(221, 232, 241, .95);
-  background: rgba(255, 255, 255, .97);
+  background: rgba(241, 247, 251, .98);
   box-shadow: 0 3px 10px rgba(20, 54, 82, .1), inset 0 1px 0 rgba(255, 255, 255, .94);
 }
 
