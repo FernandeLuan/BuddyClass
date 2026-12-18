@@ -1116,7 +1116,7 @@ textarea:focus-visible {
 
 .dashboard-overview--welcome .metric-card--interactive:hover {
   border-color: #d4e1ee;
-  background: #ffffff;
+  background: var(--surface);
   box-shadow: 0 6px 15px rgba(20, 54, 82, .14);
 }
 
