@@ -9,8 +9,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait-primary",
-  "background_color": "#e7f2fc",
-  "theme_color": "#e7f2fc",
+  "background_color": "#f2f6fb",
+  "theme_color": "#0875d1",
   "categories": ["education", "productivity"],
   "icons": [
     {
