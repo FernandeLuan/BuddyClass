@@ -140,7 +140,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await signIn(page, adminEmail, adminPassword);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=10");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=11");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
