@@ -5,18 +5,36 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../public/", import.meta.url));
 const mascotPath = join(root, "images", "buddy-mascot-english-v3.webp");
-const background = "#e7f2fc";
+const background = { r: 231, g: 242, b: 252 };
 await mkdir(root, { recursive: true });
 
+// Remove transparent padding before scaling. This prevents empty side regions
+// from becoming part of the exported iOS artwork.
+const trimmedMascot = await sharp(mascotPath)
+  .trim({
+    background: { r: 0, g: 0, b: 0, alpha: 0 },
+    threshold: 1,
+  })
+  .png()
+  .toBuffer();
+
+const sourceMetadata = await sharp(trimmedMascot).metadata();
+if (!sourceMetadata.width || !sourceMetadata.height) {
+  throw new Error("Could not read the trimmed Buddy mascot dimensions.");
+}
+
 async function createIcon(size, filename, mascotScale) {
-  // Use the exact artwork rendered by BuddyMascot in the app header.
-  // No second illustration, gradient frame, border, or decorative overlays.
-  const mascot = await sharp(mascotPath)
+  const targetHeight = Math.round(size * mascotScale);
+  const targetWidth = Math.round(
+    targetHeight * (sourceMetadata.width / sourceMetadata.height),
+  );
+
+  const mascot = await sharp(trimmedMascot)
     .resize({
-      width: Math.round(size * mascotScale),
-      height: Math.round(size * mascotScale),
-      fit: "contain",
-      withoutEnlargement: false,
+      width: targetWidth,
+      height: targetHeight,
+      fit: "fill",
+      kernel: "lanczos3",
     })
     .png()
     .toBuffer();
@@ -31,8 +49,6 @@ async function createIcon(size, filename, mascotScale) {
     },
   })
     .composite([{ input: mascot, gravity: "centre" }])
-    .flatten({ background })
-    .removeAlpha()
     .png({ palette: false, compressionLevel: 9, adaptiveFiltering: true })
     .toFile(outputPath);
 
@@ -44,15 +60,17 @@ async function createIcon(size, filename, mascotScale) {
     metadata.channels !== 3 ||
     metadata.hasAlpha
   ) {
-    throw new Error(`Invalid PWA icon generated: ${filename}`);
+    throw new Error("Invalid opaque PWA icon generated: " + filename);
   }
 }
 
 await Promise.all([
-  createIcon(192, "buddy-icon-192.png", 0.94),
-  createIcon(512, "buddy-icon-512.png", 0.94),
-  createIcon(512, "buddy-icon-maskable-512.png", 0.80),
-  createIcon(180, "apple-touch-icon.png", 0.94),
+  createIcon(192, "buddy-icon-192-v10.png", 0.90),
+  createIcon(512, "buddy-icon-512-v10.png", 0.90),
+  createIcon(512, "buddy-icon-maskable-512-v10.png", 0.80),
+  createIcon(180, "apple-touch-icon-v10.png", 0.90),
 ]);
 
-process.stdout.write("PWA icons generated from the in-app BuddyMascot artwork.\n");
+process.stdout.write(
+  "PWA v10 icons generated from trimmed BuddyMascot artwork with an opaque background.\n",
+);
