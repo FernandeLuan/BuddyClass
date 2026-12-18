@@ -26,9 +26,9 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
-    expect(manifestHref).toContain("manifest.webmanifest?v=10");
+    expect(manifestHref).toContain("manifest.webmanifest?v=11");
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=10");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=11");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       background_color: string;
