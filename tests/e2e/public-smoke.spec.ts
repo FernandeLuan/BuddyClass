@@ -26,17 +26,17 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
     const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
-    expect(manifestHref).toContain("manifest.webmanifest?v=12");
+    expect(manifestHref).toContain("manifest.webmanifest?v=13");
 
-    const manifestResponse = await page.request.get("/manifest.webmanifest?v=12");
+    const manifestResponse = await page.request.get("/manifest.webmanifest?v=13");
     expect(manifestResponse.ok()).toBeTruthy();
     const manifest = await manifestResponse.json() as {
       background_color: string;
       theme_color: string;
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
     };
-    expect(manifest.background_color).toBe("#f2f6fb");
-    expect(manifest.theme_color).toBe("#0875d1");
+    expect(manifest.background_color).toBe("#edf4fa");
+    expect(manifest.theme_color).toBe("#1678b9");
 
     const appIconResponse = await page.request.get("/buddy-app-icon.svg?v=11");
     expect(appIconResponse.ok()).toBeTruthy();
@@ -104,7 +104,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     const pageColor = await page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--page").trim(),
     );
-    expect(pageColor).toBe("#f2f6fb");
+    expect(pageColor).toBe("#edf4fa");
   });
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
@@ -282,6 +282,12 @@ test.describe("Buddy Class — acesso público mobile", () => {
   test("aplica a nova hierarquia de azul-marinho, azul e ciano", async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
 
+    // The application entrypoint imports the shared style bundle asynchronously.
+    // Wait until the root design tokens exist before asserting their values.
+    await page.waitForFunction(() =>
+      getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() !== ""
+    );
+
     const palette = await page.locator("html").evaluate((element) => {
       const styles = getComputedStyle(element);
       return {
@@ -295,10 +301,10 @@ test.describe("Buddy Class — acesso público mobile", () => {
 
     expect(palette).toEqual({
       ink: "#0b1f3a",
-      primary: "#0875d1",
-      cyan: "#08bfe8",
-      cyanStrong: "#087b9e",
-      page: "#f2f6fb",
+      primary: "#1678b9",
+      cyan: "#22b0d1",
+      cyanStrong: "#0b7898",
+      page: "#edf4fa",
     });
   });
 

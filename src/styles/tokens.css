@@ -2,8 +2,8 @@
   color-scheme: light;
   font-family: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #0b1f3a;
-  --page: #f2f6fb;
-  background: #f2f6fb;
+  --page: #edf4fa;
+  background: #edf4fa;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --font-heading: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -14,18 +14,18 @@
   --muted: #71869b;
   --muted-strong: #536b83;
 
-  --primary: #0875d1;
-  --primary-dark: #07549a;
-  --primary-soft: #e6f4fc;
-  --cyan: #08bfe8;
-  --cyan-strong: #087b9e;
-  --cyan-soft: #e3f8fd;
+  --primary: #1678b9;
+  --primary-dark: #105783;
+  --primary-soft: #e5f0f8;
+  --cyan: #22b0d1;
+  --cyan-strong: #0b7898;
+  --cyan-soft: #e4f3f8;
 
   --surface: #ffffff;
-  --surface-soft: #f8fbfe;
-  --surface-blue: #eaf6fc;
-  --line: #d8e6f1;
-  --line-strong: #bfd6e7;
+  --surface-soft: #f5f9fc;
+  --surface-blue: #e4eff7;
+  --line: #d7e3ed;
+  --line-strong: #bdd0de;
 
   /* Semantic status colors stay distinct for finance and feedback. */
   --success: #27835c;
@@ -52,6 +52,6 @@
   --motion-sheet: 280ms;
   --ease-mobile: cubic-bezier(.22, 1, .36, 1);
   --ease-press: cubic-bezier(.2, .75, .25, 1);
-  --focus-ring: rgba(8, 117, 209, .34);
+  --focus-ring: rgba(22, 120, 185, .30);
   --touch-target: 44px;
 }
