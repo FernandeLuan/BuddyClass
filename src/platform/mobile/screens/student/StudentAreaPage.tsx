@@ -304,7 +304,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(now.getFullYear(),now.getMonth(),1);
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
-  const [expandedUpcomingClassIds,setExpandedUpcomingClassIds]=useState<string[]>([]);
+  const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const {
     data:calendarSessions=[],
@@ -322,7 +322,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
 
   useEffect(()=>{
     setShowAllSessions(false);
-    if(section!=="Turma")setExpandedUpcomingClassIds([]);
   },[selectedDate,section]);
   const selectedDateLabel=new Date(selectedDate+"T12:00:00").toLocaleDateString(locale,{
     weekday:"long",day:"numeric",month:"long",
@@ -493,17 +492,13 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           ) : !data?.classes.length ? (
             <>
             <div className="student-empty-panel">
-              <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.")}/>
+              <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos e materiais aparecerão aqui.")}/>
             </div>
             </>
           ) : (
             <>
             <div className="student-class-area__list">
               {data.classes.map(classRow=>{
-                const showAllUpcoming=expandedUpcomingClassIds.includes(classRow.class_id);
-                const visibleUpcomingSessions=showAllUpcoming
-                  ? classRow.upcoming_sessions
-                  : classRow.upcoming_sessions.slice(0,1);
                 return (
                 <article className="student-class-card" key={classRow.class_id}>
                   <header className="student-class-card__header">
@@ -531,69 +526,44 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </div>
                     ) : <p className="student-class-card__empty">{t("Nenhum aluno listado.")}</p>}
                   </section>
-                  <section className="student-class-card__section student-class-card__schedule">
-                    <div className="student-class-card__section-title">
-                      <strong>{t("Próximos encontros")}</strong>
-                      <span className="student-class-card__count">{classRow.upcoming_sessions.length}</span>
-                    </div>
-                    {classRow.upcoming_sessions.length ? (
-                      <div className="student-class-sessions">
-                        {visibleUpcomingSessions.map(session=>(
-                          <article className="student-class-session" key={session.id}>
-                            <span className="student-class-session__date">
-                              <strong>{new Date(session.starts_at).toLocaleDateString(locale,{day:"2-digit"})}</strong>
-                              <small>{new Date(session.starts_at).toLocaleDateString(locale,{month:"short"})}</small>
-                            </span>
-                            <div className="student-class-session__copy">
-                              <strong>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"long"})}</strong>
-                              <small>{new Date(session.starts_at).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"})} · {session.duration_minutes} {t("min")}</small>
-                            </div>
-                            {session.meet_url ? (
-                              <a className="student-class-session__join" href={session.meet_url} target="_blank" rel="noopener noreferrer" aria-label={t("Entrar na aula de")+" "+classRow.class_name}>
-                                <i className="fa-solid fa-video" aria-hidden="true"/> {t("Entrar")}
-                              </a>
-                            ) : <span className="student-class-session__no-link">{t("Sem link")}</span>}
-                          </article>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="student-class-card__empty-state">
-                        <span aria-hidden="true"><i className="fa-regular fa-calendar-check"/></span>
-                        <p className="student-class-card__empty">{t("Ainda não há encontros futuros agendados.")}</p>
-                      </div>
-                    )}
-                    {classRow.upcoming_sessions.length>1 ? (
-                      <button type="button" className="home-calendar__show-more"
-                        aria-expanded={showAllUpcoming}
-                        onClick={()=>setExpandedUpcomingClassIds(current=>
-                          showAllUpcoming
+                  {classRow.materials_url ? (
+                    <section className="student-class-card__materials">
+                      <button
+                        type="button"
+                        className="student-class-card__materials-toggle"
+                        aria-expanded={expandedMaterialClassIds.includes(classRow.class_id)}
+                        aria-controls={"class-materials-content-"+classRow.class_id}
+                        onClick={()=>setExpandedMaterialClassIds(current=>
+                          current.includes(classRow.class_id)
                             ? current.filter(id=>id!==classRow.class_id)
                             : [...current,classRow.class_id]
-                        )}>
-                        {showAllUpcoming
-                          ? t("Ver menos")
-                          : t("Ver mais (")+(classRow.upcoming_sessions.length-1)+")"}
-                        <i className={"fa-solid "+(showAllUpcoming?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
-                      </button>
-                    ) : null}
-                  </section>
-                  {classRow.materials_url ? (
-                    <section className="student-class-card__section student-class-card__materials">
-                      <div className="student-class-card__section-title">
-                        <strong>{t("Materiais das aulas")}</strong>
-                        <span className="student-class-card__materials-badge"><i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Google Drive")}</span>
-                      </div>
-                      <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
-                      <div className="student-class-card__materials-link">
-                        <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
-                        <span className="student-class-card__materials-copy">
-                          <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
-                          <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
+                        )}
+                      >
+                        <span className="student-class-card__materials-toggle-icon" aria-hidden="true">
+                          <i className="fa-brands fa-google-drive"/>
                         </span>
-                      </div>
-                      <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
-                        <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
-                      </a>
+                        <span className="student-class-card__materials-toggle-copy">
+                          <strong>{t("Materiais das aulas")}</strong>
+                          <small>{classRow.materials_title||t("Pasta de materiais")}</small>
+                        </span>
+                        <span className="student-class-card__materials-badge">{t("Google Drive")}</span>
+                        <i className={"fa-solid "+(expandedMaterialClassIds.includes(classRow.class_id)?"fa-chevron-up":"fa-chevron-down")+" student-class-card__materials-chevron"} aria-hidden="true"/>
+                      </button>
+                      {expandedMaterialClassIds.includes(classRow.class_id) ? (
+                        <div className="student-class-card__materials-content" id={"class-materials-content-"+classRow.class_id}>
+                          <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
+                          <div className="student-class-card__materials-link">
+                            <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
+                            <span className="student-class-card__materials-copy">
+                              <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
+                              <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
+                            </span>
+                          </div>
+                          <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
+                            <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                          </a>
+                        </div>
+                      ) : null}
                     </section>
                   ) : null}
                 </article>
