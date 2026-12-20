@@ -4,10 +4,12 @@ import { useLanguage } from "../../i18n/LanguageProvider";
 
 type MobileBrandHeaderProps = {
   onHome: () => void;
+  title: string;
+  subtitle: string;
   actions?: ReactNode;
 };
 
-export function MobileBrandHeader({ onHome, actions }: MobileBrandHeaderProps) {
+export function MobileBrandHeader({ onHome, title, subtitle, actions }: MobileBrandHeaderProps) {
   const { t } = useLanguage();
   return (
     <header className="mobile-shell__header">
@@ -19,8 +21,8 @@ export function MobileBrandHeader({ onHome, actions }: MobileBrandHeaderProps) {
       >
         <BuddyMascot size="small" decorative />
         <span className="mobile-shell__brand-copy">
-          <strong>Buddy Class</strong>
-          <small>{t("Seu espaço de inglês")}</small>
+          <strong>{title}</strong>
+          <small>{subtitle}</small>
         </span>
       </button>
       {actions ? <div className="mobile-shell__account">{actions}</div> : null}
