@@ -35,7 +35,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
       theme_color: string;
       icons: Array<{ src: string; sizes: string; type: string; purpose?: string }>;
     };
-    expect(manifest.background_color).toBe("#dfedf6");
+    expect(manifest.background_color).toBe("#edf7fd");
     expect(manifest.theme_color).toBe("#1678b9");
 
     const appIconResponse = await page.request.get("/buddy-app-icon.svg?v=11");
@@ -104,7 +104,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
     const pageColor = await page.locator("html").evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--page").trim(),
     );
-    expect(pageColor).toBe("#dfedf6");
+    expect(pageColor).toBe("#edf7fd");
   });
 
   test("encerra a sessão local ao confirmar Sair da conta", async ({ page }) => {
@@ -305,7 +305,7 @@ test.describe("Buddy Class — acesso público mobile", () => {
       primary: "#1678b9",
       cyan: "#22b0d1",
       cyanStrong: "#0b7898",
-      page: "#dfedf6",
+      page: "#edf7fd",
       surface: "#f2f8fc",
     });
   });
