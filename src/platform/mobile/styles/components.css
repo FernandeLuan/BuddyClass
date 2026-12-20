@@ -2366,7 +2366,24 @@
 .activity-course-actions-menu__action--danger i { color:#b35b56; }
 .activity-course-actions-menu__action--danger:hover { background:#fff4f3; }
 .activity-course-actions-menu__action:disabled { opacity:.45; cursor:not-allowed; }
-.classes-toolbar { grid-template-columns:minmax(0,1fr) auto; }
+.class-directory-add {
+  width:40px;
+  min-width:40px;
+  height:40px;
+  padding:0;
+  border-radius:13px;
+  cursor:pointer;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.class-directory-add:hover {
+  border-color:var(--primary);
+  background:var(--surface-blue);
+  transform:translateY(-1px);
+}
+.class-directory-add:focus-visible {
+  outline:3px solid rgba(8,117,209,.22);
+  outline-offset:2px;
+}
 
 /* Compact class management actions expand upward from the toolbar plus. */
 .class-actions-menu {
