@@ -225,6 +225,8 @@ Object.assign(english, {
   "Ver mais (": "Show more (",
   "de": "of",
   "atividades liberadas": "activities released",
+  "Concluída": "Completed",
+  "Unidade concluída": "Unit completed",
   "concluídas": "completed",
   "Ainda não há atividades cadastradas neste módulo.": "No activities have been added to this module yet.",
   "unidades bloqueadas": "locked units",
