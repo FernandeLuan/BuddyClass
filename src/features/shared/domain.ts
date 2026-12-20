@@ -169,6 +169,40 @@ export function getAvailableActivityIds<T extends ActivitySubmissionRow & { id: 
   });
 }
 
+/**
+ * Returns only activities whose latest submission has a published correct evaluation.
+ * Pending submissions and responses returned for revision are not considered completed.
+ */
+export function getCompletedActivityIds<T extends ActivitySubmissionRow & { id: string }>(
+  activityIds: readonly string[],
+  enrollmentId: string,
+  responses: readonly T[],
+  evaluations: readonly ActivityAvailabilityEvaluation[],
+): string[] {
+  const latestByActivity = new Map<string, T>();
+  for (const response of getLatestActivitySubmissions(
+    responses.filter((row) => row.enrollment_id === enrollmentId),
+  )) {
+    latestByActivity.set(response.activity_id, response);
+  }
+
+  const latestEvaluationByResponse = new Map<string, ActivityAvailabilityEvaluation>();
+  for (const evaluation of evaluations) {
+    if (!evaluation.published_at) continue;
+    const previous = latestEvaluationByResponse.get(evaluation.response_id);
+    if (!previous || Date.parse(evaluation.published_at) > Date.parse(previous.published_at ?? "")) {
+      latestEvaluationByResponse.set(evaluation.response_id, evaluation);
+    }
+  }
+
+  return activityIds.filter((activityId) => {
+    const latestResponse = latestByActivity.get(activityId);
+    return latestResponse
+      ? latestEvaluationByResponse.get(latestResponse.id)?.result === "correct"
+      : false;
+  });
+}
+
 /** Maps the latest submission to the teacher's next action or final state. */
 export function getActivitySubmissionWorkflowState(
   row: ActivitySubmissionRow,
