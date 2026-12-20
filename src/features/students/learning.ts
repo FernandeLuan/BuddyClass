@@ -136,7 +136,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
   if(!enrollmentIds.length){
     return {
-      ...emptyLearningData(activeEnrollments,postClassMaterialUrl),
+      ...emptyLearningData(activeEnrollments),
       classes,modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
     };
   }
