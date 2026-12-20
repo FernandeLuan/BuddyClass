@@ -2,8 +2,12 @@
   color-scheme: light;
   font-family: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #0b1f3a;
-  --page: #dfedf6;
-  background: #dfedf6;
+  --page: #edf7fd;
+  --page-gradient-top: #f3faff;
+  --page-gradient-mid: #eaf6fd;
+  --page-gradient-bottom: #f0f8fd;
+  --page-wave: #d9efff;
+  background: var(--page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --font-heading: "DM Sans", Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
