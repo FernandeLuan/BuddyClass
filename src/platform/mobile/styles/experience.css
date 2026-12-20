@@ -760,6 +760,7 @@
 .student-home-progress__visual {
   position: relative;
   min-height: 22px;
+  margin-top: 4px;
   display: flex;
   align-items: center;
 }
