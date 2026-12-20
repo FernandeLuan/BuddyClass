@@ -508,10 +508,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     </div>
                     <span className="status-pill status-pill--active">{t("Ativa")}</span>
                   </header>
-                  <section className="student-class-card__section">
+                  <section className="student-class-card__section student-class-card__participants">
                     <div className="student-class-card__section-title">
                       <strong>{t("Alunos da turma")}</strong>
-                      <span>{classRow.classmates.length} {t(classRow.classmates.length === 1 ? "participante" : "participantes")}</span>
+                      <span className="student-class-card__count">{classRow.classmates.length} {t(classRow.classmates.length === 1 ? "participante" : "participantes")}</span>
                     </div>
                     {classRow.classmates.length ? (
                       <div className="student-classmates">
@@ -525,10 +525,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </div>
                     ) : <p className="student-class-card__empty">{t("Nenhum aluno listado.")}</p>}
                   </section>
-                  <section className="student-class-card__section">
+                  <section className="student-class-card__section student-class-card__schedule">
                     <div className="student-class-card__section-title">
                       <strong>{t("Próximos encontros")}</strong>
-                      <span>{classRow.upcoming_sessions.length}</span>
+                      <span className="student-class-card__count">{classRow.upcoming_sessions.length}</span>
                     </div>
                     {classRow.upcoming_sessions.length ? (
                       <div className="student-class-sessions">
@@ -550,7 +550,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           </article>
                         ))}
                       </div>
-                    ) : <p className="student-class-card__empty">{t("Ainda não há encontros futuros agendados.")}</p>}
+                    ) : (
+                      <div className="student-class-card__empty-state">
+                        <span aria-hidden="true"><i className="fa-regular fa-calendar-check"/></span>
+                        <p className="student-class-card__empty">{t("Ainda não há encontros futuros agendados.")}</p>
+                      </div>
+                    )}
                     {classRow.upcoming_sessions.length>1 ? (
                       <button type="button" className="home-calendar__show-more"
                         aria-expanded={showAllUpcoming}
@@ -573,14 +578,13 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         <span className="student-class-card__materials-badge"><i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Google Drive")}</span>
                       </div>
                       <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
-                      <a className="student-class-card__materials-link" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
+                      <div className="student-class-card__materials-link">
                         <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
                         <span className="student-class-card__materials-copy">
                           <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
                           <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
                         </span>
-                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
-                      </a>
+                      </div>
                       <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
                         <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
                       </a>
