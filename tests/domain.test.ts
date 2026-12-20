@@ -10,6 +10,7 @@ import {
   toggleEvaluationResult,
   answerValuesMatch,
   getLatestActivitySubmissions,
+  getAvailableActivityIds,
   getActivitySubmissionWorkflowState,
 } from "../src/features/shared/domain.ts";
 import { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "../src/features/finance/billingForecast.ts";
@@ -237,6 +238,32 @@ test("activity submission workflow separates pending, sent for revision, and com
   }), "completed");
 });
 
+
+test("available activity count excludes pending and completed submissions but reopens revisions", () => {
+  const responses = [
+    { id: "pending", activity_id: "activity-pending", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+    { id: "revision", activity_id: "activity-revision", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+    { id: "completed", activity_id: "activity-completed", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+    { id: "revision-old", activity_id: "activity-latest-pending", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-09T10:00:00Z" },
+    { id: "latest-pending", activity_id: "activity-latest-pending", enrollment_id: "enrollment-1", attempt_number: 2, submitted_at: "2026-12-11T10:00:00Z" },
+    { id: "other-class", activity_id: "activity-other-class", enrollment_id: "enrollment-2", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+  ];
+  const evaluations = [
+    { response_id: "revision", result: "needs_revision", published_at: "2026-12-10T12:00:00Z" },
+    { response_id: "completed", result: "correct", published_at: "2026-12-10T12:00:00Z" },
+    { response_id: "revision-old", result: "needs_revision", published_at: "2026-12-09T12:00:00Z" },
+  ];
+
+  assert.deepEqual(
+    getAvailableActivityIds(
+      ["activity-new", "activity-pending", "activity-revision", "activity-completed", "activity-latest-pending", "activity-other-class"],
+      "enrollment-1",
+      responses,
+      evaluations,
+    ),
+    ["activity-new", "activity-revision", "activity-other-class"],
+  );
+});
 
 test("decodeAuthRedirectMessage restores double-encoded Portuguese OAuth errors", () => {
   assert.equal(
