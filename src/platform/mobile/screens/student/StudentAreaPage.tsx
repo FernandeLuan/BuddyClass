@@ -17,7 +17,7 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
+import { formatAnswerValue, getAvailableActivityIds, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
@@ -274,6 +274,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     ()=>new Set((data?.evaluations??[]).filter(evaluation=>latestResponseIds.has(evaluation.response_id)).map(evaluation=>evaluation.response_id)),
     [data?.evaluations,latestResponseIds],
   );
+  const availableActivitiesCount=useMemo(()=>{
+    if(!data)return 0;
+    return moduleGroups.reduce((total,group)=>total+getAvailableActivityIds(
+      group.activities.map(activity=>activity.id),
+      group.enrollmentId,
+      data.responses,
+      data.evaluations,
+    ).length,0);
+  },[data,moduleGroups]);
   const pendingCorrections=latestResponses.filter(response=>!publishedResponseIds.has(response.id)).length;
   const publishedFeedback=publishedResponseIds.size;
   const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
@@ -398,7 +407,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <button type="button" className="metric-card metric-card--interactive" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--blue" aria-hidden="true"><i className="fa-solid fa-list-check"/></span>
-                  <strong>{isLoading?"—":visibleActivities.length}</strong>
+                  <strong>{isLoading?"—":availableActivitiesCount}</strong>
                 </span>
                 <span>{t("Disponíveis")}</span>
               </button>
