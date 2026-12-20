@@ -4131,14 +4131,6 @@ a.directory-student-row__email:hover {
   min-height:48px;
 }
 
-/* Turmas: one explicit add button and a simple list; no search/filter toolbar. */
-.classes-toolbar {
-  display:flex !important;
-  justify-content:flex-end;
-  align-items:center;
-  margin-bottom:10px;
-}
-.classes-toolbar__add { min-width:150px; }
 .class-status-panel__heading { align-items:center; }
 .class-status-panel__heading .class-add-student-icon--danger {
   border-color:color-mix(in srgb,var(--danger) 40%,var(--line));
