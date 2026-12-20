@@ -30,6 +30,8 @@ export type StudentClassOverview = {
   class_name:string;
   class_description:string|null;
   meet_url:string|null;
+  materials_title:string|null;
+  materials_url:string|null;
   classmates:{full_name:string;is_self:boolean}[];
   upcoming_sessions:{id:string;starts_at:string;duration_minutes:number;meet_url:string|null}[];
 };
@@ -80,18 +82,25 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(!activeEnrollments.length)return emptyLearningData([],postClassMaterialUrl);
 
   const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
-  const [assignmentsQuery,previewQuery,classOverviewQuery]=await Promise.all([
+  const [assignmentsQuery,previewQuery,classOverviewQuery,classMaterialsQuery]=await Promise.all([
     client.from("class_modules").select("class_id,module_id").in("class_id",enrolledClassIds),
     client.rpc("get_student_module_activity_preview"),
     client.rpc("get_student_class_overview"),
+    client.rpc("get_student_class_materials"),
   ]);
   if(assignmentsQuery.error)throw assignmentsQuery.error;
   if(previewQuery.error)throw previewQuery.error;
   if(classOverviewQuery.error)throw classOverviewQuery.error;
+  if(classMaterialsQuery.error)throw classMaterialsQuery.error;
 
   const moduleAssignments=(assignmentsQuery.data??[]) as StudentLearningData["moduleAssignments"];
   const modulePreviews=(previewQuery.data??[]) as StudentLearningData["modulePreviews"];
-  const classes=(classOverviewQuery.data??[]) as StudentLearningData["classes"];
+  const materialByClass=new Map((classMaterialsQuery.data??[]).map((row:{class_id:string;materials_title:string|null;materials_url:string|null})=>[row.class_id,row]));
+  const classes=((classOverviewQuery.data??[]) as Omit<StudentLearningData["classes"][number],"materials_title"|"materials_url">[]).map(classRow=>({
+    ...classRow,
+    materials_title:materialByClass.get(classRow.class_id)?.materials_title??null,
+    materials_url:materialByClass.get(classRow.class_id)?.materials_url??null,
+  }));
   const moduleIds=[...new Set(moduleAssignments.map(assignment=>assignment.module_id))];
   if(!moduleIds.length)return {...emptyLearningData(activeEnrollments,postClassMaterialUrl),classes,moduleAssignments,modulePreviews};
 
