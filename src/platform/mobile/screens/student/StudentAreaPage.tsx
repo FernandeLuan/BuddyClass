@@ -17,14 +17,14 @@ import { Button } from "../../../../components/ui/Button";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, getAvailableActivityIds, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
+import { formatAnswerValue, getAvailableActivityIds, getCompletedActivityIds, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
 function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
 
-function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false}:{ 
-  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;
+function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false,completedCompact=false}:{ 
+  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;completedCompact?:boolean;
 }){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
@@ -37,7 +37,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   const unitLabel=unitMatch?.[1]??("Unit "+unitNumber);
   const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
   const instructionPreview=activity.instructions.trim().split(/\r?\n/)[0]?.slice(0,100)??"";
-  const activityStatus=t(lastEvaluation
+  const activityStatus=t(completedCompact?"Concluída":lastEvaluation
     ? resultLabel(lastEvaluation.result)
     : last?"Aguardando correção":"Nova");
   const activityStatusClass=lastEvaluation
@@ -196,11 +196,11 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   if(detailOnly) return activityContent;
 
   return (
-    <button type="button" className="student-activity-item__summary" onClick={onOpen}
+    <button type="button" className={"student-activity-item__summary"+(completedCompact?" student-activity-item__summary--completed":"")} onClick={onOpen}
       aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
       <span className="student-activity-item__copy">
         <strong>{unitLabel} · {activityDescriptor}</strong>
-        {instructionPreview?<small className="student-activity-item__instruction">{instructionPreview}</small>:null}
+        {completedCompact?<small>{t("Unidade concluída")}</small>:instructionPreview?<small className="student-activity-item__instruction">{instructionPreview}</small>:null}
       </span>
       <span className={activityStatusClass}>{activityStatus}</span>
       <i className="fa-solid fa-chevron-right student-activity-item__chevron" aria-hidden="true"/>
@@ -221,7 +221,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     if(!data)return [];
     const groups=new Map<string,{
       key:string;moduleId:string;moduleTitle:string;modulePosition:number;enrollmentId:string;
-      previewItems:LearningData["modulePreviews"];activities:Activity[];
+      previewItems:LearningData["modulePreviews"];activities:Activity[];completedActivityIds:Set<string>;
     }>();
     for(const assignment of data.moduleAssignments){
       const enrollment=data.enrollments.find(item=>item.class_id===assignment.class_id);
@@ -243,18 +243,22 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         enrollmentId:enrollment.id,
         previewItems,
         activities:data.activities.filter(activity=>releasedIds.has(activity.id)),
+        completedActivityIds:new Set<string>(),
       });
     }
     return [...groups.values()]
       .sort((a,b)=>a.modulePosition-b.modulePosition)
       .map(group=>{
-        const submittedIds=new Set(data.responses
-          .filter(response=>response.enrollment_id===group.enrollmentId)
-          .map(response=>response.activity_id));
-        const completedCount=group.activities.filter(activity=>submittedIds.has(activity.id)).length;
+        const completedActivityIds=new Set(getCompletedActivityIds(
+          group.activities.map(activity=>activity.id),
+          group.enrollmentId,
+          data.responses,
+          data.evaluations,
+        ));
         return {
           ...group,
-          completedCount,
+          completedActivityIds,
+          completedCount:completedActivityIds.size,
           totalCount:group.previewItems.length,
         };
       });
@@ -623,7 +627,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 const visiblePositions=new Set(visiblePreviewItems.map(item=>item.activity_position));
                 const hiddenLockedCount=group.previewItems.filter(item=>!item.is_released&&!visiblePositions.has(item.activity_position)).length;
                 return (
-                  <details className="student-module-card" key={group.key} open={group.modulePosition===1}>
+                  <details className="student-module-card" key={group.key}>
                     <summary className="student-module-card__summary">
                       <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
                       <span className="student-module-card__identity">
@@ -646,17 +650,29 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         const activity=preview.activity_id
                           ? group.activities.find(item=>item.id===preview.activity_id)
                           : undefined;
-                        const released=Boolean(activity&&preview.is_released);
+                        const completed=Boolean(activity&&group.completedActivityIds.has(activity.id));
+                        const released=Boolean(activity&&preview.is_released&&!completed);
                         const unitNumber=preview.activity_position+((group.modulePosition-1)*15);
                         const nextLocked=!preview.is_released&&firstLockedIndex>=0&&preview.activity_position===group.previewItems[firstLockedIndex]?.activity_position;
                         return (
-                          <div className={"student-module-step "+(released?"student-module-step--released":nextLocked?"student-module-step--next":"student-module-step--compact")}
+                          <div className={"student-module-step "+(completed?"student-module-step--completed":released?"student-module-step--released":nextLocked?"student-module-step--next":"student-module-step--compact")}
                             key={group.key+"-step-"+preview.activity_position}>
                             <span className="student-module-step__marker" aria-hidden="true">
-                              <i className={"fa-solid "+(released?"fa-book-open":"fa-lock")}/>
+                              <i className={"fa-solid "+(completed?"fa-check":released?"fa-book-open":"fa-lock")}/>
                             </span>
                             <div className="student-module-step__content">
-                              {released&&activity ? (
+                              {completed&&activity ? (
+                                <StudentActivity activity={activity}
+                                  unitNumber={unitNumber} completedCompact
+                                  enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                  responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                  onOpen={()=>setSelectedUnit({
+                                    moduleKey:group.key,
+                                    activityId:activity.id,
+                                    enrollmentId:group.enrollmentId,
+                                    unitNumber,
+                                  })}/>
+                              ) : released&&activity ? (
                                 <StudentActivity activity={activity}
                                   unitNumber={unitNumber}
                                   enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
