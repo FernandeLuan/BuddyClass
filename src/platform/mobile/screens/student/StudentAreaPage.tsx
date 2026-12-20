@@ -499,10 +499,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <>
             <div className="student-class-area__list">
               {data.classes.map(classRow=>{
-                const showAllUpcoming=expandedUpcomingClassIds.includes(classRow.class_id);
-                const visibleUpcomingSessions=showAllUpcoming
-                  ? classRow.upcoming_sessions
-                  : classRow.upcoming_sessions.slice(0,1);
                 return (
                 <article className="student-class-card" key={classRow.class_id}>
                   <header className="student-class-card__header">
