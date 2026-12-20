@@ -371,26 +371,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
   }
 
-  function renderPostClassMaterial(){
-    if(!data?.postClassMaterialUrl)return null;
-    return (
-      <article className="student-class-card student-class-material student-class-material--individual">
-        <div className="student-class-card__section-title">
-          <strong>{t("Material pós-aula")}</strong>
-          <i className="fa-solid fa-book-open" aria-hidden="true"/>
-        </div>
-        <a className="student-class-material__link" href={data.postClassMaterialUrl} target="_blank" rel="noopener noreferrer">
-          <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
-          <span className="student-class-material__copy">
-            <strong>{t("Abrir material")}</strong>
-            <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
-          </span>
-          <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
-        </a>
-      </article>
-    );
-  }
-
   return (
     <div className="page-stack student-learning">
       {section==="Início" ? (
