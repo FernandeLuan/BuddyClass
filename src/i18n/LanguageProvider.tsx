@@ -227,6 +227,11 @@ Object.assign(english, {
   "atividades liberadas": "activities released",
   "concluídas": "completed",
   "Ainda não há atividades cadastradas neste módulo.": "No activities have been added to this module yet.",
+  "unidades bloqueadas": "locked units",
+  "As próximas unidades serão liberadas pelo professor após cada encontro.": "The next units will be released by your teacher after each lesson.",
+  "Ver todos os temas": "View all units",
+  "Próxima unidade · liberação após a aula": "Next unit · unlocks after the lesson",
+
   "Ainda não liberada": "Not released yet",
   "Atividade da unidade": "Unit activity",
   "Voltar ao módulo": "Back to module",
