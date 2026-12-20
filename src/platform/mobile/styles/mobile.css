@@ -1865,7 +1865,10 @@ a.directory-student-row__email:hover {
 
 /* Student experience — share the admin's blue brand and component language. */
 .mobile-shell--student {
-  background: linear-gradient(180deg, var(--primary-soft) 0, #f2f6fa 220px, #f2f6fa 100%);
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
+    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
+    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
 }
 
 .mobile-shell--student .mobile-shell__header {
@@ -2191,7 +2194,10 @@ a.directory-student-row__email:hover {
 
 /* Student area — align the learning experience with the admin blue identity. */
 .mobile-shell--student {
-  background: linear-gradient(180deg, var(--primary-soft) 0, #f2f6fa 220px, #f2f6fa 100%);
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
+    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
+    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
 }
 .mobile-shell--student .mobile-shell__header {
   border-bottom-color: #d4e3ef;
