@@ -621,7 +621,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <section className="student-home-section student-home-full-calendar" id="student-calendar" aria-labelledby="student-full-calendar-title">
               <div className="student-home-section__heading">
                 <div>
-                  <span className="student-home-eyebrow">{t("PLANEJAMENTO")}</span>
                   <h2 id="student-full-calendar-title">{t("Calendário completo")}</h2>
                 </div>
               </div>
