@@ -3460,6 +3460,9 @@ a.directory-student-row__email:hover {
 }
 .activity-student-preview__footer small { color: #8497a9; }
 @media(max-width:520px) {
+  /* Give the release cards more room while keeping a clear separation between modules. */
+  .activity-accordion__body--release { padding:10px 6px 12px; }
+  .activity-release-board__classes { gap:12px; }
   .activity-release-module .student-module-card__summary {
     grid-template-columns:36px minmax(0,1fr) auto 12px;
     gap:9px;
