@@ -692,6 +692,8 @@ Object.assign(english, {
   "Sua primeira conquista começa aqui!": "Your first achievement starts here!",
   "Abra uma atividade e dê o primeiro passo na sua jornada.": "Open an activity and take the first step in your journey.",
   "Ver atividades": "View activities",
+  "Prévia visual · dados fictícios, não salvos": "Visual preview · sample data, not saved",
+  "Sua sequência de aulas": "Your lesson streak",
   "Progresso do curso": "Course progress",
   "Nível Iniciante A1": "Beginner A1 level",
   "Ver tudo": "See all",
