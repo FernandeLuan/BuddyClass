@@ -314,6 +314,17 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const totalActivityCount=moduleGroups.reduce((total,group)=>total+group.totalCount,0);
   const completedActivityCount=moduleGroups.reduce((total,group)=>total+group.completedCount,0);
   const courseProgress=totalActivityCount>0?Math.round((completedActivityCount/totalActivityCount)*100):0;
+  // Explicit visual-preview mode: all sample values are local presentation only.
+  // No demo activity, attendance, or evaluation is written to Supabase.
+  const isDashboardDemo=new URLSearchParams(window.location.search).get("demo-home")==="1";
+  const dashboardStats={
+    available:isDashboardDemo?2:availableActivitiesCount,
+    pending:isDashboardDemo?1:pendingCorrections,
+    feedback:isDashboardDemo?1:unreadFeedbackCount,
+    progress:isDashboardDemo?45:courseProgress,
+    completed:isDashboardDemo?9:completedActivityCount,
+    total:isDashboardDemo?20:totalActivityCount,
+  };
   const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
@@ -348,7 +359,25 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     ()=>getStudentUpcomingSessions(enrolledClassIds),
     60_000,
   );
-  const nextSession=upcomingSessions[0]??null;
+  const demoUpcomingSessions=useMemo<CalendarSession[]>(()=>{
+    if(!isDashboardDemo)return [];
+    const today=new Date();
+    today.setHours(12,0,0,0);
+    const nextWeekday=(weekday:number)=>{
+      const date=new Date(today);
+      let offset=(weekday-today.getDay()+7)%7;
+      if(offset===0)offset=7;
+      date.setDate(today.getDate()+offset);
+      date.setHours(19,30,0,0);
+      return date;
+    };
+    return [
+      {id:"demo-tuesday",class_id:"demo-class",starts_at:nextWeekday(2).toISOString(),duration_minutes:60,meet_url:null,status:"scheduled",class_name:"Beginner A1"},
+      {id:"demo-thursday",class_id:"demo-class",starts_at:nextWeekday(4).toISOString(),duration_minutes:60,meet_url:null,status:"scheduled",class_name:"Beginner A1"},
+    ];
+  },[isDashboardDemo]);
+  const dashboardUpcomingSessions=isDashboardDemo?demoUpcomingSessions:upcomingSessions;
+  const nextSession=dashboardUpcomingSessions[0]??null;
   const weekDays=useMemo(()=>{
     const today=new Date();
     today.setHours(12,0,0,0);
@@ -358,10 +387,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       return date;
     });
   },[]);
-  const selectedUpcomingSessions=upcomingSessions.filter(session=>
+  const selectedUpcomingSessions=dashboardUpcomingSessions.filter(session=>
     localDateKey(new Date(session.starts_at))===selectedDate,
   );
-  const nextSessionClass=nextSession
+  const nextSessionClass=nextSession&&!isDashboardDemo
     ? data?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
     : undefined;
 
@@ -429,60 +458,70 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     <div className="page-stack student-learning">
       {section==="Início" ? (
         <>
-          <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={isLoading||undefined}>
+          {isDashboardDemo ? (
+            <div className="student-home-demo-note" role="status">
+              <i className="fa-solid fa-flask" aria-hidden="true"/>
+              {t("Prévia visual · dados fictícios, não salvos")}
+            </div>
+          ) : null}
+
+          <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={isLoading&&!isDashboardDemo||undefined}>
             <div className="student-home-hero__top">
               <div className="student-home-hero__copy">
-                <span className="student-home-eyebrow">{t("BUDDY CLASS · SUA JORNADA")}</span>
-                <h1>{t("Pronto para hoje,")} {firstName}?</h1>
-                <p>{t("Seu espaço de inglês está esperando por você.")}</p>
+                <h1>{t("Olá,")} {firstName}!</h1>
+                <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
-              <BuddyMascot size="small" decorative className="student-home-hero__mascot"/>
+              {isDashboardDemo ? (
+                <span className="student-home-streak-pill"><i className="fa-solid fa-fire" aria-hidden="true"/> 4 {t("aulas")}</span>
+              ) : (
+                <BuddyMascot size="small" decorative className="student-home-hero__mascot"/>
+              )}
             </div>
 
             <div className="student-home-progress">
               <div className="student-home-progress__heading">
-                <strong>{t("Seu progresso")}</strong>
-                <span>{isLoading?"—":courseProgress+"%"}</span>
+                <strong>{t("Progresso do curso")}</strong>
+                <span>{isLoading&&!isDashboardDemo?"—":dashboardStats.progress+"%"}</span>
               </div>
-              <div
-                className="student-home-progress__track"
-                role="progressbar"
-                aria-label={t("Progresso das atividades")}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={isLoading?0:courseProgress}
-              >
-                <span style={{width:(isLoading?0:courseProgress)+"%"}}/>
+              <div className="student-home-progress__visual">
+                <div className="student-home-progress__track">
+                  <span style={{width:(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%"}}/>
+                </div>
+                <span className="student-home-progress__buddy" style={{left:(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%"}}>
+                  <BuddyMascot size="small" decorative/>
+                </span>
               </div>
-              <small>{isLoading?t("Carregando progresso..."):completedActivityCount+" / "+totalActivityCount+" "+t("atividades concluídas")}</small>
+              {isDashboardDemo ? (
+                <small>{dashboardStats.completed} / {dashboardStats.total} {t("atividades concluídas")}</small>
+              ) : null}
             </div>
 
             <div className="student-home-metrics" aria-label={t("Resumo das atividades")}>
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--blue" aria-hidden="true"><i className="fa-solid fa-pen-to-square"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{isLoading?"—":availableActivitiesCount}</strong>
+                  <strong>{isLoading&&!isDashboardDemo?"—":dashboardStats.available}</strong>
                   <small>{t("Disponíveis")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--violet" aria-hidden="true"><i className="fa-solid fa-hourglass-half"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{isLoading?"—":pendingCorrections}</strong>
+                  <strong>{isLoading&&!isDashboardDemo?"—":dashboardStats.pending}</strong>
                   <small>{t("Em correção")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric student-home-metric--feedback" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{isLoading||feedbackCountLoading||feedbackCountError?"—":unreadFeedbackCount}</strong>
+                  <strong>{isLoading&&!isDashboardDemo||feedbackCountLoading&&!isDashboardDemo||feedbackCountError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
                   <small>{t("Devolutivas")}</small>
                 </span>
               </button>
             </div>
           </section>
 
-          {!isLoading&&!error&&!data?.enrollments.length ? (
+          {!isLoading&&!error&&!data?.enrollments.length&&!isDashboardDemo ? (
             <div className="dashboard-card student-class-notice">
               <span className="student-class-notice__icon"><i className="fa-solid fa-user-clock" aria-hidden="true"/></span>
               <div>
@@ -494,15 +533,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
 
           <section className="student-home-section" aria-labelledby="student-next-lesson-title">
             <div className="student-home-section__heading">
-              <div>
-                <span className="student-home-eyebrow">{t("PRÓXIMO PASSO")}</span>
-                <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
-              </div>
-              <span className="student-home-section__accent"><i className="fa-solid fa-calendar-check" aria-hidden="true"/></span>
+              <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
+              <button type="button" className="student-home-text-action" onClick={()=>setShowFullCalendar(true)}>
+                {t("Ver tudo")} <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
+              </button>
             </div>
-            {upcomingError ? (
+            {upcomingError&&!isDashboardDemo ? (
               <p className="inline-error" role="alert">{describeSupabaseError(t("Próximas aulas"),upcomingError,t)}</p>
-            ) : upcomingLoading ? (
+            ) : upcomingLoading&&!isDashboardDemo ? (
               <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
                 <span/>
                 <span/>
@@ -512,29 +550,39 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <article className="student-home-next-card">
                 <div className="student-home-next-card__top">
                   <span className="student-home-live-pill">
-                    <i className={"fa-solid "+(nextSession.meet_url?"fa-video":"fa-calendar-day")} aria-hidden="true"/>
-                    {nextSession.meet_url?t("ONLINE · AO VIVO"):t("AULA AGENDADA")}
+                    <i className={"fa-solid "+(nextSession.meet_url||isDashboardDemo?"fa-video":"fa-calendar-day")} aria-hidden="true"/>
+                    {nextSession.meet_url||isDashboardDemo?t("ONLINE · AO VIVO"):t("AULA AGENDADA")}
                   </span>
                   <span className="student-home-next-card__duration">{nextSession.duration_minutes} {t("min")}</span>
                 </div>
-                <h3>
-                  {new Date(nextSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"numeric",month:"long"})}
-                  {" · "}
-                  {formatTime(nextSession.starts_at)}
-                </h3>
-                <p className="student-home-next-card__class">{nextSession.class_name}</p>
+                <p className="student-home-next-card__date">
+                  {new Date(nextSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,letter=>letter.toLocaleUpperCase(locale))}
+                  {" · "}{formatTime(nextSession.starts_at)}
+                </p>
+                <h3>{isDashboardDemo?"Conversation Practice: Everyday English":nextSession.class_name}</h3>
+                <p className="student-home-next-card__class">
+                  {isDashboardDemo?"Prof. Arthur Silva · Turma Beginner A1":nextSessionClass?.class_description||t("Sua turma")+" "+nextSession.class_name}
+                </p>
                 <div className="student-home-next-card__actions">
                   {nextSession.meet_url ? (
                     <a className="student-home-action student-home-action--primary" href={nextSession.meet_url} target="_blank" rel="noreferrer">
                       <i className="fa-solid fa-video" aria-hidden="true"/>
                       {t("Entrar na aula")}
                     </a>
+                  ) : isDashboardDemo ? (
+                    <button type="button" className="student-home-action student-home-action--primary" disabled>
+                      <i className="fa-solid fa-video" aria-hidden="true"/>{t("Entrar na aula")}
+                    </button>
                   ) : null}
                   {nextSessionClass?.materials_url ? (
                     <a className="student-home-action student-home-action--secondary" href={nextSessionClass.materials_url} target="_blank" rel="noreferrer">
                       <i className="fa-solid fa-book-open" aria-hidden="true"/>
-                      {nextSessionClass.materials_title||t("Material de apoio")}
+                      {t("Material de apoio")}
                     </a>
+                  ) : isDashboardDemo ? (
+                    <button type="button" className="student-home-action student-home-action--secondary" disabled>
+                      <i className="fa-solid fa-book-open" aria-hidden="true"/>{t("Material de apoio")}
+                    </button>
                   ) : null}
                 </div>
               </article>
@@ -548,10 +596,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
 
           <section className="student-home-section" aria-labelledby="student-week-title">
             <div className="student-home-section__heading">
-              <div>
-                <span className="student-home-eyebrow">{t("ACOMPANHAMENTO")}</span>
-                <h2 id="student-week-title">{t("Agenda da semana")}</h2>
-              </div>
+              <h2 id="student-week-title">{t("Agenda da semana")}</h2>
               <button type="button" className="student-home-text-action" onClick={()=>setShowFullCalendar(value=>!value)} aria-expanded={showFullCalendar}>
                 {showFullCalendar?t("Ocultar calendário"):t("Ver calendário completo")}
                 <i className={"fa-solid "+(showFullCalendar?"fa-chevron-up":"fa-chevron-right")} aria-hidden="true"/>
@@ -561,7 +606,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <div className="student-home-week" role="group" aria-label={t("Próximos sete dias")}>
               {weekDays.map((day,index)=>{
                 const dayKey=localDateKey(day);
-                const hasSession=upcomingSessions.some(session=>localDateKey(new Date(session.starts_at))===dayKey);
+                const hasSession=dashboardUpcomingSessions.some(session=>localDateKey(new Date(session.starts_at))===dayKey);
                 const isSelected=selectedDate===dayKey;
                 const weekday=day.toLocaleDateString(locale,{weekday:"short"}).replace(".","").toLocaleUpperCase(locale);
                 return (
@@ -586,9 +631,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
                 <span>{selectedUpcomingSessions.length} {t(selectedUpcomingSessions.length===1?"aula":"aulas")}</span>
               </div>
-              {upcomingError ? (
+              {upcomingError&&!isDashboardDemo ? (
                 <p className="student-home-day__empty" role="alert">{t("Não foi possível carregar a agenda da semana.")}</p>
-              ) : upcomingLoading ? (
+              ) : upcomingLoading&&!isDashboardDemo ? (
                 <p className="student-home-day__empty">{t("Carregando aulas...")}</p>
               ) : selectedUpcomingSessions.length ? (
                 <div className="student-home-day__events">
@@ -673,23 +718,28 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </section>
           ) : null}
 
-          <section className="student-home-achievement" aria-label={t("Sua evolução")}>
-            <div className="student-home-achievement__mascot">
-              <BuddyMascot size="small" decorative/>
-            </div>
-            <div className="student-home-achievement__copy">
-              <span className="student-home-eyebrow">{t("SUA EVOLUÇÃO")}</span>
-              <h2>
-                {isLoading?t("Acompanhando seu progresso..."):completedActivityCount>0
-                  ?completedActivityCount+" "+t("atividades concluídas")+"!"
-                  :t("Sua primeira conquista começa aqui!")}
-              </h2>
-              <p>{completedActivityCount>0?t("Cada atividade concluída é mais um passo no seu inglês."):t("Abra uma atividade e dê o primeiro passo na sua jornada.")}</p>
-            </div>
-            <button type="button" className="student-home-achievement__action" onClick={()=>onNavigate("Atividades")} aria-label={t("Ver atividades")}>
-              <i className="fa-solid fa-arrow-right" aria-hidden="true"/>
-            </button>
-          </section>
+          {isDashboardDemo ? (
+            <section className="student-home-streak" aria-label={t("Sua sequência de aulas")}>
+              <div className="student-home-streak__heading">
+                <h2>{t("Sua sequência")}</h2>
+                <span>{t("Não deixe apagar!")} <i className="fa-solid fa-fire" aria-hidden="true"/></span>
+              </div>
+              <div className="student-home-streak__body">
+                <div className="student-home-streak__mascot"><BuddyMascot size="small" decorative/></div>
+                <div className="student-home-streak__content">
+                  <h3>4 {t("aulas seguidas!") } <i className="fa-solid fa-fire" aria-hidden="true"/></h3>
+                  <p>{t("Participe da próxima aula para manter sua sequência.")}</p>
+                  <div className="student-home-streak__days" aria-hidden="true">
+                    <span><i className="fa-solid fa-fire"/></span>
+                    <span><i className="fa-solid fa-fire"/></span>
+                    <span><i className="fa-solid fa-fire"/></span>
+                    <span><i className="fa-solid fa-fire"/></span>
+                    <span className="is-next"><i className="fa-regular fa-circle"/></span>
+                  </div>
+                </div>
+              </div>
+            </section>
+          ) : null}
         </>
       ) : section==="Turma" ? (
         <section className="student-class-area">
