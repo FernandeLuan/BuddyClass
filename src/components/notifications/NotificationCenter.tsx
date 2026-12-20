@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLanguage } from "../../i18n/LanguageProvider";
+import { invalidateCachedQueries } from "../../lib/queryCache";
 import {
   getNotifications,
   markAllNotificationsRead,
@@ -89,12 +90,18 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
           ...current.filter((item) => item.id !== inserted.id),
         ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5));
         setLoadError("");
+        if(inserted.notification_type==="activity_feedback"){
+          invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+        }
       },
       (updated) => {
         if (!active || activeUserIdRef.current !== userId) return;
         setItems((current) => current.map((item) =>
           item.id === updated.id ? { ...item, ...updated } : item,
         ));
+        if(updated.notification_type==="activity_feedback"){
+          invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+        }
       },
       (status) => {
         if (!active || activeUserIdRef.current !== userId) return;
@@ -158,6 +165,9 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
       setItems((old) => old.map((notification) =>
         notification.id === item.id ? { ...notification, is_read: true } : notification,
       ));
+      if(item.notification_type==="activity_feedback"){
+        invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+      }
     } catch {
       setLoadError("Não foi possível atualizar esta notificação.");
     }
@@ -176,6 +186,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
     try {
       await markAllNotificationsRead(userId);
       setItems((old) => old.map((item) => ({ ...item, is_read: true })));
+      invalidateCachedQueries("student:unread-activity-feedback:"+userId);
     } catch {
       setLoadError("Não foi possível marcar todas como lidas.");
     } finally {

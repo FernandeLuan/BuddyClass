@@ -991,10 +991,10 @@ export function ActivitiesPage({ section, focusResponseId = null }: ActivitiesPa
             ).length} questões corrigidas
           </div>
           <div className="modal-actions">
-            <Button type="submit" isLoading={saving} loadingLabel="Enviando..." disabled={(selectedActivity?.activity_items??[]).some(item=>
+            <Button type="submit" className="evaluation-form__submit" isLoading={saving} loadingLabel="Corrigindo..." disabled={(selectedActivity?.activity_items??[]).some(item=>
               !(selected.attempt_number>1&&!Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id)&&previousItemFeedbackById.get(item.id)?.result==="correct")
               && !itemResults[item.id]
-            )}>{t("Enviar correção")}</Button>
+            )}>{t("Corrigir atividade")}</Button>
           </div>
         </form>
       )}

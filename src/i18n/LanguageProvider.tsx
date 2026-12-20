@@ -567,6 +567,9 @@ Object.assign(english, {
   "Comentário desta questão": "Comment for this question",
   "Observação geral para o aluno": "General note for the student",
   "Enviar correção": "Send feedback",
+  "Corrigir atividade": "Correct activity",
+  "Corrigindo...": "Grading...",
+
   "Enviar revisão": "Submit revision",
   "Enviando...": "Sending...",
   "Resposta anterior:": "Previous answer:",

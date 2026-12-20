@@ -1360,6 +1360,17 @@
 .modal:focus { outline:none; }
 .evaluation-modal { width:min(640px,100%); max-width:640px; }
 .evaluation-modal .modal__body { display:grid; gap:13px; }
+.evaluation-modal .evaluation-form .modal-actions {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  width:100%;
+}
+.evaluation-modal .evaluation-form .evaluation-form__submit {
+  display:flex;
+  width:100%;
+  min-height:48px;
+  justify-content:center;
+}
 @media(max-width:480px) {
   .modal__head { grid-template-columns:42px minmax(0,1fr) 32px; gap:10px; padding:15px 14px 13px; }
   .modal__body { padding:14px; }
