@@ -558,3 +558,90 @@
   background: linear-gradient(145deg, #e5f4f9 0%, #e9f2fa 100%);
   color: var(--cyan-strong);
 }
+
+
+/* Class overview: compact, collapsed Drive materials disclosure. */
+.student-class-card__materials {
+  overflow:hidden;
+  border:1px solid #d7e6f0;
+  border-radius:16px;
+  background:#fff;
+  box-shadow:0 2px 9px rgba(18,52,78,.035);
+}
+.student-class-card__materials-toggle {
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) auto 16px;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:64px;
+  padding:10px 12px;
+  border:0;
+  background:transparent;
+  color:inherit;
+  text-align:left;
+  cursor:pointer;
+}
+.student-class-card__materials-toggle:focus-visible {
+  outline:3px solid var(--focus-ring);
+  outline-offset:-3px;
+}
+.student-class-card__materials-toggle-icon {
+  display:grid;
+  width:36px;
+  height:36px;
+  place-items:center;
+  border-radius:11px;
+  background:#eaf4fa;
+  color:#2878ad;
+  font-size:17px;
+}
+.student-class-card__materials-toggle-copy {
+  display:grid;
+  min-width:0;
+  gap:3px;
+}
+.student-class-card__materials-toggle-copy strong {
+  overflow:hidden;
+  color:var(--ink);
+  font-size:13px;
+  font-weight:850;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.student-class-card__materials-toggle-copy small {
+  overflow:hidden;
+  color:var(--muted-strong);
+  font-size:10px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.student-class-card__materials .student-class-card__materials-badge {
+  padding:5px 8px;
+  font-size:9px;
+}
+.student-class-card__materials-chevron {
+  color:#7890a4;
+  font-size:11px;
+}
+.student-class-card__materials-content {
+  display:grid;
+  gap:10px;
+  padding:0 12px 12px;
+  border-top:1px solid #edf2f6;
+}
+.student-class-card__materials-content > p {
+  margin:10px 0 0;
+  color:var(--muted-strong);
+  font-size:11px;
+  line-height:1.5;
+}
+@media(max-width:360px) {
+  .student-class-card__materials-toggle {
+    grid-template-columns:32px minmax(0,1fr) auto 12px;
+    gap:7px;
+    padding:9px 10px;
+  }
+  .student-class-card__materials-toggle-icon { width:32px; height:32px; }
+  .student-class-card__materials .student-class-card__materials-badge { padding:4px 6px; }
+}
