@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
@@ -217,7 +217,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     ()=>getStudentLearningData(userId),
     30000,
   );
-  const {data:unreadFeedbackCount=0,isLoading:feedbackCountLoading}=useCachedQuery<number>(
+  const {data:unreadFeedbackCount=0,isLoading:feedbackCountLoading,error:feedbackCountError}=useCachedQuery<number>(
     "student:unread-activity-feedback:"+userId,
     ()=>getUnreadActivityFeedbackCount(userId),
     30000,
@@ -349,7 +349,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       response.enrollment_id,
       preview.activity_position+((focusGroup.modulePosition-1)*15),
     );
-  },[section,focusEvaluationId,data,moduleGroups]);
+  },[section,focusEvaluationId,data,moduleGroups,openStudentActivity]);
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusActivityId||!data||handledActivityFocusId.current===focusActivityId)return;
@@ -365,7 +365,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       focusGroup.enrollmentId,
       preview.activity_position+((focusGroup.modulePosition-1)*15),
     );
-  },[section,focusActivityId,data,visibleActivities,moduleGroups]);
+  },[section,focusActivityId,data,visibleActivities,moduleGroups,openStudentActivity]);
 
   useEffect(()=>{
     if(section!=="Atividades"){
@@ -381,7 +381,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
   }
 
-  function openStudentActivity(moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number){
+  const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
     setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
     if(!data)return;
     const responseIds=new Set(data.responses
@@ -394,7 +394,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     void markActivityFeedbackNotificationsRead(evaluationIds,userId)
       .then(()=>invalidateCachedQueries("student:unread-activity-feedback:"+userId))
       .catch(()=>undefined);
-  }
+  },[data,userId]);
 
   return (
     <div className="page-stack student-learning">
@@ -426,7 +426,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <button type="button" className="metric-card metric-card--interactive" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
                 <span className="metric-card__top">
                   <span className="metric-card__icon metric-card__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
-                  <strong>{isLoading||feedbackCountLoading?"—":unreadFeedbackCount}</strong>
+                  <strong>{isLoading||feedbackCountLoading||feedbackCountError?"—":unreadFeedbackCount}</strong>
                 </span>
                 <span>{t("Devolutivas")}</span>
               </button>
