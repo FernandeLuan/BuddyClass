@@ -44,7 +44,6 @@ export function StudentsPage() {
   const [editingStudent, setEditingStudent] = useState(false);
   const [editFullName, setEditFullName] = useState("");
   const [editPhone, setEditPhone] = useState("");
-  const [editPostClassMaterialUrl, setEditPostClassMaterialUrl] = useState("");
   const [savingStudentEdit, setSavingStudentEdit] = useState(false);
   const { notify } = useFeedback();
 
@@ -162,7 +161,6 @@ export function StudentsPage() {
   function openStudentEditor(row: StudentRow) {
     setEditFullName(row.profile?.full_name ?? "");
     setEditPhone(row.profile?.phone ?? "");
-    setEditPostClassMaterialUrl(row.post_class_material_url ?? "");
     setEditingStudent(true);
   }
 
@@ -173,7 +171,7 @@ export function StudentsPage() {
     try {
       const fullNameValue = editFullName.trim();
       const phoneValue = editPhone.trim() || null;
-      const postClassMaterialUrlValue = editPostClassMaterialUrl.trim() || null;
+      const postClassMaterialUrlValue = selectedStudent.post_class_material_url ?? null;
       await updateStudentDetails(selectedStudent.profile_id, {
         fullName: fullNameValue,
         phone: phoneValue,
@@ -325,7 +323,6 @@ export function StudentsPage() {
           <div className="directory-detail">
             <div><span>{t("E-mail")}</span><strong>{selectedStudent.profile?.email ?? t("Não informado")}</strong></div>
             <div><span>{t("Telefone")}</span><strong>{selectedStudent.profile?.phone || t("Não informado")}</strong></div>
-            <div><span>{t("Material pós-aula")}</span>{selectedStudent.post_class_material_url ? <a href={selectedStudent.post_class_material_url} target="_blank" rel="noopener noreferrer">{t("Abrir material")}</a> : <strong>{t("Não cadastrado")}</strong>}</div>
             <div><span>{t("Status do acesso")}</span><strong>{t(selectedStudent.account_status === "active" ? "Ativo" : selectedStudent.account_status === "invited" ? "Convite pendente" : "Inativo")}</strong></div>
             <div><span>{t("Cadastro desde")}</span><strong>{new Date(selectedStudent.entry_date + "T12:00:00").toLocaleDateString("pt-BR")}</strong></div>
             <p className="form-hint">{t("Este controle libera ou bloqueia o acesso ao Buddy Class; ele não cria nem altera a senha do aluno. Para trocar uma senha, o aluno deve usar “Esqueci minha senha” na tela de login.")}</p>
@@ -336,7 +333,7 @@ export function StudentsPage() {
       {editingStudent && selectedStudent ? (
         <FormModal
           title={t("Editar cadastro")}
-          description={t("Atualize o nome, telefone e link individual do material pós-aula. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth.")}
+          description={t("Atualize o nome e o telefone do aluno. Os materiais são configurados uma única vez no detalhe da turma. O e-mail é a identidade de acesso e deve ser alterado por um fluxo próprio do Supabase Auth.")}
           eyebrow="ALUNOS"
           icon="fa-user-pen"
           className="directory-create-modal"
@@ -355,9 +352,6 @@ export function StudentsPage() {
           </FormField>
           <FormField label="Telefone" htmlFor="student-edit-phone" optional>
             <input id="student-edit-phone" type="tel" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
-          </FormField>
-          <FormField label={t("Link do material pós-aula")} htmlFor="student-edit-post-class-material" optional hint={t("Cole o link HTTPS do Drive exclusivo deste aluno. Ele não será compartilhado com a turma.")}>
-            <input id="student-edit-post-class-material" type="url" value={editPostClassMaterialUrl} onChange={(event) => setEditPostClassMaterialUrl(event.target.value)} maxLength={2048} autoComplete="url" placeholder="https://drive.google.com/..."/>
           </FormField>
         </FormModal>
       ) : null}
