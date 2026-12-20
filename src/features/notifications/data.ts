@@ -11,6 +11,37 @@ function requireSupabase() {
   return supabase;
 }
 
+
+/** Number of teacher feedback notifications that the student has not opened yet. */
+export async function getUnreadActivityFeedbackCount(userId: string): Promise<number> {
+  if (!userId) return 0;
+  const { count, error } = await requireSupabase().from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("recipient_id", userId)
+    .eq("notification_type", "activity_feedback")
+    .eq("related_entity_type", "evaluation_attempt")
+    .eq("is_read", false);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** Mark the feedback notifications for evaluations the student has opened as read. */
+export async function markActivityFeedbackNotificationsRead(
+  evaluationIds: readonly string[],
+  userId: string,
+): Promise<void> {
+  const ids = [...new Set(evaluationIds.filter(Boolean))];
+  if (!userId || !ids.length) return;
+  const { error } = await requireSupabase().from("notifications")
+    .update({ is_read: true })
+    .eq("recipient_id", userId)
+    .eq("notification_type", "activity_feedback")
+    .eq("related_entity_type", "evaluation_attempt")
+    .eq("is_read", false)
+    .in("related_entity_id", ids);
+  if (error) throw error;
+}
+
 export async function getNotifications(userId: string): Promise<NotificationRow[]> {
   const { data, error } = await requireSupabase().from("notifications")
     .select("id,title,body,notification_type,related_entity_type,related_entity_id,is_read,created_at")
