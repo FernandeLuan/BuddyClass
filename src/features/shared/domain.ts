@@ -130,6 +130,43 @@ export function getLatestActivitySubmissions<T extends ActivitySubmissionRow>(ro
   );
 }
 
+export type ActivityAvailabilityEvaluation = {
+  response_id: string;
+  result: string;
+  published_at?: string | null;
+  created_at?: string | null;
+};
+
+/**
+ * Returns activities the student can act on now:
+ * never submitted, or returned by the teacher for revision.
+ * A submission awaiting correction is deliberately not available.
+ */
+export function getAvailableActivityIds<T extends ActivitySubmissionRow & { id: string }>(
+  activityIds: readonly string[],
+  enrollmentId: string,
+  responses: readonly T[],
+  evaluations: readonly ActivityAvailabilityEvaluation[],
+): string[] {
+  const latestByActivity = new Map(
+    getLatestActivitySubmissions(responses.filter((row) => row.enrollment_id === enrollmentId))
+      .map((response) => [response.activity_id, response]),
+  );
+  const latestEvaluationByResponse = new Map<string, ActivityAvailabilityEvaluation>();
+  for (const evaluation of evaluations) {
+    if (!evaluation.published_at) continue;
+    const previous = latestEvaluationByResponse.get(evaluation.response_id);
+    if (!previous || Date.parse(evaluation.published_at) > Date.parse(previous.published_at ?? "")) {
+      latestEvaluationByResponse.set(evaluation.response_id, evaluation);
+    }
+  }
+  return activityIds.filter((activityId) => {
+    const latest = latestByActivity.get(activityId);
+    if (!latest) return true;
+    return latestEvaluationByResponse.get(latest.id)?.result === "needs_revision";
+  });
+}
+
 /** Maps the latest submission to the teacher's next action or final state. */
 export function getActivitySubmissionWorkflowState(
   row: ActivitySubmissionRow,
