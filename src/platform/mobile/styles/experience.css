@@ -1098,3 +1098,4 @@
   .student-home-week__day,
   .student-home-action { transition: none; }
 }
+.student-home-day__empty[role="alert"] { color: var(--danger); }
