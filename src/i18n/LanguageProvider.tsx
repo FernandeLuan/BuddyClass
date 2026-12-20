@@ -483,7 +483,7 @@ Object.assign(english, {
   "O professor indicou o resultado de cada item.": "Your teacher provided a result for each item.",
   "Somente as questões marcadas para revisão": "Only questions marked for review",
   "Comentário do professor": "Teacher comment",
-  "Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.": "Once your teacher links your account, students, schedules, and materials will appear here.",
+  "Assim que o professor vincular sua conta, os alunos e materiais aparecerão aqui.": "Once your teacher links your account, students and materials will appear here.",
   "Aulas de hoje": "Today's lessons",
   "Entrar": "Join",
   "Parcela prevista da recorrência": "Scheduled recurring installment",
