@@ -413,17 +413,15 @@ export function ClassesPage() {
 
   return (
     <section className="feature-page directory-page classes-workspace">
-      <div className="classes-toolbar">
-        <Button type="button" onClick={openCreateModal} className="classes-toolbar__add">
-          <i className="fa-solid fa-plus" aria-hidden="true"/> {t("Adicionar turma")}
-        </Button>
-      </div>
       {loadError ? <p className="inline-error" role="alert">{loadError}</p> : null}
 
       <section className="feature-panel directory-list-panel class-directory-panel" aria-label={t("Turmas")}>
         <div className="directory-list-heading">
           <div><strong>{t("Todas as turmas")}</strong><small>{classes.length} {t("turma(s)")}</small></div>
-          <span className="page-count">{classes.length}</span>
+          <button type="button" className="page-count class-directory-add"
+            aria-label={t("Adicionar turma")} title={t("Adicionar turma")} onClick={openCreateModal}>
+            <i className="fa-solid fa-plus" aria-hidden="true"/>
+          </button>
         </div>
         {loading ? <ListSkeleton rows={4} /> :
           !data && queryError ? <p className="inline-error">{loadError}</p> :
@@ -431,7 +429,7 @@ export function ClassesPage() {
             <EmptyState
               icon="fa-chalkboard-user"
               title={t("Nenhuma turma criada")}
-              description={t("Crie a primeira turma pelo botão Adicionar turma.")}
+              description={t("Use o botão + para criar sua primeira turma.")}
             />
           ) : (
             <div className="class-directory-grid">
