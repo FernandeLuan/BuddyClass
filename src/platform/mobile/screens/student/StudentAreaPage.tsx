@@ -509,7 +509,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <div className="student-empty-panel">
               <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.")}/>
             </div>
-            {renderPostClassMaterial()}
             </>
           ) : (
             <>
@@ -587,6 +586,26 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </button>
                     ) : null}
                   </section>
+                  {classRow.materials_url ? (
+                    <section className="student-class-card__section student-class-card__materials">
+                      <div className="student-class-card__section-title">
+                        <strong>{t("Materiais das aulas")}</strong>
+                        <span className="student-class-card__materials-badge"><i className="fa-brands fa-google-drive" aria-hidden="true"/> Google Drive</span>
+                      </div>
+                      <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
+                      <a className="student-class-card__materials-link" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
+                        <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
+                        <span className="student-class-card__materials-copy">
+                          <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
+                          <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
+                        </span>
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                      </a>
+                      <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
+                        <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                      </a>
+                    </section>
+                  ) : null}
                   <footer className="student-class-card__footer">
                     <Button type="button" onClick={()=>onNavigate("Atividades")}>
                       <i className="fa-solid fa-list-check" aria-hidden="true"/> {t("Ver atividades da turma")}
@@ -596,7 +615,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 );
               })}
             </div>
-            {renderPostClassMaterial()}
             </>
           )}
         </section>
