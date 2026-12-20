@@ -241,3 +241,35 @@ export async function getStudentCalendarSessions(
     };
   });
 }
+
+/**
+ * Returns upcoming scheduled lessons for the student's active class enrollments.
+ * The query stays scoped to enrolled classes and loads only the next lessons.
+ */
+export async function getStudentUpcomingSessions(
+  classIds: string[],
+  referenceDate: Date = new Date(),
+): Promise<StudentCalendarSession[]> {
+  if (!classIds.length) return [];
+  const client = requireSupabase();
+  const { data, error } = await client.from("class_sessions")
+    .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
+    .in("class_id", classIds)
+    .eq("status", "scheduled")
+    .gte("starts_at", referenceDate.toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(50);
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const relatedClass = relationOne(row.class as { name: string } | Array<{ name: string }> | null);
+    return {
+      id: row.id,
+      class_id: row.class_id,
+      starts_at: row.starts_at,
+      duration_minutes: row.duration_minutes,
+      meet_url: row.meet_url,
+      status: row.status,
+      class_name: relatedClass?.name ?? "Sua turma",
+    };
+  });
+}
