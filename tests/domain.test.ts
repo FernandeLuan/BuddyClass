@@ -11,6 +11,7 @@ import {
   answerValuesMatch,
   getLatestActivitySubmissions,
   getAvailableActivityIds,
+  getCompletedActivityIds,
   getActivitySubmissionWorkflowState,
 } from "../src/features/shared/domain.ts";
 import { getUpcomingBillingDates, getUnmaterializedBillingForecasts } from "../src/features/finance/billingForecast.ts";
@@ -262,6 +263,32 @@ test("available activity count excludes pending and completed submissions but re
       evaluations,
     ),
     ["activity-new", "activity-revision", "activity-other-class"],
+  );
+});
+
+test("completed activity ids require a correct evaluation for the latest attempt and enrollment", () => {
+  const responses = [
+    { id: "correct-old", activity_id: "activity-1", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+    { id: "revision-new", activity_id: "activity-1", enrollment_id: "enrollment-1", attempt_number: 2, submitted_at: "2026-12-11T10:00:00Z" },
+    { id: "pending", activity_id: "activity-2", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+    { id: "correct", activity_id: "activity-3", enrollment_id: "enrollment-1", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+    { id: "other-enrollment", activity_id: "activity-4", enrollment_id: "enrollment-2", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
+  ];
+  const evaluations = [
+    { response_id: "correct-old", result: "correct", published_at: "2026-12-10T12:00:00Z" },
+    { response_id: "revision-new", result: "needs_revision", published_at: "2026-12-11T12:00:00Z" },
+    { response_id: "correct", result: "correct", published_at: "2026-12-10T12:00:00Z" },
+    { response_id: "other-enrollment", result: "correct", published_at: "2026-12-10T12:00:00Z" },
+  ];
+
+  assert.deepEqual(
+    getCompletedActivityIds(
+      ["activity-1", "activity-2", "activity-3", "activity-4", "activity-not-submitted"],
+      "enrollment-1",
+      responses,
+      evaluations,
+    ),
+    ["activity-3"],
   );
 });
 
