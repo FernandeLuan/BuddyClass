@@ -88,7 +88,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
 
   const moduleAssignments=(assignmentsQuery.data??[]) as StudentLearningData["moduleAssignments"];
   const modulePreviews=(previewQuery.data??[]) as StudentLearningData["modulePreviews"];
-  const materialByClass=new Map((classMaterialsQuery.data??[]).map((row:{class_id:string;materials_title:string|null;materials_url:string|null})=>[row.class_id,row]));
+  const materialByClass=new Map<string,{materials_title:string|null;materials_url:string|null}>((classMaterialsQuery.data??[]).map((row:{class_id:string;materials_title:string|null;materials_url:string|null})=>[row.class_id,row]));
   const classes=((classOverviewQuery.data??[]) as Omit<StudentLearningData["classes"][number],"materials_title"|"materials_url">[]).map(classRow=>({
     ...classRow,
     materials_title:materialByClass.get(classRow.class_id)?.materials_title??null,
@@ -118,7 +118,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   const activityIds=[...new Set(moduleReleases.map(release=>release.activity_id))];
   if(!activityIds.length){
     return {
-      ...emptyLearningData(activeEnrollments,postClassMaterialUrl),
+      ...emptyLearningData(activeEnrollments),
       classes,modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
     };
   }
