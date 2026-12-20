@@ -27,11 +27,19 @@ export function StudentAppShell({
   children,
 }: StudentAppShellProps) {
   const { t } = useLanguage();
+  const headerCopy = {
+    "Início": ["Buddy Class", "Seu espaço de inglês"],
+    "Turma": ["Turma", "Veja seus encontros e colegas."],
+    "Atividades": ["Atividades", "Pratique inglês e acompanhe sua evolução."],
+    "Financeiro": ["Financeiro", "Mensalidades e pagamentos."],
+  }[activePage];
   return (
     <div className="mobile-shell mobile-shell--student">
       <VersionUpdateMonitor />
       <a className="skip-link" href="#main-content">{t("Pular para o conteúdo")}</a>
       <MobileBrandHeader
+        title={t(headerCopy[0])}
+        subtitle={t(headerCopy[1])}
         onHome={() => onNavigate("Início")}
         actions={<><NotificationCenter userId={userId} onSelect={onNotificationSelect}/><AppSettings userId={userId} onSignOut={onSignOut}/></>}
       />
