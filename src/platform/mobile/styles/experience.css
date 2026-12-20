@@ -1109,3 +1109,38 @@
 @media(prefers-reduced-motion:reduce) {
   .student-home-progress__rocket { animation: none; }
 }
+
+
+/* Section-aware mobile brand header. Keep one hierarchy for students and admins. */
+.mobile-shell__brand {
+  gap: 9px;
+}
+.mobile-shell__brand-copy {
+  min-width: 0;
+  gap: 2px;
+}
+.mobile-shell__brand-copy strong {
+  display: block;
+  overflow: hidden;
+  color: #233f56;
+  font: 800 16px/1.15 var(--font-heading);
+  letter-spacing: -.25px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mobile-shell__brand-copy small {
+  display: block;
+  max-width: 220px;
+  overflow: hidden;
+  color: #58758c;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media(max-width:390px) {
+  .mobile-shell__brand { gap: 8px; }
+  .mobile-shell__brand-copy strong { font-size: 15px; }
+  .mobile-shell__brand-copy small { max-width: 180px; font-size: 9px; }
+}
