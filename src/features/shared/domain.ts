@@ -148,10 +148,12 @@ export function getAvailableActivityIds<T extends ActivitySubmissionRow & { id: 
   responses: readonly T[],
   evaluations: readonly ActivityAvailabilityEvaluation[],
 ): string[] {
-  const latestByActivity = new Map(
-    getLatestActivitySubmissions(responses.filter((row) => row.enrollment_id === enrollmentId))
-      .map((response) => [response.activity_id, response]),
-  );
+  const latestByActivity = new Map<string, T>();
+  for (const response of getLatestActivitySubmissions(
+    responses.filter((row) => row.enrollment_id === enrollmentId),
+  )) {
+    latestByActivity.set(response.activity_id, response);
+  }
   const latestEvaluationByResponse = new Map<string, ActivityAvailabilityEvaluation>();
   for (const evaluation of evaluations) {
     if (!evaluation.published_at) continue;
