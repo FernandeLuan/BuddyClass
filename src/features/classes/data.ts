@@ -6,6 +6,8 @@ export type ClassRow = {
   description: string | null;
   status: string;
   meet_url: string | null;
+  auxiliary_content_title: string | null;
+  auxiliary_content_url: string | null;
 };
 export type ModuleRow = {
   id: string;
@@ -43,7 +45,7 @@ function requireSupabase() {
 export async function getClassCatalog(): Promise<ClassCatalog> {
   const client = requireSupabase();
   const [classesQuery, coursesQuery, modulesQuery] = await Promise.all([
-    client.from("classes").select("id,name,description,status,meet_url").order("created_at", { ascending: false }),
+    client.from("classes").select("id,name,description,status,meet_url,auxiliary_content_title,auxiliary_content_url").order("created_at", { ascending: false }),
     client.from("courses").select("id,name,language_code").order("name"),
     client.from("modules").select("id,title,position,course_id,archived_at").order("course_id").order("position"),
   ]);
@@ -138,6 +140,19 @@ export async function saveClassRecord(values: ClassRecordInput, classId?: string
     ? await client.from("classes").update(values).eq("id", classId)
     : await client.from("classes").insert(values);
   if (result.error) throw result.error;
+}
+
+export async function updateClassLessonMaterials(classId:string,title:string,url:string|null):Promise<void>{
+  const cleanTitle=title.trim().slice(0,120)||"Materiais das aulas";
+  const cleanUrl=url?.trim()||null;
+  if(cleanUrl&&(!/^https:\/\//i.test(cleanUrl)||cleanUrl.length>2048||/\s/.test(cleanUrl))){
+    throw new Error("Informe um link HTTPS válido do Google Drive.");
+  }
+  const {data,error}=await requireSupabase().from("classes")
+    .update({auxiliary_content_title:cleanUrl?cleanTitle:null,auxiliary_content_url:cleanUrl,updated_at:new Date().toISOString()})
+    .eq("id",classId).select("id").maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error("A turma não foi encontrada ou você não tem permissão para alterá-la.");
 }
 
 export async function removeClassRecord(classId: string): Promise<void> {

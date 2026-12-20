@@ -4215,3 +4215,90 @@ a.directory-student-row__email:hover {
 .activity-release-board { min-width:0; }
 .payment-settings-page { padding-top:0; }
 .payment-settings-page > .feature-panel { margin-top:0; }
+
+
+/* Class lesson materials: one teacher-managed Drive folder per class. */
+.class-lesson-materials-admin__configured {
+  display:grid;
+  grid-template-columns:38px minmax(0,1fr);
+  align-items:start;
+  gap:10px;
+  padding:10px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface-soft);
+}
+.class-lesson-materials-admin__icon {
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border-radius:11px;
+  background:var(--primary-soft);
+  color:var(--primary);
+  font-size:19px;
+}
+.class-lesson-materials-admin__configured > div { display:grid; gap:4px; min-width:0; }
+.class-lesson-materials-admin__configured strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+.class-lesson-materials-admin__configured small { color:var(--muted); font-size:10px; line-height:1.4; }
+.class-lesson-materials-admin__configured a { color:var(--primary); font-size:11px; font-weight:800; text-decoration:none; }
+.student-class-card__materials { gap:10px; }
+.student-class-card__materials > p { margin:0; color:var(--muted-strong); font-size:12px; line-height:1.5; }
+.student-class-card__materials-badge {
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 8px;
+  border:1px solid #d5eadd;
+  border-radius:999px;
+  background:#edf8f1;
+  color:#3f8562;
+  font-size:10px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.student-class-card__materials-link {
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) 18px;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  padding:10px;
+  border-radius:12px;
+  background:var(--surface-soft);
+  color:inherit;
+  text-decoration:none;
+}
+.student-class-card__materials-folder {
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  border-radius:11px;
+  background:var(--primary-soft);
+  color:var(--primary);
+  font-size:17px;
+}
+.student-class-card__materials-copy { display:grid; gap:3px; min-width:0; }
+.student-class-card__materials-copy strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
+.student-class-card__materials-copy small { color:var(--muted); font-size:10px; }
+.student-class-card__materials-link > i { color:var(--muted); font-size:12px; }
+.student-class-card__materials-button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+  padding:8px 12px;
+  border-radius:12px;
+  background:var(--primary);
+  color:#fff;
+  font-size:12px;
+  font-weight:850;
+  text-align:center;
+  text-decoration:none;
+}
+.student-class-card__materials-button i:last-child { font-size:10px; }
+@media(max-width:360px) {
+  .student-class-card__materials-badge { font-size:9px; padding:4px 6px; }
+}

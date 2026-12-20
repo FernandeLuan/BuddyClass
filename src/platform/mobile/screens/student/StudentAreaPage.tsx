@@ -371,26 +371,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
   }
 
-  function renderPostClassMaterial(){
-    if(!data?.postClassMaterialUrl)return null;
-    return (
-      <article className="student-class-card student-class-material student-class-material--individual">
-        <div className="student-class-card__section-title">
-          <strong>{t("Material pós-aula")}</strong>
-          <i className="fa-solid fa-book-open" aria-hidden="true"/>
-        </div>
-        <a className="student-class-material__link" href={data.postClassMaterialUrl} target="_blank" rel="noopener noreferrer">
-          <span className="student-class-material__icon" aria-hidden="true"><i className="fa-solid fa-file-arrow-up"/></span>
-          <span className="student-class-material__copy">
-            <strong>{t("Abrir material")}</strong>
-            <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
-          </span>
-          <span className="student-class-material__action" aria-label={t("Abrir material")}><i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></span>
-        </a>
-      </article>
-    );
-  }
-
   return (
     <div className="page-stack student-learning">
       {section==="Início" ? (
@@ -509,7 +489,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <div className="student-empty-panel">
               <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos, horários e materiais aparecerão aqui.")}/>
             </div>
-            {renderPostClassMaterial()}
             </>
           ) : (
             <>
@@ -587,6 +566,26 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </button>
                     ) : null}
                   </section>
+                  {classRow.materials_url ? (
+                    <section className="student-class-card__section student-class-card__materials">
+                      <div className="student-class-card__section-title">
+                        <strong>{t("Materiais das aulas")}</strong>
+                        <span className="student-class-card__materials-badge"><i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Google Drive")}</span>
+                      </div>
+                      <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
+                      <a className="student-class-card__materials-link" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
+                        <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
+                        <span className="student-class-card__materials-copy">
+                          <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
+                          <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
+                        </span>
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                      </a>
+                      <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
+                        <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                      </a>
+                    </section>
+                  ) : null}
                   <footer className="student-class-card__footer">
                     <Button type="button" onClick={()=>onNavigate("Atividades")}>
                       <i className="fa-solid fa-list-check" aria-hidden="true"/> {t("Ver atividades da turma")}
@@ -596,7 +595,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 );
               })}
             </div>
-            {renderPostClassMaterial()}
             </>
           )}
         </section>

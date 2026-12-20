@@ -8,7 +8,7 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, unlinkClassModule, updateClassRecurrence, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
+import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, updateClassLessonMaterials, unlinkClassModule, updateClassRecurrence, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 
@@ -65,6 +65,10 @@ export function ClassesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassRow | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
+  const [materialsOpen,setMaterialsOpen]=useState(false);
+  const [materialsTitle,setMaterialsTitle]=useState("");
+  const [materialsUrl,setMaterialsUrl]=useState("");
+  const [savingMaterials,setSavingMaterials]=useState(false);
   const { notify, confirm } = useFeedback();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -121,6 +125,41 @@ export function ClassesPage() {
     setMeetUrl(item.meet_url ?? "");
     setStatus(item.status);
     setCreateOpen(true);
+  }
+
+  function openMaterialsEditor(){
+    if(!selectedClass)return;
+    setMaterialsTitle(selectedClass.auxiliary_content_title??"Materiais das aulas");
+    setMaterialsUrl(selectedClass.auxiliary_content_url??"");
+    setMaterialsOpen(true);
+  }
+
+  async function saveMaterials(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!selectedClass||savingMaterials)return;
+    const cleanUrl=materialsUrl.trim();
+    if(cleanUrl&&(!/^https:\/\//i.test(cleanUrl)||cleanUrl.length>2048||/\s/.test(cleanUrl))){
+      notify("Informe um link HTTPS válido do Google Drive.","error");
+      return;
+    }
+    setSavingMaterials(true);
+    try{
+      await updateClassLessonMaterials(selectedClass.id,materialsTitle,cleanUrl||null);
+      setSelectedClass(current=>current?{
+        ...current,
+        auxiliary_content_title:cleanUrl?(materialsTitle.trim()||"Materiais das aulas"):null,
+        auxiliary_content_url:cleanUrl||null,
+      }:current);
+      invalidateCachedQueries("classes:list");
+      invalidateCachedQueries("student:learning:");
+      setMaterialsOpen(false);
+      await refetch();
+      notify(cleanUrl?"Link dos materiais atualizado.":"Link dos materiais removido.","success");
+    }catch(cause){
+      notify(describeSupabaseError("Materiais da turma",cause),"error");
+    }finally{
+      setSavingMaterials(false);
+    }
   }
 
   function openClass(item: ClassRow) {
@@ -574,6 +613,30 @@ export function ClassesPage() {
               }
             </section>
 
+            <section className="class-detail-section class-lesson-materials-admin">
+              <div className="class-detail-section__heading class-detail-section__heading--action">
+                <div>
+                  <strong>{t("Materiais das aulas")}</strong>
+                  <small>{t("Disponibilize a pasta do Google Drive para os alunos desta turma.")}</small>
+                </div>
+                <Button type="button" variant="ghost" className="class-add-student-icon"
+                  onClick={openMaterialsEditor}
+                  aria-label={t(selectedClass.auxiliary_content_url?"Editar materiais das aulas":"Adicionar materiais das aulas")}
+                  title={t(selectedClass.auxiliary_content_url?"Editar materiais das aulas":"Adicionar materiais das aulas")}>
+                  <i className={"fa-solid "+(selectedClass.auxiliary_content_url?"fa-pen":"fa-plus")} aria-hidden="true"/>
+                </Button>
+              </div>
+              {selectedClass.auxiliary_content_url ? (
+                <div className="class-lesson-materials-admin__configured">
+                  <span className="class-lesson-materials-admin__icon"><i className="fa-brands fa-google-drive" aria-hidden="true"/></span>
+                  <div>
+                    <strong>{selectedClass.auxiliary_content_title||t("Pasta de materiais")}</strong>
+                    <small>{t("Link compartilhado com os alunos matriculados nesta turma.")}</small>
+                    <a href={selectedClass.auxiliary_content_url} target="_blank" rel="noopener noreferrer">{t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a>
+                  </div>
+                </div>
+              ) : <p className="class-detail-empty">{t("Nenhuma pasta de materiais cadastrada. Adicione o link da pasta do Google Drive para disponibilizá-la aos alunos.")}</p>}
+            </section>
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>{t("Módulos vinculados")}</strong><small>{t("Escolha os módulos do curso que esta turma vai trabalhar.")}</small></div>
@@ -623,6 +686,51 @@ export function ClassesPage() {
             </section>
           </div>
         </Modal>
+      ) : null}
+
+      {materialsOpen && selectedClass ? (
+        <FormModal
+          title={t("Materiais das aulas")}
+          description={t("Cole o link da pasta do Google Drive que reúne os livros, slides, PDFs, áudios e cópias utilizados nas aulas. O mesmo link ficará disponível para os alunos ativos desta turma.")}
+          eyebrow="TURMAS"
+          icon="fa-brands fa-google-drive"
+          className="directory-create-modal"
+          formId="class-lesson-materials-form"
+          onSubmit={saveMaterials}
+          onClose={()=>{if(!savingMaterials)setMaterialsOpen(false);}}
+          isSaving={savingMaterials}
+          loadingLabel={t("Salvando...")}
+          submitLabel={t("Salvar link")}
+        >
+          <FormField label={t("Nome exibido")} htmlFor="class-materials-title" optional>
+            <input id="class-materials-title" value={materialsTitle} onChange={event=>setMaterialsTitle(event.target.value)} maxLength={120} placeholder={t("Pasta de materiais")}/>
+          </FormField>
+          <FormField label={t("Link da pasta do Google Drive")} htmlFor="class-materials-url" hint={t("Compartilhe a pasta com as permissões adequadas no Google Drive. O Buddy Class não altera as permissões do Drive.")}>
+            <input id="class-materials-url" type="url" value={materialsUrl} onChange={event=>setMaterialsUrl(event.target.value)} maxLength={2048} required placeholder="https://drive.google.com/drive/folders/..."/>
+          </FormField>
+          {selectedClass.auxiliary_content_url ? (
+            <Button type="button" variant="secondary" onClick={()=>{
+              void confirm({
+                title:t("Remover link dos materiais?"),
+                description:t("Os alunos deixarão de ver o acesso à pasta nesta turma. Os arquivos do Google Drive não serão apagados."),
+                confirmLabel:t("Remover link"),
+                tone:"danger",
+              }).then(accepted=>{
+                if(accepted){
+                  setMaterialsUrl("");
+                  setMaterialsTitle("");
+                  void updateClassLessonMaterials(selectedClass.id,"",null).then(()=>{
+                    setSelectedClass(current=>current?{...current,auxiliary_content_title:null,auxiliary_content_url:null}:current);
+                    invalidateCachedQueries("classes:list");
+                    invalidateCachedQueries("student:learning:");
+                    setMaterialsOpen(false);
+                    notify("Link dos materiais removido.","success");
+                  }).catch(cause=>notify(describeSupabaseError("Remover link dos materiais",cause),"error"));
+                }
+              });
+            }}><i className="fa-solid fa-trash" aria-hidden="true"/> {t("Remover link")}</Button>
+          ) : null}
+        </FormModal>
       ) : null}
 
       {linkModulesOpen && selectedClass ? (

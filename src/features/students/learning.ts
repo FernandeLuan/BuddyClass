@@ -30,12 +30,13 @@ export type StudentClassOverview = {
   class_name:string;
   class_description:string|null;
   meet_url:string|null;
+  materials_title:string|null;
+  materials_url:string|null;
   classmates:{full_name:string;is_self:boolean}[];
   upcoming_sessions:{id:string;starts_at:string;duration_minutes:number;meet_url:string|null}[];
 };
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
-  postClassMaterialUrl:string|null;
   classes:StudentClassOverview[];
   modules:StudentLearningModule[];
   moduleAssignments:StudentModuleAssignment[];
@@ -55,9 +56,8 @@ function requireSupabase(){
 
 function emptyLearningData(
   enrollments:StudentLearningData["enrollments"],
-  postClassMaterialUrl:string|null = null,
 ):StudentLearningData{
-  return {enrollments,postClassMaterialUrl,classes:[],modules:[],moduleAssignments:[],modulePreviews:[],moduleActivityCounts:{},
+  return {enrollments,classes:[],modules:[],moduleAssignments:[],modulePreviews:[],moduleActivityCounts:{},
     activities:[],items:[],responses:[],evaluations:[],moduleReleases:[]};
 }
 
@@ -68,32 +68,34 @@ function emptyLearningData(
  */
 export async function getStudentLearningData(userId:string):Promise<StudentLearningData>{
   const client=requireSupabase();
-  const [enrollmentQuery,studentProfileQuery]=await Promise.all([
-    client.from("enrollments").select("id,class_id").eq("student_id",userId).eq("status","active"),
-    client.from("student_profiles").select("post_class_material_url").eq("profile_id",userId).maybeSingle(),
-  ]);
+  const enrollmentQuery=await client.from("enrollments").select("id,class_id").eq("student_id",userId).eq("status","active");
   if(enrollmentQuery.error)throw enrollmentQuery.error;
-  if(studentProfileQuery.error)throw studentProfileQuery.error;
 
   const activeEnrollments=(enrollmentQuery.data??[]) as StudentLearningData["enrollments"];
-  const postClassMaterialUrl=studentProfileQuery.data?.post_class_material_url??null;
-  if(!activeEnrollments.length)return emptyLearningData([],postClassMaterialUrl);
+  if(!activeEnrollments.length)return emptyLearningData([]);
 
   const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
-  const [assignmentsQuery,previewQuery,classOverviewQuery]=await Promise.all([
+  const [assignmentsQuery,previewQuery,classOverviewQuery,classMaterialsQuery]=await Promise.all([
     client.from("class_modules").select("class_id,module_id").in("class_id",enrolledClassIds),
     client.rpc("get_student_module_activity_preview"),
     client.rpc("get_student_class_overview"),
+    client.rpc("get_student_class_materials"),
   ]);
   if(assignmentsQuery.error)throw assignmentsQuery.error;
   if(previewQuery.error)throw previewQuery.error;
   if(classOverviewQuery.error)throw classOverviewQuery.error;
+  if(classMaterialsQuery.error)throw classMaterialsQuery.error;
 
   const moduleAssignments=(assignmentsQuery.data??[]) as StudentLearningData["moduleAssignments"];
   const modulePreviews=(previewQuery.data??[]) as StudentLearningData["modulePreviews"];
-  const classes=(classOverviewQuery.data??[]) as StudentLearningData["classes"];
+  const materialByClass=new Map<string,{materials_title:string|null;materials_url:string|null}>((classMaterialsQuery.data??[]).map((row:{class_id:string;materials_title:string|null;materials_url:string|null})=>[row.class_id,row]));
+  const classes=((classOverviewQuery.data??[]) as Omit<StudentLearningData["classes"][number],"materials_title"|"materials_url">[]).map(classRow=>({
+    ...classRow,
+    materials_title:materialByClass.get(classRow.class_id)?.materials_title??null,
+    materials_url:materialByClass.get(classRow.class_id)?.materials_url??null,
+  }));
   const moduleIds=[...new Set(moduleAssignments.map(assignment=>assignment.module_id))];
-  if(!moduleIds.length)return {...emptyLearningData(activeEnrollments,postClassMaterialUrl),classes,moduleAssignments,modulePreviews};
+  if(!moduleIds.length)return {...emptyLearningData(activeEnrollments),classes,moduleAssignments,modulePreviews};
 
   const modulesQuery=await client.from("modules").select("id,title,position")
     .in("id",moduleIds).order("position");
@@ -116,7 +118,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   const activityIds=[...new Set(moduleReleases.map(release=>release.activity_id))];
   if(!activityIds.length){
     return {
-      ...emptyLearningData(activeEnrollments,postClassMaterialUrl),
+      ...emptyLearningData(activeEnrollments),
       classes,modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
     };
   }
@@ -134,7 +136,7 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   const enrollmentIds=eligibleEnrollments.map(enrollment=>enrollment.id);
   if(!enrollmentIds.length){
     return {
-      ...emptyLearningData(activeEnrollments,postClassMaterialUrl),
+      ...emptyLearningData(activeEnrollments),
       classes,modules,moduleAssignments,modulePreviews,moduleActivityCounts,moduleReleases,
     };
   }
@@ -177,7 +179,6 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
 
   return {
     enrollments:activeEnrollments,
-    postClassMaterialUrl,
     classes,
     modules,moduleAssignments,modulePreviews,moduleActivityCounts,
     activities:eligibleActivities,
