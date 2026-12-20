@@ -570,7 +570,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     <section className="student-class-card__section student-class-card__materials">
                       <div className="student-class-card__section-title">
                         <strong>{t("Materiais das aulas")}</strong>
-                        <span className="student-class-card__materials-badge"><i className="fa-brands fa-google-drive" aria-hidden="true"/> Google Drive</span>
+                        <span className="student-class-card__materials-badge"><i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Google Drive")}</span>
                       </div>
                       <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
                       <a className="student-class-card__materials-link" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
