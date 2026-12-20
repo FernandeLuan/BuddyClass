@@ -994,7 +994,7 @@ export function ActivitiesPage({ section, focusResponseId = null }: ActivitiesPa
             <Button type="submit" className="evaluation-form__submit" isLoading={saving} loadingLabel="Corrigindo..." disabled={(selectedActivity?.activity_items??[]).some(item=>
               !(selected.attempt_number>1&&!Object.prototype.hasOwnProperty.call(currentResponseAnswers,item.id)&&previousItemFeedbackById.get(item.id)?.result==="correct")
               && !itemResults[item.id]
-            )} >{t("Corrigir atividade")}</Button>
+            )}>{t("Corrigir atividade")}</Button>
           </div>
         </form>
       )}
