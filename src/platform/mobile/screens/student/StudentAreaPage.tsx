@@ -461,7 +461,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           {isDashboardDemo ? (
             <div className="student-home-demo-note" role="status">
               <i className="fa-solid fa-flask" aria-hidden="true"/>
-              Prévia visual · dados fictícios, não salvos
+              {t("Prévia visual · dados fictícios, não salvos")}
             </div>
           ) : null}
 
