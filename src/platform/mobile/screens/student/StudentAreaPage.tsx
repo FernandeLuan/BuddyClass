@@ -387,9 +387,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       return date;
     });
   },[]);
-  const selectedUpcomingSessions=dashboardUpcomingSessions.filter(session=>
-    localDateKey(new Date(session.starts_at))===selectedDate,
-  );
   const nextSessionClass=nextSession&&!isDashboardDemo
     ? data?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
     : undefined;
@@ -473,9 +470,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               </div>
               {isDashboardDemo ? (
                 <span className="student-home-streak-pill"><i className="fa-solid fa-fire" aria-hidden="true"/> 4 {t("aulas")}</span>
-              ) : (
-                <BuddyMascot size="small" decorative className="student-home-hero__mascot"/>
-              )}
+              ) : null}
             </div>
 
             <div className="student-home-progress">
@@ -487,7 +482,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <div className="student-home-progress__track">
                   <span style={{width:(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%"}}/>
                 </div>
-                <span className="student-home-progress__buddy" style={{left:(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%"}}>
+                <span className="student-home-progress__buddy" style={{left:"clamp(18px, "+(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%, calc(100% - 18px))"}}>
+                  {isDashboardDemo ? <span className="student-home-progress__rocket" aria-hidden="true"><i className="fa-solid fa-rocket"/></span> : null}
                   <BuddyMascot size="small" decorative/>
                 </span>
               </div>
@@ -534,9 +530,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           <section className="student-home-section" aria-labelledby="student-next-lesson-title">
             <div className="student-home-section__heading">
               <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
-              <button type="button" className="student-home-text-action" onClick={()=>setShowFullCalendar(true)}>
-                {t("Ver tudo")} <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
-              </button>
             </div>
             {upcomingError&&!isDashboardDemo ? (
               <p className="inline-error" role="alert">{describeSupabaseError(t("Próximas aulas"),upcomingError,t)}</p>
@@ -558,10 +551,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <p className="student-home-next-card__date">
                   {new Date(nextSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,letter=>letter.toLocaleUpperCase(locale))}
                   {" · "}{formatTime(nextSession.starts_at)}
-                </p>
-                <h3>{isDashboardDemo?"Conversation Practice: Everyday English":nextSession.class_name}</h3>
-                <p className="student-home-next-card__class">
-                  {isDashboardDemo?"Prof. Arthur Silva · Turma Beginner A1":nextSessionClass?.class_description||t("Sua turma")+" "+nextSession.class_name}
                 </p>
                 <div className="student-home-next-card__actions">
                   {nextSession.meet_url ? (
@@ -626,36 +615,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               })}
             </div>
 
-            <div className="student-home-day">
-              <div className="student-home-day__heading">
-                <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
-                <span>{selectedUpcomingSessions.length} {t(selectedUpcomingSessions.length===1?"aula":"aulas")}</span>
-              </div>
-              {upcomingError&&!isDashboardDemo ? (
-                <p className="student-home-day__empty" role="alert">{t("Não foi possível carregar a agenda da semana.")}</p>
-              ) : upcomingLoading&&!isDashboardDemo ? (
-                <p className="student-home-day__empty">{t("Carregando aulas...")}</p>
-              ) : selectedUpcomingSessions.length ? (
-                <div className="student-home-day__events">
-                  {selectedUpcomingSessions.map(session=>(
-                    <article className="student-home-day-event" key={session.id}>
-                      <strong>{formatTime(session.starts_at)}</strong>
-                      <div>
-                        <span>{session.class_name}</span>
-                        <small>{session.duration_minutes} {t("min")}</small>
-                      </div>
-                      {session.meet_url ? (
-                        <a href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
-                          <i className="fa-solid fa-video" aria-hidden="true"/>
-                        </a>
-                      ) : <span aria-hidden="true"/>}
-                    </article>
-                  ))}
-                </div>
-              ) : (
-                <p className="student-home-day__empty">{t("Nenhuma aula agendada neste dia.")}</p>
-              )}
-            </div>
           </section>
 
           {showFullCalendar ? (
@@ -725,7 +684,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <span>{t("Não deixe apagar!")} <i className="fa-solid fa-fire" aria-hidden="true"/></span>
               </div>
               <div className="student-home-streak__body">
-                <div className="student-home-streak__mascot"><BuddyMascot size="small" decorative/></div>
+                <div className="student-home-streak__symbol" aria-hidden="true"><i className="fa-solid fa-fire"/></div>
                 <div className="student-home-streak__content">
                   <h3>4 {t("aulas seguidas!") } <i className="fa-solid fa-fire" aria-hidden="true"/></h3>
                   <p>{t("Participe da próxima aula para manter sua sequência.")}</p>
