@@ -681,7 +681,6 @@ Object.assign(english, {
   "Ver calendário completo": "View full calendar",
   "Ocultar calendário": "Hide calendar",
   "Próximos sete dias": "Next seven days",
-  "Hoje": "Today",
   "com aula agendada": "with a scheduled lesson",
   "Nenhuma aula agendada neste dia.": "No lesson scheduled for this day.",
   "PLANEJAMENTO": "SCHEDULE",
