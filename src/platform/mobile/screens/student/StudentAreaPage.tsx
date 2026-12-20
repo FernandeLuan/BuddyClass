@@ -36,6 +36,7 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   const unitMatch=activity.title.match(/^(Unit\s+\d+)\b/i);
   const unitLabel=unitMatch?.[1]??("Unit "+unitNumber);
   const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
+  const instructionPreview=activity.instructions.trim().split(/\r?\n/)[0]?.slice(0,100)??"";
   const activityStatus=t(lastEvaluation
     ? resultLabel(lastEvaluation.result)
     : last?"Aguardando correção":"Nova");
