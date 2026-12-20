@@ -272,6 +272,20 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const [expandedModuleKeys,setExpandedModuleKeys]=useState<string[]>([]);
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
+  const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
+    setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
+    if(!data)return;
+    const responseIds=new Set(data.responses
+      .filter(response=>response.activity_id===activityId&&response.enrollment_id===enrollmentId)
+      .map(response=>response.id));
+    const evaluationIds=data.evaluations
+      .filter(evaluation=>responseIds.has(evaluation.response_id))
+      .map(evaluation=>evaluation.id);
+    if(!evaluationIds.length)return;
+    void markActivityFeedbackNotificationsRead(evaluationIds,userId)
+      .then(()=>invalidateCachedQueries("student:unread-activity-feedback:"+userId))
+      .catch(()=>undefined);
+  },[data,userId]);
   const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
   function returnToModule() {
     setSelectedUnit(null);
@@ -380,21 +394,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   function formatTime(value:string){
     return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
   }
-
-  const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
-    setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
-    if(!data)return;
-    const responseIds=new Set(data.responses
-      .filter(response=>response.activity_id===activityId&&response.enrollment_id===enrollmentId)
-      .map(response=>response.id));
-    const evaluationIds=data.evaluations
-      .filter(evaluation=>responseIds.has(evaluation.response_id))
-      .map(evaluation=>evaluation.id);
-    if(!evaluationIds.length)return;
-    void markActivityFeedbackNotificationsRead(evaluationIds,userId)
-      .then(()=>invalidateCachedQueries("student:unread-activity-feedback:"+userId))
-      .catch(()=>undefined);
-  },[data,userId]);
 
   return (
     <div className="page-stack student-learning">
