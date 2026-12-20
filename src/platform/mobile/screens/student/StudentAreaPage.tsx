@@ -586,7 +586,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
                 <span>{selectedUpcomingSessions.length} {t(selectedUpcomingSessions.length===1?"aula":"aulas")}</span>
               </div>
-              {upcomingLoading ? (
+              {upcomingError ? (
+                <p className="student-home-day__empty" role="alert">{t("Não foi possível carregar a agenda da semana.")}</p>
+              ) : upcomingLoading ? (
                 <p className="student-home-day__empty">{t("Carregando aulas...")}</p>
               ) : selectedUpcomingSessions.length ? (
                 <div className="student-home-day__events">
