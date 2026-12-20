@@ -196,11 +196,11 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   if(detailOnly) return activityContent;
 
   return (
-    <button type="button" className="student-activity-item__summary" onClick={onOpen}
+    <button type="button" className={"student-activity-item__summary"+(completedCompact?" student-activity-item__summary--completed":"")} onClick={onOpen}
       aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
       <span className="student-activity-item__copy">
         <strong>{unitLabel} · {activityDescriptor}</strong>
-        {instructionPreview?<small className="student-activity-item__instruction">{instructionPreview}</small>:null}
+        {completedCompact?<small>{t("Unidade concluída")}</small>:instructionPreview?<small className="student-activity-item__instruction">{instructionPreview}</small>:null}
       </span>
       <span className={activityStatusClass}>{activityStatus}</span>
       <i className="fa-solid fa-chevron-right student-activity-item__chevron" aria-hidden="true"/>
