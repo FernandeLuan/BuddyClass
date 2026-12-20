@@ -692,5 +692,6 @@ Object.assign(english, {
   "Sua primeira conquista começa aqui!": "Your first achievement starts here!",
   "Abra uma atividade e dê o primeiro passo na sua jornada.": "Open an activity and take the first step in your journey.",
   "Ver atividades": "View activities",
+  "Não foi possível carregar a agenda da semana.": "Could not load this week’s schedule.",
   "Não cadastrado": "Not added",
 });
