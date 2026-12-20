@@ -23,7 +23,28 @@
 }
 
 /* Mobile platform: designed first for narrow touch screens. */
-.mobile-shell { width: min(100%, 820px); min-height: 100svh; margin: 0 auto; background: linear-gradient(180deg,#f8fbff 0%,#f1f6fb 52%,#f5f8fc 100%); }
+.mobile-shell {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 820px);
+  min-height: 100svh;
+  margin: 0 auto;
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
+    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
+    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
+}
+.mobile-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 844' preserveAspectRatio='none'%3E%3Cpath d='M0 640 C110 700 190 680 390 550 L390 844 L0 844Z' fill='%23d9efff' fill-opacity='.58'/%3E%3Cpath d='M0 720 C130 660 220 730 390 590 L390 844 L0 844Z' fill='%23cce9fb' fill-opacity='.42'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
 .mobile-shell__header {
   position: sticky; z-index: 30; top: 0; min-height: 68px;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -759,7 +780,10 @@ body {
 }
 
 .mobile-shell {
-  background: linear-gradient(180deg, #eaf4fa 0%, var(--page) 54%, #e5f0f7 100%);
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
+    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
+    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
 }
 
 .mobile-shell__header {
@@ -1186,12 +1210,15 @@ textarea:focus-visible {
 html,
 body,
 #root {
-  background: #f2f6fa;
+  background: var(--page);
 }
 
 .mobile-shell,
 .mobile-shell--admin {
-  background: linear-gradient(180deg, var(--primary-soft) 0, #f2f6fa 220px, #f2f6fa 100%);
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
+    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
+    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
 }
 
 .mobile-shell__header {
