@@ -26,12 +26,30 @@ const StudentActivity = lazy(() =>
   import("./components/StudentActivity").then(module => ({ default: module.StudentActivity })),
 );
 
+const STUDENT_CALENDAR_START = new Date(2026, 11, 1);
+const STUDENT_CALENDAR_END_EXCLUSIVE = new Date(2028, 0, 1);
+
+function clampStudentCalendarDate(date: Date): Date {
+  return new Date(Math.min(
+    Math.max(date.getTime(), STUDENT_CALENDAR_START.getTime()),
+    STUDENT_CALENDAR_END_EXCLUSIVE.getTime() - 1,
+  ));
+}
+
+function isStudentCalendarMonthAllowed(date: Date): boolean {
+  const monthOrdinal = date.getFullYear() * 12 + date.getMonth();
+  const minOrdinal = STUDENT_CALENDAR_START.getFullYear() * 12 + STUDENT_CALENDAR_START.getMonth();
+  const maxOrdinal = 2027 * 12 + 11;
+  return monthOrdinal >= minOrdinal && monthOrdinal <= maxOrdinal;
+}
+
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
-  // Student Home and Class use a lightweight aggregate; full learning data is deferred.
+  // Home and Activities use a lightweight aggregate for dashboard context and the personal material link.
+  // Full activity content remains deferred until Activities is opened.
   const isDashboardDemo = new URLSearchParams(window.location.search).get("demo-home") === "1";
   const {
     data: dashboardContext,
@@ -41,7 +59,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     "student:dashboard-context:" + userId,
     getStudentDashboardContext,
     60000,
-    !isDashboardDemo && (section === "Início" || section === "Turma"),
+    !isDashboardDemo && (section === "Início" || section === "Atividades"),
   );
   const {
     data: learningData,
@@ -182,11 +200,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     [dashboardContext?.enrollments],
   );
   const [calendarMonth,setCalendarMonth]=useState(()=>{
-    const now=new Date();
-    return new Date(now.getFullYear(),now.getMonth(),1);
+    const boundedToday=clampStudentCalendarDate(new Date());
+    return new Date(boundedToday.getFullYear(),boundedToday.getMonth(),1);
   });
-  const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
-  const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
+  const [selectedDate,setSelectedDate]=useState(()=>localDateKey(clampStudentCalendarDate(new Date())));
   const attendanceStreak = dashboardContext?.attendanceStreak;
   const attendanceStreakLoading = contextLoading;
   const attendanceStreakError = contextError;
@@ -205,7 +222,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
   const lessonsCountDisplay=isDashboardDemo?4:attendanceStreak?.total_attended_count??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
-  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&!contextLoading&&enrolledClassIds.length>0;
+  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&!contextLoading&&enrolledClassIds.length>0
+    &&isStudentCalendarMonthAllowed(calendarMonth);
   const {
     data:calendarSessionWindow,
     isLoading:calendarLoading,
@@ -239,7 +257,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const dashboardSessionWindow=isDashboardDemo?demoUpcomingSessions:(calendarSessionWindow??[]);
   const calendarSessions=useMemo(()=>dashboardSessionWindow.filter(session=>{
     const sessionDate=new Date(session.starts_at);
-    return sessionDate.getFullYear()===calendarMonth.getFullYear()&&sessionDate.getMonth()===calendarMonth.getMonth();
+    return isStudentCalendarMonthAllowed(sessionDate)
+      &&sessionDate.getFullYear()===calendarMonth.getFullYear()
+      &&sessionDate.getMonth()===calendarMonth.getMonth();
   }),[dashboardSessionWindow,calendarMonth]);
   const nextSession=dashboardSessionWindow.find(session=>
     session.status==="scheduled"&&new Date(session.starts_at).getTime()>=Date.now(),
@@ -301,6 +321,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   },[section]);
 
   function changeCalendarMonth(nextMonth:Date){
+    if(!isStudentCalendarMonthAllowed(nextMonth))return;
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
   }
   function formatTime(value:string){
@@ -581,117 +602,29 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </section>
           ) : null}
         </>
-      ) : section==="Turma" ? (
-        <section className="student-class-area">
-          {contextLoading ? <ListSkeleton rows={3}/> : contextError ? (
-            <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),contextError,t)}</p>
-          ) : !dashboardContext?.classes.length ? (
-            <>
-            <div className="student-empty-panel">
-              <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos e materiais aparecerão aqui.")}/>
-            </div>
-            </>
-          ) : (
-            <>
-            {dashboardContext?.individualMaterialUrl ? (
-              <section className="student-class-material student-class-material--individual">
-                <a
-                  className="student-class-material__link"
-                  href={dashboardContext.individualMaterialUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span className="student-class-material__icon" aria-hidden="true">
-                    <i className="fa-brands fa-google-drive"/>
-                  </span>
-                  <span className="student-class-material__copy">
-                    <strong>{t("Material individual")}</strong>
-                    <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
-                  </span>
-                  <span className="student-class-material__action" aria-hidden="true">
-                    <i className="fa-solid fa-arrow-up-right-from-square"/>
-                  </span>
-                </a>
-              </section>
-            ) : null}
-            <div className="student-class-area__list">
-              {(dashboardContext?.classes??[]).map(classRow=>{
-                return (
-                <article className="student-class-card" key={classRow.class_id}>
-                  <header className="student-class-card__header">
-                    <span className="student-class-card__icon" aria-hidden="true"><i className="fa-solid fa-chalkboard-user"/></span>
-                    <div>
-                      <h2>{classRow.class_name}</h2>
-                      <p>{classRow.class_description||t("Sua turma de inglês no Buddy Class.")}</p>
-                    </div>
-                    <span className="status-pill status-pill--active">{t("Ativa")}</span>
-                  </header>
-                  <section className="student-class-card__section student-class-card__participants">
-                    <div className="student-class-card__section-title">
-                      <strong>{t("Alunos da turma")}</strong>
-                      <span className="student-class-card__count">{classRow.classmates.length} {t(classRow.classmates.length === 1 ? "participante" : "participantes")}</span>
-                    </div>
-                    {classRow.classmates.length ? (
-                      <div className="student-classmates">
-                        {classRow.classmates.map((student,index)=>(
-                          <div className="student-classmate" key={student.full_name+"-"+index}>
-                            <span className="student-classmate__avatar" aria-hidden="true">{student.full_name.trim().charAt(0).toLocaleUpperCase(locale)||"A"}</span>
-                            <strong>{student.full_name}</strong>
-                            {student.is_self?<small>{t("Você")}</small>:null}
-                          </div>
-                        ))}
-                      </div>
-                    ) : <p className="student-class-card__empty">{t("Nenhum aluno listado.")}</p>}
-                  </section>
-                  {classRow.materials_url ? (
-                    <section className="student-class-card__materials">
-                      <button
-                        type="button"
-                        className="student-class-card__materials-toggle"
-                        aria-expanded={expandedMaterialClassIds.includes(classRow.class_id)}
-                        aria-controls={"class-materials-content-"+classRow.class_id}
-                        onClick={()=>setExpandedMaterialClassIds(current=>
-                          current.includes(classRow.class_id)
-                            ? current.filter(id=>id!==classRow.class_id)
-                            : [...current,classRow.class_id]
-                        )}
-                      >
-                        <span className="student-class-card__materials-toggle-icon" aria-hidden="true">
-                          <i className="fa-brands fa-google-drive"/>
-                        </span>
-                        <span className="student-class-card__materials-toggle-copy">
-                          <strong>{t("Materiais das aulas")}</strong>
-                          <small>{classRow.materials_title||t("Pasta de materiais")}</small>
-                        </span>
-                        <span className="student-class-card__materials-badge">{t("Google Drive")}</span>
-                        <i className={"fa-solid "+(expandedMaterialClassIds.includes(classRow.class_id)?"fa-chevron-up":"fa-chevron-down")+" student-class-card__materials-chevron"} aria-hidden="true"/>
-                      </button>
-                      {expandedMaterialClassIds.includes(classRow.class_id) ? (
-                        <div className="student-class-card__materials-content" id={"class-materials-content-"+classRow.class_id}>
-                          <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
-                          <div className="student-class-card__materials-link">
-                            <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
-                            <span className="student-class-card__materials-copy">
-                              <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
-                              <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
-                            </span>
-                          </div>
-                          <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
-                            <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
-                          </a>
-                        </div>
-                      ) : null}
-                    </section>
-                  ) : null}
-                </article>
-                );
-              })}
-            </div>
-            </>
-          )}
-        </section>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
+          {dashboardContext?.individualMaterialUrl ? (
+            <section className="student-class-material student-class-material--individual">
+              <a
+                className="student-class-material__link"
+                href={dashboardContext.individualMaterialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span className="student-class-material__icon" aria-hidden="true">
+                  <i className="fa-brands fa-google-drive"/>
+                </span>
+                <span className="student-class-material__copy">
+                  <strong>{t("Material individual")}</strong>
+                  <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+                </span>
+                <span className="student-class-material__action" aria-hidden="true">
+                  <i className="fa-solid fa-arrow-up-right-from-square"/>
+                </span>
+              </a>
+            </section>
+          ) : null}
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
