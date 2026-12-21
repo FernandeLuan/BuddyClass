@@ -1974,7 +1974,7 @@
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    font-size: clamp(8px, 2.35vw, 9.5px) !important;
+    font-size: clamp(11px, 3vw, 12.5px) !important;
     line-height: 1.1 !important;
     letter-spacing: -0.035em !important;
     white-space: nowrap !important;
