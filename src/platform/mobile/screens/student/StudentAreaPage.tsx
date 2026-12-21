@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { getStudentCalendarSessions, getStudentCompletedSessionsCount, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
@@ -340,6 +340,18 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
   const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
+  const completedSessionsQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
+  const {
+    data:completedSessionsCount,
+    isLoading:completedSessionsCountLoading,
+    error:completedSessionsCountError,
+  }=useCachedQuery<number>(
+    "student:completed-class-sessions:"+userId+":"+enrolledClassIds.join(","),
+    ()=>getStudentCompletedSessionsCount(enrolledClassIds),
+    180_000,
+    completedSessionsQueryEnabled,
+  );
+  const lessonsCountDisplay=isDashboardDemo?4:completedSessionsCount??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
   const {
@@ -457,11 +469,18 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={isLoading&&!isDashboardDemo||undefined}>
             <div className="student-home-hero__top">
               <div className="student-home-hero__copy">
+                <span className="student-home-hero__eyebrow">{t("Sua jornada")}</span>
                 <h1>{t("Olá,")} {firstName}!</h1>
                 <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
-              {isDashboardDemo ? (
-                <span className="student-home-streak-pill"><i className="fa-solid fa-fire" aria-hidden="true"/> 4 {t("aulas")}</span>
+              {(isDashboardDemo||enrolledClassIds.length>0) ? (
+                <span className="student-home-streak-pill" title={t("Encontros concluídos nas suas turmas")} aria-label={(isDashboardDemo?4:completedSessionsCount??0)+" "+t("aulas")}>
+                  <i className="fa-solid fa-fire" aria-hidden="true"/>
+                  {completedSessionsCountLoading&&!isDashboardDemo ? (
+                    <span className="student-home-streak-pill__skeleton" aria-hidden="true"/>
+                  ) : completedSessionsCountError&&!isDashboardDemo ? "—" : lessonsCountDisplay}
+                  {" "}{t("aulas")}
+                </span>
               ) : null}
             </div>
 
@@ -483,9 +502,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <span style={{width:dashboardStats.progress+"%"}}/>
                     </div>
                     {!error||isDashboardDemo ? (
-                      <span className="student-home-progress__buddy" style={{left:"clamp(18px, "+dashboardStats.progress+"%, calc(100% - 18px))"}}>
-                        {isDashboardDemo ? <span className="student-home-progress__rocket" aria-hidden="true"><i className="fa-solid fa-rocket"/></span> : null}
-                        <BuddyMascot size="small" decorative/>
+                      <span className="student-home-progress__buddy" style={{left:"clamp(34px, "+dashboardStats.progress+"%, calc(100% - 34px))"}}>
+                        <img
+                          className="student-home-progress__superhero"
+                          src="/images/buddy-superhero-progress.svg"
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                        />
                       </span>
                     ) : null}
                   </>
