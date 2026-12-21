@@ -2113,24 +2113,10 @@
 }
 
 .student-home-streak__timeline {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  display: block;
+  min-width: 0;
   padding-top: 13px;
   border-top: 1px solid #efe2c9;
-}
-
-.student-home-streak__timeline-group {
-  display: grid;
-  min-width: 0;
-}
-
-.student-home-streak__timeline-group--recent .student-home-streak__timeline-items {
-  flex-wrap: nowrap;
-}
-
-.student-home-streak__timeline-group--upcoming {
-  min-width: 0;
 }
 
 .student-home-streak__timeline-items {
