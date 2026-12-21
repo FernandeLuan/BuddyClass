@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getStudentActivityContentData, getStudentAttendanceStreak, getStudentCalendarSessions, getStudentLearningData } from "../../../../features/students/learning";
+import { getStudentActivityContentData, getStudentCalendarSessions, getStudentDashboardContext, getStudentLearningData } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
   StudentAttendanceStreak,
+  StudentDashboardContextData,
 } from "../../../../features/students/learning";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { StudentFinancePage } from "./StudentFinancePage";
@@ -16,8 +17,8 @@ import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { getAvailableActivityIds, getCompletedActivityIds, getLatestActivitySubmissions } from "../../../../features/shared/domain";
-import { getUnreadActivityFeedbackCount, markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
+import { getCompletedActivityIds } from "../../../../features/shared/domain";
+import { markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
 import { StudentActivity } from "./components/StudentActivity";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
@@ -25,6 +26,18 @@ type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;foc
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
+  // Student Home and Class use a lightweight aggregate; full learning data is deferred.
+  const isDashboardDemo = new URLSearchParams(window.location.search).get("demo-home") === "1";
+  const {
+    data: dashboardContext,
+    isLoading: contextLoading,
+    error: contextError,
+  } = useCachedQuery<StudentDashboardContextData>(
+    "student:dashboard-context:" + userId,
+    getStudentDashboardContext,
+    60000,
+    !isDashboardDemo && (section === "Início" || section === "Turma"),
+  );
   const {
     data: learningData,
     isLoading: learningLoading,
@@ -34,6 +47,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     "student:learning:" + userId,
     () => getStudentLearningData(userId),
     30000,
+    section === "Atividades",
   );
   const activityIds = useMemo(
     () => [...new Set(learningData?.activities.map(activity => activity.id) ?? [])].sort(),
@@ -71,11 +85,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const isLoading = learningLoading || (section === "Atividades" && activityContentLoading);
   const error = learningError ?? activityContentError;
 
-  const {data:unreadFeedbackCount=0,isLoading:feedbackCountLoading,error:feedbackCountError}=useCachedQuery<number>(
-    "student:unread-activity-feedback:"+userId,
-    ()=>getUnreadActivityFeedbackCount(userId),
-    60000,
-  );
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   const moduleGroups=useMemo(()=>{
     if(!data)return [];
@@ -145,47 +154,27 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     setSelectedUnit(null);
   }
 
-  const latestResponses=useMemo(
-    ()=>getLatestActivitySubmissions(data?.responses??[]),
-    [data?.responses],
-  );
-  const latestResponseIds=useMemo(()=>new Set(latestResponses.map(response=>response.id)),[latestResponses]);
-  const publishedResponseIds=useMemo(
-    ()=>new Set((data?.evaluations??[]).filter(evaluation=>latestResponseIds.has(evaluation.response_id)).map(evaluation=>evaluation.response_id)),
-    [data?.evaluations,latestResponseIds],
-  );
-  const availableActivitiesCount=useMemo(()=>{
-    if(!data)return 0;
-    return moduleGroups.reduce((total,group)=>total+getAvailableActivityIds(
-      group.activities.map(activity=>activity.id),
-      group.enrollmentId,
-      data.responses,
-      data.evaluations,
-    ).length,0);
-  },[data,moduleGroups]);
-  const pendingCorrections=latestResponses.filter(response=>!publishedResponseIds.has(response.id)).length;
-  const totalActivityCount=moduleGroups.reduce((total,group)=>total+group.totalCount,0);
-  const completedActivityCount=moduleGroups.reduce((total,group)=>total+group.completedCount,0);
-  const courseProgress=totalActivityCount>0?Math.round((completedActivityCount/totalActivityCount)*100):0;
-  // Explicit visual-preview mode: all sample values are local presentation only.
-  // No demo activity, attendance, or evaluation is written to Supabase.
-  const isDashboardDemo=new URLSearchParams(window.location.search).get("demo-home")==="1";
-  const dashboardStats={
-    available:isDashboardDemo?2:availableActivitiesCount,
-    pending:isDashboardDemo?1:pendingCorrections,
-    feedback:isDashboardDemo?1:unreadFeedbackCount,
-    progress:isDashboardDemo?45:courseProgress,
-    completed:isDashboardDemo?9:completedActivityCount,
-    total:isDashboardDemo?20:totalActivityCount,
+  const dashboardSummary = dashboardContext?.summary;
+  const dashboardStats = {
+    available: isDashboardDemo ? 2 : dashboardSummary?.available_activities ?? 0,
+    pending: isDashboardDemo ? 1 : dashboardSummary?.pending_corrections ?? 0,
+    feedback: isDashboardDemo ? 1 : dashboardContext?.unreadFeedbackCount ?? 0,
+    progress: isDashboardDemo
+      ? 45
+      : dashboardSummary?.total_activities
+        ? Math.round((dashboardSummary.completed_activities / dashboardSummary.total_activities) * 100)
+        : 0,
+    completed: isDashboardDemo ? 9 : dashboardSummary?.completed_activities ?? 0,
+    total: isDashboardDemo ? 20 : dashboardSummary?.total_activities ?? 0,
   };
-  const showDashboardSkeleton=isLoading&&!isDashboardDemo;
+  const showDashboardSkeleton = contextLoading && !isDashboardDemo;
   const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
 
   const enrolledClassIds=useMemo(
-    ()=>Array.from(new Set((data?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
-    [data?.enrollments],
+    ()=>Array.from(new Set((dashboardContext?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
+    [dashboardContext?.enrollments],
   );
   const [calendarMonth,setCalendarMonth]=useState(()=>{
     const now=new Date();
@@ -193,17 +182,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
   const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
-  const attendanceStreakQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
-  const {
-    data:attendanceStreak,
-    isLoading:attendanceStreakLoading,
-    error:attendanceStreakError,
-  }=useCachedQuery<StudentAttendanceStreak>(
-    "student:attendance-streak:"+userId,
-    getStudentAttendanceStreak,
-    60_000,
-    attendanceStreakQueryEnabled,
-  );
+  const attendanceStreak = dashboardContext?.attendanceStreak;
+  const attendanceStreakLoading = contextLoading;
+  const attendanceStreakError = contextError;
   const demoAttendanceStreak:StudentAttendanceStreak={
     current_streak:4,
     best_streak:4,
@@ -219,7 +200,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
   const lessonsCountDisplay=isDashboardDemo?4:attendanceStreak?.total_attended_count??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
-  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
+  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&!contextLoading&&enrolledClassIds.length>0;
   const {
     data:calendarSessionWindow,
     isLoading:calendarLoading,
@@ -259,7 +240,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     session.status==="scheduled"&&new Date(session.starts_at).getTime()>=Date.now(),
   )??null;
   const nextSessionClass=nextSession&&!isDashboardDemo
-    ? data?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
+    ? dashboardContext?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
     : undefined;
 
   const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
@@ -332,12 +313,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
           ) : null}
 
-          <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={isLoading&&!isDashboardDemo||undefined}>
+          <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={showDashboardSkeleton||undefined}>
             <div className="student-home-hero__top">
               <div className="student-home-hero__copy">
                 <span className="student-home-hero__eyebrow">{t("Sua jornada")}</span>
                 <h1>{t("Olá,")} {firstName}!</h1>
-                <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
+                <p>{isDashboardDemo?t("Nível Iniciante A1"):dashboardContext?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
               {(isDashboardDemo||enrolledClassIds.length>0) ? (
                 <span className="student-home-streak-pill" title={t("Aulas em que você participou")} aria-label={lessonsCountDisplay+" "+t(lessonsCountDisplay===1?"aula":"aulas")}>
@@ -356,7 +337,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <span>
                   {showDashboardSkeleton
                     ? <span className="student-home-skeleton student-home-skeleton--percentage" aria-hidden="true"/>
-                    : error&&!isDashboardDemo?"—":dashboardStats.progress+"%"}
+                    : contextError&&!isDashboardDemo?"—":dashboardStats.progress+"%"}
                 </span>
               </div>
               <div className="student-home-progress__visual">
@@ -367,7 +348,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     <div className="student-home-progress__track">
                       <span style={{width:dashboardStats.progress+"%"}}/>
                     </div>
-                    {!error||isDashboardDemo ? (
+                    {!contextError||isDashboardDemo ? (
                       <span
                         className="student-home-progress__buddy"
                         style={{left:"clamp(24px, "+dashboardStats.progress+"%, calc(100% - 24px))"}}
@@ -388,28 +369,28 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--blue" aria-hidden="true"><i className="fa-solid fa-pen-to-square"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : error?"—":dashboardStats.available}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError?"—":dashboardStats.available}</strong>
                   <small>{t("Disponíveis")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--violet" aria-hidden="true"><i className="fa-solid fa-hourglass-half"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : error?"—":dashboardStats.pending}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError?"—":dashboardStats.pending}</strong>
                   <small>{t("Em correção")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric student-home-metric--feedback" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{showDashboardSkeleton||feedbackCountLoading&&!isDashboardDemo ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : feedbackCountError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
                   <small>{t("Devolutivas")}</small>
                 </span>
               </button>
             </div>
           </section>
 
-          {!isLoading&&!error&&!data?.enrollments.length&&!isDashboardDemo ? (
+          {!contextLoading&&!contextError&&!dashboardContext?.enrollments.length&&!isDashboardDemo ? (
             <div className="dashboard-card student-class-notice">
               <span className="student-class-notice__icon"><i className="fa-solid fa-user-clock" aria-hidden="true"/></span>
               <div>
@@ -597,9 +578,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         </>
       ) : section==="Turma" ? (
         <section className="student-class-area">
-          {isLoading ? <ListSkeleton rows={3}/> : error ? (
-            <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),error,t)}</p>
-          ) : !data?.classes.length ? (
+          {contextLoading ? <ListSkeleton rows={3}/> : contextError ? (
+            <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),contextError,t)}</p>
+          ) : !dashboardContext?.classes.length ? (
             <>
             <div className="student-empty-panel">
               <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos e materiais aparecerão aqui.")}/>
@@ -608,7 +589,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           ) : (
             <>
             <div className="student-class-area__list">
-              {data.classes.map(classRow=>{
+              {(dashboardContext?.classes??[]).map(classRow=>{
                 return (
                 <article className="student-class-card" key={classRow.class_id}>
                   <header className="student-class-card__header">
