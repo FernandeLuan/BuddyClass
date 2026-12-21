@@ -383,7 +383,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.getByRole("button", { name: "Configurações", exact: true }).click();
-    const studentSettings = page.locator(".app-settings-inline");
+    const studentSettings = page.locator(".more-page__settings");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
     const listSignOut = studentSettings.locator(".app-settings-signout");
@@ -568,7 +568,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Entrar com e-mail", exact: true }).click();
     await page.getByLabel("E-mail").fill(studentEmail);
     await page.getByRole("button", { name: "Entrar com senha", exact: true }).click();
-    await page.getByLabel("Senha").fill("BuddyClass-CI-Student-Only-2026!");
+    await page.locator("#login-password").fill("BuddyClass-CI-Student-Only-2026!");
     await page.locator(".auth-login__email-panel form").last()
       .getByRole("button", { name: "Entrar com senha", exact: true }).click();
 
@@ -579,7 +579,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     releaseProfile?.();
     await dashboardStarted;
-    await expect(page.locator(".student-home-hero .student-home-skeleton")).toBeVisible();
+    await expect(page.locator(".student-home-hero .student-home-skeleton:not(.student-home-skeleton--streak-title)").first()).toBeVisible();
     await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
     await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
     await expect(page.locator(".auth-login__profile-loading")).toHaveCount(0);
@@ -665,13 +665,16 @@ test.describe("E2E mobile do Buddy Class", () => {
       await route.continue();
     });
 
+    await page.evaluate(() => {
+      localStorage.setItem("buddy-class:profile-role:e9000000-0000-4000-8000-000000000002", "student");
+    });
     await page.reload();
     await profileRequestIntercepted;
 
     await expect(page.locator(".app-bootstrap")).toHaveCount(0);
     await expect(page.getByText("Preparando seu espaço", { exact: false })).toHaveCount(0);
     await expect(page.locator(".mobile-shell--student")).toBeVisible();
-    await expect(page.locator(".student-home-hero .student-home-skeleton").first()).toBeVisible();
+    await expect(page.locator(".student-home-hero .student-home-skeleton:not(.student-home-skeleton--streak-title)").first()).toBeVisible();
 
     resumeProfileRequest?.();
     await dashboardRequestIntercepted;
