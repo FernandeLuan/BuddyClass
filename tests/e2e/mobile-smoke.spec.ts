@@ -27,7 +27,7 @@ const e2eCourseName = "[E2E] Curso E2E - Buddy Class";
 const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
 const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
-const e2ePrompt = "E2E: What is your name and what do you enjoy doing?";
+const e2ePrompt = /What is your name and what do you enjoy doing/;
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
 function dateInputValue(date:Date){
@@ -291,8 +291,12 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".class-detail-modal")).toBeVisible();
     await page.getByRole("button", { name: "Adicionar horário recorrente" }).click();
     await expect(page.locator(".class-schedule-modal")).toBeVisible();
-    await page.getByLabel("Segunda").check();
-    await page.getByLabel("Quarta").check();
+    const mondayScheduleDay = page.locator(".class-schedule-day").filter({ hasText: "Segunda" });
+    const wednesdayScheduleDay = page.locator(".class-schedule-day").filter({ hasText: "Quarta" });
+    await mondayScheduleDay.click();
+    await wednesdayScheduleDay.click();
+    await expect(page.getByLabel("Segunda")).toBeChecked();
+    await expect(page.getByLabel("Quarta")).toBeChecked();
     await page.locator("#class-schedule-time").fill("18:30");
 
     const scheduleStart = new Date();
@@ -412,7 +416,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(releasedUnit).toContainText("Unit 1");
     await expect(releasedUnit).toContainText(e2eActivityTitle);
     await expect(releasedUnit).toContainText("Nova");
-    await expect(page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: e2ePrompt })).toHaveCount(0);
 
     await expect(page.getByText("Unit 2", { exact: true })).toBeVisible();
     await expect(page.getByText("Próxima unidade · liberação após a aula", { exact: true })).toBeVisible();
@@ -427,7 +431,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(unitSheet.getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(unitSheet.getByText("Unit 2", { exact: true })).toHaveCount(0);
     await expect(page.locator(".student-module-modal")).toHaveCount(0);
-    const answerField = page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ });
+    const answerField = page.getByRole("textbox", { name: e2ePrompt });
     await expect(answerField).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 
@@ -483,7 +487,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".student-unit-modal").getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByText("Há um ajuste necessário. Envie a atividade novamente.")).toBeVisible();
     await expect(page.getByText("Revise a frase e envie uma nova tentativa.")).toBeVisible();
-    const answerField = page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ });
+    const answerField = page.getByRole("textbox", { name: e2ePrompt });
     await answerField.fill("My name is E2E Student. I enjoy learning English.");
     await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
     await expect(page.getByText("Sua resposta foi enviada. O professor ainda está corrigindo.")).toBeVisible();
