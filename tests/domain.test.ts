@@ -233,6 +233,11 @@ test("activity submission workflow separates pending, sent for revision, and com
     ...base,
     evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "needs_revision" }],
   }), "sent");
+  // PostgreSQL stores an overall request-for-revision as "review".
+  assert.equal(getActivitySubmissionWorkflowState({
+    ...base,
+    evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "review" }],
+  }), "sent");
   assert.equal(getActivitySubmissionWorkflowState({
     ...base,
     evaluation_attempts: [{ evaluator: "teacher", published_at: "2026-12-10T12:00:00Z", result: "correct" }],
