@@ -566,7 +566,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await expect(page.locator(".app-bootstrap")).toHaveCount(0);
     await expect(page.getByText("Preparando seu espaço", { exact: false })).toHaveCount(0);
-    await expect(page.locator(".student-home-hero .student-home-skeleton")).toBeVisible();
+    await expect(page.locator(".student-home-hero .student-home-skeleton").first()).toBeVisible();
     await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
     await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
 
