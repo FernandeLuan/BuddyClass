@@ -380,7 +380,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect.poll(() => activityItemRequests.length, { timeout: 12000 }).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
-    await page.getByRole("button", { name: "Configuração", exact: true }).click();
+    await page.getByRole("button", { name: "Configurações", exact: true }).click();
     const studentSettings = page.locator(".app-settings-inline");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
