@@ -732,8 +732,8 @@ select extensions.ok(
 );
 select extensions.is(
   (public.get_student_dashboard_context()->'summary'->>'total_activities')::integer,
-  3,
-  'Student dashboard context returns module activity positions without loading full activity content'
+  5,
+  'Student dashboard context returns all module activity positions, including activities created by the teacher RPC, without loading full activity content'
 );
 select extensions.is(
   (public.get_student_dashboard_context()->'summary'->>'available_activities')::integer,
