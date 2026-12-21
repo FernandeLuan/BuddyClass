@@ -4,13 +4,14 @@ import { useLanguage } from "../../i18n/LanguageProvider";
 type AppBootstrapProps = {
   title?: string;
   message?: string;
+  compact?: boolean;
 };
 
-export function AppBootstrap({ title, message }: AppBootstrapProps) {
+export function AppBootstrap({ title, message, compact = false }: AppBootstrapProps) {
   const { t } = useLanguage();
 
   return (
-    <main className="app-bootstrap" role="status" aria-live="polite" aria-busy="true">
+    <div className={"app-bootstrap" + (compact ? " app-bootstrap--compact" : "")} role="status" aria-live="polite" aria-busy="true">
       <section className="app-bootstrap__surface">
         <div className="app-bootstrap__mascot" aria-hidden="true">
           <BuddyMascot size="small" decorative />
@@ -23,6 +24,6 @@ export function AppBootstrap({ title, message }: AppBootstrapProps) {
           <span className="app-bootstrap__skeleton-progress"><i /></span>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
