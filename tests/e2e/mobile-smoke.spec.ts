@@ -383,7 +383,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.getByRole("button", { name: "Configurações", exact: true }).click();
-    const studentSettings = page.locator(".app-settings-inline");
+    const studentSettings = page.locator(".more-page__settings");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
     const listSignOut = studentSettings.locator(".app-settings-signout");
@@ -542,10 +542,119 @@ test.describe("E2E mobile do Buddy Class", () => {
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo de conclusão").toEqual([]);
   });
 
+  test("login mantém a tela atual durante a validação e abre a Home com skeletons", async ({ page }) => {
+    let releaseProfile: (() => void) | undefined;
+    let releaseDashboard: (() => void) | undefined;
+    let notifyProfileStarted: (() => void) | undefined;
+    let notifyDashboardStarted: (() => void) | undefined;
+
+    const profileHold = new Promise<void>(resolve => { releaseProfile = resolve; });
+    const dashboardHold = new Promise<void>(resolve => { releaseDashboard = resolve; });
+    const profileStarted = new Promise<void>(resolve => { notifyProfileStarted = resolve; });
+    const dashboardStarted = new Promise<void>(resolve => { notifyDashboardStarted = resolve; });
+
+    // Use the isolated CI JWT session rather than relying on a password provisioned
+    // by the local Auth bootstrap. This keeps this test focused on the UI transition.
+    const { session: loginSession } = createIsolatedSession(studentEmail);
+    await page.route("**/auth/v1/token?grant_type=password", async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(loginSession),
+      });
+    });
+    await page.route("**/rest/v1/profiles**", async route => {
+      notifyProfileStarted?.();
+      await profileHold;
+      await route.continue();
+    });
+    await page.route("**/rest/v1/rpc/get_student_dashboard_context", async route => {
+      notifyDashboardStarted?.();
+      await dashboardHold;
+      await route.continue();
+    });
+
+    await page.goto("/");
+    await page.getByRole("button", { name: "Entrar com e-mail", exact: true }).click();
+    await page.getByLabel("E-mail").fill(studentEmail);
+    await page.getByRole("button", { name: "Entrar com senha", exact: true }).click();
+    await page.locator("#login-password").fill("BuddyClass-CI-Student-Only-2026!");
+    await page.locator(".auth-login__email-panel form").last()
+      .getByRole("button", { name: "Entrar com senha", exact: true }).click();
+
+    await profileStarted;
+    await expect(page.locator(".auth-login__profile-loading")).toBeVisible();
+    await expect(page.getByText("Finalizando seu acesso", { exact: true })).toHaveCount(0);
+    await expect(page.locator(".auth-notice")).toHaveCount(0);
+
+    releaseProfile?.();
+    await dashboardStarted;
+    await expect(page.locator(".student-home-hero .student-home-skeleton--progress").first()).toBeVisible();
+    await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
+    await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
+    await expect(page.locator(".auth-login__profile-loading")).toHaveCount(0);
+
+    releaseDashboard?.();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+  });
+
+  test("resumo financeiro do aluno mantém os valores em uma linha e cards compactos", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, studentEmail);
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+    await page.getByRole("button", { name: "Financeiro", exact: true }).click();
+
+    const cards = page.locator(".student-finance-summary-card");
+    await expect(cards).toHaveCount(3);
+    for (let index = 0; index < 3; index += 1) {
+      const metrics = await cards.nth(index).evaluate(element => {
+        const amount = element.querySelector(".overview-stat__copy strong");
+        const rect = element.getBoundingClientRect();
+        return {
+          height: rect.height,
+          amountFits: amount
+            ? amount.scrollWidth <= amount.clientWidth + 1
+            : false,
+        };
+      });
+      expect(metrics.height).toBeLessThan(75);
+      expect(metrics.amountFits).toBeTruthy();
+    }
+
+    const paymentMethods = page.locator(".student-payment-method");
+    if (await paymentMethods.count()) {
+      await page.locator(".student-payment-details__summary").click();
+      const panel = await page.locator(".student-payment-details").boundingBox();
+      const method = await paymentMethods.first().boundingBox();
+      expect(panel).not.toBeNull();
+      expect(method).not.toBeNull();
+      expect(method!.width).toBeGreaterThan(panel!.width * 0.9);
+    }
+  });
+
+  test("configurações do aluno começam diretamente nos cards", async ({ page }) => {
+    await signIn(page, studentEmail);
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+    await page.getByRole("button", { name: "Configurações", exact: true }).click();
+
+    await expect(page.locator(".app-settings-card").first()).toBeVisible();
+    await expect(page.locator(".app-settings-inline__heading")).toHaveCount(0);
+    await expect(page.getByText("PREFERÊNCIAS DA CONTA", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Abra somente a seção que deseja alterar.", { exact: true })).toHaveCount(0);
+  });
+
   test("reload do aluno mostra skeletons locais, sem bootstrap global", async ({ page }) => {
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
+    let resumeProfileRequest: (() => void) | undefined;
+    const holdProfileRequest = new Promise<void>((resolve) => {
+      resumeProfileRequest = resolve;
+    });
+    let profileRequestStarted: (() => void) | undefined;
+    const profileRequestIntercepted = new Promise<void>((resolve) => {
+      profileRequestStarted = resolve;
+    });
     let resumeDashboardRequest: (() => void) | undefined;
     const holdDashboardRequest = new Promise<void>((resolve) => {
       resumeDashboardRequest = resolve;
@@ -555,18 +664,30 @@ test.describe("E2E mobile do Buddy Class", () => {
       dashboardRequestStarted = resolve;
     });
 
+    await page.route("**/rest/v1/profiles?*", async (route) => {
+      profileRequestStarted?.();
+      await holdProfileRequest;
+      await route.continue();
+    });
     await page.route("**/rest/v1/rpc/get_student_dashboard_context", async (route) => {
       dashboardRequestStarted?.();
       await holdDashboardRequest;
       await route.continue();
     });
 
+    await page.evaluate(() => {
+      localStorage.setItem("buddy-class:profile-role:e9000000-0000-4000-8000-000000000002", "student");
+    });
     await page.reload();
-    await dashboardRequestIntercepted;
+    await profileRequestIntercepted;
 
     await expect(page.locator(".app-bootstrap")).toHaveCount(0);
     await expect(page.getByText("Preparando seu espaço", { exact: false })).toHaveCount(0);
-    await expect(page.locator(".student-home-hero .student-home-skeleton").first()).toBeVisible();
+    await expect(page.locator(".mobile-shell--student")).toBeVisible();
+    await expect(page.locator(".student-home-progress .student-home-skeleton--progress").first()).toBeVisible();
+
+    resumeProfileRequest?.();
+    await dashboardRequestIntercepted;
     await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
     await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
 

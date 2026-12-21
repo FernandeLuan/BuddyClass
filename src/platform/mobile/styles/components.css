@@ -3798,3 +3798,20 @@
   .finance-overview--three .overview-stat__copy strong { font-size: 11px; }
 }
 
+/* Student finance mobile summary overrides the shared metric-card minimum height. */
+@media(max-width:390px) {
+  .student-finance-page .student-finance-summary .student-finance-summary-card {
+    min-height:64px;
+    height:64px;
+    padding:7px 6px;
+    gap:5px;
+  }
+  .student-finance-page .student-finance-summary-card .overview-stat__copy strong {
+    font-size:clamp(9px,2.5vw,11px);
+    line-height:1.05;
+    white-space:nowrap;
+    overflow-wrap:normal;
+    letter-spacing:-.04em;
+    font-variant-numeric:tabular-nums;
+  }
+}

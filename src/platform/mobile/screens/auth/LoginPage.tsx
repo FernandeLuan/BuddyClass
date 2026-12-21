@@ -299,17 +299,17 @@ export function LoginPage({ onSignedIn, isPreparing = false }: LoginPageProps) {
             <header className="auth-login__intro">
               <span className="auth-login__eyebrow">SEU ESPAÇO DE APRENDIZADO</span>
               <h1 id="login-title">Vamos começar?</h1>
-              <p>{isPreparing ? "Acesso confirmado. Estamos carregando sua página inicial." : "Entre na sua conta para acessar suas aulas."}</p>
+              <p>Entre na sua conta para acessar suas aulas.</p>
             </header>
 
             {error ? <p className="auth-error auth-login__message" role="alert">{error}</p> : null}
             {notice ? <p className="auth-success auth-login__message" role="status">{notice}</p> : null}
 
             {isPreparing ? (
-              <div className="auth-notice" role="status" aria-live="polite" aria-busy="true">
-                <strong>Finalizando seu acesso</strong>
-                <span>Estamos carregando seu resumo, suas aulas e seu calendário.</span>
-              </div>
+              <p className="form-hint auth-login__profile-loading" role="status" aria-live="polite" aria-busy="true">
+                <span className="auth-provider__spinner" aria-hidden="true"/>
+                Verificando seu perfil...
+              </p>
             ) : !isSupabaseConfigured ? (
               <div className="auth-notice" role="status">
                 <strong>Configuração necessária</strong>
