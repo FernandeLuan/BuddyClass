@@ -169,23 +169,6 @@ export function useCachedQuery<T>(
   };
 }
 
-/** Seed a successful prefetched result so the first screen render can use it immediately. */
-export function setCachedQueryData<T>(
-  key: string,
-  data: T,
-  staleTimeMs = 60_000,
-): void {
-  const entry = getEntry<T>(scopedKey(key));
-  entry.snapshot = { data, hasData: true, error: undefined, isFetching: false };
-  entry.updatedAt = Date.now();
-  entry.invalidationVersion += 1;
-  entry.isFetching = false;
-  entry.promise = null;
-  entry.refetchAfterFlight = false;
-  entry.staleTimeMs = staleTimeMs;
-  publish(entry);
-}
-
 /** Invalidate an exact key or all cached keys beginning with a prefix. */
 export function invalidateCachedQueries(keyPrefix: string): void {
   const prefix = scopedKey(keyPrefix);
