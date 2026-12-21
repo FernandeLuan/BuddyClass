@@ -1172,25 +1172,7 @@
 .student-home-day__empty[role="alert"] { color:var(--danger); }
 
 
-/* Circular Buddy profile in the fixed mobile brand header. */
-.mobile-shell__brand > .buddy-mascot {
-  width: 52px;
-  height: 52px;
-  padding: 2px;
-  overflow: hidden;
-  border: 1px solid #c7e0ef;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%,#ffffff 0%,#e6f5fc 68%,#d6edf8 100%);
-  box-shadow: 0 3px 9px rgba(19,73,111,.11);
-}
-.mobile-shell__brand > .buddy-mascot .buddy-mascot__image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
-  transform: none;
-  filter: drop-shadow(0 2px 3px rgba(17,66,105,.12));
-}
+/* The mobile brand header uses Buddy artwork without a decorative frame. */
 .student-home-hero__mascot { display: none; }
 @media(prefers-reduced-motion:reduce) {
   .student-home-streak-pill__skeleton { animation: none; }
@@ -1741,4 +1723,156 @@
 }
 .app-bootstrap--compact .app-bootstrap__surface {
   box-shadow:0 8px 24px rgba(38,84,119,.055);
+}
+
+
+/* Compact student dashboard progress and attendance metrics. */
+.student-home-progress {
+  gap: 4px;
+}
+.student-home-progress__heading strong {
+  font-size: 10px;
+}
+.student-home-progress__heading span {
+  font-size: 13px;
+}
+.student-home-progress__visual {
+  min-height: 40px;
+  margin-top: 0;
+}
+.student-home-progress__track {
+  height: 8px;
+}
+.student-home-progress__buddy {
+  width: 40px;
+  height: 44px;
+}
+.student-home-progress__buddy-mascot {
+  width: 36px;
+  height: 42px;
+}
+.student-home-metric {
+  grid-template-columns: 25px minmax(0,1fr);
+  gap: 5px;
+  min-height: 54px;
+  padding: 6px 7px;
+  border-radius: 12px;
+}
+.student-home-metric__icon {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+  font-size: 10px;
+}
+.student-home-metric__copy {
+  gap: 2px;
+}
+.student-home-metric__copy strong {
+  font-size: 16px;
+}
+.student-home-metric__copy small {
+  font-size: 8px;
+}
+@media(max-width:390px) {
+  .student-home-progress__visual {
+    min-height: 36px;
+  }
+  .student-home-metric {
+    grid-template-columns: 22px minmax(0,1fr);
+    gap: 4px;
+    min-height: 50px;
+    padding: 5px 5px;
+  }
+  .student-home-metric__icon {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+  .student-home-metric__copy strong {
+    font-size: 14px;
+  }
+  .student-home-metric__copy small {
+    font-size: 7px;
+  }
+}
+@media(max-width:350px) {
+  .student-home-metric {
+    min-height: 48px;
+    padding: 4px;
+  }
+}
+
+/* Student finance summary: icon and amount share a row, status stays underneath. */
+.student-finance-page .student-finance-summary {
+  gap: 7px;
+}
+.student-finance-page .student-finance-summary .student-finance-summary-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 82px;
+  padding: 9px 7px;
+  border-radius: 14px;
+}
+.student-finance-page .student-finance-summary-card__icon {
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.student-finance-page .student-finance-summary-card .overview-stat__copy {
+  display: flex;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+}
+.student-finance-page .student-finance-summary-card .overview-stat__copy strong {
+  width: 100%;
+  overflow: hidden;
+  font-size: clamp(10px, 2.9vw, 13px);
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  text-overflow: ellipsis;
+}
+.student-finance-page .student-finance-summary-card__label {
+  justify-content: flex-start;
+  gap: 4px;
+}
+.student-finance-page .student-finance-summary-card__label small {
+  font-size: 9px;
+  line-height: 1.15;
+}
+.student-finance-page .student-finance-summary-card__label > i {
+  font-size: 8px;
+}
+@media(max-width:390px) {
+  .student-finance-page .student-finance-summary {
+    gap: 5px;
+  }
+  .student-finance-page .student-finance-summary .student-finance-summary-card {
+    gap: 5px;
+    min-height: 76px;
+    padding: 8px 5px;
+    border-radius: 12px;
+  }
+  .student-finance-page .student-finance-summary-card__icon {
+    width: 22px;
+    height: 22px;
+    flex-basis: 22px;
+    font-size: 11px;
+  }
+  .student-finance-page .student-finance-summary-card .overview-stat__copy strong {
+    font-size: clamp(9px, 2.7vw, 11px);
+  }
+  .student-finance-page .student-finance-summary-card__label small {
+    font-size: 8px;
+  }
 }
