@@ -553,6 +553,16 @@ test.describe("E2E mobile do Buddy Class", () => {
     const profileStarted = new Promise<void>(resolve => { notifyProfileStarted = resolve; });
     const dashboardStarted = new Promise<void>(resolve => { notifyDashboardStarted = resolve; });
 
+    // Use the isolated CI JWT session rather than relying on a password provisioned
+    // by the local Auth bootstrap. This keeps this test focused on the UI transition.
+    const { session: loginSession } = createIsolatedSession(studentEmail);
+    await page.route("**/auth/v1/token?grant_type=password", async route => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(loginSession),
+      });
+    });
     await page.route("**/rest/v1/profiles**", async route => {
       notifyProfileStarted?.();
       await profileHold;
@@ -674,7 +684,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".app-bootstrap")).toHaveCount(0);
     await expect(page.getByText("Preparando seu espaço", { exact: false })).toHaveCount(0);
     await expect(page.locator(".mobile-shell--student")).toBeVisible();
-    await expect(page.locator(".student-home-hero .student-home-skeleton:not(.student-home-skeleton--streak-title)").first()).toBeVisible();
+    await expect(page.locator(".student-home-progress .student-home-skeleton--progress").first()).toBeVisible();
 
     resumeProfileRequest?.();
     await dashboardRequestIntercepted;
