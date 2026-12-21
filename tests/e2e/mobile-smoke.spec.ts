@@ -366,8 +366,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     const listSignOut = studentSettings.locator(".modal__body .app-settings-modal__signout .app-settings-signout");
     await expect(listSignOut).toBeVisible();
     await expect(listSignOut).toHaveCSS("position", "static");
-    await expect(settingsCards).toHaveCount(6);
-    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
+    await expect(settingsCards).toHaveCount(5);
+    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(5);
     const studentLanguage = studentSettings.locator(".app-settings-card:has(.app-settings-language-options)");
     await studentLanguage.locator("summary").click();
     await studentLanguage.getByRole("button", { name: "English", exact: true }).click();
@@ -376,20 +376,6 @@ test.describe("E2E mobile do Buddy Class", () => {
     await studentLanguage.getByRole("button", { name: "Português (Brasil)", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await studentLanguage.locator("summary").click();
-    const studentAppearance = settingsCards.filter({ hasText: "Aparência" });
-    await studentAppearance.locator("summary").click();
-    await expect(studentAppearance.getByRole("button", { name: /Sistema/ })).toHaveAttribute("aria-pressed", "true");
-    await page.emulateMedia({ colorScheme: "dark" });
-    await studentAppearance.getByRole("button", { name: /Sistema/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await studentAppearance.getByRole("button", { name: /Claro/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await studentAppearance.getByRole("button", { name: /Escuro/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await studentAppearance.getByRole("button", { name: /Sistema/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.emulateMedia({ colorScheme: "light" });
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     await page.getByRole("button", { name: "Fechar", exact: true }).click();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
