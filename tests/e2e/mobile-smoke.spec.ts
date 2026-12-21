@@ -353,10 +353,20 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(streakTimeline).toBeVisible();
     await expect(streakTimeline.getByText("Últimas aulas", { exact: true })).toHaveCount(0);
     await expect(streakTimeline.getByText("Esta semana", { exact: true })).toHaveCount(0);
-    const recentAttendanceCount = await streakTimeline.locator(".student-home-streak__timeline-group--recent .student-home-streak__day").count();
+    const streakScroller = streakTimeline.locator(".student-home-streak__timeline-items--scrollable");
+    await expect(streakScroller).toHaveCount(1);
+    const recentAttendanceCount = await streakScroller.locator(".student-home-streak__day.is-attended").count();
     expect(recentAttendanceCount).toBeLessThanOrEqual(2);
-    await expect(streakTimeline.locator(".student-home-streak__timeline-items--scrollable")).toHaveCSS("overflow-x", "auto");
-    await expect(streakTimeline.locator(".student-home-streak__timeline-items--scrollable")).toHaveAttribute("tabindex", "0");
+    await expect(streakScroller.locator(".student-home-streak__day.is-upcoming").first()).toBeVisible();
+    await expect(streakScroller).toHaveCSS("overflow-x", "auto");
+    await expect(streakScroller).toHaveCSS("flex-wrap", "nowrap");
+    await expect(streakScroller).toHaveAttribute("tabindex", "0");
+    const markerOrder = await streakScroller.locator(".student-home-streak__day").evaluateAll(nodes =>
+      nodes.map(node => node.classList.contains("is-attended") ? "attended" : "upcoming")
+    );
+    const firstUpcomingIndex = markerOrder.indexOf("upcoming");
+    expect(firstUpcomingIndex).toBeGreaterThanOrEqual(0);
+    expect(markerOrder.slice(firstUpcomingIndex).every(marker => marker === "upcoming")).toBeTruthy();
     expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
     const studentNavigation = page.locator(".mobile-bottom-nav button");
     await expect(studentNavigation).toHaveCount(4);
