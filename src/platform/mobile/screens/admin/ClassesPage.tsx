@@ -111,9 +111,17 @@ export function ClassesPage() {
     30_000,
     Boolean(selectedClassId),
   );
-  const activeAttendanceStudents=detail?.students.filter(student=>student.status==="active")??[];
-  const markedAttendanceCount=activeAttendanceStudents.filter(student=>Boolean(attendanceStatuses[student.enrollment_id])).length;
-  const canSaveAttendance=activeAttendanceStudents.length>0&&markedAttendanceCount===activeAttendanceStudents.length;
+  const attendanceEligibleStudents=useMemo(()=>{
+    if(!attendanceSession)return [];
+    const sessionStart=new Date(attendanceSession.starts_at).getTime();
+    const sessionEnd=sessionStart+attendanceSession.duration_minutes*60_000;
+    return (detail?.students??[]).filter(student=>
+      new Date(student.enrolled_at).getTime()<=sessionEnd
+      &&(!student.ended_at||new Date(student.ended_at).getTime()>=sessionStart),
+    );
+  },[detail?.students,attendanceSession]);
+  const markedAttendanceCount=attendanceEligibleStudents.filter(student=>Boolean(attendanceStatuses[student.enrollment_id])).length;
+  const canSaveAttendance=attendanceEligibleStudents.length>0&&markedAttendanceCount===attendanceEligibleStudents.length;
 
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
@@ -177,7 +185,7 @@ export function ClassesPage() {
 
   async function submitAttendance(){
     if(!attendanceSession||!selectedClass||!canSaveAttendance)return;
-    const records=activeAttendanceStudents.map(student=>({
+    const records=attendanceEligibleStudents.map(student=>({
       enrollment_id:student.enrollment_id,
       status:attendanceStatuses[student.enrollment_id],
     }));
@@ -695,16 +703,16 @@ export function ClassesPage() {
                   </div>
                   {attendanceLoading ? <ListSkeleton rows={3}/> : attendanceError ? (
                     <p className="inline-error" role="alert">{attendanceError}</p>
-                  ) : !activeAttendanceStudents.length ? (
-                    <EmptyState icon="fa-users" title={t("Nenhum aluno ativo")} description={t("Adicione alunos à turma antes de registrar a chamada.")}/>
+                  ) : !attendanceEligibleStudents.length ? (
+                    <EmptyState icon="fa-users" title={t("Nenhum aluno matriculado nesta aula")} description={t("Não havia alunos matriculados durante este encontro.")}/>
                   ) : (
                     <>
                       <div className="class-attendance-editor__progress">
-                        <strong>{markedAttendanceCount} {t("de")} {activeAttendanceStudents.length} {t("marcados")}</strong>
+                        <strong>{markedAttendanceCount} {t("de")} {attendanceEligibleStudents.length} {t("marcados")}</strong>
                         <span>{Math.round(markedAttendanceCount/activeAttendanceStudents.length*100)}%</span>
                       </div>
                       <div className="class-attendance-roster">
-                        {activeAttendanceStudents.map(student=>{
+                        {attendanceEligibleStudents.map(student=>{
                           const selected=attendanceStatuses[student.enrollment_id];
                           return (
                             <article className="class-attendance-person" key={student.enrollment_id}>
