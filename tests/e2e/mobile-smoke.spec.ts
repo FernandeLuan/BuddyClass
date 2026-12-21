@@ -637,6 +637,14 @@ test.describe("E2E mobile do Buddy Class", () => {
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
+    let resumeProfileRequest: (() => void) | undefined;
+    const holdProfileRequest = new Promise<void>((resolve) => {
+      resumeProfileRequest = resolve;
+    });
+    let profileRequestStarted: (() => void) | undefined;
+    const profileRequestIntercepted = new Promise<void>((resolve) => {
+      profileRequestStarted = resolve;
+    });
     let resumeDashboardRequest: (() => void) | undefined;
     const holdDashboardRequest = new Promise<void>((resolve) => {
       resumeDashboardRequest = resolve;
@@ -646,6 +654,11 @@ test.describe("E2E mobile do Buddy Class", () => {
       dashboardRequestStarted = resolve;
     });
 
+    await page.route("**/rest/v1/profiles?*", async (route) => {
+      profileRequestStarted?.();
+      await holdProfileRequest;
+      await route.continue();
+    });
     await page.route("**/rest/v1/rpc/get_student_dashboard_context", async (route) => {
       dashboardRequestStarted?.();
       await holdDashboardRequest;
@@ -653,11 +666,15 @@ test.describe("E2E mobile do Buddy Class", () => {
     });
 
     await page.reload();
-    await dashboardRequestIntercepted;
+    await profileRequestIntercepted;
 
     await expect(page.locator(".app-bootstrap")).toHaveCount(0);
     await expect(page.getByText("Preparando seu espaço", { exact: false })).toHaveCount(0);
+    await expect(page.locator(".mobile-shell--student")).toBeVisible();
     await expect(page.locator(".student-home-hero .student-home-skeleton").first()).toBeVisible();
+
+    resumeProfileRequest?.();
+    await dashboardRequestIntercepted;
     await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
     await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
 
