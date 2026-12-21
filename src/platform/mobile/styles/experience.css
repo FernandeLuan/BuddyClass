@@ -1734,3 +1734,11 @@
   .app-bootstrap__skeleton-progress i { animation:none; }
   .app-bootstrap__skeleton-progress i { transform:translateX(0); }
 }
+
+.app-bootstrap--compact {
+  min-height:clamp(250px,48svh,460px);
+  background:transparent;
+}
+.app-bootstrap--compact .app-bootstrap__surface {
+  box-shadow:0 8px 24px rgba(38,84,119,.055);
+}
