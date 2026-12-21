@@ -1543,6 +1543,28 @@
   }
   .student-finance-page .student-finance-summary-card__label small { font-size:10px; }
 }
+/* Final mobile override: compact finance cards after all shared metric rules. */
+@media(max-width:390px) {
+  .student-finance-page .student-finance-summary .student-finance-summary-card {
+    box-sizing:border-box;
+    height:68px !important;
+    min-height:68px !important;
+    max-height:68px !important;
+    padding-block:6px !important;
+    gap:5px;
+    grid-template-rows:minmax(0,1fr) !important;
+    align-items:center;
+  }
+  .student-finance-page .student-finance-summary-card .overview-stat__copy strong {
+    font-size:clamp(9px,2.45vw,10px);
+    line-height:1.05;
+    white-space:nowrap;
+    overflow-wrap:normal;
+    letter-spacing:-.045em;
+    font-variant-numeric:tabular-nums;
+  }
+}
+
 /* Student payment methods span nearly the full payment panel width. */
 .student-finance-page .student-payment-details__content {
   width: calc(100% + 20px);
