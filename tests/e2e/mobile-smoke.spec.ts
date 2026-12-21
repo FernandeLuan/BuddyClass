@@ -353,7 +353,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(streakTimeline).toBeVisible();
     await expect(streakTimeline.getByText("Últimas aulas", { exact: true })).toHaveCount(0);
     await expect(streakTimeline.getByText("Esta semana", { exact: true })).toHaveCount(0);
-    await expect(streakTimeline.locator(".student-home-streak__timeline-group--recent .student-home-streak__day")).toHaveCountLessThanOrEqual(2);
+    const recentAttendanceCount = await streakTimeline.locator(".student-home-streak__timeline-group--recent .student-home-streak__day").count();
+    expect(recentAttendanceCount).toBeLessThanOrEqual(2);
     await expect(streakTimeline.locator(".student-home-streak__timeline-items--scrollable")).toHaveCSS("overflow-x", "auto");
     await expect(streakTimeline.locator(".student-home-streak__timeline-items--scrollable")).toHaveAttribute("tabindex", "0");
     expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
