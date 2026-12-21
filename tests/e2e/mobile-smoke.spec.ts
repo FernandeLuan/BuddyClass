@@ -25,6 +25,7 @@ const e2eStudentName = "E2E Aluno";
 const e2eClassName = "[E2E] Turma E2E - Buddy Class";
 const e2eCourseName = "[E2E] Curso E2E - Buddy Class";
 const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
+const e2eActivityId = "e1000000-0000-4000-8000-000000000007";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
 const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
 const e2ePrompt = /What is your name and what do you enjoy doing/;
@@ -445,13 +446,33 @@ test.describe("E2E mobile do Buddy Class", () => {
 
   test("professor devolve a atividade para ajustes e aguarda o aluno", async ({ page }) => {
     const pageErrors: string[] = [];
+    const responseRowsFromApi: Array<{ activity_id?: string; enrollment_id?: string }> = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("response", async (response) => {
+      if (!new URL(response.url()).pathname.endsWith("/rest/v1/student_responses")) return;
+      try {
+        const payload: unknown = await response.json();
+        if (Array.isArray(payload)) {
+          responseRowsFromApi.push(...payload.filter((row): row is { activity_id?: string; enrollment_id?: string } =>
+            typeof row === "object" && row !== null
+          ));
+        }
+      } catch {
+        // Ignore non-JSON or empty REST responses; the UI assertion below reports the result.
+      }
+    });
 
     await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
+    await expect(page.locator(".activity-queue-panel")).toBeVisible();
+    await expect.poll(() => responseRowsFromApi.length, { timeout: 12000 }).toBeGreaterThan(0);
+    expect(
+      responseRowsFromApi.some(row => row.activity_id === e2eActivityId),
+      "A consulta REST da fila do professor não retornou a resposta E2E. Payload: " + JSON.stringify(responseRowsFromApi),
+    ).toBeTruthy();
 
     const responseRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
     await expect(responseRow).toContainText(e2eStudentName);
