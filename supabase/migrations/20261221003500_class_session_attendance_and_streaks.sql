@@ -60,7 +60,6 @@ using (
     from public.enrollments e
     where e.id = class_session_attendance.enrollment_id
       and e.student_id = (select auth.uid())
-      and e.status = 'active'
   )
 );
 
@@ -101,6 +100,7 @@ set search_path = pg_catalog, public
 as $$
 declare
   v_class_id uuid;
+  v_session_start_at timestamptz;
   v_session_end_at timestamptz;
   v_session_status text;
   v_expected_count integer;
@@ -121,8 +121,8 @@ begin
       using errcode = '22023';
   end if;
 
-  select s.class_id, s.starts_at + make_interval(mins => s.duration_minutes), s.status::text
-    into v_class_id, v_session_end_at, v_session_status
+  select s.class_id, s.starts_at, s.starts_at + make_interval(mins => s.duration_minutes), s.status::text
+    into v_class_id, v_session_start_at, v_session_end_at, v_session_status
   from public.class_sessions s
   where s.id = p_class_session_id;
 
@@ -144,7 +144,9 @@ begin
   select count(*)::integer
     into v_expected_count
   from public.enrollments e
-  where e.class_id = v_class_id and e.status = 'active';
+  where e.class_id = v_class_id
+    and e.enrolled_at <= v_session_end_at
+    and (e.ended_at is null or e.ended_at >= v_session_start_at);
 
   if v_expected_count = 0 then
     raise exception 'Esta turma não possui alunos ativos para registrar.'
@@ -166,7 +168,8 @@ begin
     left join public.enrollments e
       on e.id = a.enrollment_id
       and e.class_id = v_class_id
-      and e.status = 'active'
+      and e.enrolled_at <= v_session_end_at
+      and (e.ended_at is null or e.ended_at >= v_session_start_at)
     where e.id is null
       or a.status is null
       or a.status not in ('present', 'absent', 'excused')
