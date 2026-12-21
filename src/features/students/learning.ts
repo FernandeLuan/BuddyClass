@@ -287,7 +287,7 @@ export async function getStudentAttendanceStreak():Promise<StudentAttendanceStre
     best_streak:Number(value.best_streak??0),
     total_attended_count:Number(value.total_attended_count??0),
     last_attended_at:value.last_attended_at??null,
-    recent_sessions:Array.isArray(value.recent_sessions)?value.recent_sessions:[],
+    recent_sessions:Array.isArray(value.recent_sessions)?value.recent_sessions as StudentAttendanceRecentSession[]:[],
   };
 }
 
