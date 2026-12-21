@@ -487,12 +487,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
               {(isDashboardDemo||enrolledClassIds.length>0) ? (
-                <span className="student-home-streak-pill" title={t("Aulas em que você participou")} aria-label={lessonsCountDisplay+" "+t("aulas")}>
+                <span className="student-home-streak-pill" title={t("Aulas em que você participou")} aria-label={lessonsCountDisplay+" "+t(lessonsCountDisplay===1?"aula":"aulas")}>
                   <i className="fa-solid fa-fire" aria-hidden="true"/>
                   {attendanceStreakLoading&&!isDashboardDemo ? (
                     <span className="student-home-streak-pill__skeleton" aria-hidden="true"/>
                   ) : attendanceStreakError&&!isDashboardDemo ? "—" : lessonsCountDisplay}
-                  {" "}{t("aulas")}
+                  {" "}{t(lessonsCountDisplay===1?"aula":"aulas")}
                 </span>
               ) : null}
             </div>
@@ -704,7 +704,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                   <div className="student-home-streak__content">
                     <h3>
                       {attendanceStreakDisplay?.current_streak
-                        ? attendanceStreakDisplay.current_streak+" "+t("aulas seguidas!")
+                        ? attendanceStreakDisplay.current_streak+" "+t(attendanceStreakDisplay.current_streak===1?"aula seguida!":"aulas seguidas!")
                         : attendanceStreakDisplay?.recent_sessions.length
                           ? t("Sua ofensiva pode recomeçar na próxima aula.")
                           : t("Sua primeira presença começa sua ofensiva.")}
@@ -733,7 +733,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       </div>
                     )}
                     {attendanceStreakDisplay?.best_streak ? (
-                      <small className="student-home-streak__best">{t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t("aulas")}</small>
+                      <small className="student-home-streak__best">{t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}</small>
                     ) : null}
                   </div>
                 </div>
