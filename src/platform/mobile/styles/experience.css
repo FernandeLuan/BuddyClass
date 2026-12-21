@@ -1232,3 +1232,275 @@
   .student-home-skeleton,
   .month-calendar__day-skeleton { animation: none; }
 }
+
+
+/* The flying Buddy stays on the progress bar, below the progress label. */
+.student-home-progress__buddy {
+  top: -7px;
+  bottom: auto;
+  width: 48px;
+  height: 46px;
+  filter: drop-shadow(0 2px 4px rgba(0,24,49,.25));
+}
+.student-home-progress__superhero {
+  image-rendering: auto;
+  object-fit: contain;
+  object-position: center;
+}
+@media(max-width:390px) {
+  .student-home-progress__buddy { width: 45px;height: 43px;top: -6px; }
+}
+
+/* Attendance-driven streak card. The flame count is based on teacher call records. */
+.student-home-streak__heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.student-home-streak__content h3 {
+  overflow-wrap: anywhere;
+}
+.student-home-streak__days span.is-attended {
+  background: linear-gradient(145deg,#ffbd55,#f58219);
+  color: #fff;
+}
+.student-home-streak__days span.is-absent {
+  border: 1px solid #ead7bd;
+  background: #f2e9dc;
+  color: #ad9271;
+  box-shadow: none;
+}
+.student-home-streak__days span.is-next {
+  border: 1px dashed #c99a58;
+  background: rgba(255,255,255,.35);
+  color: #c99a58;
+  box-shadow: none;
+}
+.student-home-streak__best {
+  color: #94764f;
+  font-size: 8px;
+  line-height: 1.25;
+}
+.student-home-streak__message {
+  margin: 0;
+  color: #92734c;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.student-home-streak__loading {
+  display: grid;
+  gap: 9px;
+  padding: 7px 2px 3px;
+}
+.student-home-skeleton--streak-title { width: 62%;height: 16px; }
+.student-home-skeleton--streak-copy { width: 94%;height: 11px; }
+.student-home-skeleton--streak-days { width: 48%;height: 25px; }
+
+/* Teacher attendance register inside the selected class panel. */
+.class-attendance-section {
+  gap: 12px;
+}
+.class-attendance-session-list {
+  display: grid;
+  gap: 8px;
+}
+.class-attendance-session-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #dce9f1;
+  border-radius: 14px;
+  background: #fbfdff;
+}
+.class-attendance-session-row__icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #e8f4fb;
+  color: #237eae;
+  font-size: 13px;
+}
+.class-attendance-session-row__copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.class-attendance-session-row__copy strong {
+  color: #27455f;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.class-attendance-session-row__copy small {
+  color: #70869a;
+  font-size: 9px;
+  line-height: 1.3;
+}
+.class-attendance-session-row > button {
+  min-height: 34px;
+  padding: 6px 9px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.class-attendance-editor {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #d5e6f0;
+  border-radius: 16px;
+  background: #f7fbfe;
+}
+.class-attendance-editor__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.class-attendance-editor__top > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.class-attendance-editor__top strong {
+  color: #203f59;
+  font: 800 13px/1.2 var(--font-heading);
+}
+.class-attendance-editor__top small {
+  color: #6a8297;
+  font-size: 9px;
+  line-height: 1.35;
+}
+.class-attendance-editor__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 5px 7px;
+  border: 1px solid #d5e4ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #367a9e;
+  font-size: 9px;
+  font-weight: 800;
+}
+.class-attendance-editor__back:disabled { opacity: .5; }
+.class-attendance-editor__progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #dbeaf2;
+  border-radius: 10px;
+  background: #fff;
+  color: #48677e;
+  font-size: 9px;
+  font-weight: 800;
+}
+.class-attendance-editor__progress span {
+  color: #147bac;
+  font: 800 12px var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+.class-attendance-roster {
+  display: grid;
+  gap: 8px;
+}
+.class-attendance-person {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e0ebf2;
+  border-radius: 12px;
+  background: #fff;
+}
+.class-attendance-person__identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.class-attendance-person__identity .class-roster-row__avatar {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  font-size: 11px;
+}
+.class-attendance-person__identity strong {
+  overflow: hidden;
+  color: #213f59;
+  font-size: 11px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.class-attendance-person__choices {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 6px;
+}
+.class-attendance-choice {
+  min-width: 0;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 4px;
+  border: 1px solid #dbe7ee;
+  border-radius: 9px;
+  background: #f8fbfd;
+  color: #637d91;
+  font-size: 9px;
+  font-weight: 800;
+  transition: background .15s ease,border-color .15s ease,color .15s ease;
+}
+.class-attendance-choice i { font-size: 10px; }
+.class-attendance-choice:disabled { opacity: .55; }
+.class-attendance-choice--present.is-selected {
+  border-color: #9ddbbd;
+  background: #eaf8f0;
+  color: #167b4d;
+}
+.class-attendance-choice--absent.is-selected {
+  border-color: #edc2b9;
+  background: #fff1ee;
+  color: #b24c3f;
+}
+.class-attendance-choice--excused.is-selected {
+  border-color: #c8d7ee;
+  background: #eef4fc;
+  color: #476da6;
+}
+.class-attendance-editor__footer {
+  display: grid;
+  gap: 9px;
+  padding-top: 9px;
+  border-top: 1px solid #dfebf2;
+}
+.class-attendance-editor__footer > span {
+  color: #71899c;
+  font-size: 9px;
+  line-height: 1.35;
+}
+.class-attendance-editor__footer > button { width: 100%; }
+@media(max-width:390px) {
+  .class-attendance-session-row {
+    grid-template-columns: 30px minmax(0,1fr);
+    gap: 8px;
+  }
+  .class-attendance-session-row__icon { width:30px;height:30px; }
+  .class-attendance-session-row > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .class-attendance-choice { font-size: 8px;gap: 4px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .class-attendance-choice { transition:none; }
+}

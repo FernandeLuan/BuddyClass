@@ -29,13 +29,21 @@ export type ClassRecurrenceRow = {
   meet_url: string | null;
   active: boolean;
 };
+export type ClassAttendanceStatus = "present" | "absent" | "excused";
+export type ClassSessionAttendanceSummary = {
+  id: string;
+  starts_at: string;
+  duration_minutes: number;
+  status: string;
+  attendance_count: number;
+};
 export type ClassDetail = {
-  students: { student_id: string; full_name: string; status: string; enrolled_at: string }[];
+  students: { enrollment_id: string; student_id: string; full_name: string; status: string; enrolled_at: string; ended_at: string | null }[];
   availableStudents: { profile_id: string; full_name: string }[];
   modules: { module_id: string; position: number }[];
   recurrences: ClassRecurrenceRow[];
 };
-type EnrollmentRow = { student_id: string; status: string; enrolled_at: string };
+type EnrollmentRow = { id: string; student_id: string; status: string; enrolled_at: string; ended_at: string | null };
 
 function requireSupabase() {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
@@ -64,7 +72,7 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
   if (!classId) return empty;
   const client = requireSupabase();
   const [enrollmentsQuery, modulesQuery, activeStudentsQuery, recurrenceQuery] = await Promise.all([
-    client.from("enrollments").select("student_id,status,enrolled_at")
+    client.from("enrollments").select("id,student_id,status,enrolled_at,ended_at")
       .eq("class_id", classId).order("enrolled_at", { ascending: false }),
     client.from("class_modules").select("module_id,position")
       .eq("class_id", classId).order("position"),
@@ -109,7 +117,11 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
     });
   return {
     students: enrollments.map((row) => ({
-      ...row,
+      enrollment_id: row.id,
+      student_id: row.student_id,
+      status: row.status,
+      enrolled_at: row.enrolled_at,
+      ended_at: row.ended_at,
       full_name: names.get(row.student_id) ?? "Nome não localizado",
     })),
     availableStudents,
@@ -316,6 +328,56 @@ export async function cancelClassSession(sessionId: string): Promise<void> {
   if (error) throw error;
 }
 
+
+
+export async function getClassSessionAttendanceSummaries(classId:string):Promise<ClassSessionAttendanceSummary[]>{
+  if(!classId)return [];
+  const {data,error}=await requireSupabase().from("class_sessions")
+    .select("id,starts_at,duration_minutes,status,class_session_attendance(count)")
+    .eq("class_id",classId)
+    .lte("starts_at",new Date().toISOString())
+    .neq("status","canceled")
+    .order("starts_at",{ascending:false})
+    .limit(12);
+  if(error)throw error;
+  const rows=(data??[]) as unknown as Array<{
+    id:string;starts_at:string;duration_minutes:number;status:string;
+    class_session_attendance:{count:number}[]|null;
+  }>;
+  const now=Date.now();
+  return rows
+    .filter(row=>new Date(row.starts_at).getTime()+row.duration_minutes*60_000<=now)
+    .map(row=>({
+      id:row.id,
+      starts_at:row.starts_at,
+      duration_minutes:row.duration_minutes,
+      status:row.status,
+      attendance_count:row.class_session_attendance?.[0]?.count??0,
+    }));
+}
+
+export async function getClassSessionAttendance(
+  sessionId:string,
+):Promise<{enrollment_id:string;status:ClassAttendanceStatus}[]>{
+  const {data,error}=await requireSupabase().from("class_session_attendance")
+    .select("enrollment_id,status")
+    .eq("class_session_id",sessionId)
+    .order("marked_at");
+  if(error)throw error;
+  return (data??[]) as {enrollment_id:string;status:ClassAttendanceStatus}[];
+}
+
+export async function saveClassSessionAttendance(
+  sessionId:string,
+  attendance:{enrollment_id:string;status:ClassAttendanceStatus}[],
+):Promise<void>{
+  if(!attendance.length)throw new Error("A turma não possui alunos ativos para registrar.");
+  const {error}=await requireSupabase().rpc("save_class_session_attendance",{
+    p_class_session_id:sessionId,
+    p_attendance:attendance,
+  });
+  if(error)throw error;
+}
 
 export type MonthlyClassSession = {
   id: string; class_id: string; starts_at: string; duration_minutes: number;

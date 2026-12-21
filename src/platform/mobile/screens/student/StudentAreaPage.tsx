@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { getStudentCalendarSessions, getStudentCompletedSessionsCount, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { getStudentAttendanceStreak, getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
   StudentLearningEvaluation as Evaluation,
   StudentLearningItem as Item,
   StudentLearningResponse as Response,
+  StudentAttendanceStreak,
 } from "../../../../features/students/learning";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
 import { StudentFinancePage } from "./StudentFinancePage";
@@ -339,18 +340,31 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
   const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
-  const completedSessionsQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
+  const attendanceStreakQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
   const {
-    data:completedSessionsCount,
-    isLoading:completedSessionsCountLoading,
-    error:completedSessionsCountError,
-  }=useCachedQuery<number>(
-    "student:completed-class-sessions:"+userId+":"+enrolledClassIds.join(","),
-    ()=>getStudentCompletedSessionsCount(enrolledClassIds),
-    180_000,
-    completedSessionsQueryEnabled,
+    data:attendanceStreak,
+    isLoading:attendanceStreakLoading,
+    error:attendanceStreakError,
+  }=useCachedQuery<StudentAttendanceStreak>(
+    "student:attendance-streak:"+userId,
+    getStudentAttendanceStreak,
+    60_000,
+    attendanceStreakQueryEnabled,
   );
-  const lessonsCountDisplay=isDashboardDemo?4:completedSessionsCount??0;
+  const demoAttendanceStreak:StudentAttendanceStreak={
+    current_streak:4,
+    best_streak:4,
+    total_attended_count:4,
+    last_attended_at:new Date().toISOString(),
+    recent_sessions:Array.from({length:4},(_,index)=>({
+      session_id:"demo-attendance-"+index,
+      class_name:"Beginner A1",
+      starts_at:new Date(Date.now()-(3-index)*7*24*60*60*1000).toISOString(),
+      status:"present" as const,
+    })),
+  };
+  const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
+  const lessonsCountDisplay=isDashboardDemo?4:attendanceStreak?.total_attended_count??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
   const {
@@ -473,12 +487,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
               {(isDashboardDemo||enrolledClassIds.length>0) ? (
-                <span className="student-home-streak-pill" title={t("Encontros concluídos nas suas turmas")} aria-label={(isDashboardDemo?4:completedSessionsCount??0)+" "+t("aulas")}>
+                <span className="student-home-streak-pill" title={t("Aulas em que você participou")} aria-label={lessonsCountDisplay+" "+t(lessonsCountDisplay===1?"aula":"aulas")}>
                   <i className="fa-solid fa-fire" aria-hidden="true"/>
-                  {completedSessionsCountLoading&&!isDashboardDemo ? (
+                  {attendanceStreakLoading&&!isDashboardDemo ? (
                     <span className="student-home-streak-pill__skeleton" aria-hidden="true"/>
-                  ) : completedSessionsCountError&&!isDashboardDemo ? "—" : lessonsCountDisplay}
-                  {" "}{t("aulas")}
+                  ) : attendanceStreakError&&!isDashboardDemo ? "—" : lessonsCountDisplay}
+                  {" "}{t(lessonsCountDisplay===1?"aula":"aulas")}
                 </span>
               ) : null}
             </div>
@@ -501,10 +515,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <span style={{width:dashboardStats.progress+"%"}}/>
                     </div>
                     {!error||isDashboardDemo ? (
-                      <span className="student-home-progress__buddy" style={{left:"clamp(34px, "+dashboardStats.progress+"%, calc(100% - 34px))"}}>
+                      <span className="student-home-progress__buddy" style={{left:"clamp(48px, "+dashboardStats.progress+"%, calc(100% - 48px))"}}>
                         <img
                           className="student-home-progress__superhero"
-                          src="/images/buddy-superhero-progress.svg"
+                          src="/images/buddy-superhero-progress.webp"
                           alt=""
                           aria-hidden="true"
                           draggable={false}
@@ -665,26 +679,65 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
           </section>
 
-          {isDashboardDemo ? (
-            <section className="student-home-streak" aria-label={t("Sua sequência de aulas")}>
+          {(enrolledClassIds.length>0||isDashboardDemo) ? (
+            <section className="student-home-streak" aria-label={t("Sua ofensiva")}>
               <div className="student-home-streak__heading">
-                <h2>{t("Sua sequência")}</h2>
-                <span>{t("Não deixe apagar!")} <i className="fa-solid fa-fire" aria-hidden="true"/></span>
+                <h2>{t("Sua ofensiva")}</h2>
+                <span>
+                  {attendanceStreakDisplay?.current_streak
+                    ? t("Não deixe apagar!")
+                    : t("Acenda sua chama")}
+                  {" "}<i className="fa-solid fa-fire" aria-hidden="true"/>
+                </span>
               </div>
-              <div className="student-home-streak__body">
-                <div className="student-home-streak__symbol" aria-hidden="true"><i className="fa-solid fa-fire"/></div>
-                <div className="student-home-streak__content">
-                  <h3>4 {t("aulas seguidas!") } <i className="fa-solid fa-fire" aria-hidden="true"/></h3>
-                  <p>{t("Participe da próxima aula para manter sua sequência.")}</p>
-                  <div className="student-home-streak__days" aria-hidden="true">
-                    <span><i className="fa-solid fa-fire"/></span>
-                    <span><i className="fa-solid fa-fire"/></span>
-                    <span><i className="fa-solid fa-fire"/></span>
-                    <span><i className="fa-solid fa-fire"/></span>
-                    <span className="is-next"><i className="fa-regular fa-circle"/></span>
+              {attendanceStreakLoading&&!isDashboardDemo ? (
+                <div className="student-home-streak__loading" aria-label={t("Carregando ofensiva")}>
+                  <span className="student-home-skeleton student-home-skeleton--streak-title"/>
+                  <span className="student-home-skeleton student-home-skeleton--streak-copy"/>
+                  <span className="student-home-skeleton student-home-skeleton--streak-days"/>
+                </div>
+              ) : attendanceStreakError&&!isDashboardDemo ? (
+                <p className="student-home-streak__message" role="alert">{t("Não foi possível carregar sua ofensiva agora.")}</p>
+              ) : (
+                <div className="student-home-streak__body">
+                  <div className="student-home-streak__symbol" aria-hidden="true"><i className="fa-solid fa-fire"/></div>
+                  <div className="student-home-streak__content">
+                    <h3>
+                      {attendanceStreakDisplay?.current_streak
+                        ? attendanceStreakDisplay.current_streak+" "+t(attendanceStreakDisplay.current_streak===1?"aula seguida!":"aulas seguidas!")
+                        : attendanceStreakDisplay?.recent_sessions.length
+                          ? t("Sua ofensiva pode recomeçar na próxima aula.")
+                          : t("Sua primeira presença começa sua ofensiva.")}
+                      {attendanceStreakDisplay?.current_streak ? <i className="fa-solid fa-fire" aria-hidden="true"/> : null}
+                    </h3>
+                    <p>
+                      {attendanceStreakDisplay?.current_streak
+                        ? t("Participe da próxima aula para manter sua sequência.")
+                        : t("Quando o professor registrar sua presença, sua ofensiva começa a contar.")}
+                    </p>
+                    {attendanceStreakDisplay?.recent_sessions.length ? (
+                      <div className="student-home-streak__days" aria-label={t("Aulas recentes")}>
+                        {[...attendanceStreakDisplay.recent_sessions].slice(0,5).reverse().map(session=>(
+                          <span key={session.session_id}
+                            className={session.status==="present"?"is-attended":"is-absent"}
+                            title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                            <i className={"fa-solid "+(session.status==="present"?"fa-fire":"fa-xmark")} aria-hidden="true"/>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="student-home-streak__days" aria-hidden="true">
+                        <span className="is-next"><i className="fa-regular fa-circle"/></span>
+                        <span className="is-next"><i className="fa-regular fa-circle"/></span>
+                        <span className="is-next"><i className="fa-regular fa-circle"/></span>
+                      </div>
+                    )}
+                    {attendanceStreakDisplay?.best_streak ? (
+                      <small className="student-home-streak__best">{t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}</small>
+                    ) : null}
                   </div>
                 </div>
-              </div>
+              )}
             </section>
           ) : null}
         </>

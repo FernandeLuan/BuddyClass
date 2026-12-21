@@ -254,16 +254,43 @@ export async function getStudentCalendarSessions(
  * RLS limits this exact-count query to sessions from classes the student belongs to.
  * This is a class completion count, not proof of individual attendance.
  */
-export async function getStudentCompletedSessionsCount(classIds:string[]):Promise<number>{
-  if(!classIds.length)return 0;
-  const {count,error}=await requireSupabase()
-    .from("class_sessions")
-    .select("id",{count:"exact",head:true})
-    .in("class_id",classIds)
-    .eq("status","completed");
+
+export type StudentAttendanceStatus = "present" | "absent";
+export type StudentAttendanceRecentSession = {
+  session_id:string;
+  class_name:string;
+  starts_at:string;
+  status:StudentAttendanceStatus;
+};
+export type StudentAttendanceStreak = {
+  current_streak:number;
+  best_streak:number;
+  total_attended_count:number;
+  last_attended_at:string|null;
+  recent_sessions:StudentAttendanceRecentSession[];
+};
+
+export async function getStudentAttendanceStreak():Promise<StudentAttendanceStreak>{
+  const empty:StudentAttendanceStreak={
+    current_streak:0,
+    best_streak:0,
+    total_attended_count:0,
+    last_attended_at:null,
+    recent_sessions:[],
+  };
+  const {data,error}=await requireSupabase().rpc("get_student_attendance_streak");
   if(error)throw error;
-  return count??0;
+  if(!data||typeof data!=="object")return empty;
+  const value=data as Partial<StudentAttendanceStreak>;
+  return {
+    current_streak:Number(value.current_streak??0),
+    best_streak:Number(value.best_streak??0),
+    total_attended_count:Number(value.total_attended_count??0),
+    last_attended_at:value.last_attended_at??null,
+    recent_sessions:Array.isArray(value.recent_sessions)?value.recent_sessions as StudentAttendanceRecentSession[]:[],
+  };
 }
+
 
 export async function getStudentUpcomingSessions(
   classIds: string[],
