@@ -394,6 +394,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".student-unit-modal")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await page.getByRole("button", { name: "Voltar ao módulo" }).click();
+    await expect(page.locator(".student-unit-modal")).toHaveCount(0);
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.getByRole("button", { name: "Configurações", exact: true }).click();
