@@ -255,7 +255,7 @@ test("available activity count excludes pending and completed submissions but re
     { id: "other-class", activity_id: "activity-other-class", enrollment_id: "enrollment-2", attempt_number: 1, submitted_at: "2026-12-10T10:00:00Z" },
   ];
   const evaluations = [
-    { response_id: "revision", result: "needs_revision", published_at: "2026-12-10T12:00:00Z" },
+    { response_id: "revision", result: "review", published_at: "2026-12-10T12:00:00Z" },
     { response_id: "completed", result: "correct", published_at: "2026-12-10T12:00:00Z" },
     { response_id: "revision-old", result: "needs_revision", published_at: "2026-12-09T12:00:00Z" },
   ];
