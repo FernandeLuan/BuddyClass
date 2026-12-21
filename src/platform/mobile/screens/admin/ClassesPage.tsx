@@ -12,6 +12,7 @@ import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { AttendancePanel } from "./components/AttendancePanel";
+import { ClassMaterialsCard, ClassScheduleList } from "./components/ClassDetailSections";
 
 function classStatusLabel(status:string){
   if(status==="active")return "Ativa";
@@ -640,50 +641,17 @@ export function ClassesPage() {
                 )}
             </section>
 
-            <section className="class-detail-section class-schedule-section">
-              <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div><strong>{t("Horários de aula")}</strong><small>{t("Defina os dias e horários recorrentes desta turma.")}</small></div>
-                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openScheduleModal}
-                  aria-label={t("Adicionar horário recorrente")} title={t("Adicionar horário recorrente")}>
-                  <i className="fa-solid fa-calendar-plus" aria-hidden="true"/>
-                </Button>
-              </div>
-              {detailLoading ? <ListSkeleton rows={2}/> :
-                (detail?.recurrences ?? []).length ? (
-                  <div className="class-schedule-list">
-                    {(detail?.recurrences ?? []).map((rule)=>(
-                      <article className="class-schedule-row" key={rule.id}>
-                        <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
-                        <div className="class-schedule-row__copy">
-                          <strong>{t(classWeekdayLabel(rule.weekday))} · {rule.local_time.slice(0,5)}</strong>
-                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} {t("até")} {rule.ends_on?formatClassDate(rule.ends_on):t("sem data final")}</small>
-                          {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">{t("Abrir Meet")}</a> : <small>{t("Sem link do Meet")}</small>}
-                        </div>
-                        <div className="class-schedule-row__actions">
-                          <button type="button" className="class-schedule-row__edit"
-                            aria-label={"Editar horário de "+classWeekdayLabel(rule.weekday)}
-                            title={t("Editar horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
-                            onClick={()=>openEditScheduleModal(rule)}>
-                            <i className="fa-solid fa-pen" aria-hidden="true"/>
-                          </button>
-                          <button type="button" className="class-schedule-row__remove"
-                            aria-label={"Remover horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)}
-                            title={t("Remover horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
-                            onClick={()=>void removeClassSchedule(rule)}>
-                            {cancellingRecurrenceId===rule.id
-                              ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
-                              : <i className="fa-solid fa-xmark" aria-hidden="true"/>}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState icon="fa-calendar-plus" title={t("Nenhum horário recorrente")}
-                    description={t("Cadastre aqui os dias fixos e o horário semanal da turma. A agenda geral ficará para encontros avulsos.")}/>
-                )
-              }
-            </section>
+            <ClassScheduleList
+              recurrences={detail?.recurrences ?? []}
+              loading={detailLoading}
+              cancellingId={cancellingRecurrenceId}
+              saving={savingSchedule}
+              weekdayLabel={classWeekdayLabel}
+              formatDate={formatClassDate}
+              onAdd={openScheduleModal}
+              onEdit={openEditScheduleModal}
+              onRemove={rule => void removeClassSchedule(rule)}
+            />
 
             <AttendancePanel
               session={attendanceSession}
@@ -702,30 +670,7 @@ export function ClassesPage() {
               onStatusChange={(enrollmentId,status)=>setAttendanceStatuses(current=>({...current,[enrollmentId]:status}))}
               onSave={()=>void submitAttendance()}
             />
-<section className="class-detail-section class-lesson-materials-admin">
-              <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div>
-                  <strong>{t("Materiais das aulas")}</strong>
-                  <small>{t("Disponibilize a pasta do Google Drive para os alunos desta turma.")}</small>
-                </div>
-                <Button type="button" variant="ghost" className="class-add-student-icon"
-                  onClick={openMaterialsEditor}
-                  aria-label={t(selectedClass.auxiliary_content_url?"Editar materiais das aulas":"Adicionar materiais das aulas")}
-                  title={t(selectedClass.auxiliary_content_url?"Editar materiais das aulas":"Adicionar materiais das aulas")}>
-                  <i className={"fa-solid "+(selectedClass.auxiliary_content_url?"fa-pen":"fa-plus")} aria-hidden="true"/>
-                </Button>
-              </div>
-              {selectedClass.auxiliary_content_url ? (
-                <div className="class-lesson-materials-admin__configured">
-                  <span className="class-lesson-materials-admin__icon"><i className="fa-brands fa-google-drive" aria-hidden="true"/></span>
-                  <div>
-                    <strong>{selectedClass.auxiliary_content_title||t("Pasta de materiais")}</strong>
-                    <small>{t("Link compartilhado com os alunos matriculados nesta turma.")}</small>
-                    <a href={selectedClass.auxiliary_content_url} target="_blank" rel="noopener noreferrer">{t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a>
-                  </div>
-                </div>
-              ) : <p className="class-detail-empty">{t("Nenhuma pasta de materiais cadastrada. Adicione o link da pasta do Google Drive para disponibilizá-la aos alunos.")}</p>}
-            </section>
+<ClassMaterialsCard classRow={selectedClass} onEdit={openMaterialsEditor} />
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>{t("Módulos vinculados")}</strong><small>{t("Escolha os módulos do curso que esta turma vai trabalhar.")}</small></div>
