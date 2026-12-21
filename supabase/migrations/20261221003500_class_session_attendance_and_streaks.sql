@@ -257,7 +257,6 @@ as $$
     join public.class_sessions s on s.id = a.class_session_id
     join public.classes c on c.id = s.class_id
     where e.student_id = (select auth.uid())
-      and e.status = 'active'
       and s.status = 'completed'
       and a.status in ('present', 'absent')
   ),
