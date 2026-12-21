@@ -30,7 +30,8 @@ jobs:
         github.event.workflow_run.name == 'Buddy Class mobile E2E' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main' &&
-        github.event.workflow_run.head_repository.full_name == github.repository
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.conclusion == 'success'
       )
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -53,10 +54,6 @@ jobs:
             echo "Manual production deployment is only allowed from main."
             exit 1
           fi
-          if [[ "$EVENT_NAME" == "workflow_run" && "$WORKFLOW_CONCLUSION" != "success" ]]; then
-            echo "The mobile E2E workflow did not succeed ($WORKFLOW_CONCLUSION); production deployment is blocked."
-            exit 1
-          fi
           commit_sha="$WORKFLOW_SHA"
           if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then commit_sha="$GITHUB_SHA"; fi
           if [[ -z "$commit_sha" ]]; then
@@ -68,6 +65,11 @@ jobs:
           current_main_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq '.sha')"
           if [[ "$commit_sha" != "$current_main_sha" ]]; then
             echo "Commit $commit_sha is no longer the head of main ($current_main_sha). Skipping this outdated deployment."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "workflow_run" && "$WORKFLOW_CONCLUSION" != "success" ]]; then
+            echo "The current main mobile E2E workflow did not succeed ($WORKFLOW_CONCLUSION); production deployment is blocked."
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
