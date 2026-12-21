@@ -709,7 +709,7 @@ export function ClassesPage() {
                     <>
                       <div className="class-attendance-editor__progress">
                         <strong>{markedAttendanceCount} {t("de")} {attendanceEligibleStudents.length} {t("marcados")}</strong>
-                        <span>{Math.round(markedAttendanceCount/activeAttendanceStudents.length*100)}%</span>
+                        <span>{Math.round(markedAttendanceCount/attendanceEligibleStudents.length*100)}%</span>
                       </div>
                       <div className="class-attendance-roster">
                         {attendanceEligibleStudents.map(student=>{
