@@ -45,7 +45,7 @@ export function StudentAppShell({
       />
       <main className="mobile-shell__content" id="main-content">
         {activePage === "Configuração"
-          ? <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" />
+          ? <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" showInlineHeading={false} />
           : children}
       </main>
       <MobileBottomNavigation
