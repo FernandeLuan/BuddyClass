@@ -293,8 +293,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".class-schedule-modal")).toBeVisible();
     const mondayScheduleDay = page.getByRole("checkbox", { name: "Segunda" });
     const wednesdayScheduleDay = page.getByRole("checkbox", { name: "Quarta" });
-    await mondayScheduleDay.check();
-    await wednesdayScheduleDay.check();
+    await page.locator(".class-schedule-day").filter({ has: mondayScheduleDay }).click();
+    await page.locator(".class-schedule-day").filter({ has: wednesdayScheduleDay }).click();
     await expect(mondayScheduleDay).toBeChecked();
     await expect(wednesdayScheduleDay).toBeChecked();
     await page.locator("#class-schedule-time").fill("18:30");
@@ -486,7 +486,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".student-unit-modal")).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByText("Há um ajuste necessário. Envie a atividade novamente.")).toBeVisible();
-    await expect(page.getByText("Revise a frase e envie uma nova tentativa.")).toBeVisible();
+    await expect(page.locator(".student-unit-modal").getByText("Revise a frase e envie uma nova tentativa.", { exact: true })).toBeVisible();
     const answerField = page.getByRole("textbox", { name: e2ePrompt });
     await answerField.fill("My name is E2E Student. I enjoy learning English.");
     await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
