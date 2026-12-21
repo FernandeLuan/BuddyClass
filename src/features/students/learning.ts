@@ -1,5 +1,6 @@
 import { supabase } from "../../lib/supabase";
 import { relationOne } from "../shared/domain";
+import { normalizeStudentClassName } from "./className";
 
 export type StudentLearningAnswerType = "written" | "fill_blank" | "multiple_choice" | "matching";
 export type StudentLearningAnswerOptions = { choices?: string[]; left_items?: string[]; right_items?: string[] };
@@ -87,7 +88,10 @@ function normalizeAttendanceStreak(value: unknown): StudentAttendanceStreak {
     total_attended_count: Number(record.total_attended_count ?? 0),
     last_attended_at: record.last_attended_at ?? null,
     recent_sessions: Array.isArray(record.recent_sessions)
-      ? record.recent_sessions as StudentAttendanceRecentSession[]
+      ? (record.recent_sessions as StudentAttendanceRecentSession[]).map(session=>({
+          ...session,
+          class_name: normalizeStudentClassName(session.class_name),
+        }))
       : [],
   };
 }
@@ -111,7 +115,7 @@ export async function getStudentDashboardContext(): Promise<StudentDashboardCont
       const item = row as Record<string, unknown>;
       return {
         class_id: String(item.class_id ?? ""),
-        class_name: String(item.class_name ?? "Sua turma"),
+        class_name: normalizeStudentClassName(String(item.class_name ?? "Sua turma")),
         class_description: item.class_description as string | null,
         meet_url: item.meet_url as string | null,
         materials_title: item.materials_title as string | null,
@@ -340,7 +344,7 @@ export async function getStudentCalendarSessions(
       duration_minutes: row.duration_minutes,
       meet_url: row.meet_url,
       status: row.status,
-      class_name: relatedClass?.name ?? "Sua turma",
+      class_name: normalizeStudentClassName(relatedClass?.name),
     };
   });
 }
@@ -401,7 +405,7 @@ export async function getStudentUpcomingSessions(
       duration_minutes: row.duration_minutes,
       meet_url: row.meet_url,
       status: row.status,
-      class_name: relatedClass?.name ?? "Sua turma",
+      class_name: normalizeStudentClassName(relatedClass?.name),
     };
   });
 }

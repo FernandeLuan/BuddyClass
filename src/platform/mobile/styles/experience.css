@@ -2078,7 +2078,7 @@
 }
 
 .student-learning .student-home-streak__flame {
-  top: 1px;
+  top: -3px;
   right: -4px;
   width: 31px;
   height: 31px;

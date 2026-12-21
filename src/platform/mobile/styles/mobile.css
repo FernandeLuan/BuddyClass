@@ -4585,3 +4585,156 @@ a.directory-student-row__email:hover {
   outline-offset:3px;
   border-radius:10px;
 }
+
+
+/* Student Activities: filter chips and course/module hierarchy inspired by the new reference. */
+.student-learning .student-activity-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 2px;
+  overflow-x: auto;
+  padding: 1px 1px 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.student-learning .student-activity-filters::-webkit-scrollbar { display: none; }
+.student-learning .student-activity-filters button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #d8e3eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #60778a;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+.student-learning .student-activity-filters button.is-active {
+  border-color: #187fba;
+  background: #187fba;
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(22, 120, 185, .17);
+}
+.student-learning .student-activity-filters button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.student-learning .student-activity-course-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 3px 0 1px;
+}
+.student-learning .student-activity-course-heading h2 {
+  margin: 0;
+  color: #667d8f;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.student-learning .student-activity-course-heading__courses {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.student-learning .student-activity-course-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #dce6ef;
+  border-radius: 999px;
+  background: #fff;
+  color: #344d63;
+  font-size: 10px;
+  font-weight: 800;
+  box-shadow: 0 2px 6px rgba(37, 69, 98, .045);
+}
+.student-module-card__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.student-module-card__title-row > strong {
+  min-width: 0;
+  color: #263f56;
+  font-size: 14px;
+  font-weight: 850;
+}
+.student-module-card__status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 21px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.student-module-card__status.is-in-progress {
+  background: #e6f1fb;
+  color: #3b75a1;
+}
+.student-module-card__status.is-blocked {
+  background: #edf1f4;
+  color: #768796;
+}
+.student-module-card__status.is-completed {
+  background: #e7f5ee;
+  color: #37805c;
+}
+.student-module-card__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+.student-module-card__meta small {
+  color: #7b91a5;
+  font-size: 9px;
+  line-height: 1.25;
+}
+.student-module-card__icon--blocked {
+  border-color: #e0e6eb;
+  background: #f0f3f6;
+  color: #8393a1;
+}
+.student-module-card--blocked .student-module-card__progress > span {
+  background: #cbd5dd;
+}
+.student-module-filter-empty {
+  padding: 15px 13px;
+  border: 1px dashed #d7e3eb;
+  border-radius: 14px;
+  background: rgba(255,255,255,.72);
+  color: #7c90a0;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+}
+@media (max-width: 390px) {
+  .student-learning .student-activity-filters { gap: 6px; }
+  .student-learning .student-activity-filters button { min-height: 34px; padding-inline: 12px; font-size: 10px; }
+  .student-learning .student-activity-course-heading h2 { font-size: 10px; }
+  .student-learning .student-activity-course-pill { padding: 5px 8px; font-size: 9px; }
+  .student-module-card__title-row { gap: 5px; }
+  .student-module-card__title-row > strong { font-size: 13px; }
+  .student-module-card__status { min-height: 19px; padding: 4px 7px; font-size: 8px; }
+  .student-module-card__meta { gap: 8px; }
+  .student-module-card__meta small { font-size: 8px; }
+}

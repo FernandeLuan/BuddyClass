@@ -350,6 +350,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.clock.setFixedTime(new Date("2026-12-20T12:00:00-03:00"));
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+    await expect(page.locator(".student-home-streak__flame")).toHaveCSS("top", "-3px");
     const streakTimeline = page.locator(".student-home-streak__timeline");
     await expect(streakTimeline).toBeVisible();
     await expect(streakTimeline.getByText("Últimas aulas", { exact: true })).toHaveCount(0);
@@ -391,6 +392,21 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.locator(".mobile-shell__brand-copy small")).toHaveText("Pratique inglês");
+    const activityFilters = page.locator(".student-activity-filters");
+    await expect(activityFilters).toBeVisible();
+    await expect(activityFilters.getByRole("button", { name: "Todos", exact: true })).toHaveAttribute("aria-pressed", "true");
+    const courseHeading = page.locator(".student-activity-course-heading");
+    await expect(courseHeading.getByRole("heading", { name: "MÓDULOS DO CURSO" })).toBeVisible();
+    await expect(courseHeading.locator(".student-activity-course-pill").first()).toBeVisible();
+    const firstModuleCard = page.locator(".student-module-card").first();
+    await expect(firstModuleCard).toBeVisible();
+    await expect(firstModuleCard.locator(".student-module-card__status")).toContainText("Em andamento");
+    const moduleMeta = await firstModuleCard.locator(".student-module-card__meta").innerText();
+    expect(moduleMeta).not.toContain("•");
+    await activityFilters.getByRole("button", { name: "Bloqueados", exact: true }).click();
+    await expect(activityFilters.getByRole("button", { name: "Bloqueados", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".student-module-filter-empty")).toBeVisible();
+    await activityFilters.getByRole("button", { name: "Todos", exact: true }).click();
     const complementarySection = page.locator(".student-complementary-materials");
     await expect(complementarySection.getByRole("heading", { name: "Materiais das aulas" })).toBeVisible();
     const materialsDisclosure = complementarySection.locator("details.student-lesson-materials");
@@ -650,6 +666,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
 
+    await expect(page.locator(".student-finance-charges .page-count")).toHaveCount(0);
     const cards = page.locator(".student-finance-summary-card");
     await expect(cards).toHaveCount(3);
     for (let index = 0; index < 3; index += 1) {

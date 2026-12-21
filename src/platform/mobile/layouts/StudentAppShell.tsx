@@ -30,8 +30,8 @@ export function StudentAppShell({
   const headerCopy = {
     "Início": ["Buddy Class", "Seu espaço de inglês"],
     "Atividades": ["Atividades", "Pratique inglês"],
-    "Financeiro": ["Financeiro", "Mensalidades e pagamentos."],
-    "Configuração": ["Configurações", "Preferências da sua conta."],
+    "Financeiro": ["Financeiro", "Mensalidades e pagamentos"],
+    "Configuração": ["Configurações", "Preferências da sua conta"],
   }[activePage];
   return (
     <div className="mobile-shell mobile-shell--student">
