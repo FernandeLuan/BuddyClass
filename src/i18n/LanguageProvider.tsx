@@ -762,6 +762,7 @@ Object.assign(english, {
   "Sua turma": "Your class",
   "Sua sequência": "Your streak",
   "Não deixe apagar!": "Keep it going!",
+  "aula seguida!": "lesson in a row!",
   "aulas seguidas!": "lessons in a row!",
   "Participe da próxima aula para manter sua sequência.": "Attend your next lesson to keep your streak going.",
   "Não foi possível carregar a agenda da semana.": "Could not load this week’s schedule.",
