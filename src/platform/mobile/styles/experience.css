@@ -1719,11 +1719,13 @@
 }
 .student-finance-page .student-finance-summary-card .overview-stat__copy strong {
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   font-size: clamp(10px, 2.9vw, 13px);
   line-height: 1.15;
   letter-spacing: -.03em;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
 }
 .student-finance-page .student-finance-summary-card__label {
   justify-content: flex-start;
