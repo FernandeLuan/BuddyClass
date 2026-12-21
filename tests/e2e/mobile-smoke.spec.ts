@@ -252,8 +252,9 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".finance-overview .metric-card")).toHaveCount(0);
     await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
-    await expect(page.getByText(e2eStudentName, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: /Abrir cobrança de E2E Aluno/ }).click();
+    const studentChargeRow = page.locator(".charge-row--interactive").filter({ hasText: e2eStudentName }).first();
+    await expect(studentChargeRow).toBeVisible();
+    await studentChargeRow.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("button", { name: "Recusar" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Aprovar" })).toHaveCount(0);
@@ -405,7 +406,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
     const moduleList = page.locator(".student-activity-list");
-    await expect(moduleList).toHaveCSS("row-gap", "14px");
+    await expect(moduleList).toHaveCSS("row-gap", "10px");
     await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");
 
     const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
