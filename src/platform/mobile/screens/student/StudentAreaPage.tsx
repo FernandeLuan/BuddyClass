@@ -224,6 +224,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     })),
   };
   const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
+  const recentAttendedSessions=(attendanceStreakDisplay?.recent_sessions??[]).filter(session=>session.status==="present").slice(0,2).reverse();
   const upcomingStreakSessions=useMemo(()=>{
     const now=Date.now();
     const lookAheadEnd=now+30*24*60*60*1000;
@@ -678,12 +679,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <div className="student-home-streak__timeline">
                   <div className="student-home-streak__timeline-group student-home-streak__timeline-group--recent">
                     <div className="student-home-streak__timeline-items" aria-label={t("Duas últimas presenças")}>
-                      {attendanceStreakDisplay?.recent_sessions.filter(session=>session.status==="present").length ? (
-                        attendanceStreakDisplay.recent_sessions
-                          .filter(session=>session.status==="present")
-                          .slice(0,2)
-                          .reverse()
-                          .map(session=>(
+                      {recentAttendedSessions.length ? (
+                        recentAttendedSessions.map(session=>(
                             <span key={session.session_id}
                               className="student-home-streak__day is-attended"
                               title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
