@@ -29,9 +29,9 @@ export function StudentAppShell({
   const { t } = useLanguage();
   const headerCopy = {
     "Início": ["Buddy Class", "Seu espaço de inglês"],
-    "Turma": ["Turma", "Veja seus encontros e colegas."],
     "Atividades": ["Atividades", "Pratique inglês"],
     "Financeiro": ["Financeiro", "Mensalidades e pagamentos."],
+    "Configuração": ["Configurações", "Preferências da sua conta."],
   }[activePage];
   return (
     <div className="mobile-shell mobile-shell--student">
@@ -41,10 +41,12 @@ export function StudentAppShell({
         title={t(headerCopy[0])}
         subtitle={t(headerCopy[1])}
         onHome={() => onNavigate("Início")}
-        actions={<><NotificationCenter userId={userId} onSelect={onNotificationSelect}/><AppSettings userId={userId} onSignOut={onSignOut}/></>}
+        actions={<NotificationCenter userId={userId} onSelect={onNotificationSelect}/>}
       />
       <main className="mobile-shell__content" id="main-content">
-        {children}
+        {activePage === "Configuração"
+          ? <AppSettings userId={userId} onSignOut={onSignOut} placement="inline" />
+          : children}
       </main>
       <MobileBottomNavigation
         items={studentNavigation}
