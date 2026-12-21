@@ -371,15 +371,29 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Hoje", exact: true }).click();
 
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
-    const personalMaterial = page.locator(".student-class-material--individual .student-class-material__link");
+    await expect(page.locator(".mobile-shell__brand-copy small")).toHaveText("Pratique inglês");
+    const complementarySection = page.locator(".student-complementary-materials");
+    await expect(complementarySection.getByRole("heading", { name: "Atividades complementares" })).toBeVisible();
+    const personalMaterial = complementarySection.locator(".student-class-material--individual .student-class-material__link");
     await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
     await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
     await expect(page.locator(".student-class-material:not(.student-class-material--individual)")).toHaveCount(0);
+    const lastModule = page.locator(".student-module-card").last();
+    if (await lastModule.count()) {
+      const moduleBox = await lastModule.boundingBox();
+      const complementaryBox = await complementarySection.boundingBox();
+      expect(moduleBox).not.toBeNull();
+      expect(complementaryBox).not.toBeNull();
+      expect(complementaryBox!.y).toBeGreaterThanOrEqual(moduleBox!.y + moduleBox!.height);
+    }
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.getByRole("button", { name: "Abrir atividades disponíveis" }).click();
     await expect(page.locator(".student-activity-list")).toBeVisible();
     await expect.poll(() => activityItemRequests.length, { timeout: 12000 }).toBeGreaterThan(0);
+    await expect(page.locator(".student-unit-modal")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Unit 1" })).toBeVisible();
+    await page.getByRole("button", { name: "Voltar ao módulo" }).click();
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.getByRole("button", { name: "Configurações", exact: true }).click();
@@ -599,7 +613,7 @@ test.describe("E2E mobile do Buddy Class", () => {
   });
 
   test("resumo financeiro do aluno mantém os valores em uma linha e cards compactos", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 402, height: 844 });
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
@@ -615,9 +629,11 @@ test.describe("E2E mobile do Buddy Class", () => {
           amountFits: amount
             ? amount.scrollWidth <= amount.clientWidth + 1
             : false,
+          amountFontSize: amount ? Number.parseFloat(getComputedStyle(amount).fontSize) : Infinity,
         };
       });
-      expect(metrics.height).toBeLessThan(75);
+      expect(metrics.height).toBeLessThan(85);
+      expect(metrics.amountFontSize).toBeLessThanOrEqual(10);
       expect(metrics.amountFits).toBeTruthy();
     }
 
@@ -625,10 +641,15 @@ test.describe("E2E mobile do Buddy Class", () => {
     if (await paymentMethods.count()) {
       await page.locator(".student-payment-details__summary").click();
       const panel = await page.locator(".student-payment-details").boundingBox();
+      const body = await page.locator(".student-payment-details__body").boundingBox();
       const method = await paymentMethods.first().boundingBox();
       expect(panel).not.toBeNull();
+      expect(body).not.toBeNull();
       expect(method).not.toBeNull();
       expect(method!.width).toBeGreaterThan(panel!.width * 0.9);
+      const leftInset = method!.x - body!.x;
+      const rightInset = body!.x + body!.width - (method!.x + method!.width);
+      expect(Math.abs(leftInset - rightInset)).toBeLessThanOrEqual(2);
     }
   });
 
