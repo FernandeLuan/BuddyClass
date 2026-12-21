@@ -19,7 +19,6 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { formatAnswerValue, getAvailableActivityIds, getCompletedActivityIds, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
 import { getUnreadActivityFeedbackCount, markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
-import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
