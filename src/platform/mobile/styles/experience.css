@@ -1144,50 +1144,67 @@
 }
 
 
-/* Cold-start screen: reveal the student's app only after its initial data is ready. */
-.student-home-loading {
-  position: fixed;
-  z-index: 1200;
-  inset: 0;
+
+
+/* Login remains visible while Supabase confirms the session and profile. */
+.auth-login__verifying {
   display: grid;
-  place-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(ellipse at 14% 8%,rgba(255,255,255,.86),transparent 38%),
-    radial-gradient(ellipse at 88% 72%,rgba(194,228,250,.38),transparent 42%),
-    linear-gradient(155deg,var(--page-gradient-top) 0%,var(--page-gradient-mid) 54%,var(--page-gradient-bottom) 100%);
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid #d4e6f1;
+  border-radius: 15px;
+  background: #f4faff;
 }
-.student-home-loading__content {
+.auth-login__verifying-lines {
   display: grid;
-  justify-items: center;
-  gap: 13px;
-  width: min(100%,280px);
-  text-align: center;
+  gap: 7px;
+  margin-bottom: 2px;
 }
-.student-home-loading__mascot {
-  width: 104px;
-  height: 126px;
-  display: grid;
-  place-items: center;
+.auth-login__verifying-line {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(100deg,#dcecf6 18%,#f7fbff 42%,#dcecf6 66%);
+  background-size: 220% 100%;
+  animation: buddy-skeleton-shimmer 1.35s ease-in-out infinite;
 }
-.student-home-loading__mascot .buddy-mascot--medium {
-  width: 96px;
-  height: 122px;
+.auth-login__verifying-line--long { width: 76%; }
+.auth-login__verifying-line--short { width: 48%; }
+.auth-login__verifying strong {
+  color: #23445f;
+  font: 800 13px/1.3 var(--font-heading);
 }
-.student-home-loading__content strong {
-  color: #25445f;
-  font: 800 14px/1.35 var(--font-heading);
+.auth-login__verifying p {
+  margin: 0;
+  color: #627e93;
+  font-size: 11px;
+  line-height: 1.45;
 }
-.student-home-loading__spinner {
-  width: 22px;
-  height: 22px;
-  margin-top: 1px;
-  border: 2px solid #c9e0ee;
-  border-top-color: #1678b9;
-  border-radius: 50%;
-  animation: student-home-loading-spin .8s linear infinite;
+
+/* Home metrics use local skeletons after the user has entered the app. */
+.student-home-skeleton {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: linear-gradient(100deg,#d7e9f4 18%,#f5fbff 42%,#d7e9f4 66%);
+  background-size: 220% 100%;
+  animation: buddy-skeleton-shimmer 1.35s ease-in-out infinite;
 }
-@keyframes student-home-loading-spin { to { transform: rotate(360deg); } }
+.student-home-skeleton--percentage { width: 34px; height: 16px; }
+.student-home-skeleton--progress { width: 100%; height: 10px; }
+.student-home-skeleton--metric { width: 24px; height: 20px; border-radius: 6px; }
+.month-calendar__day-skeleton {
+  display: block;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #e2edf4;
+  border-radius: 9px;
+  background: linear-gradient(100deg,#e5f0f7 18%,#fbfdff 42%,#e5f0f7 66%);
+  background-size: 220% 100%;
+  animation: buddy-skeleton-shimmer 1.35s ease-in-out infinite;
+}
 @media(prefers-reduced-motion:reduce) {
-  .student-home-loading__spinner { animation: none; }
+  .auth-login__verifying-line,
+  .student-home-skeleton,
+  .month-calendar__day-skeleton { animation: none; }
 }
