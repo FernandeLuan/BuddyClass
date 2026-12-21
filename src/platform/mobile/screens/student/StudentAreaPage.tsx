@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { getStudentAttendanceStreak, getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { getStudentActivityContentData, getStudentAttendanceStreak, getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
@@ -214,11 +214,52 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
-  const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
-    "student:learning:"+userId,
-    ()=>getStudentLearningData(userId),
+  const {
+    data: learningData,
+    isLoading: learningLoading,
+    error: learningError,
+    refetch,
+  } = useCachedQuery<LearningData>(
+    "student:learning:" + userId,
+    () => getStudentLearningData(userId),
     30000,
   );
+  const activityIds = useMemo(
+    () => [...new Set(learningData?.activities.map(activity => activity.id) ?? [])].sort(),
+    [learningData?.activities],
+  );
+  const evaluationIds = useMemo(
+    () => learningData?.evaluations.map(evaluation => evaluation.id) ?? [],
+    [learningData?.evaluations],
+  );
+  const activityContentEnabled = section === "Atividades" && Boolean(learningData);
+  const activityContentKey = "student:activity-content:" + userId + ":" +
+    activityIds.join(",") + ":" + evaluationIds.join(",");
+  const {
+    data: activityContent,
+    isLoading: activityContentLoading,
+    error: activityContentError,
+  } = useCachedQuery(
+    activityContentKey,
+    () => getStudentActivityContentData(activityIds, evaluationIds),
+    60000,
+    activityContentEnabled,
+  );
+  const data = useMemo<LearningData | undefined>(() => {
+    if (!learningData) return undefined;
+    const feedbackByEvaluation = activityContent?.itemFeedbackByEvaluation ?? {};
+    return {
+      ...learningData,
+      items: activityContent?.items ?? [],
+      evaluations: learningData.evaluations.map(evaluation => ({
+        ...evaluation,
+        item_feedback: feedbackByEvaluation[evaluation.id] ?? [],
+      })),
+    };
+  }, [learningData, activityContent]);
+  const isLoading = learningLoading || (section === "Atividades" && activityContentLoading);
+  const error = learningError ?? activityContentError;
+
   const {data:unreadFeedbackCount=0,isLoading:feedbackCountLoading,error:feedbackCountError}=useCachedQuery<number>(
     "student:unread-activity-feedback:"+userId,
     ()=>getUnreadActivityFeedbackCount(userId),
