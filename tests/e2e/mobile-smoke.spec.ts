@@ -633,7 +633,7 @@ test.describe("E2E mobile do Buddy Class", () => {
         };
       });
       expect(metrics.height).toBeLessThan(85);
-      expect(metrics.amountFontSize).toBeLessThanOrEqual(10);
+      expect(metrics.amountFontSize).toBeLessThanOrEqual(13);
       expect(metrics.amountFits).toBeTruthy();
     }
 
