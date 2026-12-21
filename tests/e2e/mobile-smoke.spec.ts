@@ -343,11 +343,32 @@ test.describe("E2E mobile do Buddy Class", () => {
       }
     });
 
+    // Fix browser time before mounting the student app so the initial calendar month is deterministic.
+    await page.clock.setFixedTime(new Date("2026-12-20T12:00:00-03:00"));
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
+    const studentNavigation = page.locator(".mobile-bottom-nav button");
+    await expect(studentNavigation).toHaveCount(4);
+    await expect(studentNavigation.nth(0)).toContainText("Início");
+    await expect(studentNavigation.nth(1)).toContainText("Atividades");
+    await expect(studentNavigation.nth(2)).toContainText("Financeiro");
+    await expect(studentNavigation.nth(3)).toContainText("Configuração");
+    await expect(page.getByRole("button", { name: "Turma", exact: true })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Turma", exact: true }).click();
+    const calendarTitle = page.locator(".month-calendar__month-title");
+    const previousMonth = page.getByRole("button", { name: "Mês anterior" });
+    const nextMonth = page.getByRole("button", { name: "Próximo mês" });
+    await expect(calendarTitle).toContainText("Dezembro de 2026");
+    await expect(previousMonth).toBeDisabled();
+    for (let month = 0; month < 12; month += 1) {
+      await nextMonth.click();
+    }
+    await expect(calendarTitle).toContainText("Dezembro de 2027");
+    await expect(nextMonth).toBeDisabled();
+    await page.getByRole("button", { name: "Hoje", exact: true }).click();
+
+    await page.getByRole("button", { name: "Atividades", exact: true }).click();
     const personalMaterial = page.locator(".student-class-material--individual .student-class-material__link");
     await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
     await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
@@ -359,12 +380,11 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect.poll(() => activityItemRequests.length, { timeout: 12000 }).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
-    await page.locator(".mobile-shell__header .app-settings-trigger").click();
-    const studentSettings = page.locator(".app-settings-modal");
+    await page.getByRole("button", { name: "Configurações", exact: true }).click();
+    const studentSettings = page.locator(".app-settings-inline");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
-    await expect(studentSettings.locator(".modal__footer")).toHaveCount(0);
-    const listSignOut = studentSettings.locator(".modal__body .app-settings-modal__signout .app-settings-signout");
+    const listSignOut = studentSettings.locator(".app-settings-signout");
     await expect(listSignOut).toBeVisible();
     await expect(listSignOut).toHaveCSS("position", "static");
     await expect(settingsCards).toHaveCount(5);
@@ -377,7 +397,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await studentLanguage.getByRole("button", { name: "Português (Brasil)", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await studentLanguage.locator("summary").click();
-    await page.getByRole("button", { name: "Fechar", exact: true }).click();
+    await expect(page.locator(".mobile-shell__header .notification-center")).toBeVisible();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
     await expect(page.locator(".finance-overview .overview-stat")).toHaveCount(3);
