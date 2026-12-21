@@ -776,7 +776,7 @@
 }
 .student-home-progress__visual {
   position: relative;
-  min-height: 22px;
+  min-height: 34px;
   margin-top: 4px;
   display: flex;
   align-items: center;
@@ -798,27 +798,27 @@
   box-shadow: 0 0 11px rgba(87,209,241,.46);
   transition: width 260ms var(--ease-mobile);
 }
-.student-home-progress__buddy {
+.student-home-progress__marker {
   position: absolute;
   z-index: 2;
-  bottom: -10px;
-  display: block;
-  width: 76px;
-  height: 72px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  filter: drop-shadow(0 3px 5px rgba(0,24,49,.26));
-}
-.student-home-progress__superhero {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 16%;
-  border: 1px solid rgba(207,234,247,.9);
+  top: 50%;
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  transform: translate(-50%,-50%);
+  border: 2px solid rgba(255,255,255,.96);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%,#ffffff 0%,#e6f5fc 68%,#d6edf8 100%);
-  box-shadow: 0 2px 5px rgba(0,24,49,.2);
+  background: linear-gradient(145deg,#ffe9a9 0%,#ffbd55 54%,#f28b24 100%);
+  box-shadow: 0 3px 9px rgba(8,35,57,.24),0 0 0 3px rgba(255,190,85,.16);
+  color: #a95712;
+  font-size: 15px;
+  animation: student-progress-bolt-pulse 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes student-progress-bolt-pulse {
+  0%,100% { transform: translate(-50%,-50%) scale(1); box-shadow: 0 3px 9px rgba(8,35,57,.24),0 0 0 3px rgba(255,190,85,.16); }
+  50% { transform: translate(-50%,-50%) scale(1.08); box-shadow: 0 4px 12px rgba(8,35,57,.28),0 0 0 5px rgba(255,190,85,.22); }
 }
 .student-home-progress > small {
   color: rgba(223,243,252,.75);
@@ -1077,8 +1077,47 @@
 .student-home-streak__heading { display:flex;align-items:center;justify-content:space-between;gap:8px; }
 .student-home-streak__heading h2 { margin:0;color:#685238;font:800 13px/1.2 var(--font-heading);text-transform:uppercase; }
 .student-home-streak__heading > span { padding:5px 8px;border-radius:999px;background:#ffedcf;color:#a36d2d;font-size:9px;font-weight:800; }
-.student-home-streak__body { display:grid;grid-template-columns:75px minmax(0,1fr);align-items:center;gap:12px; }
-.student-home-streak__symbol { width:75px;height:82px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:rgba(255,255,255,.6);color:#ed922f;font-size:34px; }
+.student-home-streak__body { display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:12px; }
+.student-home-streak__mascot-wrap {
+  position: relative;
+  width: 84px;
+  height: 100px;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+  border-radius: 16px;
+  background: linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,239,199,.9));
+}
+.student-home-streak__buddy {
+  width: 72px;
+  height: 94px;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(93,64,28,.16));
+}
+.student-home-streak__buddy .buddy-mascot__image {
+  object-fit: contain;
+  object-position: center bottom;
+}
+.student-home-streak__flame {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255,255,255,.92);
+  border-radius: 50%;
+  background: linear-gradient(145deg,#ffd36f,#f28a27);
+  box-shadow: 0 3px 8px rgba(180,102,24,.22);
+  color: #fff;
+  font-size: 17px;
+  animation: student-streak-flame 1.6s ease-in-out infinite;
+}
+@keyframes student-streak-flame {
+  0%,100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-3px) rotate(5deg); }
+}
 .student-home-streak__content { display:grid;gap:5px;min-width:0; }
 .student-home-streak__content h3 { margin:0;color:#493b2b;font:800 16px/1.15 var(--font-heading); }
 .student-home-streak__content h3 i { color:#ed8b2b; }
@@ -1095,10 +1134,11 @@
   .student-home-metric__icon { width:26px;height:26px;border-radius:8px;font-size:11px; }
   .student-home-metric__copy strong { font-size:17px; }
   .student-home-metric__copy small { font-size:7px; }
-  .student-home-streak__body { grid-template-columns:65px minmax(0,1fr);gap:9px; }
-  .student-home-streak__symbol { width:65px;height:72px;font-size:30px; }
+  .student-home-streak__body { grid-template-columns:72px minmax(0,1fr);gap:9px; }
+  .student-home-streak__mascot-wrap { width:72px;height:88px; }
+  .student-home-streak__buddy { width:62px;height:82px; }
+  .student-home-streak__flame { width:27px;height:27px;font-size:15px; }
   .student-home-streak__content h3 { font-size:14px; }
-  .student-home-progress__buddy { width:70px;height:66px;bottom:-8px; }
 }
 @media(max-width:350px) {
   .student-home-metrics { gap:4px; }
@@ -1238,21 +1278,12 @@
 }
 
 
-/* The flying Buddy stays on the progress bar, below the progress label. */
-.student-home-progress__buddy {
-  top: -7px;
-  bottom: auto;
-  width: 48px;
-  height: 46px;
-  filter: drop-shadow(0 2px 4px rgba(0,24,49,.25));
-}
-.student-home-progress__superhero {
-  image-rendering: auto;
-  object-fit: contain;
-  object-position: center;
-}
+/* The progress marker remains centered on the track and animates gently. */
 @media(max-width:390px) {
-  .student-home-progress__buddy { width: 45px;height: 43px;top: -6px; }
+  .student-home-progress__marker { width:29px;height:29px;font-size:14px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .student-home-progress__marker { animation:none; }
 }
 
 /* Attendance-driven streak card. The flame count is based on teacher call records. */
@@ -1507,4 +1538,8 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .class-attendance-choice { transition:none; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .student-home-streak__flame { animation:none; }
 }
