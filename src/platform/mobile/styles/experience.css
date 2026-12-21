@@ -1543,6 +1543,17 @@
   }
   .student-finance-page .student-finance-summary-card__label small { font-size:10px; }
 }
+/* Student payment methods span nearly the full payment panel width. */
+.student-finance-page .student-payment-details__content {
+  width: calc(100% + 20px);
+  margin-inline: -10px;
+}
+.student-finance-page .student-payment-method {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
 @media(prefers-reduced-motion:reduce) {
   .student-finance-page .student-finance-summary-card { transition:none; }
 }
@@ -1776,8 +1787,8 @@
   }
   .student-finance-page .student-finance-summary .student-finance-summary-card {
     gap: 5px;
-    min-height: 76px;
-    padding: 8px 5px;
+    min-height: 64px;
+    padding: 7px 6px;
     border-radius: 12px;
   }
   .student-finance-page .student-finance-summary-card__icon {
@@ -1787,7 +1798,11 @@
     font-size: 11px;
   }
   .student-finance-page .student-finance-summary-card .overview-stat__copy strong {
-    font-size: clamp(9px, 2.7vw, 11px);
+    font-size: clamp(9px, 2.5vw, 11px);
+    white-space: nowrap;
+    overflow-wrap: normal;
+    letter-spacing: -.04em;
+    font-variant-numeric: tabular-nums;
   }
   .student-finance-page .student-finance-summary-card__label small {
     font-size: 8px;
