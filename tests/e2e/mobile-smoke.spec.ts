@@ -264,7 +264,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await expect(page.locator(".mobile-shell__header .app-settings-trigger")).toHaveCount(0);
     await page.getByRole("button", { name: "Mais", exact: true }).click();
-    const adminSignOut = page.locator(".more-page__signout .app-settings-signout");
+    const adminSignOut = page.locator(".more-page__footer .app-settings-signout");
     await expect(adminSignOut).toBeVisible();
     const signOutBox = await adminSignOut.boundingBox();
     const bottomNavigationBox = await page.locator(".mobile-bottom-nav").boundingBox();
@@ -415,8 +415,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ })).toHaveCount(0);
 
     await expect(page.getByText("Unit 2", { exact: true })).toBeVisible();
-    await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
-    await expect(page.locator(".student-activity-preview--locked")).toHaveCount(1);
+    await expect(page.getByText("Próxima unidade · liberação após a aula", { exact: true })).toBeVisible();
+    await expect(page.locator(".student-activity-preview--locked.student-activity-preview--next")).toHaveCount(1);
     await expect(page.getByText("Bloqueada", { exact: true })).toHaveCount(0);
     await expect(page.getByText(e2eHiddenActivityTitle, { exact: true })).toHaveCount(0);
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
