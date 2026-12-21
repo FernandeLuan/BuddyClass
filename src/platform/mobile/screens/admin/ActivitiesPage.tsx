@@ -61,6 +61,10 @@ export function ActivitiesPage({ section, focusResponseId = null }: ActivitiesPa
   const {data,isLoading,error,refetch}=useCachedQuery<ActivityResponsesData>(
     "admin:activities:responses",getActivityResponsesData,30000,section === "responses",
   );
+
+  useEffect(()=>{
+    if(section==="responses") void refetch();
+  },[section,refetch]);
   const [moduleId,setModuleId]=useState("");
   const [moduleTitle,setModuleTitle]=useState(""); const [moduleCourseId,setModuleCourseId]=useState(""); const [creatingModule,setCreatingModule]=useState(false);
   const [createCourseOpen,setCreateCourseOpen]=useState(false); const [courseName,setCourseName]=useState(""); const [creatingCourse,setCreatingCourse]=useState(false);
