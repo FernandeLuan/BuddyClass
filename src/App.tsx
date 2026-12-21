@@ -10,6 +10,8 @@ import { Button } from "./components/ui/Button";
 import { invalidateCachedQueries, setQueryCacheScope } from "./lib/queryCache";
 import { reportApplicationError } from "./lib/errorMonitoring";
 
+type StudentActivityFocusCategory = "available" | "pending" | "feedback";
+
 const LoginPage = lazy(() => import("./platform/mobile/screens/auth/LoginPage").then(module => ({ default: module.LoginPage })));
 const PasswordRecoveryPage = lazy(() => import("./platform/mobile/screens/auth/PasswordRecoveryPage").then(module => ({ default: module.PasswordRecoveryPage })));
 const HomePage = lazy(() => import("./platform/mobile/screens/admin/HomePage").then(module => ({ default: module.HomePage })));
@@ -242,6 +244,8 @@ export default function App() {
   const [studentPage, setStudentPage] = useState<StudentPage>("Início");
   const [studentFocusEvaluationId, setStudentFocusEvaluationId] = useState<string | null>(null);
   const [studentFocusActivityId, setStudentFocusActivityId] = useState<string | null>(null);
+  const [studentActivityFocusCategory, setStudentActivityFocusCategory] = useState<{category: StudentActivityFocusCategory; requestId: number} | null>(null);
+  const studentActivityFocusRequestRef = useRef(0);
   const [adminFocusResponseId, setAdminFocusResponseId] = useState<string | null>(null);
   const activeUserIdRef = useRef<string | null>(null);
   const signingOutRef = useRef(false);
@@ -255,7 +259,16 @@ export default function App() {
     if (nextPage === studentPage) return;
     navigateWithTransition(() => setStudentPage(nextPage));
   };
+  const navigateStudentToActivityCategory = (category: StudentActivityFocusCategory) => {
+    const requestId = studentActivityFocusRequestRef.current + 1;
+    studentActivityFocusRequestRef.current = requestId;
+    setStudentActivityFocusCategory({ category, requestId });
+    setStudentFocusEvaluationId(null);
+    setStudentFocusActivityId(null);
+    navigateStudent("Atividades");
+  };
   const handleStudentNotification = (notification: NotificationRow) => {
+    setStudentActivityFocusCategory(null);
     if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");
       invalidateCachedQueries("student:dashboard-context:");
@@ -310,6 +323,7 @@ export default function App() {
         setStudentPage("Início");
         setStudentFocusEvaluationId(null);
         setStudentFocusActivityId(null);
+        setStudentActivityFocusCategory(null);
         setAdminFocusResponseId(null);
       }
 
@@ -527,7 +541,8 @@ export default function App() {
             section={studentPage}
             focusEvaluationId={studentFocusEvaluationId}
             focusActivityId={studentFocusActivityId}
-            onNavigate={navigateStudent}
+            focusActivityCategory={studentActivityFocusCategory}
+            onNavigateToActivityCategory={navigateStudentToActivityCategory}
           />
         </Suspense>
       </StudentAppShell>
