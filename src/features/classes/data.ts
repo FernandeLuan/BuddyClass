@@ -38,12 +38,12 @@ export type ClassSessionAttendanceSummary = {
   attendance_count: number;
 };
 export type ClassDetail = {
-  students: { enrollment_id: string; student_id: string; full_name: string; status: string; enrolled_at: string }[];
+  students: { enrollment_id: string; student_id: string; full_name: string; status: string; enrolled_at: string; ended_at: string | null }[];
   availableStudents: { profile_id: string; full_name: string }[];
   modules: { module_id: string; position: number }[];
   recurrences: ClassRecurrenceRow[];
 };
-type EnrollmentRow = { id: string; student_id: string; status: string; enrolled_at: string };
+type EnrollmentRow = { id: string; student_id: string; status: string; enrolled_at: string; ended_at: string | null };
 
 function requireSupabase() {
   if (!supabase) throw new Error("O Supabase ainda não está configurado neste ambiente.");
@@ -72,7 +72,7 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
   if (!classId) return empty;
   const client = requireSupabase();
   const [enrollmentsQuery, modulesQuery, activeStudentsQuery, recurrenceQuery] = await Promise.all([
-    client.from("enrollments").select("id,student_id,status,enrolled_at")
+    client.from("enrollments").select("id,student_id,status,enrolled_at,ended_at")
       .eq("class_id", classId).order("enrolled_at", { ascending: false }),
     client.from("class_modules").select("module_id,position")
       .eq("class_id", classId).order("position"),
@@ -121,6 +121,7 @@ export async function getClassDetail(classId: string | null): Promise<ClassDetai
       student_id: row.student_id,
       status: row.status,
       enrolled_at: row.enrolled_at,
+      ended_at: row.ended_at,
       full_name: names.get(row.student_id) ?? "Nome não localizado",
     })),
     availableStudents,
