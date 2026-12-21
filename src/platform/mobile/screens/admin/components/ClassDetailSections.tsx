@@ -118,3 +118,41 @@ export function ClassMaterialsCard({ classRow, onEdit }: ClassMaterialsCardProps
     </section>
   );
 }
+
+type ClassStatusPanelProps = {
+  classRow: Pick<ClassRow, "status">;
+  saving: boolean;
+  statusLabel: (status: string) => string;
+  onEdit: () => void;
+  onDelete: () => void;
+};
+
+export function ClassStatusPanel({ classRow, saving, statusLabel, onEdit, onDelete }: ClassStatusPanelProps) {
+  const { t } = useLanguage();
+  return (
+    <section className="class-status-panel">
+      <div className="class-status-panel__heading">
+        <div>
+          <strong>{t("Situação da turma")}</strong>
+          <small>{t("Altere o status sem precisar procurar o menu geral de ações.")}</small>
+        </div>
+        <Button type="button" variant="ghost" className="class-add-student-icon"
+          onClick={onEdit}
+          aria-label={t("Editar situação da turma")}
+          title={t("Editar situação da turma")}>
+          <i className="fa-solid fa-pen" aria-hidden="true"/>
+        </Button>
+        <Button type="button" variant="ghost" className="class-add-student-icon class-add-student-icon--danger"
+          onClick={onDelete}
+          disabled={saving}
+          aria-label={t("Excluir turma")}
+          title={t("Excluir turma")}>
+          <i className="fa-solid fa-trash" aria-hidden="true"/>
+        </Button>
+      </div>
+      <div className="class-status-panel__value">
+        <span className={"status-pill status-pill--" + classRow.status}>{t(statusLabel(classRow.status))}</span>
+      </div>
+    </section>
+  );
+}
