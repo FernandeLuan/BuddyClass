@@ -146,7 +146,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       .map(evaluation=>evaluation.id);
     if(!evaluationIds.length)return;
     void markActivityFeedbackNotificationsRead(evaluationIds,userId)
-      .then(()=>invalidateCachedQueries("student:unread-activity-feedback:"+userId))
+      .then(()=>invalidateCachedQueries("student:dashboard-context:"+userId))
       .catch(()=>undefined);
   },[data,userId]);
   const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
