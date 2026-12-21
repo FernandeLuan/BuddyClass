@@ -86,8 +86,8 @@ with check ((select public.is_admin()));
 -- These are API-exposed tables: grant only the operations that the app needs.
 grant select, insert, update on public.class_session_attendance to authenticated;
 grant select, insert on public.class_session_attendance_audit to authenticated;
-revoke all on public.class_session_attendance from anon;
-revoke all on public.class_session_attendance_audit from anon;
+revoke all on public.class_session_attendance from public, anon;
+revoke all on public.class_session_attendance_audit from public, anon;
 revoke delete on public.class_session_attendance, public.class_session_attendance_audit from authenticated;
 
 create or replace function public.save_class_session_attendance(
@@ -168,6 +168,7 @@ begin
       and e.class_id = v_class_id
       and e.status = 'active'
     where e.id is null
+      or a.status is null
       or a.status not in ('present', 'absent', 'excused')
   ) then
     raise exception 'A lista contém aluno ou situação inválida.'
