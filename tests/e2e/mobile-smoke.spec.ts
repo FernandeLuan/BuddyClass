@@ -264,15 +264,27 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(registeredActivities.locator(".more-page__expanded .activity-subpage")).toBeVisible();
     await expect(registeredActivities).toHaveAttribute("open", "");
 
+    await page.reload();
+    await expect(page.locator(".mobile-shell--admin")).toBeVisible();
+    await expect(page.locator(".auth-login")).toHaveCount(0);
+
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
 
   test("aluno vê unidades compactas, pode expandir e não recebe conteúdo bloqueado", async ({ page }) => {
     const pageErrors: string[] = [];
+    const activityItemRequests: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith("/rest/v1/activity_items")) {
+        activityItemRequests.push(url.pathname);
+      }
+    });
 
     await signIn(page, studentEmail, studentPassword);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+    expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
 
     await page.getByRole("button", { name: "Turma", exact: true }).click();
     const personalMaterial = page.locator(".student-class-material--individual .student-class-material__link");
@@ -283,6 +295,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Abrir atividades disponíveis" }).click();
     await expect(page.locator(".student-activity-list")).toBeVisible();
+    await expect.poll(() => activityItemRequests.length).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.locator(".mobile-shell__header .app-settings-trigger").click();
