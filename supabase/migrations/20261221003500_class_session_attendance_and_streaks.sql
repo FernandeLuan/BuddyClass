@@ -149,7 +149,7 @@ begin
     and (e.ended_at is null or e.ended_at >= v_session_start_at);
 
   if v_expected_count = 0 then
-    raise exception 'Esta turma não possui alunos ativos para registrar.'
+    raise exception 'Não havia alunos matriculados nesta turma na data do encontro.'
       using errcode = '22023';
   end if;
 
@@ -158,7 +158,7 @@ begin
   from jsonb_to_recordset(p_attendance) as a(enrollment_id uuid, status text);
 
   if v_submitted_count <> v_expected_count or v_distinct_count <> v_submitted_count then
-    raise exception 'Marque a situação de todos os alunos ativos antes de salvar.'
+    raise exception 'Marque a situação de todos os alunos matriculados no encontro antes de salvar.'
       using errcode = '22023';
   end if;
 
