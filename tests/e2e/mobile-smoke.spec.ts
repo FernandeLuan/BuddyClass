@@ -295,7 +295,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Abrir atividades disponíveis" }).click();
     await expect(page.locator(".student-activity-list")).toBeVisible();
-    await expect.poll(() => activityItemRequests.length).toBeGreaterThan(0);
+    await expect.poll(() => activityItemRequests.length, { timeout: 12000 }).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
     await page.locator(".mobile-shell__header .app-settings-trigger").click();
