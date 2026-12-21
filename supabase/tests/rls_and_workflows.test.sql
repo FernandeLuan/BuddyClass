@@ -726,6 +726,31 @@ select extensions.ok(
   'Unreleased activities expose their positions but not their titles or IDs'
 );
 select extensions.is(
+  (public.get_student_dashboard_context()->'summary'->>'total_activities')::integer,
+  3,
+  'Student dashboard context returns module activity positions without loading full activity content'
+);
+select extensions.is(
+  (public.get_student_dashboard_context()->'summary'->>'available_activities')::integer,
+  1,
+  'Student dashboard context counts only the released active activity as available'
+);
+select extensions.is(
+  jsonb_array_length(public.get_student_dashboard_context()->'classes'),
+  1,
+  'Student dashboard context returns only the enrolled class'
+);
+select extensions.is(
+  public.get_student_dashboard_context()->'classes'->0->>'class_name',
+  'Integration Class A',
+  'Student dashboard context does not expose another class'
+);
+select extensions.ok(
+  has_function_privilege('authenticated', 'public.get_student_dashboard_context()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.get_student_dashboard_context()', 'EXECUTE'),
+  'Student dashboard context RPC is available only to authenticated users'
+);
+select extensions.is(
   (select count(*)::integer from public.activity_release_batches),
   1,
   'Student A can read only their released class batch'
