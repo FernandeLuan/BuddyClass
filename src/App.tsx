@@ -17,7 +17,6 @@ import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
 import { StudentAreaPage } from "./platform/mobile/screens/student/StudentAreaPage";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
 import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
-import { MascotLoading } from "./components/feedback/MascotLoading";
 import { Button } from "./components/ui/Button";
 import { invalidateCachedQueries, setQueryCacheScope } from "./lib/queryCache";
 import { reportApplicationError } from "./lib/errorMonitoring";
@@ -350,7 +349,7 @@ export default function App() {
   };
 
   if (!authReady) {
-    return <MascotLoading label="Preparando seu espaço de inglês..." fullScreen />;
+    return <LoginPage onSignedIn={() => navigate("Início")} isVerifyingAccess />;
   }
 
   if (!session) {
@@ -371,7 +370,7 @@ export default function App() {
   }
 
   if (profileLoading || !profile) {
-    return <MascotLoading label="Validando seu perfil..." fullScreen />;
+    return <LoginPage onSignedIn={() => navigate("Início")} isVerifyingAccess />;
   }
 
   if (profile.role === "student") {
