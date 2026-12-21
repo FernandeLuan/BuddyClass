@@ -342,6 +342,7 @@ test.describe("E2E mobile do Buddy Class", () => {
       }
     });
 
+    await page.clock.setFixedTime(new Date("2026-12-20T12:00:00-03:00"));
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
