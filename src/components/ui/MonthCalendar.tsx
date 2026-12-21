@@ -19,6 +19,8 @@ type MonthCalendarProps = {
   onMonthChange: (month: Date) => void;
   compact?: boolean;
   loading?: boolean;
+  minMonth?: Date;
+  maxMonth?: Date;
   onAddSession?: () => void;
 };
 
@@ -38,6 +40,8 @@ export function MonthCalendar({
   onMonthChange,
   compact = false,
   loading = false,
+  minMonth,
+  maxMonth,
   onAddSession,
 }: MonthCalendarProps) {
   const { language, t } = useLanguage();
@@ -45,6 +49,13 @@ export function MonthCalendar({
   const weekdays = language === "en" ? ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] : ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
+  const monthOrdinal = year * 12 + monthIndex;
+  const minMonthOrdinal = minMonth ? minMonth.getFullYear() * 12 + minMonth.getMonth() : Number.NEGATIVE_INFINITY;
+  const maxMonthOrdinal = maxMonth ? maxMonth.getFullYear() * 12 + maxMonth.getMonth() : Number.POSITIVE_INFINITY;
+  const canGoPrevious = monthOrdinal > minMonthOrdinal;
+  const canGoNext = monthOrdinal < maxMonthOrdinal;
+  const todayMonthOrdinal = new Date().getFullYear() * 12 + new Date().getMonth();
+  const canGoToToday = todayMonthOrdinal >= minMonthOrdinal && todayMonthOrdinal <= maxMonthOrdinal;
   const monthTitle = new Date(year, monthIndex, 1).toLocaleDateString(locale, {
     month: "long",
     year: "numeric",
@@ -71,10 +82,14 @@ export function MonthCalendar({
   while (cells.length % 7 !== 0) cells.push(null);
 
   function changeMonth(offset: number) {
-    onMonthChange(new Date(year, monthIndex + offset, 1));
+    const nextMonth = new Date(year, monthIndex + offset, 1);
+    const nextOrdinal = nextMonth.getFullYear() * 12 + nextMonth.getMonth();
+    if (nextOrdinal < minMonthOrdinal || nextOrdinal > maxMonthOrdinal) return;
+    onMonthChange(nextMonth);
   }
 
   function goToToday() {
+    if (!canGoToToday) return;
     const today = new Date();
     onMonthChange(new Date(today.getFullYear(), today.getMonth(), 1));
     onSelectDate(localDateKey(today));
@@ -93,11 +108,11 @@ export function MonthCalendar({
               <i className="fa-solid fa-plus" aria-hidden="true" />
             </button>
           ) : null}
-          <button type="button" onClick={() => changeMonth(-1)} aria-label={t("Mês anterior")}>
+          <button type="button" onClick={() => changeMonth(-1)} aria-label={t("Mês anterior")} disabled={!canGoPrevious}>
             <i className="fa-solid fa-chevron-left" />
           </button>
-          <button type="button" className="month-calendar__today" onClick={goToToday}>{t("Hoje")}</button>
-          <button type="button" onClick={() => changeMonth(1)} aria-label={t("Próximo mês")}>
+          <button type="button" className="month-calendar__today" onClick={goToToday} disabled={!canGoToToday}>{t("Hoje")}</button>
+          <button type="button" onClick={() => changeMonth(1)} aria-label={t("Próximo mês")} disabled={!canGoNext}>
             <i className="fa-solid fa-chevron-right" />
           </button>
         </div>
