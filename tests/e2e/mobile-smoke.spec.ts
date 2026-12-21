@@ -1,11 +1,11 @@
+import { createHmac, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 const adminEmail = process.env.E2E_ADMIN_EMAIL || "e2e-admin@buddyclass.invalid";
-const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 const studentEmail = process.env.E2E_STUDENT_EMAIL || "e2e-student@buddyclass.invalid";
-const studentPassword = process.env.E2E_STUDENT_PASSWORD;
 const e2eEnvironment = process.env.E2E_ENVIRONMENT ?? "";
 const e2eSupabaseUrl = process.env.E2E_SUPABASE_URL ?? "";
+const e2eJwtSecret = process.env.E2E_JWT_SECRET ?? "";
 const e2eBaseUrl = process.env.E2E_BASE_URL ?? "";
 const productionSupabaseHost = "nbtyuqpuwxlqzjmemgcf.supabase.co";
 const productionWorkerHost = "buddyclass.luan-fernande2001.workers.dev";
@@ -17,7 +17,9 @@ const isProductionTarget = (() => {
     return true;
   }
 })();
-const canRunAuthenticatedE2E = e2eEnvironment === "isolated" && Boolean(e2eSupabaseUrl) && !isProductionTarget;
+const canRunAuthenticatedE2E = e2eEnvironment === "isolated"
+  && Boolean(e2eSupabaseUrl && e2eJwtSecret)
+  && !isProductionTarget;
 
 const e2eStudentName = "E2E Aluno";
 const e2eClassName = "[E2E] Turma E2E - Buddy Class";
@@ -32,14 +34,72 @@ function dateInputValue(date:Date){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 }
 
-async function signIn(page: Page, email: string, password: string | undefined) {
-  if (!password) throw new Error("Configure E2E_ADMIN_PASSWORD e E2E_STUDENT_PASSWORD nos secrets do GitHub.");
+function base64Url(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+function createIsolatedSession(email: string) {
+  if (!e2eJwtSecret) throw new Error("E2E_JWT_SECRET is required for isolated authenticated tests.");
+
+  const isAdmin = email === adminEmail;
+  const userId = isAdmin
+    ? "e9000000-0000-4000-8000-000000000001"
+    : "e9000000-0000-4000-8000-000000000002";
+  const fullName = isAdmin ? "E2E Professor" : e2eStudentName;
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const expiresAt = issuedAt + 60 * 60;
+  const payload = {
+    iss: "supabase",
+    sub: userId,
+    aud: "authenticated",
+    exp: expiresAt,
+    iat: issuedAt,
+    email,
+    phone: "",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: { full_name: fullName },
+    role: "authenticated",
+    aal: "aal1",
+    amr: [{ method: "password", timestamp: issuedAt }],
+    session_id: randomUUID(),
+    is_anonymous: false,
+  };
+  const header = base64Url({ alg: "HS256", typ: "JWT" });
+  const claims = base64Url(payload);
+  const unsignedToken = header + "." + claims;
+  const signature = createHmac("sha256", e2eJwtSecret)
+    .update(unsignedToken)
+    .digest("base64url");
+  const accessToken = unsignedToken + "." + signature;
+  const projectRef = new URL(e2eSupabaseUrl).hostname.split(".")[0];
+
+  return {
+    storageKey: "sb-" + projectRef + "-auth-token",
+    session: {
+      access_token: accessToken,
+      token_type: "bearer",
+      expires_in: expiresAt - issuedAt,
+      expires_at: expiresAt,
+      refresh_token: "e2e-refresh-" + userId,
+      user: {
+        id: userId,
+        aud: "authenticated",
+        role: "authenticated",
+        email,
+        app_metadata: payload.app_metadata,
+        user_metadata: payload.user_metadata,
+        created_at: new Date(issuedAt * 1000).toISOString(),
+      },
+    },
+  };
+}
+
+async function signIn(page: Page, email: string) {
+  const { storageKey, session } = createIsolatedSession(email);
+  await page.addInitScript(({ key, storedSession }) => {
+    window.localStorage.setItem(key, JSON.stringify(storedSession));
+  }, { key: storageKey, storedSession: session });
   await page.goto("/");
-  await page.getByRole("button", { name: /Entrar com e-mail/ }).click();
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByRole("button", { name: "Entrar com senha", exact: true }).click();
-  await page.locator("#login-password").fill(password);
-  await page.locator("#email-login form").last().getByRole("button", { name: "Entrar com senha", exact: true }).click();
 }
 
 async function openStudentModule(page: Page) {
@@ -97,7 +157,7 @@ test.describe("E2E mobile do Buddy Class", () => {
       });
     });
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await page.getByRole("button", { name: "Adicionar aluno" }).click();
@@ -137,7 +197,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     const manifestResponse = await page.request.get("/manifest.webmanifest?v=11");
@@ -282,7 +342,7 @@ test.describe("E2E mobile do Buddy Class", () => {
       }
     });
 
-    await signIn(page, studentEmail, studentPassword);
+    await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
 
@@ -379,7 +439,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
@@ -406,7 +466,7 @@ test.describe("E2E mobile do Buddy Class", () => {
   });
 
   test("aluno recebe o pedido de revisão e envia uma nova tentativa", async ({ page }) => {
-    await signIn(page, studentEmail, studentPassword);
+    await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await openStudentModule(page);
@@ -430,7 +490,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
@@ -454,7 +514,7 @@ test.describe("E2E mobile do Buddy Class", () => {
   });
 
   test("aluno visualiza a devolutiva final da atividade concluída", async ({ page }) => {
-    await signIn(page, studentEmail, studentPassword);
+    await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await openStudentModule(page);
