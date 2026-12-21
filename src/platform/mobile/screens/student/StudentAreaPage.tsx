@@ -518,7 +518,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <span className="student-home-progress__buddy" style={{left:"clamp(48px, "+dashboardStats.progress+"%, calc(100% - 48px))"}}>
                         <img
                           className="student-home-progress__superhero"
-                          src="/images/buddy-superhero-progress.webp"
+                          src="/images/buddy-mascot-english-v3.webp"
                           alt=""
                           aria-hidden="true"
                           draggable={false}
