@@ -1834,3 +1834,33 @@
     font-size: 8px;
   }
 }
+
+/* Keep the three student finance metrics inside their own narrow mobile columns. */
+@media (max-width: 390px) {
+  .student-finance-page .student-finance-summary-card {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  .student-finance-page .student-finance-summary-card .overview-stat__copy {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .student-finance-page .student-finance-summary-card .overview-stat__copy > strong {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    font-size: clamp(7px, 1.75vw, 8px);
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
+  }
+}
