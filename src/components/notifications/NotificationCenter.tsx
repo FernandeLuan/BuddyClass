@@ -91,7 +91,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
         ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5));
         setLoadError("");
         if(inserted.notification_type==="activity_feedback"){
-          invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+          invalidateCachedQueries("student:dashboard-context:"+userId);
         }
       },
       (updated) => {
@@ -100,7 +100,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
           item.id === updated.id ? { ...item, ...updated } : item,
         ));
         if(updated.notification_type==="activity_feedback"){
-          invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+          invalidateCachedQueries("student:dashboard-context:"+userId);
         }
       },
       (status) => {
@@ -166,7 +166,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
         notification.id === item.id ? { ...notification, is_read: true } : notification,
       ));
       if(item.notification_type==="activity_feedback"){
-        invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+        invalidateCachedQueries("student:dashboard-context:"+userId);
       }
     } catch {
       setLoadError("Não foi possível atualizar esta notificação.");
@@ -186,7 +186,7 @@ export function NotificationCenter({ userId, onSelect }: NotificationCenterProps
     try {
       await markAllNotificationsRead(userId);
       setItems((old) => old.map((item) => ({ ...item, is_read: true })));
-      invalidateCachedQueries("student:unread-activity-feedback:"+userId);
+      invalidateCachedQueries("student:dashboard-context:"+userId);
     } catch {
       setLoadError("Não foi possível marcar todas como lidas.");
     } finally {
