@@ -542,6 +542,38 @@ test.describe("E2E mobile do Buddy Class", () => {
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo de conclusão").toEqual([]);
   });
 
+  test("reload do aluno mostra skeletons locais, sem bootstrap global", async ({ page }) => {
+    await signIn(page, studentEmail);
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+
+    let resumeDashboardRequest: (() => void) | undefined;
+    const holdDashboardRequest = new Promise<void>((resolve) => {
+      resumeDashboardRequest = resolve;
+    });
+    let dashboardRequestStarted: (() => void) | undefined;
+    const dashboardRequestIntercepted = new Promise<void>((resolve) => {
+      dashboardRequestStarted = resolve;
+    });
+
+    await page.route("**/rest/v1/rpc/get_student_dashboard_context", async (route) => {
+      dashboardRequestStarted?.();
+      await holdDashboardRequest;
+      await route.continue();
+    });
+
+    await page.reload();
+    await dashboardRequestIntercepted;
+
+    await expect(page.locator(".app-bootstrap")).toHaveCount(0);
+    await expect(page.getByText("Preparando seu espaço", { exact: false })).toHaveCount(0);
+    await expect(page.locator(".student-home-hero .student-home-skeleton")).toBeVisible();
+    await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
+    await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
+
+    resumeDashboardRequest?.();
+    await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+  });
+
   test("aluno visualiza a devolutiva final da atividade concluída", async ({ page }) => {
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
