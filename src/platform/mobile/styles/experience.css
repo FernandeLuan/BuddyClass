@@ -776,7 +776,7 @@
 }
 .student-home-progress__visual {
   position: relative;
-  min-height: 34px;
+  min-height: 56px;
   margin-top: 4px;
   display: flex;
   align-items: center;
@@ -798,27 +798,47 @@
   box-shadow: 0 0 11px rgba(87,209,241,.46);
   transition: width 260ms var(--ease-mobile);
 }
-.student-home-progress__marker {
+.student-home-progress__buddy {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   top: 50%;
   display: grid;
-  width: 31px;
-  height: 31px;
+  width: 48px;
+  height: 54px;
   place-items: center;
   transform: translate(-50%,-50%);
-  border: 2px solid rgba(255,255,255,.96);
-  border-radius: 50%;
-  background: linear-gradient(145deg,#ffe9a9 0%,#ffbd55 54%,#f28b24 100%);
-  box-shadow: 0 3px 9px rgba(8,35,57,.24),0 0 0 3px rgba(255,190,85,.16);
-  color: #a95712;
-  font-size: 15px;
-  animation: student-progress-bolt-pulse 1.8s ease-in-out infinite;
   pointer-events: none;
 }
-@keyframes student-progress-bolt-pulse {
-  0%,100% { transform: translate(-50%,-50%) scale(1); box-shadow: 0 3px 9px rgba(8,35,57,.24),0 0 0 3px rgba(255,190,85,.16); }
-  50% { transform: translate(-50%,-50%) scale(1.08); box-shadow: 0 4px 12px rgba(8,35,57,.28),0 0 0 5px rgba(255,190,85,.22); }
+.student-home-progress__buddy::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  bottom: 4px;
+  width: 36px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(90,211,244,.38);
+  box-shadow: 0 0 10px 4px rgba(90,211,244,.2);
+  filter: blur(8px);
+  transform: translateX(-50%);
+  animation: student-progress-buddy-glow 1.8s ease-in-out infinite;
+}
+.student-home-progress__buddy-mascot {
+  position: relative;
+  z-index: 1;
+  width: 42px;
+  height: 50px;
+  overflow: visible;
+  filter: drop-shadow(0 2px 4px rgba(0,24,49,.2));
+}
+.student-home-progress__buddy-mascot .buddy-mascot__image {
+  object-fit: contain;
+  object-position: center bottom;
+}
+@keyframes student-progress-buddy-glow {
+  0%,100% { opacity: .48; transform: translateX(-50%) scale(.88); }
+  50% { opacity: .95; transform: translateX(-50%) scale(1.08); }
 }
 .student-home-progress > small {
   color: rgba(223,243,252,.75);
@@ -1166,9 +1186,9 @@
 .mobile-shell__brand > .buddy-mascot .buddy-mascot__image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 16%;
-  transform: scale(1.08);
+  object-fit: contain;
+  object-position: center;
+  transform: none;
   filter: drop-shadow(0 2px 3px rgba(17,66,105,.12));
 }
 .student-home-hero__mascot { display: none; }
@@ -1280,10 +1300,11 @@
 
 /* The progress marker remains centered on the track and animates gently. */
 @media(max-width:390px) {
-  .student-home-progress__marker { width:29px;height:29px;font-size:14px; }
+  .student-home-progress__buddy { width:44px;height:50px; }
+  .student-home-progress__buddy-mascot { width:38px;height:46px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .student-home-progress__marker { animation:none; }
+  .student-home-progress__buddy::before { animation:none; }
 }
 
 /* Attendance-driven streak card. The flame count is based on teacher call records. */
