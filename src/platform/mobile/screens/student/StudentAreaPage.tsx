@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getStudentActivityContentData, getStudentCalendarSessions, getStudentDashboardContext, getStudentLearningData } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
@@ -334,7 +334,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     );
   },[section,focusActivityId,data,visibleActivities,moduleGroups,openStudentActivity]);
 
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(section!=="Atividades"){
       setSelectedUnit(null);
     }
