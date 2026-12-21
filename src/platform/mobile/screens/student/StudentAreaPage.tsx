@@ -112,6 +112,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const isLoading = learningLoading || (section === "Atividades" && activityContentLoading);
   const error = learningError ?? activityContentError;
 
+  const [moduleFilter,setModuleFilter]=useState<StudentModuleFilter>("all");
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   const moduleGroups=useMemo(()=>{
     if(!data)return [];
@@ -177,7 +178,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   }),[moduleGroups,moduleFilter]);
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const [expandedModuleKeys,setExpandedModuleKeys]=useState<string[]>([]);
-  const [moduleFilter,setModuleFilter]=useState<StudentModuleFilter>("all");
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
   const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
     setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
