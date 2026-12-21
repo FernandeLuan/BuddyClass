@@ -98,8 +98,8 @@ begin
             'class_name', overview.class_name,
             'class_description', overview.class_description,
             'meet_url', overview.meet_url,
-            'materials_title', coalesce(materials.auxiliary_content_title, overview.materials_title),
-            'materials_url', coalesce(materials.auxiliary_content_url, overview.materials_url),
+            'materials_title', materials.materials_title,
+            'materials_url', materials.materials_url,
             'classmates', overview.classmates,
             'upcoming_sessions', overview.upcoming_sessions
           )
