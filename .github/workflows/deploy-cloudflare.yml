@@ -157,6 +157,16 @@ jobs:
           else
             echo "Web Push public VAPID key is configured for the production build."
           fi
+      - name: Report optional error monitoring configuration
+        shell: bash
+        env:
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          if [[ -z "${SENTRY_DSN:-}" ]]; then
+            echo "::warning::SENTRY_DSN is not configured; client-side errors will not be sent to Sentry."
+          else
+            echo "Client-side error monitoring is configured."
+          fi
       - name: Build production assets
         run: npm run build
         env:
