@@ -677,37 +677,27 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                   </div>
                 </div>
                 <div className="student-home-streak__timeline">
-                  <div className="student-home-streak__timeline-group student-home-streak__timeline-group--recent">
-                    <div className="student-home-streak__timeline-items" aria-label={t("Duas últimas presenças")}>
-                      {recentAttendedSessions.length ? (
-                        recentAttendedSessions.map(session=>(
-                            <span key={session.session_id}
-                              className="student-home-streak__day is-attended"
-                              title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
-                              <i className="fa-solid fa-fire" aria-hidden="true"/>
-                              <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
-                            </span>
-                          ))
-                      ) : (
-                        <p className="student-home-streak__empty">{t("As presenças registradas aparecerão aqui.")}</p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="student-home-streak__timeline-group student-home-streak__timeline-group--upcoming">
-                    <div className="student-home-streak__timeline-items student-home-streak__timeline-items--scrollable"
-                      role="region" aria-label={t("Próximas aulas")} tabIndex={0}>
-                      {upcomingStreakSessions.length ? (
-                        upcomingStreakSessions.map(session=>(
-                          <span key={session.id} className="student-home-streak__day is-upcoming"
-                            title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
-                            <i className="fa-regular fa-calendar" aria-hidden="true"/>
-                            <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
-                          </span>
-                        ))
-                      ) : (
-                        <p className="student-home-streak__empty">{t("Nenhuma próxima aula agendada.")}</p>
-                      )}
-                    </div>
+                  <div className="student-home-streak__timeline-items student-home-streak__timeline-items--scrollable"
+                    role="region" aria-label={t("Presenças concluídas e próximas aulas")} tabIndex={0}>
+                    {recentAttendedSessions.map(session=>(
+                      <span key={session.session_id}
+                        className="student-home-streak__day is-attended"
+                        title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                        <i className="fa-solid fa-fire" aria-hidden="true"/>
+                        <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                      </span>
+                    ))}
+                    {upcomingStreakSessions.length ? (
+                      upcomingStreakSessions.map(session=>(
+                        <span key={session.id} className="student-home-streak__day is-upcoming"
+                          title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                          <i className="fa-regular fa-calendar" aria-hidden="true"/>
+                          <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                        </span>
+                      ))
+                    ) : !recentAttendedSessions.length ? (
+                      <p className="student-home-streak__empty">{t("Nenhuma próxima aula agendada.")}</p>
+                    ) : null}
                   </div>
                 </div>
                 {attendanceStreakDisplay?.best_streak ? (
