@@ -4714,13 +4714,6 @@ a.directory-student-row__email:hover {
   background: #f0f3f6;
   color: #8393a1;
 }
-.student-module-card__progress-copy strong {
-  color: #2b526d;
-  font-size: 14px;
-  font-weight: 850;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
 .student-module-card--blocked .student-module-card__progress > span {
   background: #cbd5dd;
 }
