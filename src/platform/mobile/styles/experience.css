@@ -1129,7 +1129,6 @@
 }
 .student-home-hero__mascot { display: none; }
 @media(prefers-reduced-motion:reduce) {
-  .student-home-progress__rocket { animation: none; }
   .student-home-streak-pill__skeleton { animation: none; }
 }
 
