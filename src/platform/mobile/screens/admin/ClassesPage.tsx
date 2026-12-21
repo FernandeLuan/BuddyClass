@@ -235,6 +235,9 @@ export function ClassesPage() {
   function openClass(item: ClassRow) {
     setSelectedModuleIds([]);
     setLinkModulesOpen(false);
+    setAttendanceSession(null);
+    setAttendanceStatuses({});
+    setAttendanceError(null);
     setSelectedClass(item);
   }
 
@@ -573,7 +576,7 @@ export function ClassesPage() {
           eyebrow="DETALHES DA TURMA"
           icon="fa-chalkboard-user"
           className="class-detail-modal"
-          onClose={() => setSelectedClass(null)}
+          onClose={() => { setSelectedClass(null); setAttendanceSession(null); setAttendanceStatuses({}); setAttendanceError(null); }}
         >
           <section className="class-status-panel">
             <div className="class-status-panel__heading">
