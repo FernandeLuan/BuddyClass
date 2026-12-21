@@ -507,7 +507,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".student-unit-modal")).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByText("Há um ajuste necessário. Envie a atividade novamente.")).toBeVisible();
-    await expect(page.locator(".student-unit-modal").getByText("Revise a frase e envie uma nova tentativa.", { exact: true })).toBeVisible();
+    await expect(page.locator(".student-unit-modal .student-question-feedback__comment")).toHaveText("Revise a frase e envie uma nova tentativa.");
     const answerField = page.getByRole("textbox", { name: e2ePrompt });
     await answerField.fill("My name is E2E Student. I enjoy learning English.");
     await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
