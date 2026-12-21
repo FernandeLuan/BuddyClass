@@ -700,7 +700,15 @@
   gap: 10px;
   min-width: 0;
 }
-.student-home-hero__copy { min-width: 0; }
+.student-home-hero__copy { min-width: 0; display: grid; gap: 2px; }
+.student-home-hero__eyebrow {
+  display: block;
+  margin-bottom: 1px;
+  color: rgba(218,242,252,.82);
+  font: 900 9px/1.25 var(--font-heading);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
 .student-home-hero__copy h1 {
   margin: 0 0 4px;
   color: #fff;
@@ -731,6 +739,15 @@
   font-weight: 900;
 }
 .student-home-streak-pill i { font-size: 13px; }
+.student-home-streak-pill__skeleton {
+  display: inline-block;
+  width: 12px;
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(100deg,rgba(255,255,255,.28),rgba(255,255,255,.85),rgba(255,255,255,.28));
+  background-size: 220% 100%;
+  animation: buddy-skeleton-shimmer 1.35s ease-in-out infinite;
+}
 .student-home-progress {
   position: relative;
   z-index: 1;
@@ -783,15 +800,22 @@
 }
 .student-home-progress__buddy {
   position: absolute;
-  bottom: -5px;
+  z-index: 2;
+  bottom: -10px;
   display: block;
-  width: 35px;
-  height: 43px;
+  width: 76px;
+  height: 72px;
   transform: translateX(-50%);
   pointer-events: none;
-  filter: drop-shadow(0 2px 2px rgba(0,24,49,.18));
+  filter: drop-shadow(0 3px 5px rgba(0,24,49,.26));
 }
-.student-home-progress__buddy .buddy-mascot--small { width: 35px; height: 43px; }
+.student-home-progress__superhero {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+}
 .student-home-progress > small {
   color: rgba(223,243,252,.75);
   font-size: 9px;
@@ -1062,7 +1086,6 @@
 @media(max-width:390px) {
   .student-home-hero { gap:12px;padding:14px;border-radius:20px; }
   .student-home-hero__copy h1 { font-size:21px; }
-  .student-home-hero__mascot { width:43px;height:51px; }
   .student-home-metrics { gap:6px; }
   .student-home-metric { grid-template-columns:26px minmax(0,1fr);gap:5px;min-height:64px;padding:7px 6px; }
   .student-home-metric__icon { width:26px;height:26px;border-radius:8px;font-size:11px; }
@@ -1071,6 +1094,7 @@
   .student-home-streak__body { grid-template-columns:65px minmax(0,1fr);gap:9px; }
   .student-home-streak__symbol { width:65px;height:72px;font-size:30px; }
   .student-home-streak__content h3 { font-size:14px; }
+  .student-home-progress__buddy { width:70px;height:66px;bottom:-8px; }
 }
 @media(max-width:350px) {
   .student-home-metrics { gap:4px; }
@@ -1106,6 +1130,7 @@
 .student-home-hero__mascot { display: none; }
 @media(prefers-reduced-motion:reduce) {
   .student-home-progress__rocket { animation: none; }
+  .student-home-streak-pill__skeleton { animation: none; }
 }
 
 
