@@ -22,7 +22,7 @@ export class AppErrorBoundary extends Component<Props, State> {
       <main className="auth-screen">
         <section className="access-card" role="alert">
           <h1>O Buddy Class encontrou um problema</h1>
-          <p>O erro foi registrado sem enviar respostas, senhas ou dados pessoais. Recarregue o aplicativo para tentar novamente.</p>
+          <p>O aplicativo encontrou uma falha e precisou interromper esta tela. Recarregue para tentar novamente. Não é necessário reenviar respostas ou senhas.</p>
           <button type="button" className="ui-button ui-button--primary" onClick={() => window.location.reload()}>
             Recarregar aplicativo
           </button>
