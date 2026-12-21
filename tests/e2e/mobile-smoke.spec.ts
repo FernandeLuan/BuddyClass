@@ -343,6 +343,7 @@ test.describe("E2E mobile do Buddy Class", () => {
       }
     });
 
+    // Fix browser time before mounting the student app so the initial calendar month is deterministic.
     await page.clock.setFixedTime(new Date("2026-12-20T12:00:00-03:00"));
     await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
