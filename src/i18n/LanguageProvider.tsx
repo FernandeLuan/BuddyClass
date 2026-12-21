@@ -147,6 +147,8 @@ const english: Record<string, string> = {
   "Editar situação da turma": "Edit class status",
   "Adicionar horário recorrente": "Add recurring schedule",
   "Editar horário": "Edit schedule",
+  "Editar horário de": "Edit schedule for",
+  "Remover horário de": "Remove schedule for",
   "Remover horário": "Remove schedule",
   "Nenhum aluno matriculado": "No students enrolled",
   "Use Adicionar aluno para escolher entre os cadastros ativos.": "Use Add student to choose from active student records.",
