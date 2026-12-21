@@ -4,11 +4,11 @@ import type { NotificationRow } from "./features/notifications/data";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile, StudentPage } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
-import { AppBootstrap } from "./components/feedback/AppBootstrap";
+import { getStudentCalendarSessions, getStudentDashboardContext } from "./features/students/learning";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
 import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { Button } from "./components/ui/Button";
-import { invalidateCachedQueries, setQueryCacheScope } from "./lib/queryCache";
+import { invalidateCachedQueries, setCachedQueryData, setQueryCacheScope } from "./lib/queryCache";
 import { reportApplicationError } from "./lib/errorMonitoring";
 
 const LoginPage = lazy(() => import("./platform/mobile/screens/auth/LoginPage").then(module => ({ default: module.LoginPage })));
@@ -82,7 +82,73 @@ function AdminPageContent({
     }
   })();
 
-  return <Suspense fallback={<AppBootstrap compact />}>{content}</Suspense>;
+  return <Suspense fallback={<div className="screen-route-loading" aria-hidden="true" />}>{content}</Suspense>;
+}
+
+function StudentHomePageSkeleton() {
+  return (
+    <div className="page-stack student-learning" aria-busy="true" aria-label="Carregando início">
+      <section className="student-home-hero" aria-hidden="true">
+        <div className="student-home-hero__top">
+          <div className="student-home-hero__copy">
+            <span className="student-home-skeleton student-home-skeleton--streak-title" />
+            <span className="student-home-skeleton student-home-skeleton--streak-copy" />
+          </div>
+        </div>
+        <div className="student-home-progress">
+          <div className="student-home-progress__heading">
+            <span className="student-home-skeleton student-home-skeleton--streak-copy" />
+            <span className="student-home-skeleton student-home-skeleton--percentage" />
+          </div>
+          <div className="student-home-progress__visual">
+            <span className="student-home-skeleton student-home-skeleton--progress" />
+          </div>
+        </div>
+        <div className="student-home-metrics">
+          {[0, 1, 2].map(index => (
+            <div className="student-home-metric" key={index}>
+              <span className="student-home-skeleton student-home-skeleton--metric" />
+              <span className="student-home-metric__copy">
+                <span className="student-home-skeleton student-home-skeleton--metric" />
+                <span className="student-home-skeleton student-home-skeleton--streak-copy" />
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="student-home-section">
+        <div className="student-home-section__heading"><h2>Próxima aula</h2></div>
+        <div className="student-home-next-card student-home-next-card--loading" aria-hidden="true">
+          <span /><span /><span />
+        </div>
+      </section>
+
+      <section className="student-home-section">
+        <div className="student-home-section__heading"><h2>Calendário de aulas</h2></div>
+        <div className="dashboard-card dashboard-card--calendar student-calendar-card">
+          <div style={{display:"grid",gridTemplateColumns:"1fr auto",gap:10,marginBottom:14}}>
+            <span className="student-home-skeleton student-home-skeleton--streak-title" />
+            <span className="student-home-skeleton student-home-skeleton--streak-copy" />
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:6}}>
+            {Array.from({length:21},(_,index)=>(
+              <span className="month-calendar__day-skeleton" key={index} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="student-home-streak" aria-hidden="true">
+        <div className="student-home-streak__heading"><h2>Sua ofensiva</h2></div>
+        <div className="student-home-streak__loading">
+          <span className="student-home-skeleton student-home-skeleton--streak-title" />
+          <span className="student-home-skeleton student-home-skeleton--streak-copy" />
+          <span className="student-home-skeleton student-home-skeleton--streak-days" />
+        </div>
+      </section>
+    </div>
+  );
 }
 
 class AdminPageErrorBoundary extends Component<{
@@ -151,6 +217,7 @@ export default function App() {
   const activeUserIdRef = useRef<string | null>(null);
   const signingOutRef = useRef(false);
   const receivedAuthEventRef = useRef(false);
+  const interactiveSignInPendingRef = useRef(false);
   const navigate = (nextPage: AdminPage) => {
     if (nextPage === page) return;
     navigateWithTransition(() => setPage(nextPage));
@@ -224,6 +291,8 @@ export default function App() {
     // Subscribe first so a slower getSession result cannot overwrite a newer auth event.
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       receivedAuthEventRef.current = true;
+      if (event === "SIGNED_IN") interactiveSignInPendingRef.current = true;
+      if (event === "SIGNED_OUT") interactiveSignInPendingRef.current = false;
       applySession(nextSession);
       if (event === "PASSWORD_RECOVERY") setPasswordRecovery(true);
       if (event === "SIGNED_OUT") setPasswordRecovery(false);
@@ -309,13 +378,59 @@ export default function App() {
                   : "Não encontramos um cadastro de aluno ativo para este e-mail. Entre em contato com o administrador.",
             );
           } else {
-            setProfile(data as unknown as Profile);
+            const nextProfile = data as unknown as Profile;
+
+            // During an interactive login, preload Home before leaving the login screen.
+            // A normal reload skips this step and lets each Home section show its skeleton.
+            if (nextProfile.role === "student" && interactiveSignInPendingRef.current) {
+              try {
+                const dashboardContext = await getStudentDashboardContext();
+                setCachedQueryData(
+                  "student:dashboard-context:" + sessionUserId,
+                  dashboardContext,
+                  60000,
+                );
+
+                const classIds = [...new Set(
+                  dashboardContext.enrollments.map(enrollment => enrollment.class_id),
+                )].sort();
+
+                if (classIds.length > 0) {
+                  const minMonth = new Date(2026, 11, 1);
+                  const maxMonthExclusive = new Date(2028, 0, 1);
+                  const today = new Date();
+                  const boundedToday = new Date(Math.min(
+                    Math.max(today.getTime(), minMonth.getTime()),
+                    maxMonthExclusive.getTime() - 1,
+                  ));
+                  const calendarMonth = new Date(
+                    boundedToday.getFullYear(),
+                    boundedToday.getMonth(),
+                    1,
+                  );
+                  const monthKey = calendarMonth.getFullYear() + "-" +
+                    String(calendarMonth.getMonth() + 1).padStart(2, "0");
+                  const calendarKey = "student:calendar-window:" + sessionUserId + ":" +
+                    monthKey + ":" + classIds.join(",");
+                  const calendarSessions = await getStudentCalendarSessions(classIds, calendarMonth);
+                  setCachedQueryData(calendarKey, calendarSessions, 180000);
+                }
+              } catch {
+                // Student Home presents a local retry state if its data source is unavailable.
+              }
+            }
+
+            if (!active) return;
+            setProfile(nextProfile);
           }
         }
       } catch {
         if (active) setProfileError("Não foi possível consultar seu perfil. Verifique sua conexão.");
       } finally {
-        if (active) setProfileLoading(false);
+        if (active) {
+          setProfileLoading(false);
+          interactiveSignInPendingRef.current = false;
+        }
       }
     })();
 
@@ -332,6 +447,7 @@ export default function App() {
     // through Supabase and its SIGNED_OUT event. This avoids keeping the user on an
     // authenticated screen while a refresh-token revocation request is pending.
     activeUserIdRef.current = null;
+    interactiveSignInPendingRef.current = false;
     setQueryCacheScope(null);
     setSession(null);
     setProfile(null);
@@ -357,12 +473,12 @@ export default function App() {
   };
 
   if (!authReady) {
-    return <AppBootstrap />;
+    return null;
   }
 
   if (!session) {
     return (
-      <Suspense fallback={<AppBootstrap />}>
+      <Suspense fallback={null}>
         <LoginPage onSignedIn={() => navigate("Início")} />
       </Suspense>
     );
@@ -384,13 +500,20 @@ export default function App() {
   }
 
   if (profileLoading || !profile) {
-    return <AppBootstrap />;
+    if (interactiveSignInPendingRef.current) {
+      return (
+        <Suspense fallback={null}>
+          <LoginPage onSignedIn={() => navigate("Início")} isPreparing />
+        </Suspense>
+      );
+    }
+    return null;
   }
 
   if (profile.role === "student") {
     return (
       <StudentAppShell userId={session.user.id} activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
-        <Suspense fallback={<AppBootstrap compact />}>
+        <Suspense fallback={<StudentHomePageSkeleton />}>
           <StudentAreaPage
             fullName={profile.full_name}
             userId={session.user.id}
