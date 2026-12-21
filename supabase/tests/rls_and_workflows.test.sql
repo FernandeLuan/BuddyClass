@@ -176,6 +176,17 @@ select set_config(
 
 select extensions.is(public.is_admin(), true, 'Admin identity is resolved from the authenticated profile');
 
+select extensions.ok(
+  has_function_privilege('authenticated', 'public.get_admin_dashboard_summary(timestamptz)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.get_admin_dashboard_summary(timestamptz)', 'EXECUTE'),
+  'The dashboard aggregate is executable by authenticated users but not anon'
+);
+select extensions.is(
+  (select active_students from public.get_admin_dashboard_summary(now())),
+  2::bigint,
+  'The admin dashboard returns the two active student profiles without scanning them in the client'
+);
+
 select extensions.lives_ok(
   $class_schedule_test$select * from public.create_class_weekly_schedule(
     '00000000-0000-0000-0000-000000001001',
