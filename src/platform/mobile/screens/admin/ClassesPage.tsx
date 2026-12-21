@@ -192,7 +192,6 @@ export function ClassesPage() {
     try{
       await saveClassSessionAttendance(attendanceSession.id,records);
       invalidateCachedQueries("classes:attendance-sessions:"+selectedClass.id);
-      invalidateCachedQueries("student:attendance-streak:");
       setAttendanceSession(null);
       setAttendanceStatuses({});
       notify(t("Chamada salva. A sequência dos alunos foi atualizada."),"success");
@@ -220,7 +219,6 @@ export function ClassesPage() {
         auxiliary_content_url:cleanUrl||null,
       }:current);
       invalidateCachedQueries("classes:list");
-      invalidateCachedQueries("student:learning:");
       setMaterialsOpen(false);
       await refetch();
       notify(cleanUrl?"Link dos materiais atualizado.":"Link dos materiais removido.","success");
@@ -811,8 +809,7 @@ export function ClassesPage() {
                   void updateClassLessonMaterials(selectedClass.id,"",null).then(()=>{
                     setSelectedClass(current=>current?{...current,auxiliary_content_title:null,auxiliary_content_url:null}:current);
                     invalidateCachedQueries("classes:list");
-                    invalidateCachedQueries("student:learning:");
-                    setMaterialsOpen(false);
+                                  setMaterialsOpen(false);
                     notify("Link dos materiais removido.","success");
                   }).catch(cause=>notify(describeSupabaseError("Remover link dos materiais",cause),"error"));
                 }
