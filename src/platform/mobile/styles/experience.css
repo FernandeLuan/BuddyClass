@@ -2543,3 +2543,7 @@
     font-size: 11px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .student-learning .student-home-streak__flame { animation: none; }
+}
