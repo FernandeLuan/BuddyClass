@@ -82,7 +82,7 @@ function AdminPageContent({
     }
   })();
 
-  return <Suspense fallback={<AppBootstrap />}>{content}</Suspense>;
+  return <Suspense fallback={<AppBootstrap compact />}>{content}</Suspense>;
 }
 
 class AdminPageErrorBoundary extends Component<{
@@ -390,7 +390,7 @@ export default function App() {
   if (profile.role === "student") {
     return (
       <StudentAppShell userId={session.user.id} activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
-        <Suspense fallback={<AppBootstrap />}>
+        <Suspense fallback={<AppBootstrap compact />}>
           <StudentAreaPage
             fullName={profile.full_name}
             userId={session.user.id}
