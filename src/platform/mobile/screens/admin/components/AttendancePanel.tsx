@@ -117,7 +117,7 @@ export function AttendancePanel({
               ) : (
                 <>
                   {sessionsLoading ? <ListSkeleton rows={3}/> : sessionsErrorMessage ? (
-                    <p className="inline-error" role="alert">{describeSupabaseError(t("Aulas anteriores"),sessionsErrorMessage,t)}</p>
+                    <p className="inline-error" role="alert">{sessionsErrorMessage}</p>
                   ) : sessions.length ? (
                     <div className="class-attendance-session-list">
                       {sessions.map(session=>(
