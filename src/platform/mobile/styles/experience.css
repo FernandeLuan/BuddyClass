@@ -1182,6 +1182,38 @@
 .student-home-skeleton--streak-copy { width: 94%;height: 11px; }
 .student-home-skeleton--streak-days { width: 48%;height: 25px; }
 
+/* Local dashboard data error; Home sections remain visible and independently usable. */
+.student-home-data-error {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 11px;
+  border:1px solid rgba(255,216,170,.6);
+  border-radius:12px;
+  background:rgba(255,248,237,.12);
+  color:#fff;
+  font-size:11px;
+  line-height:1.35;
+}
+.student-home-data-error button {
+  flex:0 0 auto;
+  min-height:32px;
+  padding:6px 10px;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:9px;
+  background:rgba(255,255,255,.14);
+  color:#fff;
+  font:700 10px/1 var(--font-heading);
+}
+.student-home-data-error button:focus-visible {
+  outline:2px solid #fff;
+  outline-offset:2px;
+}
+@media(max-width:390px) {
+  .student-home-data-error { align-items:flex-start;flex-direction:column; }
+}
+
 /* Teacher attendance register inside the selected class panel. */
 .class-attendance-section {
   gap: 12px;

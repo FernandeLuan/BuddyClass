@@ -225,6 +225,8 @@ const english: Record<string, string> = {
   "Marcando notificações como lidas": "Marking notifications as read",
   "Fechar notificações": "Close notifications",
   "ERRO AO ABRIR A ÁREA": "ERROR OPENING THIS AREA",
+  "Não foi possível carregar os dados da sua conta.": "Your account data could not be loaded.",
+  "Não foi possível consultar seus próximos encontros. Tente novamente.": "Your upcoming lessons could not be loaded. Please try again.",
   "Não foi possível carregar esta tela": "This screen could not be loaded",
   "O restante do Buddy Class continua disponível. Tente abrir a área novamente ou volte ao início.": "The rest of Buddy Class is still available. Try opening this area again or return home.",
   "Tentar novamente": "Try again",
