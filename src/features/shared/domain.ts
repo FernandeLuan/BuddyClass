@@ -165,7 +165,8 @@ export function getAvailableActivityIds<T extends ActivitySubmissionRow & { id: 
   return activityIds.filter((activityId) => {
     const latest = latestByActivity.get(activityId);
     if (!latest) return true;
-    return latestEvaluationByResponse.get(latest.id)?.result === "needs_revision";
+    const result = latestEvaluationByResponse.get(latest.id)?.result;
+    return result === "review" || result === "needs_revision";
   });
 }
 
@@ -213,6 +214,8 @@ export function getActivitySubmissionWorkflowState(
       Date.parse(b.published_at ?? b.created_at ?? "") - Date.parse(a.published_at ?? a.created_at ?? ""),
     )[0];
   if (!published) return "pending";
-  return published.result === "needs_revision" ? "sent" : "completed";
+  return published.result === "review" || published.result === "needs_revision"
+    ? "sent"
+    : "completed";
 }
 
