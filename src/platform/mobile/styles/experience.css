@@ -1068,10 +1068,6 @@
   .student-home-metric__icon { width:26px;height:26px;border-radius:8px;font-size:11px; }
   .student-home-metric__copy strong { font-size:17px; }
   .student-home-metric__copy small { font-size:7px; }
-  .student-home-week { gap:5px; }
-  .student-home-week__day { min-height:62px;border-radius:11px; }
-  .student-home-week__day small { font-size:6px; }
-  .student-home-week__day strong { font-size:15px; }
   .student-home-streak__body { grid-template-columns:65px minmax(0,1fr);gap:9px; }
   .student-home-streak__symbol { width:65px;height:72px;font-size:30px; }
   .student-home-streak__content h3 { font-size:14px; }
@@ -1102,7 +1098,9 @@
 .mobile-shell__brand > .buddy-mascot .buddy-mascot__image {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 16%;
+  transform: scale(1.08);
   filter: drop-shadow(0 2px 3px rgba(17,66,105,.12));
 }
 .student-home-hero__mascot { display: none; }
@@ -1143,4 +1141,53 @@
   .mobile-shell__brand { gap: 8px; }
   .mobile-shell__brand-copy strong { font-size: 15px; }
   .mobile-shell__brand-copy small { max-width: 180px; font-size: 9px; }
+}
+
+
+/* Cold-start screen: reveal the student's app only after its initial data is ready. */
+.student-home-loading {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 14% 8%,rgba(255,255,255,.86),transparent 38%),
+    radial-gradient(ellipse at 88% 72%,rgba(194,228,250,.38),transparent 42%),
+    linear-gradient(155deg,var(--page-gradient-top) 0%,var(--page-gradient-mid) 54%,var(--page-gradient-bottom) 100%);
+}
+.student-home-loading__content {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  width: min(100%,280px);
+  text-align: center;
+}
+.student-home-loading__mascot {
+  width: 104px;
+  height: 126px;
+  display: grid;
+  place-items: center;
+}
+.student-home-loading__mascot .buddy-mascot--medium {
+  width: 96px;
+  height: 122px;
+}
+.student-home-loading__content strong {
+  color: #25445f;
+  font: 800 14px/1.35 var(--font-heading);
+}
+.student-home-loading__spinner {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 2px solid #c9e0ee;
+  border-top-color: #1678b9;
+  border-radius: 50%;
+  animation: student-home-loading-spin .8s linear infinite;
+}
+@keyframes student-home-loading-spin { to { transform: rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) {
+  .student-home-loading__spinner { animation: none; }
 }
