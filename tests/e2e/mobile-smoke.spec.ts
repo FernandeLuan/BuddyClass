@@ -553,7 +553,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     const profileStarted = new Promise<void>(resolve => { notifyProfileStarted = resolve; });
     const dashboardStarted = new Promise<void>(resolve => { notifyDashboardStarted = resolve; });
 
-    await page.route("**/rest/v1/profiles?*", async route => {
+    await page.route("**/rest/v1/profiles**", async route => {
       notifyProfileStarted?.();
       await profileHold;
       await route.continue();
@@ -579,7 +579,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     releaseProfile?.();
     await dashboardStarted;
-    await expect(page.locator(".student-home-hero .student-home-skeleton:not(.student-home-skeleton--streak-title)").first()).toBeVisible();
+    await expect(page.locator(".student-home-hero .student-home-skeleton--progress").first()).toBeVisible();
     await expect(page.locator(".student-home-next-card--loading")).toBeVisible();
     await expect(page.locator(".month-calendar__day-skeleton").first()).toBeVisible();
     await expect(page.locator(".auth-login__profile-loading")).toHaveCount(0);
