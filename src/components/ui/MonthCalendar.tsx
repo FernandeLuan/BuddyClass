@@ -81,7 +81,7 @@ export function MonthCalendar({
   }
 
   return (
-    <section className={compact ? "month-calendar month-calendar--compact" : "month-calendar"} aria-label={t("Calendário mensal")}>
+    <section className={compact ? "month-calendar month-calendar--compact" : "month-calendar"} aria-label={t("Calendário mensal")} aria-busy={loading||undefined}>
       <header className="month-calendar__toolbar">
         <div className="month-calendar__month">
           <strong className="month-calendar__month-title">{monthTitle.charAt(0).toLocaleUpperCase(locale) + monthTitle.slice(1)}</strong>
@@ -111,6 +111,9 @@ export function MonthCalendar({
         {cells.map((day, index) => {
           if (day === null) {
             return <span className="month-calendar__empty" key={"empty-" + index} aria-hidden="true" />;
+          }
+          if (loading) {
+            return <span className="month-calendar__day-skeleton" key={"loading-" + day} aria-hidden="true"/>;
           }
           const key = localDateKey(new Date(year, monthIndex, day));
           const dayEvents = eventsByDate.get(key) ?? [];

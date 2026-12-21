@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { getStudentCalendarSessions, getStudentCompletedSessionsCount, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
@@ -19,7 +19,6 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { formatAnswerValue, getAvailableActivityIds, getCompletedActivityIds, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
 import { getUnreadActivityFeedbackCount, markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
-import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
@@ -210,21 +209,6 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   );
 }
 
-function StudentHomeLoadingScreen(){
-  const {t}=useLanguage();
-  return (
-    <div className="student-home-loading" role="status" aria-live="polite" aria-busy="true">
-      <div className="student-home-loading__content">
-        <div className="student-home-loading__mascot">
-          <BuddyMascot size="medium" decorative/>
-        </div>
-        <strong>{t("Preparando seu espaço de inglês...")}</strong>
-        <span className="student-home-loading__spinner" aria-hidden="true"/>
-      </div>
-    </div>
-  );
-}
-
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
@@ -238,7 +222,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     ()=>getUnreadActivityFeedbackCount(userId),
     60000,
   );
-  const [homeReadyUserId,setHomeReadyUserId]=useState<string|null>(null);
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   const moduleGroups=useMemo(()=>{
     if(!data)return [];
@@ -341,6 +324,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     completed:isDashboardDemo?9:completedActivityCount,
     total:isDashboardDemo?20:totalActivityCount,
   };
+  const showDashboardSkeleton=isLoading&&!isDashboardDemo;
   const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
@@ -355,6 +339,18 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   });
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
   const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
+  const completedSessionsQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
+  const {
+    data:completedSessionsCount,
+    isLoading:completedSessionsCountLoading,
+    error:completedSessionsCountError,
+  }=useCachedQuery<number>(
+    "student:completed-class-sessions:"+userId+":"+enrolledClassIds.join(","),
+    ()=>getStudentCompletedSessionsCount(enrolledClassIds),
+    180_000,
+    completedSessionsQueryEnabled,
+  );
+  const lessonsCountDisplay=isDashboardDemo?4:completedSessionsCount??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
   const {
@@ -410,20 +406,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   });
   const calendarLoadError=calendarError?describeSupabaseError(t("Calendário de aulas"),calendarError,t):"";
 
-  const coreDataReady=data!==undefined||Boolean(error);
-  const calendarDataReady=!calendarQueryEnabled||calendarSessionWindow!==undefined||Boolean(calendarError);
-  const homeDataReady=coreDataReady&&!feedbackCountLoading&&calendarDataReady;
-  useEffect(()=>{
-    if(section==="Início"&&!isDashboardDemo&&homeDataReady){
-      setHomeReadyUserId(userId);
-    }
-  },[userId,section,isDashboardDemo,homeDataReady]);
-  const shouldShowStartupLoader=!isDashboardDemo&&(
-    section==="Início"
-      ? homeReadyUserId!==userId&&!homeDataReady
-      : !coreDataReady||feedbackCountLoading
-  );
-
   useEffect(()=>{
     if(section!=="Atividades"||!focusEvaluationId||!data||handledFocusId.current===focusEvaluationId)return;
     const evaluation=data.evaluations.find(item=>item.id===focusEvaluationId);
@@ -472,8 +454,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
   }
 
-  if(shouldShowStartupLoader)return <StudentHomeLoadingScreen/>;
-
   return (
     <div className="page-stack student-learning">
       {section==="Início" ? (
@@ -488,27 +468,51 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={isLoading&&!isDashboardDemo||undefined}>
             <div className="student-home-hero__top">
               <div className="student-home-hero__copy">
+                <span className="student-home-hero__eyebrow">{t("Sua jornada")}</span>
                 <h1>{t("Olá,")} {firstName}!</h1>
                 <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
-              {isDashboardDemo ? (
-                <span className="student-home-streak-pill"><i className="fa-solid fa-fire" aria-hidden="true"/> 4 {t("aulas")}</span>
+              {(isDashboardDemo||enrolledClassIds.length>0) ? (
+                <span className="student-home-streak-pill" title={t("Encontros concluídos nas suas turmas")} aria-label={(isDashboardDemo?4:completedSessionsCount??0)+" "+t("aulas")}>
+                  <i className="fa-solid fa-fire" aria-hidden="true"/>
+                  {completedSessionsCountLoading&&!isDashboardDemo ? (
+                    <span className="student-home-streak-pill__skeleton" aria-hidden="true"/>
+                  ) : completedSessionsCountError&&!isDashboardDemo ? "—" : lessonsCountDisplay}
+                  {" "}{t("aulas")}
+                </span>
               ) : null}
             </div>
 
             <div className="student-home-progress">
               <div className="student-home-progress__heading">
                 <strong>{t("Progresso do curso")}</strong>
-                <span>{isLoading&&!isDashboardDemo?"—":dashboardStats.progress+"%"}</span>
+                <span>
+                  {showDashboardSkeleton
+                    ? <span className="student-home-skeleton student-home-skeleton--percentage" aria-hidden="true"/>
+                    : error&&!isDashboardDemo?"—":dashboardStats.progress+"%"}
+                </span>
               </div>
               <div className="student-home-progress__visual">
-                <div className="student-home-progress__track">
-                  <span style={{width:(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%"}}/>
-                </div>
-                <span className="student-home-progress__buddy" style={{left:"clamp(18px, "+(isLoading&&!isDashboardDemo?0:dashboardStats.progress)+"%, calc(100% - 18px))"}}>
-                  {isDashboardDemo ? <span className="student-home-progress__rocket" aria-hidden="true"><i className="fa-solid fa-rocket"/></span> : null}
-                  <BuddyMascot size="small" decorative/>
-                </span>
+                {showDashboardSkeleton ? (
+                  <span className="student-home-skeleton student-home-skeleton--progress" aria-hidden="true"/>
+                ) : (
+                  <>
+                    <div className="student-home-progress__track">
+                      <span style={{width:dashboardStats.progress+"%"}}/>
+                    </div>
+                    {!error||isDashboardDemo ? (
+                      <span className="student-home-progress__buddy" style={{left:"clamp(34px, "+dashboardStats.progress+"%, calc(100% - 34px))"}}>
+                        <img
+                          className="student-home-progress__superhero"
+                          src="/images/buddy-superhero-progress.svg"
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                        />
+                      </span>
+                    ) : null}
+                  </>
+                )}
               </div>
               {isDashboardDemo ? (
                 <small>{dashboardStats.completed} / {dashboardStats.total} {t("atividades concluídas")}</small>
@@ -519,21 +523,21 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--blue" aria-hidden="true"><i className="fa-solid fa-pen-to-square"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{isLoading&&!isDashboardDemo?"—":dashboardStats.available}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : error?"—":dashboardStats.available}</strong>
                   <small>{t("Disponíveis")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--violet" aria-hidden="true"><i className="fa-solid fa-hourglass-half"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{isLoading&&!isDashboardDemo?"—":dashboardStats.pending}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : error?"—":dashboardStats.pending}</strong>
                   <small>{t("Em correção")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric student-home-metric--feedback" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{isLoading&&!isDashboardDemo||feedbackCountLoading&&!isDashboardDemo||feedbackCountError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
+                  <strong>{showDashboardSkeleton||feedbackCountLoading&&!isDashboardDemo ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : feedbackCountError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
                   <small>{t("Devolutivas")}</small>
                 </span>
               </button>
