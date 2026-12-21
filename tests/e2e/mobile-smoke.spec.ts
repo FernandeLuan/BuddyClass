@@ -264,7 +264,7 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await expect(page.locator(".mobile-shell__header .app-settings-trigger")).toHaveCount(0);
     await page.getByRole("button", { name: "Mais", exact: true }).click();
-    const adminSignOut = page.locator(".more-page__footer .app-settings-signout");
+    const adminSignOut = page.locator(".more-page__signout .app-settings-signout");
     await expect(adminSignOut).toBeVisible();
     const signOutBox = await adminSignOut.boundingBox();
     const bottomNavigationBox = await page.locator(".mobile-bottom-nav").boundingBox();
@@ -281,12 +281,9 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await adminLanguage.locator("summary").click();
 
-    const adminAppearance = page.locator(".more-page__settings .app-settings-card").filter({ hasText: "Aparência" });
-    await expect(adminAppearance).toBeVisible();
-    await expect(adminAppearance).not.toHaveAttribute("open", "");
-    await adminAppearance.locator("summary").click();
-    await expect(adminAppearance.getByRole("button", { name: /Sistema/ })).toBeVisible();
-    await adminAppearance.locator("summary").click();
+    // The application intentionally uses the light theme only; no appearance card is shown.
+    await expect(page.locator(".more-page__settings .app-settings-card")).toHaveCount(5);
+    await expect(page.locator(".more-page__settings .app-settings-card").filter({ hasText: "Aparência" })).toHaveCount(0);
     await page.locator(".more-page__item").filter({ hasText: "Turmas" }).locator(":scope > summary").click();
     await expect(page.getByRole("button", { name: e2eClassName, exact: true })).toBeVisible();
 
@@ -353,7 +350,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(studentNavigation.nth(0)).toContainText("Início");
     await expect(studentNavigation.nth(1)).toContainText("Atividades");
     await expect(studentNavigation.nth(2)).toContainText("Financeiro");
-    await expect(studentNavigation.nth(3)).toContainText("Configuração");
+    await expect(studentNavigation.nth(3)).toContainText("Configurações");
     await expect(page.getByRole("button", { name: "Turma", exact: true })).toHaveCount(0);
 
     const calendarTitle = page.locator(".month-calendar__month-title");
