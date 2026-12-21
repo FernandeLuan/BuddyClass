@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { getStudentCalendarSessions, getStudentLearningData, getStudentUpcomingSessions, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
@@ -210,6 +210,21 @@ function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,eval
   );
 }
 
+function StudentHomeLoadingScreen(){
+  const {t}=useLanguage();
+  return (
+    <div className="student-home-loading" role="status" aria-live="polite" aria-busy="true">
+      <div className="student-home-loading__content">
+        <div className="student-home-loading__mascot">
+          <BuddyMascot size="medium" decorative/>
+        </div>
+        <strong>{t("Preparando seu espaço de inglês...")}</strong>
+        <span className="student-home-loading__spinner" aria-hidden="true"/>
+      </div>
+    </div>
+  );
+}
+
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
@@ -221,8 +236,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const {data:unreadFeedbackCount=0,isLoading:feedbackCountLoading,error:feedbackCountError}=useCachedQuery<number>(
     "student:unread-activity-feedback:"+userId,
     ()=>getUnreadActivityFeedbackCount(userId),
-    30000,
+    60000,
   );
+  const [homeReadyUserId,setHomeReadyUserId]=useState<string|null>(null);
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   const moduleGroups=useMemo(()=>{
     if(!data)return [];
@@ -340,25 +356,18 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
   const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
+  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
   const {
-    data:calendarSessions=[],
+    data:calendarSessionWindow,
     isLoading:calendarLoading,
     error:calendarError,
   }=useCachedQuery<CalendarSession[]>(
-    "student:calendar:"+userId+":"+monthKey+":"+enrolledClassIds.join(","),
-    () => getStudentCalendarSessions(enrolledClassIds, calendarMonth),
-    60_000,
+    "student:calendar-window:"+userId+":"+monthKey+":"+enrolledClassIds.join(","),
+    ()=>getStudentCalendarSessions(enrolledClassIds,calendarMonth),
+    180_000,
+    calendarQueryEnabled,
   );
 
-  const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
-  const [showAllSessions,setShowAllSessions]=useState(false);
-  const [showFullCalendar,setShowFullCalendar]=useState(false);
-  const visibleSessions=showAllSessions?selectedSessions:selectedSessions.slice(0,1);
-  const {data:upcomingSessions=[],isLoading:upcomingLoading,error:upcomingError}=useCachedQuery<CalendarSession[]>(
-    "student:upcoming-sessions:"+userId+":"+enrolledClassIds.join(","),
-    ()=>getStudentUpcomingSessions(enrolledClassIds),
-    60_000,
-  );
   const demoUpcomingSessions=useMemo<CalendarSession[]>(()=>{
     if(!isDashboardDemo)return [];
     const today=new Date();
@@ -376,21 +385,23 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       {id:"demo-thursday",class_id:"demo-class",starts_at:nextWeekday(4).toISOString(),duration_minutes:60,meet_url:null,status:"scheduled",class_name:"Beginner A1"},
     ];
   },[isDashboardDemo]);
-  const dashboardUpcomingSessions=isDashboardDemo?demoUpcomingSessions:upcomingSessions;
-  const nextSession=dashboardUpcomingSessions[0]??null;
-  const weekDays=useMemo(()=>{
-    const today=new Date();
-    today.setHours(12,0,0,0);
-    return Array.from({length:7},(_,index)=>{
-      const date=new Date(today);
-      date.setDate(today.getDate()+index);
-      return date;
-    });
-  },[]);
+
+  // The same bounded session window feeds both the calendar and next-lesson card.
+  const dashboardSessionWindow=isDashboardDemo?demoUpcomingSessions:(calendarSessionWindow??[]);
+  const calendarSessions=useMemo(()=>dashboardSessionWindow.filter(session=>{
+    const sessionDate=new Date(session.starts_at);
+    return sessionDate.getFullYear()===calendarMonth.getFullYear()&&sessionDate.getMonth()===calendarMonth.getMonth();
+  }),[dashboardSessionWindow,calendarMonth]);
+  const nextSession=dashboardSessionWindow.find(session=>
+    session.status==="scheduled"&&new Date(session.starts_at).getTime()>=Date.now(),
+  )??null;
   const nextSessionClass=nextSession&&!isDashboardDemo
     ? data?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
     : undefined;
 
+  const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
+  const [showAllSessions,setShowAllSessions]=useState(false);
+  const visibleSessions=showAllSessions?selectedSessions:selectedSessions.slice(0,1);
   useEffect(()=>{
     setShowAllSessions(false);
   },[selectedDate,section]);
@@ -398,6 +409,20 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     weekday:"long",day:"numeric",month:"long",
   });
   const calendarLoadError=calendarError?describeSupabaseError(t("Calendário de aulas"),calendarError,t):"";
+
+  const coreDataReady=data!==undefined||Boolean(error);
+  const calendarDataReady=!calendarQueryEnabled||calendarSessionWindow!==undefined||Boolean(calendarError);
+  const homeDataReady=coreDataReady&&!feedbackCountLoading&&calendarDataReady;
+  useEffect(()=>{
+    if(section==="Início"&&!isDashboardDemo&&homeDataReady){
+      setHomeReadyUserId(userId);
+    }
+  },[userId,section,isDashboardDemo,homeDataReady]);
+  const shouldShowStartupLoader=!isDashboardDemo&&(
+    section==="Início"
+      ? homeReadyUserId!==userId&&!homeDataReady
+      : !coreDataReady||feedbackCountLoading
+  );
 
   useEffect(()=>{
     if(section!=="Atividades"||!focusEvaluationId||!data||handledFocusId.current===focusEvaluationId)return;
@@ -443,13 +468,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   function changeCalendarMonth(nextMonth:Date){
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
   }
-  function selectWeekDay(day:Date){
-    setSelectedDate(localDateKey(day));
-    changeCalendarMonth(day);
-  }
   function formatTime(value:string){
     return new Date(value).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit"});
   }
+
+  if(shouldShowStartupLoader)return <StudentHomeLoadingScreen/>;
 
   return (
     <div className="page-stack student-learning">
@@ -531,9 +554,9 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <div className="student-home-section__heading">
               <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
             </div>
-            {upcomingError&&!isDashboardDemo ? (
-              <p className="inline-error" role="alert">{describeSupabaseError(t("Próximas aulas"),upcomingError,t)}</p>
-            ) : upcomingLoading&&!isDashboardDemo ? (
+            {calendarError&&calendarQueryEnabled ? (
+              <p className="inline-error" role="alert">{calendarLoadError}</p>
+            ) : calendarLoading&&calendarQueryEnabled ? (
               <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
                 <span/>
                 <span/>
@@ -583,98 +606,60 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             )}
           </section>
 
-          <section className="student-home-section" aria-labelledby="student-week-title">
+          <section className="student-home-section student-home-full-calendar" id="student-calendar" aria-labelledby="student-calendar-title">
             <div className="student-home-section__heading">
-              <h2 id="student-week-title">{t("Agenda da semana")}</h2>
-              <button type="button" className="student-home-text-action" onClick={()=>setShowFullCalendar(value=>!value)} aria-expanded={showFullCalendar}>
-                {showFullCalendar?t("Ocultar calendário"):t("Ver calendário completo")}
-                <i className={"fa-solid "+(showFullCalendar?"fa-chevron-up":"fa-chevron-right")} aria-hidden="true"/>
-              </button>
+              <h2 id="student-calendar-title">{t("Calendário de aulas")}</h2>
             </div>
-
-            <div className="student-home-week" role="group" aria-label={t("Próximos sete dias")}>
-              {weekDays.map((day,index)=>{
-                const dayKey=localDateKey(day);
-                const hasSession=dashboardUpcomingSessions.some(session=>localDateKey(new Date(session.starts_at))===dayKey);
-                const isSelected=selectedDate===dayKey;
-                const weekday=day.toLocaleDateString(locale,{weekday:"short"}).replace(".","").toLocaleUpperCase(locale);
-                return (
-                  <button
-                    type="button"
-                    key={dayKey}
-                    className={"student-home-week__day"+(isSelected?" is-selected":"")+(hasSession?" has-session":"")}
-                    onClick={()=>selectWeekDay(day)}
-                    aria-pressed={isSelected}
-                    aria-label={day.toLocaleDateString(locale,{dateStyle:"full"})+(hasSession?", "+t("com aula agendada"):"")}
-                  >
-                    <small>{index===0?t("Hoje"):weekday}</small>
-                    <strong>{day.getDate()}</strong>
-                    <span aria-hidden="true">{hasSession?<i className="fa-solid fa-circle"/>:null}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-          </section>
-
-          {showFullCalendar ? (
-            <section className="student-home-section student-home-full-calendar" id="student-calendar" aria-labelledby="student-full-calendar-title">
-              <div className="student-home-section__heading">
-                <div>
-                  <h2 id="student-full-calendar-title">{t("Calendário completo")}</h2>
-                </div>
-              </div>
-              <div className="dashboard-card dashboard-card--calendar student-calendar-card">
-                <MonthCalendar
-                  compact
-                  month={calendarMonth}
-                  sessions={calendarSessions}
-                  selectedDate={selectedDate}
-                  onSelectDate={setSelectedDate}
-                  onMonthChange={changeCalendarMonth}
-                  loading={calendarLoading}
-                />
-                {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
-                  <div className="home-calendar__day">
-                    <div className="home-calendar__day-heading">
-                      <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
-                      <span>{selectedSessions.length} {t(selectedSessions.length===1?"aula":"aulas")}</span>
-                    </div>
-                    <div className="home-calendar__events-wrap">
-                      <div className="home-calendar__events">
-                        {visibleSessions.map(session=>(
-                          <article className="home-calendar__event-card" key={session.id}>
-                            <div className="home-calendar__event">
-                              <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
-                              <span className="home-calendar__event-title">
-                                <span className="home-calendar__event-name">{session.class_name}</span>
-                                <span className="home-calendar__event-duration">{session.duration_minutes} {t("min")}</span>
-                              </span>
-                              {session.meet_url&&session.status==="scheduled" ? (
-                                <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
-                                  <i className="fa-solid fa-video" aria-hidden="true"/>
-                                  <span>{t("Entrar")}</span>
-                                </a>
-                              ) : <span aria-hidden="true"/>}
-                            </div>
-                            {session.status==="completed" ? <small className="home-calendar__completed">{t("Aula concluída")}</small>:null}
-                          </article>
-                        ))}
-                      </div>
-                      {selectedSessions.length>1?(
-                        <button type="button" className="home-calendar__show-more"
-                          aria-expanded={showAllSessions}
-                          onClick={()=>setShowAllSessions(current=>!current)}>
-                          {showAllSessions?t("Ver menos"):t("Ver mais (")+(selectedSessions.length-1)+")"}
-                          <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
-                        </button>
-                      ):null}
-                    </div>
+            <div className="dashboard-card dashboard-card--calendar student-calendar-card">
+              <MonthCalendar
+                compact
+                month={calendarMonth}
+                sessions={calendarSessions}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onMonthChange={changeCalendarMonth}
+                loading={calendarLoading}
+              />
+              {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
+                <div className="home-calendar__day">
+                  <div className="home-calendar__day-heading">
+                    <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
+                    <span>{selectedSessions.length} {t(selectedSessions.length===1?"aula":"aulas")}</span>
                   </div>
-                ) : null}
-              </div>
-            </section>
-          ) : null}
+                  <div className="home-calendar__events-wrap">
+                    <div className="home-calendar__events">
+                      {visibleSessions.map(session=>(
+                        <article className="home-calendar__event-card" key={session.id}>
+                          <div className="home-calendar__event">
+                            <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
+                            <span className="home-calendar__event-title">
+                              <span className="home-calendar__event-name">{session.class_name}</span>
+                              <span className="home-calendar__event-duration">{session.duration_minutes} {t("min")}</span>
+                            </span>
+                            {session.meet_url&&session.status==="scheduled" ? (
+                              <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
+                                <i className="fa-solid fa-video" aria-hidden="true"/>
+                                <span>{t("Entrar")}</span>
+                              </a>
+                            ) : <span aria-hidden="true"/>}
+                          </div>
+                          {session.status==="completed" ? <small className="home-calendar__completed">{t("Aula concluída")}</small>:null}
+                        </article>
+                      ))}
+                    </div>
+                    {selectedSessions.length>1?(
+                      <button type="button" className="home-calendar__show-more"
+                        aria-expanded={showAllSessions}
+                        onClick={()=>setShowAllSessions(current=>!current)}>
+                        {showAllSessions?t("Ver menos"):t("Ver mais (")+(selectedSessions.length-1)+")"}
+                        <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                      </button>
+                    ):null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </section>
 
           {isDashboardDemo ? (
             <section className="student-home-streak" aria-label={t("Sua sequência de aulas")}>
