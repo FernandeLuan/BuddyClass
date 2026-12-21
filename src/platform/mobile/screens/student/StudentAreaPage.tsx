@@ -705,7 +705,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     <h3>
                       {attendanceStreakDisplay?.current_streak
                         ? attendanceStreakDisplay.current_streak+" "+t("aulas seguidas!")
-                        : attendanceStreakDisplay?.total_attended_count
+                        : attendanceStreakDisplay?.recent_sessions.length
                           ? t("Sua ofensiva pode recomeçar na próxima aula.")
                           : t("Sua primeira presença começa sua ofensiva.")}
                       {attendanceStreakDisplay?.current_streak ? <i className="fa-solid fa-fire" aria-hidden="true"/> : null}
