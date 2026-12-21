@@ -351,7 +351,6 @@ export function ActivitiesPage({ section, focusResponseId = null }: ActivitiesPa
       const result=await releaseActivitiesToClass(classId,moduleId,activityIds);
       setReleaseSelection(current=>({...current,[selectionKey]:[]}));
       invalidateCachedQueries("admin:activities:builder");
-      invalidateCachedQueries("student:learning:");
       invalidateCachedQueries("home:dashboard:");
       await refetchBuilder();
       const count=result?.released_count??activityIds.length;
@@ -392,7 +391,7 @@ export function ActivitiesPage({ section, focusResponseId = null }: ActivitiesPa
     try{
       await publishTeacherEvaluation(selected.id,feedback.trim(),payload);
       setSelected(null);setFeedback("");setItemResults({});setItemComments({});
-      invalidateCachedQueries("home:dashboard:");invalidateCachedQueries("student:learning:");
+      invalidateCachedQueries("home:dashboard:");
       await refetch();
       notify("Correção por questão enviada. O aluno será avisado e só precisará refazer os itens marcados para revisão.","success");
     }catch(e){notify(describeSupabaseError("Envio da correção",e),"error")}finally{setSaving(false)}
