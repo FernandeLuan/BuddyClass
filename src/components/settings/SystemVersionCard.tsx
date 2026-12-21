@@ -95,6 +95,6 @@ export function SystemVersionCard() {
       {checking?"Verificando...":"Verificar atualização"}
     </button>
   </div>
-</article
+</article>
   );
 }
