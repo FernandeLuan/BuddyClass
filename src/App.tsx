@@ -441,7 +441,7 @@ export default function App() {
     // authenticated screen while a refresh-token revocation request is pending.
     activeUserIdRef.current = null;
     interactiveSignInPendingRef.current = false;
-    clearCachedProfileRole(session.user.id);
+    if (session?.user.id) clearCachedProfileRole(session.user.id);
     setQueryCacheScope(null);
     setSession(null);
     setProfile(null);
