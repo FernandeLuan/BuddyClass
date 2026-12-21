@@ -827,13 +827,35 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           }
           <section className="student-complementary-materials" aria-labelledby="student-complementary-title">
             <div className="student-complementary-materials__heading">
-              <span className="student-complementary-materials__heading-icon" aria-hidden="true"><i className="fa-solid fa-puzzle-piece"/></span>
-              <div>
-                <h2 id="student-complementary-title">{t("Atividades complementares")}</h2>
-                <p>{t("Materiais extras para continuar praticando inglês.")}</p>
-              </div>
+              <h2 id="student-complementary-title">{t("Materiais das aulas")}</h2>
+              <span className="student-lesson-materials__badge">
+                <i className="fa-brands fa-google-drive" aria-hidden="true"/>
+                {t("Google Drive")}
+              </span>
             </div>
+            <p className="student-complementary-materials__description">
+              {t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}
+            </p>
             <div className="student-complementary-materials__list">
+              {complementaryMaterials.map(material=>(
+                <article className="student-lesson-materials__item student-lesson-materials__item--class" key={material.class_id}>
+                  <div className="student-lesson-materials__folder-row" title={material.class_name}>
+                    <span className="student-lesson-materials__folder-icon" aria-hidden="true">
+                      <i className="fa-solid fa-folder-open"/>
+                    </span>
+                    <span className="student-lesson-materials__copy">
+                      <strong>{material.materials_title?.trim()||t("Pasta de materiais")}</strong>
+                      <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
+                    </span>
+                  </div>
+                  <a className="student-lesson-materials__button" href={material.materials_url??undefined}
+                    target="_blank" rel="noopener noreferrer">
+                    <i className="fa-brands fa-google-drive" aria-hidden="true"/>
+                    {t("Abrir pasta no Google Drive")}
+                    <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                  </a>
+                </article>
+              ))}
               {dashboardContext?.individualMaterialUrl ? (
                 <article className="student-class-material student-class-material--individual">
                   <a className="student-class-material__link" href={dashboardContext.individualMaterialUrl}
@@ -847,21 +869,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                   </a>
                 </article>
               ) : null}
-              {complementaryMaterials.map(material=>(
-                <article className="student-class-material student-class-material--complementary" key={material.class_id}>
-                  <a className="student-class-material__link" href={material.materials_url??undefined}
-                    target="_blank" rel="noopener noreferrer">
-                    <span className="student-class-material__icon" aria-hidden="true"><i className="fa-brands fa-google-drive"/></span>
-                    <span className="student-class-material__copy">
-                      <strong>{material.materials_title?.trim()||t("Atividades complementares")}</strong>
-                      <small>{material.class_name}</small>
-                    </span>
-                    <span className="student-class-material__action" aria-hidden="true"><i className="fa-solid fa-arrow-up-right-from-square"/></span>
-                  </a>
-                </article>
-              ))}
               {!contextLoading&&!dashboardContext?.individualMaterialUrl&&!complementaryMaterials.length ? (
-                <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais complementares.")}</p>
+                <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais das aulas.")}</p>
               ) : null}
               {contextLoading&&!dashboardContext ? <ListSkeleton rows={1}/> : null}
             </div>

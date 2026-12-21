@@ -571,7 +571,8 @@ Object.assign(english, {
   "Presenças concluídas e próximas aulas": "Completed attendances and upcoming lessons",
   "Atividades complementares": "Supplementary activities",
   "Materiais extras para continuar praticando inglês.": "Extra materials to keep practicing English.",
-  "O professor ainda não disponibilizou materiais complementares.": "Your teacher has not added supplementary materials yet."
+  "O professor ainda não disponibilizou materiais complementares.": "Your teacher has not added supplementary materials yet.",
+  "O professor ainda não disponibilizou materiais das aulas.": "Your teacher has not added lesson materials yet."
 });
 
 type LanguageContextValue = {
