@@ -257,6 +257,13 @@ export default function App() {
   };
   const navigateStudent = (nextPage: StudentPage) => {
     if (nextPage === studentPage) return;
+    // A dashboard shortcut is a one-shot navigation request. Clear it when the
+    // student leaves Activities so it cannot reopen the same sheet on a later visit.
+    if (nextPage !== "Atividades") {
+      setStudentActivityFocusCategory(null);
+      setStudentFocusEvaluationId(null);
+      setStudentFocusActivityId(null);
+    }
     navigateWithTransition(() => setStudentPage(nextPage));
   };
   const navigateStudentToActivityCategory = (category: StudentActivityFocusCategory) => {
