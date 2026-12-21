@@ -471,7 +471,6 @@
   cursor:pointer;
   list-style:none;
 }
-.student-payment-details__summary::-webkit-details-marker { display:none; }
 .student-payment-details__summary::marker { content:""; }
 .student-payment-details__summary-copy { display:grid; gap:4px; min-width:0; }
 .student-payment-details__summary-copy strong { color:var(--ink); font:800 18px/1.2 var(--font-heading); }
@@ -1200,17 +1199,6 @@ textarea:focus-visible {
 .mobile-bottom-nav .mobile-bottom-nav__item--signout:focus-visible {
   background: #fff2f2;
   color: #ae3f4b !important;
-}
-
-/* -------------------------------------------------------------------------
-   Home dashboard — unified blue visual system.
-   Keep semantic finance/status colors independent from brand accents.
-   ------------------------------------------------------------------------- */
-
-html,
-body,
-#root {
-  background: var(--page);
 }
 
 .mobile-shell,
@@ -2190,14 +2178,6 @@ a.directory-student-row__email:hover {
   .student-dashboard-overview .metric-card {
     transition: none;
   }
-}
-
-/* Student area — align the learning experience with the admin blue identity. */
-.mobile-shell--student {
-  background:
-    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
-    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
-    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
 }
 .mobile-shell--student .mobile-shell__header {
   border-bottom-color: #d4e3ef;
@@ -3685,7 +3665,6 @@ a.directory-student-row__email:hover {
 .app-settings-inline__heading { display:grid; gap:5px; }
 .app-settings-inline__heading h2 { margin:0; color:var(--ink); font:800 19px/1.2 var(--font-heading); }
 .app-settings-inline__heading p { margin:0; color:var(--muted-strong); font-size:12px; line-height:1.45; }
-.app-settings-modal { width:min(560px,100%); }
 .app-settings-body { display:grid; gap:10px; }
 .app-settings-section.app-settings-card { display:block; overflow:hidden; padding:0; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow-soft); }
 .app-settings-card__summary { display:grid; grid-template-columns:42px minmax(0,1fr) 16px; align-items:center; gap:11px; min-height:68px; padding:11px 13px; list-style:none; cursor:pointer; }
@@ -3702,7 +3681,6 @@ a.directory-student-row__email:hover {
 .app-settings-card__body > p { margin:0; color:var(--muted-strong); font-size:11px; line-height:1.5; }
 .app-settings-card--danger .app-settings-card__icon { background:var(--danger-soft); color:var(--danger); }
 .app-settings-signout { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px; border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line)); border-radius:12px; background:var(--danger-soft); color:var(--danger); font:inherit; font-size:12px; font-weight:850; }
-.app-settings-push-status { color:var(--muted-strong); font-size:11px; line-height:1.5; }
 
 /* The directory and finance cards share a more balanced name/metadata rhythm. */
 .directory-student-row--button .student-row__copy { gap:0; }
@@ -3985,7 +3963,6 @@ a.directory-student-row__email:hover {
   -webkit-overflow-scrolling:touch;
   padding-bottom:6px;
 }
-.more-page__list { display:grid; gap:9px; min-width:0; }
 .more-page__item {
   display:block;
   min-width:0;
@@ -4017,7 +3994,6 @@ a.directory-student-row__email:hover {
   background:var(--surface);
 }
 .more-page__expanded > .feature-page { min-width:0; }
-.more-page__settings { display:grid; gap:9px; min-width:0; }
 .more-page__footer {
   position:relative;
   z-index:2;
@@ -4133,26 +4109,48 @@ a.directory-student-row__email:hover {
   }
 }
 
-/* More is one scrolling list: the sign-out action follows all navigation and settings cards. */
+/* The More screen keeps its navigation/settings list scrollable and docks
+   sign-out in a dedicated footer above the bottom navigation. */
+.mobile-shell__content:has(.more-page) {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.more-page {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  flex:1 1 auto;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
 .more-page__scroll {
   display:grid;
   align-content:start;
   gap:10px;
   min-height:0;
   overflow-y:auto;
-  padding-bottom:16px;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:8px;
 }
-.more-page__signout {
+.more-page__footer {
   display:block;
-  margin-top:2px;
-  padding-top:8px;
+  position:relative;
+  z-index:2;
+  flex:0 0 auto;
+  min-width:0;
+  padding:8px 0 calc(8px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);
+  background:var(--page);
 }
-.more-page__signout .app-settings-signout {
+.more-page__footer .app-settings-signout {
   width:100%;
   min-height:58px;
+  margin:0;
   box-shadow:var(--shadow-soft);
 }
-.more-page__footer { display:none !important; }
 
 /* Language choices span the whole card width in two equal columns. */
 .app-settings-language-options {
@@ -4275,68 +4273,6 @@ a.directory-student-row__email:hover {
 .class-lesson-materials-admin__configured strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
 .class-lesson-materials-admin__configured small { color:var(--muted); font-size:10px; line-height:1.4; }
 .class-lesson-materials-admin__configured a { color:var(--primary); font-size:11px; font-weight:800; text-decoration:none; }
-.student-class-card__materials { gap:10px; }
-.student-class-card__materials > p { margin:0; color:var(--muted-strong); font-size:12px; line-height:1.5; }
-.student-class-card__materials-badge {
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  padding:5px 8px;
-  border:1px solid #d5eadd;
-  border-radius:999px;
-  background:#edf8f1;
-  color:#3f8562;
-  font-size:10px;
-  font-weight:800;
-  white-space:nowrap;
-}
-.student-class-card__materials-link {
-  display:grid;
-  grid-template-columns:40px minmax(0,1fr) 18px;
-  align-items:center;
-  gap:10px;
-  min-width:0;
-  padding:10px;
-  border-radius:12px;
-  background:var(--surface-soft);
-  color:inherit;
-  text-decoration:none;
-}
-.student-class-card__materials-folder {
-  display:grid;
-  place-items:center;
-  width:40px;
-  height:40px;
-  border-radius:11px;
-  background:var(--primary-soft);
-  color:var(--primary);
-  font-size:17px;
-}
-.student-class-card__materials-copy { display:grid; gap:3px; min-width:0; }
-.student-class-card__materials-copy strong { color:var(--ink); font-size:12px; overflow-wrap:anywhere; }
-.student-class-card__materials-copy small { color:var(--muted); font-size:10px; }
-.student-class-card__materials-link > i { color:var(--muted); font-size:12px; }
-.student-class-card__materials-button {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  min-height:44px;
-  padding:8px 12px;
-  border-radius:12px;
-  background:var(--primary);
-  color:#fff;
-  font-size:12px;
-  font-weight:850;
-  text-align:center;
-  text-decoration:none;
-}
-.student-class-card__materials-button i:last-child { font-size:10px; }
-@media(max-width:360px) {
-  .student-class-card__materials-badge { font-size:9px; padding:4px 6px; }
-}
-
-
 /* Student module timeline: emphasize released units and keep future units quiet. */
 .student-module-card__activities.student-module-timeline {
   position:relative;
@@ -4617,4 +4553,35 @@ a.directory-student-row__email:hover {
   }
   .student-module-step--completed .student-activity-item__copy strong { font-size:10px; }
   .student-module-step--completed .student-activity-item__summary .status-pill { font-size:8px; }
+}
+
+
+.student-class-material {
+  display:block;
+  min-width:0;
+  margin:0 0 14px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--surface);
+}
+.student-class-material--individual {
+  border-color:#b9d6e9;
+  background:linear-gradient(135deg,#f6fbff 0%,#edf7fd 100%);
+}
+.student-class-material__icon {
+  display:grid;
+  width:40px;
+  height:40px;
+  flex:0 0 40px;
+  place-items:center;
+  border-radius:12px;
+  background:var(--primary-soft);
+  color:var(--primary);
+  font-size:17px;
+}
+.student-class-material__link:focus-visible {
+  outline:3px solid rgba(25,127,189,.24);
+  outline-offset:3px;
+  border-radius:10px;
 }

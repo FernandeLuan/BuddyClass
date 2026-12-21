@@ -11,35 +11,18 @@ import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCa
 import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, getClassSessionAttendance, getClassSessionAttendanceSummaries, saveClassSessionAttendance, linkModulesToClass, removeClassRecord, saveClassRecord, updateClassLessonMaterials, unlinkClassModule, updateClassRecurrence, type ClassAttendanceStatus, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow, type ClassSessionAttendanceSummary } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
+import { AttendancePanel } from "./components/AttendancePanel";
+import {
+  CLASS_WEEKDAYS,
+  ClassMaterialsCard,
+  ClassScheduleList,
+  ClassStatusPanel,
+  classStatusLabel,
+  classWeekdayLabel,
+  dateInputValue,
+  formatClassDate,
+} from "./components/ClassDetailSections";
 
-function classStatusLabel(status:string){
-  if(status==="active")return "Ativa";
-  if(status==="paused")return "Pausada";
-  if(status==="ended")return "Encerrada";
-  return "Planejada";
-}
-
-const CLASS_WEEKDAYS = [
-  { value: 1, label: "Segunda", short: "S" },
-  { value: 2, label: "Terça", short: "T" },
-  { value: 3, label: "Quarta", short: "Q" },
-  { value: 4, label: "Quinta", short: "Q" },
-  { value: 5, label: "Sexta", short: "S" },
-  { value: 6, label: "Sábado", short: "S" },
-  { value: 0, label: "Domingo", short: "D" },
-] as const;
-
-function dateInputValue(date:Date){
-  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
-}
-
-function formatClassDate(value:string){
-  return new Date(value+"T12:00:00").toLocaleDateString("pt-BR");
-}
-
-function classWeekdayLabel(value:number){
-  return CLASS_WEEKDAYS.find((day)=>day.value===value)?.label??"Dia não identificado";
-}
 
 export function ClassesPage() {
   const { t } = useLanguage();
@@ -193,7 +176,6 @@ export function ClassesPage() {
     try{
       await saveClassSessionAttendance(attendanceSession.id,records);
       invalidateCachedQueries("classes:attendance-sessions:"+selectedClass.id);
-      invalidateCachedQueries("student:attendance-streak:");
       setAttendanceSession(null);
       setAttendanceStatuses({});
       notify(t("Chamada salva. A sequência dos alunos foi atualizada."),"success");
@@ -221,7 +203,6 @@ export function ClassesPage() {
         auxiliary_content_url:cleanUrl||null,
       }:current);
       invalidateCachedQueries("classes:list");
-      invalidateCachedQueries("student:learning:");
       setMaterialsOpen(false);
       await refetch();
       notify(cleanUrl?"Link dos materiais atualizado.":"Link dos materiais removido.","success");
@@ -578,30 +559,17 @@ export function ClassesPage() {
           className="class-detail-modal"
           onClose={() => { setSelectedClass(null); setAttendanceSession(null); setAttendanceStatuses({}); setAttendanceError(null); }}
         >
-          <section className="class-status-panel">
-            <div className="class-status-panel__heading">
-              <div>
-                <strong>{t("Situação da turma")}</strong>
-                <small>{t("Altere o status sem precisar procurar o menu geral de ações.")}</small>
-              </div>
-              <Button type="button" variant="ghost" className="class-add-student-icon" onClick={()=>{
-                const current=selectedClass;
-                setSelectedClass(null);
-                openEditClass(current);
-              }} aria-label={t("Editar situação da turma")} title={t("Editar situação da turma")}>
-                <i className="fa-solid fa-pen" aria-hidden="true"/>
-              </Button>
-              <Button type="button" variant="ghost" className="class-add-student-icon class-add-student-icon--danger"
-                onClick={() => void deleteClass(selectedClass)}
-                disabled={saving}
-                aria-label={t("Excluir turma")} title={t("Excluir turma")}>
-                <i className="fa-solid fa-trash" aria-hidden="true"/>
-              </Button>
-            </div>
-            <div className="class-status-panel__value">
-              <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
-            </div>
-          </section>
+          <ClassStatusPanel
+            classRow={selectedClass}
+            saving={saving}
+            statusLabel={classStatusLabel}
+            onEdit={() => {
+              const current = selectedClass;
+              setSelectedClass(null);
+              openEditClass(current);
+            }}
+            onDelete={() => void deleteClass(selectedClass)}
+          />
           <div className="class-detail-sections">
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
@@ -641,170 +609,36 @@ export function ClassesPage() {
                 )}
             </section>
 
-            <section className="class-detail-section class-schedule-section">
-              <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div><strong>{t("Horários de aula")}</strong><small>{t("Defina os dias e horários recorrentes desta turma.")}</small></div>
-                <Button type="button" variant="ghost" className="class-add-student-icon" onClick={openScheduleModal}
-                  aria-label={t("Adicionar horário recorrente")} title={t("Adicionar horário recorrente")}>
-                  <i className="fa-solid fa-calendar-plus" aria-hidden="true"/>
-                </Button>
-              </div>
-              {detailLoading ? <ListSkeleton rows={2}/> :
-                (detail?.recurrences ?? []).length ? (
-                  <div className="class-schedule-list">
-                    {(detail?.recurrences ?? []).map((rule)=>(
-                      <article className="class-schedule-row" key={rule.id}>
-                        <span className="class-schedule-row__icon"><i className="fa-solid fa-calendar-days" aria-hidden="true"/></span>
-                        <div className="class-schedule-row__copy">
-                          <strong>{t(classWeekdayLabel(rule.weekday))} · {rule.local_time.slice(0,5)}</strong>
-                          <small>{rule.duration_minutes} min · {formatClassDate(rule.starts_on)} {t("até")} {rule.ends_on?formatClassDate(rule.ends_on):t("sem data final")}</small>
-                          {rule.meet_url ? <a href={rule.meet_url} target="_blank" rel="noreferrer">{t("Abrir Meet")}</a> : <small>{t("Sem link do Meet")}</small>}
-                        </div>
-                        <div className="class-schedule-row__actions">
-                          <button type="button" className="class-schedule-row__edit"
-                            aria-label={"Editar horário de "+classWeekdayLabel(rule.weekday)}
-                            title={t("Editar horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
-                            onClick={()=>openEditScheduleModal(rule)}>
-                            <i className="fa-solid fa-pen" aria-hidden="true"/>
-                          </button>
-                          <button type="button" className="class-schedule-row__remove"
-                            aria-label={"Remover horário de "+classWeekdayLabel(rule.weekday)+" às "+rule.local_time.slice(0,5)}
-                            title={t("Remover horário")} disabled={cancellingRecurrenceId!==null||savingSchedule}
-                            onClick={()=>void removeClassSchedule(rule)}>
-                            {cancellingRecurrenceId===rule.id
-                              ? <i className="fa-solid fa-spinner fa-spin" aria-hidden="true"/>
-                              : <i className="fa-solid fa-xmark" aria-hidden="true"/>}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                ) : (
-                  <EmptyState icon="fa-calendar-plus" title={t("Nenhum horário recorrente")}
-                    description={t("Cadastre aqui os dias fixos e o horário semanal da turma. A agenda geral ficará para encontros avulsos.")}/>
-                )
-              }
-            </section>
+            <ClassScheduleList
+              recurrences={detail?.recurrences ?? []}
+              loading={detailLoading}
+              cancellingId={cancellingRecurrenceId}
+              saving={savingSchedule}
+              weekdayLabel={classWeekdayLabel}
+              formatDate={formatClassDate}
+              onAdd={openScheduleModal}
+              onEdit={openEditScheduleModal}
+              onRemove={rule => void removeClassSchedule(rule)}
+            />
 
-            <section className="class-detail-section class-attendance-section">
-              <div className="class-detail-section__heading">
-                <div>
-                  <strong>{t("Registro de presença")}</strong>
-                  <small>{t("Registre quem participou dos encontros para atualizar a ofensiva de cada aluno.")}</small>
-                </div>
-              </div>
-              {attendanceSession ? (
-                <div className="class-attendance-editor">
-                  <div className="class-attendance-editor__top">
-                    <div>
-                      <strong>{t("Chamada da aula")}</strong>
-                      <small>{new Date(attendanceSession.starts_at).toLocaleString("pt-BR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})} · {attendanceSession.duration_minutes} {t("min")}</small>
-                    </div>
-                    <button type="button" className="class-attendance-editor__back" onClick={closeAttendanceEditor} disabled={attendanceSaving}>
-                      <i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar")}
-                    </button>
-                  </div>
-                  {attendanceLoading ? <ListSkeleton rows={3}/> : attendanceError ? (
-                    <p className="inline-error" role="alert">{attendanceError}</p>
-                  ) : !attendanceEligibleStudents.length ? (
-                    <EmptyState icon="fa-users" title={t("Nenhum aluno matriculado nesta aula")} description={t("Não havia alunos matriculados durante este encontro.")}/>
-                  ) : (
-                    <>
-                      <div className="class-attendance-editor__progress">
-                        <strong>{markedAttendanceCount} {t("de")} {attendanceEligibleStudents.length} {t("marcados")}</strong>
-                        <span>{Math.round(markedAttendanceCount/attendanceEligibleStudents.length*100)}%</span>
-                      </div>
-                      <div className="class-attendance-roster">
-                        {attendanceEligibleStudents.map(student=>{
-                          const selected=attendanceStatuses[student.enrollment_id];
-                          return (
-                            <article className="class-attendance-person" key={student.enrollment_id}>
-                              <div className="class-attendance-person__identity">
-                                <span className="class-roster-row__avatar">{student.full_name.slice(0,1).toUpperCase()}</span>
-                                <strong>{student.full_name}</strong>
-                              </div>
-                              <div className="class-attendance-person__choices" role="group" aria-label={t("Presença de")+" "+student.full_name}>
-                                <button type="button" className={"class-attendance-choice class-attendance-choice--present"+(selected==="present"?" is-selected":"")}
-                                  aria-pressed={selected==="present"} disabled={attendanceSaving}
-                                  onClick={()=>setAttendanceStatuses(current=>({...current,[student.enrollment_id]:"present"}))}>
-                                  <i className="fa-solid fa-check" aria-hidden="true"/><span>{t("Presente")}</span>
-                                </button>
-                                <button type="button" className={"class-attendance-choice class-attendance-choice--absent"+(selected==="absent"?" is-selected":"")}
-                                  aria-pressed={selected==="absent"} disabled={attendanceSaving}
-                                  onClick={()=>setAttendanceStatuses(current=>({...current,[student.enrollment_id]:"absent"}))}>
-                                  <i className="fa-solid fa-xmark" aria-hidden="true"/><span>{t("Ausente")}</span>
-                                </button>
-                                <button type="button" className={"class-attendance-choice class-attendance-choice--excused"+(selected==="excused"?" is-selected":"")}
-                                  aria-pressed={selected==="excused"} disabled={attendanceSaving}
-                                  onClick={()=>setAttendanceStatuses(current=>({...current,[student.enrollment_id]:"excused"}))}>
-                                  <i className="fa-solid fa-clipboard-check" aria-hidden="true"/><span>{t("Justificado")}</span>
-                                </button>
-                              </div>
-                            </article>
-                          );
-                        })}
-                      </div>
-                      <div className="class-attendance-editor__footer">
-                        <span>{t("Todos os alunos precisam ser marcados para salvar.")}</span>
-                        <Button type="button" onClick={()=>void submitAttendance()} isLoading={attendanceSaving}
-                          loadingLabel={t("Salvando chamada...")} disabled={!canSaveAttendance||attendanceLoading}>
-                          <i className="fa-solid fa-clipboard-check" aria-hidden="true"/> {t("Salvar chamada")}
-                        </Button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : (
-                <>
-                  {attendanceSessionsLoading ? <ListSkeleton rows={3}/> : attendanceSessionsError ? (
-                    <p className="inline-error" role="alert">{describeSupabaseError(t("Aulas anteriores"),attendanceSessionsError,t)}</p>
-                  ) : classAttendanceSessions.length ? (
-                    <div className="class-attendance-session-list">
-                      {classAttendanceSessions.map(session=>(
-                        <article className="class-attendance-session-row" key={session.id}>
-                          <span className="class-attendance-session-row__icon"><i className="fa-solid fa-calendar-check" aria-hidden="true"/></span>
-                          <div className="class-attendance-session-row__copy">
-                            <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})} · {new Date(session.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</strong>
-                            <small>{session.duration_minutes} {t("min")} · {session.attendance_count>0?t("Chamada registrada"):t("Chamada pendente")}</small>
-                          </div>
-                          <Button type="button" variant={session.attendance_count>0?"secondary":"primary"}
-                            onClick={()=>void openAttendanceEditor(session)} disabled={attendanceSaving}>
-                            {session.attendance_count>0?t("Editar chamada"):t("Registrar chamada")}
-                          </Button>
-                        </article>
-                      ))}
-                    </div>
-                  ) : (
-                    <EmptyState icon="fa-clipboard-check" title={t("Nenhuma aula encerrada")}
-                      description={t("As aulas aparecerão aqui depois do horário previsto. Você poderá registrar a presença de cada aluno.")}/>
-                  )}
-                </>
-              )}
-            </section>
-            <section className="class-detail-section class-lesson-materials-admin">
-              <div className="class-detail-section__heading class-detail-section__heading--action">
-                <div>
-                  <strong>{t("Materiais das aulas")}</strong>
-                  <small>{t("Disponibilize a pasta do Google Drive para os alunos desta turma.")}</small>
-                </div>
-                <Button type="button" variant="ghost" className="class-add-student-icon"
-                  onClick={openMaterialsEditor}
-                  aria-label={t(selectedClass.auxiliary_content_url?"Editar materiais das aulas":"Adicionar materiais das aulas")}
-                  title={t(selectedClass.auxiliary_content_url?"Editar materiais das aulas":"Adicionar materiais das aulas")}>
-                  <i className={"fa-solid "+(selectedClass.auxiliary_content_url?"fa-pen":"fa-plus")} aria-hidden="true"/>
-                </Button>
-              </div>
-              {selectedClass.auxiliary_content_url ? (
-                <div className="class-lesson-materials-admin__configured">
-                  <span className="class-lesson-materials-admin__icon"><i className="fa-brands fa-google-drive" aria-hidden="true"/></span>
-                  <div>
-                    <strong>{selectedClass.auxiliary_content_title||t("Pasta de materiais")}</strong>
-                    <small>{t("Link compartilhado com os alunos matriculados nesta turma.")}</small>
-                    <a href={selectedClass.auxiliary_content_url} target="_blank" rel="noopener noreferrer">{t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/></a>
-                  </div>
-                </div>
-              ) : <p className="class-detail-empty">{t("Nenhuma pasta de materiais cadastrada. Adicione o link da pasta do Google Drive para disponibilizá-la aos alunos.")}</p>}
-            </section>
+            <AttendancePanel
+              session={attendanceSession}
+              sessions={classAttendanceSessions}
+              sessionsLoading={attendanceSessionsLoading}
+              sessionsErrorMessage={attendanceSessionsError ? describeSupabaseError(t("Aulas anteriores"),attendanceSessionsError,t) : ""}
+              attendanceLoading={attendanceLoading}
+              attendanceSaving={attendanceSaving}
+              attendanceError={attendanceError}
+              eligibleStudents={attendanceEligibleStudents}
+              statuses={attendanceStatuses}
+              markedCount={markedAttendanceCount}
+              canSave={canSaveAttendance}
+              onOpen={(session)=>void openAttendanceEditor(session)}
+              onClose={closeAttendanceEditor}
+              onStatusChange={(enrollmentId,status)=>setAttendanceStatuses(current=>({...current,[enrollmentId]:status}))}
+              onSave={()=>void submitAttendance()}
+            />
+<ClassMaterialsCard classRow={selectedClass} onEdit={openMaterialsEditor} />
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div><strong>{t("Módulos vinculados")}</strong><small>{t("Escolha os módulos do curso que esta turma vai trabalhar.")}</small></div>
@@ -890,8 +724,7 @@ export function ClassesPage() {
                   void updateClassLessonMaterials(selectedClass.id,"",null).then(()=>{
                     setSelectedClass(current=>current?{...current,auxiliary_content_title:null,auxiliary_content_url:null}:current);
                     invalidateCachedQueries("classes:list");
-                    invalidateCachedQueries("student:learning:");
-                    setMaterialsOpen(false);
+                                  setMaterialsOpen(false);
                     notify("Link dos materiais removido.","success");
                   }).catch(cause=>notify(describeSupabaseError("Remover link dos materiais",cause),"error"));
                 }

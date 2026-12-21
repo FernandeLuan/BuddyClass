@@ -1,25 +1,27 @@
-import { Component, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { NotificationRow } from "./features/notifications/data";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile, StudentPage } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
-import { LoginPage } from "./platform/mobile/screens/auth/LoginPage";
-import { PasswordRecoveryPage } from "./platform/mobile/screens/auth/PasswordRecoveryPage";
-import { HomePage } from "./platform/mobile/screens/admin/HomePage";
-import { StudentsPage } from "./platform/mobile/screens/admin/StudentsPage";
-import { ClassesPage } from "./platform/mobile/screens/admin/ClassesPage";
-import { MorePage } from "./platform/mobile/screens/admin/MorePage";
-import { FinancePage } from "./platform/mobile/screens/admin/FinancePage";
-import { PaymentSettingsPage } from "./platform/mobile/screens/admin/PaymentSettingsPage";
-import { SystemPage } from "./platform/mobile/screens/admin/SystemPage";
-import { ActivitiesPage } from "./platform/mobile/screens/admin/ActivitiesPage";
-import { StudentAreaPage } from "./platform/mobile/screens/student/StudentAreaPage";
+import { AppBootstrap } from "./components/feedback/AppBootstrap";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
 import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { Button } from "./components/ui/Button";
 import { invalidateCachedQueries, setQueryCacheScope } from "./lib/queryCache";
 import { reportApplicationError } from "./lib/errorMonitoring";
+
+const LoginPage = lazy(() => import("./platform/mobile/screens/auth/LoginPage").then(module => ({ default: module.LoginPage })));
+const PasswordRecoveryPage = lazy(() => import("./platform/mobile/screens/auth/PasswordRecoveryPage").then(module => ({ default: module.PasswordRecoveryPage })));
+const HomePage = lazy(() => import("./platform/mobile/screens/admin/HomePage").then(module => ({ default: module.HomePage })));
+const StudentsPage = lazy(() => import("./platform/mobile/screens/admin/StudentsPage").then(module => ({ default: module.StudentsPage })));
+const ClassesPage = lazy(() => import("./platform/mobile/screens/admin/ClassesPage").then(module => ({ default: module.ClassesPage })));
+const MorePage = lazy(() => import("./platform/mobile/screens/admin/MorePage").then(module => ({ default: module.MorePage })));
+const FinancePage = lazy(() => import("./platform/mobile/screens/admin/FinancePage").then(module => ({ default: module.FinancePage })));
+const PaymentSettingsPage = lazy(() => import("./platform/mobile/screens/admin/PaymentSettingsPage").then(module => ({ default: module.PaymentSettingsPage })));
+const SystemPage = lazy(() => import("./platform/mobile/screens/admin/SystemPage").then(module => ({ default: module.SystemPage })));
+const ActivitiesPage = lazy(() => import("./platform/mobile/screens/admin/ActivitiesPage").then(module => ({ default: module.ActivitiesPage })));
+const StudentAreaPage = lazy(() => import("./platform/mobile/screens/student/StudentAreaPage").then(module => ({ default: module.StudentAreaPage })));
 
 function AdminPageContent({
   page,
@@ -36,47 +38,51 @@ function AdminPageContent({
   userId: string;
   onSignOut: () => void;
 }) {
-  switch (page) {
-    case "Início":
-      return <HomePage displayName={displayName} onNavigate={onNavigate} />;
-    case "Alunos":
-      return <StudentsPage />;
-    case "Turmas":
-      return <ClassesPage />;
-    case "Mais":
-      return (
-        <MorePage
-          userId={userId}
-          onSignOut={onSignOut}
-          renderExpandedContent={(expandedPage) => (
-            <AdminPageContent
-              page={expandedPage}
-              onNavigate={onNavigate}
-              displayName={displayName}
-              focusResponseId={focusResponseId}
-              userId={userId}
-              onSignOut={onSignOut}
-            />
-          )}
-        />
-      );
-    case "Atividades":
-      return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
-    case "Cursos e módulos":
-      return <ActivitiesPage section="courses" />;
-    case "Respostas dos alunos":
-      return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
-    case "Atividades cadastradas":
-      return <ActivitiesPage section="published" />;
-    case "Financeiro":
-      return <FinancePage />;
-    case "Dados para recebimento":
-      return <PaymentSettingsPage />;
-    case "Sistema":
-      return <SystemPage />;
-    default:
-      return null;
-  }
+  const content = (() => {
+    switch (page) {
+      case "Início":
+        return <HomePage displayName={displayName} onNavigate={onNavigate} />;
+      case "Alunos":
+        return <StudentsPage />;
+      case "Turmas":
+        return <ClassesPage />;
+      case "Mais":
+        return (
+          <MorePage
+            userId={userId}
+            onSignOut={onSignOut}
+            renderExpandedContent={(expandedPage) => (
+              <AdminPageContent
+                page={expandedPage}
+                onNavigate={onNavigate}
+                displayName={displayName}
+                focusResponseId={focusResponseId}
+                userId={userId}
+                onSignOut={onSignOut}
+              />
+            )}
+          />
+        );
+      case "Atividades":
+        return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
+      case "Cursos e módulos":
+        return <ActivitiesPage section="courses" />;
+      case "Respostas dos alunos":
+        return <ActivitiesPage section="responses" focusResponseId={focusResponseId} />;
+      case "Atividades cadastradas":
+        return <ActivitiesPage section="published" />;
+      case "Financeiro":
+        return <FinancePage />;
+      case "Dados para recebimento":
+        return <PaymentSettingsPage />;
+      case "Sistema":
+        return <SystemPage />;
+      default:
+        return null;
+    }
+  })();
+
+  return <Suspense fallback={<AppBootstrap compact />}>{content}</Suspense>;
 }
 
 class AdminPageErrorBoundary extends Component<{
@@ -156,6 +162,7 @@ export default function App() {
   const handleStudentNotification = (notification: NotificationRow) => {
     if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");
+      invalidateCachedQueries("student:dashboard-context:");
       setStudentFocusEvaluationId(notification.related_entity_id);
       setStudentFocusActivityId(null);
       navigateStudent("Atividades");
@@ -168,6 +175,7 @@ export default function App() {
     }
     if (notification.related_entity_type === "activity" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");
+      invalidateCachedQueries("student:dashboard-context:");
       setStudentFocusActivityId(notification.related_entity_id);
       setStudentFocusEvaluationId(null);
       navigateStudent("Atividades");
@@ -349,19 +357,25 @@ export default function App() {
   };
 
   if (!authReady) {
-    return <LoginPage onSignedIn={() => navigate("Início")} isVerifyingAccess />;
+    return <AppBootstrap />;
   }
 
   if (!session) {
-    return <LoginPage onSignedIn={() => navigate("Início")} />;
+    return (
+      <Suspense fallback={<AppBootstrap />}>
+        <LoginPage onSignedIn={() => navigate("Início")} />
+      </Suspense>
+    );
   }
 
   if (passwordRecovery) {
     return (
-      <PasswordRecoveryPage
-        onComplete={() => setPasswordRecovery(false)}
-        onCancel={() => signOut()}
-      />
+      <Suspense fallback={<AppBootstrap />}>
+        <PasswordRecoveryPage
+          onComplete={() => setPasswordRecovery(false)}
+          onCancel={() => signOut()}
+        />
+      </Suspense>
     );
   }
 
@@ -370,20 +384,22 @@ export default function App() {
   }
 
   if (profileLoading || !profile) {
-    return <LoginPage onSignedIn={() => navigate("Início")} isVerifyingAccess />;
+    return <AppBootstrap />;
   }
 
   if (profile.role === "student") {
     return (
       <StudentAppShell userId={session.user.id} activePage={studentPage} onNavigate={navigateStudent} onSignOut={signOut} onNotificationSelect={handleStudentNotification}>
-        <StudentAreaPage
-          fullName={profile.full_name}
-          userId={session.user.id}
-          section={studentPage}
-          focusEvaluationId={studentFocusEvaluationId}
-          focusActivityId={studentFocusActivityId}
-          onNavigate={navigateStudent}
-        />
+        <Suspense fallback={<AppBootstrap compact />}>
+          <StudentAreaPage
+            fullName={profile.full_name}
+            userId={session.user.id}
+            section={studentPage}
+            focusEvaluationId={studentFocusEvaluationId}
+            focusActivityId={studentFocusActivityId}
+            onNavigate={navigateStudent}
+          />
+        </Suspense>
       </StudentAppShell>
     );
   }

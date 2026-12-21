@@ -3,7 +3,7 @@ import { enableDevicePushNotifications } from "../../features/notifications/push
 import { useFeedback } from "../feedback/FeedbackProvider";
 import { Modal } from "../ui/Modal";
 import { PasskeyManager } from "../auth/PasskeyManager";
-import { SystemPage } from "../../platform/mobile/screens/admin/SystemPage";
+import { SystemVersionCard } from "./SystemVersionCard";
 import { CalendarSubscriptionSettings } from "../calendar/CalendarSubscriptionSettings";
 import { useLanguage } from "../../i18n/LanguageProvider";
 
@@ -105,7 +105,7 @@ export function AppSettings({
         </button>
         {pushStatus ? <small className="app-settings-push-status" role="status">{pushStatus}</small> : null}
       </SettingsCard>
-      <SettingsCard icon="fa-circle-info" title={t("Sistema e versão")} description={t("Versão instalada e atualização do Buddy Class.")} className="app-settings-card--system"><SystemPage /></SettingsCard>
+      <SettingsCard icon="fa-circle-info" title={t("Sistema e versão")} description={t("Versão instalada e atualização do Buddy Class.")} className="app-settings-card--system"><SystemVersionCard /></SettingsCard>
     </>
   );
 

@@ -35,6 +35,20 @@ export type StudentClassOverview = {
   classmates:{full_name:string;is_self:boolean}[];
   upcoming_sessions:{id:string;starts_at:string;duration_minutes:number;meet_url:string|null}[];
 };
+export type StudentDashboardContextData = {
+  enrollments: { id: string; class_id: string }[];
+  classes: StudentClassOverview[];
+  individualMaterialUrl: string | null;
+  summary: {
+    total_activities: number;
+    completed_activities: number;
+    available_activities: number;
+    pending_corrections: number;
+  };
+  attendanceStreak: StudentAttendanceStreak;
+  unreadFeedbackCount: number;
+};
+
 export type StudentLearningData = {
   enrollments:{id:string;class_id:string}[];
   classes:StudentClassOverview[];
@@ -54,6 +68,76 @@ function requireSupabase(){
   return supabase;
 }
 
+function emptyAttendanceStreak(): StudentAttendanceStreak {
+  return {
+    current_streak: 0,
+    best_streak: 0,
+    total_attended_count: 0,
+    last_attended_at: null,
+    recent_sessions: [],
+  };
+}
+
+function normalizeAttendanceStreak(value: unknown): StudentAttendanceStreak {
+  if (!value || typeof value !== "object") return emptyAttendanceStreak();
+  const record = value as Partial<StudentAttendanceStreak>;
+  return {
+    current_streak: Number(record.current_streak ?? 0),
+    best_streak: Number(record.best_streak ?? 0),
+    total_attended_count: Number(record.total_attended_count ?? 0),
+    last_attended_at: record.last_attended_at ?? null,
+    recent_sessions: Array.isArray(record.recent_sessions)
+      ? record.recent_sessions as StudentAttendanceRecentSession[]
+      : [],
+  };
+}
+
+export async function getStudentDashboardContext(): Promise<StudentDashboardContextData> {
+  const { data, error } = await requireSupabase().rpc("get_student_dashboard_context");
+  if (error) throw error;
+
+  const value = data && typeof data === "object"
+    ? data as Record<string, unknown>
+    : {};
+  const rawSummary = value.summary && typeof value.summary === "object"
+    ? value.summary as Record<string, unknown>
+    : {};
+  const rawClasses = Array.isArray(value.classes) ? value.classes : [];
+  const rawEnrollments = Array.isArray(value.enrollments) ? value.enrollments : [];
+
+  return {
+    enrollments: rawEnrollments as StudentDashboardContextData["enrollments"],
+    classes: rawClasses.map((row) => {
+      const item = row as Record<string, unknown>;
+      return {
+        class_id: String(item.class_id ?? ""),
+        class_name: String(item.class_name ?? "Sua turma"),
+        class_description: item.class_description as string | null,
+        meet_url: item.meet_url as string | null,
+        materials_title: item.materials_title as string | null,
+        materials_url: item.materials_url as string | null,
+        classmates: Array.isArray(item.classmates)
+          ? item.classmates as StudentClassOverview["classmates"]
+          : [],
+        upcoming_sessions: Array.isArray(item.upcoming_sessions)
+          ? item.upcoming_sessions as StudentClassOverview["upcoming_sessions"]
+          : [],
+      };
+    }),
+    individualMaterialUrl: typeof value.individual_material_url === "string"
+      ? value.individual_material_url
+      : null,
+    summary: {
+      total_activities: Number(rawSummary.total_activities ?? 0),
+      completed_activities: Number(rawSummary.completed_activities ?? 0),
+      available_activities: Number(rawSummary.available_activities ?? 0),
+      pending_corrections: Number(rawSummary.pending_corrections ?? 0),
+    },
+    attendanceStreak: normalizeAttendanceStreak(value.attendance_streak),
+    unreadFeedbackCount: Number(value.unread_feedback_count ?? 0),
+  };
+}
+
 function emptyLearningData(
   enrollments:StudentLearningData["enrollments"],
 ):StudentLearningData{
@@ -68,32 +152,24 @@ function emptyLearningData(
  */
 export async function getStudentLearningData(userId:string):Promise<StudentLearningData>{
   const client=requireSupabase();
-  const enrollmentQuery=await client.from("enrollments").select("id,class_id").eq("student_id",userId).eq("status","active");
+  const [enrollmentQuery,previewQuery]=await Promise.all([
+    client.from("enrollments").select("id,class_id").eq("student_id",userId).eq("status","active"),
+    client.rpc("get_student_module_activity_preview"),
+  ]);
   if(enrollmentQuery.error)throw enrollmentQuery.error;
+  if(previewQuery.error)throw previewQuery.error;
 
   const activeEnrollments=(enrollmentQuery.data??[]) as StudentLearningData["enrollments"];
   if(!activeEnrollments.length)return emptyLearningData([]);
 
   const enrolledClassIds=[...new Set(activeEnrollments.map(enrollment=>enrollment.class_id))];
-  const [assignmentsQuery,previewQuery,classOverviewQuery,classMaterialsQuery]=await Promise.all([
-    client.from("class_modules").select("class_id,module_id").in("class_id",enrolledClassIds),
-    client.rpc("get_student_module_activity_preview"),
-    client.rpc("get_student_class_overview"),
-    client.rpc("get_student_class_materials"),
-  ]);
+  const assignmentsQuery=await client.from("class_modules")
+    .select("class_id,module_id").in("class_id",enrolledClassIds);
   if(assignmentsQuery.error)throw assignmentsQuery.error;
-  if(previewQuery.error)throw previewQuery.error;
-  if(classOverviewQuery.error)throw classOverviewQuery.error;
-  if(classMaterialsQuery.error)throw classMaterialsQuery.error;
 
   const moduleAssignments=(assignmentsQuery.data??[]) as StudentLearningData["moduleAssignments"];
   const modulePreviews=(previewQuery.data??[]) as StudentLearningData["modulePreviews"];
-  const materialByClass=new Map<string,{materials_title:string|null;materials_url:string|null}>((classMaterialsQuery.data??[]).map((row:{class_id:string;materials_title:string|null;materials_url:string|null})=>[row.class_id,row]));
-  const classes=((classOverviewQuery.data??[]) as Omit<StudentLearningData["classes"][number],"materials_title"|"materials_url">[]).map(classRow=>({
-    ...classRow,
-    materials_title:materialByClass.get(classRow.class_id)?.materials_title??null,
-    materials_url:materialByClass.get(classRow.class_id)?.materials_url??null,
-  }));
+  const classes:StudentLearningData["classes"]=[];
   const moduleIds=[...new Set(moduleAssignments.map(assignment=>assignment.module_id))];
   if(!moduleIds.length)return {...emptyLearningData(activeEnrollments),classes,moduleAssignments,modulePreviews};
 
@@ -141,14 +217,11 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
     };
   }
 
-  const [itemsQuery,responsesQuery]=await Promise.all([
-    client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
-      .in("activity_id",eligibleActivityIds).order("position"),
-    client.from("student_responses")
-      .select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
-      .in("activity_id",eligibleActivityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
-  ]);
-  if(itemsQuery.error)throw itemsQuery.error;
+  // The overview needs submission/evaluation status for progress, but not question text.
+  // Full prompts and per-question feedback are fetched only when the student opens Activities.
+  const responsesQuery=await client.from("student_responses")
+    .select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
+    .in("activity_id",eligibleActivityIds).in("enrollment_id",enrollmentIds).order("submitted_at");
   if(responsesQuery.error)throw responsesQuery.error;
   const responseRows=(responsesQuery.data??[]) as StudentLearningResponse[];
   const responseIds=responseRows.map(response=>response.id);
@@ -159,38 +232,66 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
     : {data:[],error:null};
   if(evaluationsQuery.error)throw evaluationsQuery.error;
   const evaluationRows=evaluationsQuery.data??[];
-  const evaluationIds=evaluationRows.map(evaluation=>evaluation.id);
-  const itemFeedbackQuery=evaluationIds.length
-    ? await client.from("activity_evaluation_item_feedback")
-      .select("evaluation_attempt_id,activity_item_id,result,feedback")
-      .in("evaluation_attempt_id",evaluationIds)
-    : {data:[],error:null};
-  if(itemFeedbackQuery.error)throw itemFeedbackQuery.error;
-  const itemFeedbackByEvaluation=new Map<string,StudentLearningItemFeedback[]>();
-  for(const row of itemFeedbackQuery.data??[]){
-    const current=itemFeedbackByEvaluation.get(row.evaluation_attempt_id)??[];
-    current.push({
-      activity_item_id:row.activity_item_id,
-      result:row.result as "correct"|"needs_revision",
-      feedback:row.feedback??"",
-    });
-    itemFeedbackByEvaluation.set(row.evaluation_attempt_id,current);
-  }
 
   return {
     enrollments:activeEnrollments,
     classes,
     modules,moduleAssignments,modulePreviews,moduleActivityCounts,
     activities:eligibleActivities,
-    items:(itemsQuery.data??[]) as StudentLearningItem[],
+    items:[],
     responses:responseRows,
     evaluations:evaluationRows.map(evaluation=>({
       ...evaluation,
-      item_feedback:itemFeedbackByEvaluation.get(evaluation.id)??[],
+      item_feedback:[],
     })) as StudentLearningEvaluation[],
     moduleReleases,
   };
 }
+export type StudentActivityContentData = {
+  items: StudentLearningItem[];
+  itemFeedbackByEvaluation: Record<string, StudentLearningItemFeedback[]>;
+};
+
+/** Loads question text and per-question feedback only for the active Activities screen. */
+export async function getStudentActivityContentData(
+  activityIds: string[],
+  evaluationIds: string[],
+): Promise<StudentActivityContentData> {
+  if (!activityIds.length) return { items: [], itemFeedbackByEvaluation: {} };
+
+  const client = requireSupabase();
+  const [itemsQuery, feedbackQuery] = await Promise.all([
+    client.from("activity_items")
+      .select("id,activity_id,prompt,context,position,answer_type,answer_options")
+      .in("activity_id", activityIds)
+      .order("position"),
+    evaluationIds.length
+      ? client.from("activity_evaluation_item_feedback")
+        .select("evaluation_attempt_id,activity_item_id,result,feedback")
+        .in("evaluation_attempt_id", evaluationIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (itemsQuery.error) throw itemsQuery.error;
+  if (feedbackQuery.error) throw feedbackQuery.error;
+
+  const itemFeedbackByEvaluation = new Map<string, StudentLearningItemFeedback[]>();
+  for (const row of feedbackQuery.data ?? []) {
+    const current = itemFeedbackByEvaluation.get(row.evaluation_attempt_id) ?? [];
+    current.push({
+      activity_item_id: row.activity_item_id,
+      result: row.result as "correct" | "needs_revision",
+      feedback: row.feedback ?? "",
+    });
+    itemFeedbackByEvaluation.set(row.evaluation_attempt_id, current);
+  }
+
+  return {
+    items: (itemsQuery.data ?? []) as StudentLearningItem[],
+    itemFeedbackByEvaluation: Object.fromEntries(itemFeedbackByEvaluation),
+  };
+}
+
 export async function submitStudentActivityResponse(
   enrollmentId:string,activityId:string,responseText:string,
 ):Promise<void>{
@@ -271,24 +372,9 @@ export type StudentAttendanceStreak = {
 };
 
 export async function getStudentAttendanceStreak():Promise<StudentAttendanceStreak>{
-  const empty:StudentAttendanceStreak={
-    current_streak:0,
-    best_streak:0,
-    total_attended_count:0,
-    last_attended_at:null,
-    recent_sessions:[],
-  };
   const {data,error}=await requireSupabase().rpc("get_student_attendance_streak");
   if(error)throw error;
-  if(!data||typeof data!=="object")return empty;
-  const value=data as Partial<StudentAttendanceStreak>;
-  return {
-    current_streak:Number(value.current_streak??0),
-    best_streak:Number(value.best_streak??0),
-    total_attended_count:Number(value.total_attended_count??0),
-    last_attended_at:value.last_attended_at??null,
-    recent_sessions:Array.isArray(value.recent_sessions)?value.recent_sessions as StudentAttendanceRecentSession[]:[],
-  };
+  return normalizeAttendanceStreak(data);
 }
 
 

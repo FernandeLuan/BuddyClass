@@ -102,6 +102,7 @@ Consulte [docs/architecture.md](docs/architecture.md), [docs/STATUS-AUDIT.md](do
 
 - [Arquitetura](docs/architecture.md)
 - [Testes e qualidade](docs/testing.md)
+- [Padrões de engenharia](docs/engineering-standards.md)
 - [Governança do repositório](docs/repository-governance.md)
 - [Auditoria técnica](docs/STATUS-AUDIT.md)
 - [Auditoria de desempenho e segurança](docs/performance-audit.md)

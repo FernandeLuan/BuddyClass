@@ -2607,7 +2607,6 @@
 @media(max-width:520px) {
   .activity-module-create-card { padding:12px; }
   .activity-module-course-row { grid-template-columns:minmax(0,1fr); }
-  .activity-module-create__course-button { justify-self:start; }
   .activity-module-create-card__footer { align-items:stretch; flex-direction:column; }
   .activity-module-create-card__footer .ui-button { width:100%; }
   .class-detail-section__heading--action { align-items:center; }

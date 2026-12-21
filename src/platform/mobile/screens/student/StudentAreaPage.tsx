@@ -1,15 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { getStudentAttendanceStreak, getStudentCalendarSessions, getStudentLearningData, submitStudentActivityResponse } from "../../../../features/students/learning";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getStudentActivityContentData, getStudentCalendarSessions, getStudentDashboardContext, getStudentLearningData } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
   StudentLearningData as LearningData,
-  StudentLearningEvaluation as Evaluation,
-  StudentLearningItem as Item,
-  StudentLearningResponse as Response,
   StudentAttendanceStreak,
+  StudentDashboardContextData,
 } from "../../../../features/students/learning";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { StudentFinancePage } from "./StudentFinancePage";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { Modal } from "../../../../components/ui/Modal";
@@ -19,211 +16,98 @@ import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
-import { formatAnswerValue, getAvailableActivityIds, getCompletedActivityIds, getLatestActivitySubmissions, parseAnswerMap } from "../../../../features/shared/domain";
-import { getUnreadActivityFeedbackCount, markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
+import { getCompletedActivityIds } from "../../../../features/shared/domain";
+import { markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
+
+const StudentFinancePage = lazy(() =>
+  import("./StudentFinancePage").then(module => ({ default: module.StudentFinancePage })),
+);
+const StudentActivity = lazy(() =>
+  import("./components/StudentActivity").then(module => ({ default: module.StudentActivity })),
+);
+
+const STUDENT_CALENDAR_START = new Date(2026, 11, 1);
+const STUDENT_CALENDAR_END_EXCLUSIVE = new Date(2028, 0, 1);
+
+function clampStudentCalendarDate(date: Date): Date {
+  return new Date(Math.min(
+    Math.max(date.getTime(), STUDENT_CALENDAR_START.getTime()),
+    STUDENT_CALENDAR_END_EXCLUSIVE.getTime() - 1,
+  ));
+}
+
+function isStudentCalendarMonthAllowed(date: Date): boolean {
+  const monthOrdinal = date.getFullYear() * 12 + date.getMonth();
+  const minOrdinal = STUDENT_CALENDAR_START.getFullYear() * 12 + STUDENT_CALENDAR_START.getMonth();
+  const maxOrdinal = 2027 * 12 + 11;
+  return monthOrdinal >= minOrdinal && monthOrdinal <= maxOrdinal;
+}
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
-
-function resultLabel(result:string){return result==="correct"?"Correto":"Precisa revisar"}
-
-function StudentActivity({ activity,unitNumber,enrollmentId,items,responses,evaluations,onSubmitted,onOpen,detailOnly=false,completedCompact=false}:{ 
-  activity:Activity;unitNumber:number;enrollmentId:string;items:Item[];responses:Response[];evaluations:Evaluation[];onSubmitted:()=>void;onOpen:()=>void;detailOnly?:boolean;completedCompact?:boolean;
-}){
-  const { t, language } = useLanguage();
-  const locale = language === "en" ? "en-US" : "pt-BR";
-  const attempts=responses
-    .filter(response=>response.activity_id===activity.id&&response.enrollment_id===enrollmentId)
-    .sort((a,b)=>a.attempt_number-b.attempt_number);
-  const last=attempts[attempts.length-1];
-  const lastEvaluation=last?evaluations.find(evaluation=>evaluation.response_id===last.id):undefined;
-  const unitMatch=activity.title.match(/^(Unit\s+\d+)\b/i);
-  const unitLabel=unitMatch?.[1]??("Unit "+unitNumber);
-  const activityDescriptor=activity.title.replace(/^Unit\s+\d+\s*[—–-]\s*/i,"").trim();
-  const instructionPreview=activity.instructions.trim().split(/\r?\n/)[0]?.slice(0,100)??"";
-  const activityStatus=t(completedCompact?"Concluída":lastEvaluation
-    ? resultLabel(lastEvaluation.result)
-    : last?"Aguardando correção":"Nova");
-  const activityStatusClass=lastEvaluation
-    ? lastEvaluation.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"
-    : "status-pill";
-
-  const currentAttempt=last?last.attempt_number+1:1;
-  const currentAnswers=last?parseAnswerMap(last.response_text):{};
-  function latestPreviousAnswer(itemId:string):unknown{
-    for(let index=attempts.length-2;index>=0;index--){
-      const attemptAnswers=parseAnswerMap(attempts[index].response_text);
-      if(Object.prototype.hasOwnProperty.call(attemptAnswers,itemId))return attemptAnswers[itemId];
-    }
-    return undefined;
-  }
-  const feedbackByItem=new Map((lastEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
-  const previousAttempt=attempts.length>1?attempts[attempts.length-2]:undefined;
-  const previousEvaluation=previousAttempt
-    ? evaluations.find(evaluation=>evaluation.response_id===previousAttempt.id)
-    : undefined;
-  const previousFeedbackByItem=new Map((previousEvaluation?.item_feedback??[]).map(feedback=>[feedback.activity_item_id,feedback]));
-  const hasItemFeedback=Boolean(lastEvaluation?.item_feedback.length);
-  const itemsToAnswer=!last?items:items.filter(item=>{
-    if(Object.prototype.hasOwnProperty.call(currentAnswers,item.id)){
-      return feedbackByItem.get(item.id)?.result==="needs_revision";
-    }
-    return previousFeedbackByItem.get(item.id)?.result!=="correct";
-  });
-  const canSubmit=items.length>0&&attempts.length<3&&(!last||Boolean(lastEvaluation)&&itemsToAnswer.length>0);
-  const [answers,setAnswers]=useState<Record<string,string|Record<string,string>>>({});
-  const [sending,setSending]=useState(false);
-  const [error,setError]=useState("");
-
-  async function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();
-    if(!itemsToAnswer.length)return;
-    const unanswered=itemsToAnswer.some(item=>{
-      const value=answers[item.id];
-      if(item.answer_type==="matching"){
-        const mapping:Record<string,string>=value&&typeof value==="object"?value:{};
-        return !(item.answer_options.left_items??[]).length
-          || (item.answer_options.left_items??[]).some(left=>!mapping[left]?.trim());
-      }
-      return typeof value!=="string"||!value.trim();
-    });
-    if(unanswered){setError(t("Responda todos os itens que precisam de revisão antes de enviar."));return}
-    const responseText=JSON.stringify(Object.fromEntries(itemsToAnswer.map(item=>[item.id,answers[item.id]])));
-    if(responseText.length>12000){setError(t("As respostas ultrapassaram o limite permitido."));return}
-    setSending(true);setError("");
-    try{
-      await submitStudentActivityResponse(enrollmentId,activity.id,responseText);
-      setAnswers({});
-      invalidateCachedQueries("home:dashboard:");
-      invalidateCachedQueries("student:learning:");
-      onSubmitted();
-    }catch(cause){setError(describeSupabaseError(t("Envio da atividade"),cause,t))}
-    finally{setSending(false)}
-  }
-
-  function renderAnswerControl(item:Item){
-    const answer=answers[item.id];
-    const answerId=`answer-${activity.id}-${item.id}`;
-    const matchingAnswer:Record<string,string>=answer&&typeof answer==="object"?answer:{};
-    if(item.answer_type==="multiple_choice"){
-      return <div className="student-question__choices" role="radiogroup" aria-label={t("Alternativas da questão")}>
-        {(item.answer_options.choices??[]).map(choice=><label className="student-question__choice" key={choice}>
-          <input type="radio" name={answerId} value={choice} checked={answer===choice} onChange={()=>setAnswers(old=>({...old,[item.id]:choice}))} required/>
-          <span>{choice}</span>
-        </label>)}
-      </div>;
-    }
-    if(item.answer_type==="matching"){
-      return <div className="student-question__matching">
-        {(item.answer_options.left_items??[]).map(left=><label className="student-question__match-row" key={left}>
-          <span>{left}</span>
-          <select aria-label={t("Correspondência para")+" "+left} value={matchingAnswer[left]??""}
-            onChange={event=>setAnswers(old=>({...old,[item.id]:{...(typeof old[item.id]==="object"?old[item.id] as Record<string,string>:{}),[left]:event.target.value}}))} required>
-            <option value="">{t("Selecione")}</option>
-            {(item.answer_options.right_items??[]).map(option=><option key={option} value={option}>{option}</option>)}
-          </select>
-        </label>)}
-      </div>;
-    }
-    if(item.answer_type==="fill_blank"){
-      return <input id={answerId} className="student-question__short-answer"
-        value={typeof answer==="string"?answer:""}
-        onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))}
-        maxLength={4000} required spellCheck placeholder={t("Complete a frase...")}/>;
-    }
-    return <textarea id={answerId} value={typeof answer==="string"?answer:""}
-      onChange={event=>setAnswers(old=>({...old,[item.id]:event.target.value}))}
-      maxLength={4000} required rows={3} spellCheck placeholder={t("Escreva sua resposta aqui...")}/>;
-  }
-
-  // The language provider keeps document.documentElement.lang in sync with the selected UI locale.
-  const activityContent = (
-<article id={`student-activity-${activity.id}-${enrollmentId}`} className="student-activity-card" tabIndex={-1}>
-  <p>{activity.instructions}</p>
-{activity.due_at?<small className="activity-deadline">{t("Prazo:")} {new Date(activity.due_at).toLocaleString(locale)}</small>:null}
-{lastEvaluation?.feedback?<div className="student-feedback"><strong>{t("Orientação geral do professor")}</strong><p>{lastEvaluation.feedback}</p><small>{t("Enviado em")} {new Date(lastEvaluation.published_at).toLocaleString(locale)}</small></div>:null}
-{last&&!lastEvaluation?<div className="student-waiting">{t("Sua resposta foi enviada. O professor ainda está corrigindo.")}</div>:null}
-
-{hasItemFeedback?<section className="student-question-feedback-list" aria-label={t("Correção por questão")}>
-  <div className="student-question-feedback-list__heading">
-    <strong>{t("Correção das questões")}</strong>
-    <small>{t("O professor indicou o resultado de cada item.")}</small>
-  </div>
-  {items.map((item,index)=>{
-    const itemFeedback=feedbackByItem.get(item.id);
-    if(!itemFeedback)return null;
-    const answer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
-    return <article className="student-question-feedback" key={item.id}>
-      <div className="student-question-feedback__top">
-        <strong>{index+1}. {item.prompt}</strong>
-        <span className={itemFeedback.result==="correct"?"status-pill status-pill--active":"status-pill status-pill--warning"}>
-          {itemFeedback.result==="correct"?"Correto":"Precisa revisar"}
-        </span>
-      </div>
-      {item.context?<small className="student-question__hint">{item.context}</small>:null}
-      {answer!==undefined?<p><b>{t("Sua resposta:")}</b> {formatAnswerValue(answer)}</p>:null}
-      {itemFeedback.feedback?<p className="student-question-feedback__comment">{itemFeedback.feedback}</p>:null}
-    </article>;
-  })}
-</section>:null}
-
-{attempts.length>=3&&lastEvaluation&&itemsToAnswer.length>0?<p className="student-waiting">{t("Você já utilizou as três tentativas desta atividade. Revise os comentários do professor.")}</p>:null}
-{canSubmit?<form className="student-activity-form" onSubmit={submit}>
-  <div className="student-attempt-label">
-    {t("Tentativa")} {currentAttempt} {t("de")} 3
-    {hasItemFeedback?<small> · {t("Somente as questões marcadas para revisão")}</small>:null}
-  </div>
-  {itemsToAnswer.map(item=>{
-    const index=items.findIndex(candidate=>candidate.id===item.id);
-    const previousFeedback=feedbackByItem.get(item.id);
-    const previousAnswer=Object.prototype.hasOwnProperty.call(currentAnswers,item.id)?currentAnswers[item.id]:latestPreviousAnswer(item.id);
-    return <div className="student-question" key={item.id}>
-      <label className="student-question__prompt" htmlFor={item.answer_type==="matching"||item.answer_type==="multiple_choice"?undefined:`answer-${activity.id}-${item.id}`}>
-        <span>{index+1}. </span>{item.prompt}
-      </label>
-      {item.context?<small className="student-question__hint">{item.context}</small>:null}
-      {previousFeedback?.feedback?<div className="student-question-prior-note">
-        <small>{t("Comentário do professor")}</small>
-        <p>{previousFeedback.feedback}</p>
-      </div>:null}
-      {previousAnswer!==undefined?<p className="student-question__previous-answer"><b>{t("Resposta anterior:")}</b> {formatAnswerValue(previousAnswer)}</p>:null}
-      {renderAnswerControl(item)}
-    </div>;
-  })}
-  {error?<p className="inline-error" role="alert">{error}</p>:null}
-  <Button type="submit" isLoading={sending} loadingLabel={t("Enviando...")} disabled={!itemsToAnswer.length}>{t("Enviar revisão")}</Button>
-</form>:null}
-{attempts.length>0?<details className="student-attempt-history"><summary>{t("Histórico de tentativas")} ({attempts.length})</summary>{attempts.map(attempt=><div key={attempt.id}><strong>{t("Tentativa")} {attempt.attempt_number}</strong><small>{new Date(attempt.submitted_at).toLocaleString(locale)}</small></div>)}</details>:null}
-</article>
-  );
-
-  if(detailOnly) return activityContent;
-
-  return (
-    <button type="button" className={"student-activity-item__summary"+(completedCompact?" student-activity-item__summary--completed":"")} onClick={onOpen}
-      aria-label={unitLabel+" — "+activityDescriptor+" — "+activityStatus}>
-      <span className="student-activity-item__copy">
-        <strong>{unitLabel} · {activityDescriptor}</strong>
-        {completedCompact?<small>{t("Unidade concluída")}</small>:instructionPreview?<small className="student-activity-item__instruction">{instructionPreview}</small>:null}
-      </span>
-      <span className={activityStatusClass}>{activityStatus}</span>
-      <i className="fa-solid fa-chevron-right student-activity-item__chevron" aria-hidden="true"/>
-    </button>
-  );
-}
 
 export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
-  const {data,isLoading,error,refetch}=useCachedQuery<LearningData>(
-    "student:learning:"+userId,
-    ()=>getStudentLearningData(userId),
-    30000,
-  );
-  const {data:unreadFeedbackCount=0,isLoading:feedbackCountLoading,error:feedbackCountError}=useCachedQuery<number>(
-    "student:unread-activity-feedback:"+userId,
-    ()=>getUnreadActivityFeedbackCount(userId),
+  // Home and Activities use a lightweight aggregate for dashboard context and the personal material link.
+  // Full activity content remains deferred until Activities is opened.
+  const isDashboardDemo = new URLSearchParams(window.location.search).get("demo-home") === "1";
+  const {
+    data: dashboardContext,
+    isLoading: contextLoading,
+    error: contextError,
+  } = useCachedQuery<StudentDashboardContextData>(
+    "student:dashboard-context:" + userId,
+    getStudentDashboardContext,
     60000,
+    !isDashboardDemo && (section === "Início" || section === "Atividades"),
   );
+  const {
+    data: learningData,
+    isLoading: learningLoading,
+    error: learningError,
+    refetch,
+  } = useCachedQuery<LearningData>(
+    "student:learning:" + userId,
+    () => getStudentLearningData(userId),
+    30000,
+    section === "Atividades",
+  );
+  const activityIds = useMemo(
+    () => [...new Set(learningData?.activities.map(activity => activity.id) ?? [])].sort(),
+    [learningData?.activities],
+  );
+  const evaluationIds = useMemo(
+    () => learningData?.evaluations.map(evaluation => evaluation.id) ?? [],
+    [learningData?.evaluations],
+  );
+  const activityContentEnabled = section === "Atividades" && Boolean(learningData);
+  const activityContentKey = "student:activity-content:" + userId + ":" +
+    activityIds.join(",") + ":" + evaluationIds.join(",");
+  const {
+    data: activityContent,
+    isLoading: activityContentLoading,
+    error: activityContentError,
+  } = useCachedQuery(
+    activityContentKey,
+    () => getStudentActivityContentData(activityIds, evaluationIds),
+    60000,
+    activityContentEnabled,
+  );
+  const data = useMemo<LearningData | undefined>(() => {
+    if (!learningData) return undefined;
+    const feedbackByEvaluation = activityContent?.itemFeedbackByEvaluation ?? {};
+    return {
+      ...learningData,
+      items: activityContent?.items ?? [],
+      evaluations: learningData.evaluations.map(evaluation => ({
+        ...evaluation,
+        item_feedback: feedbackByEvaluation[evaluation.id] ?? [],
+      })),
+    };
+  }, [learningData, activityContent]);
+  const isLoading = learningLoading || (section === "Atividades" && activityContentLoading);
+  const error = learningError ?? activityContentError;
+
     const visibleActivities=useMemo(()=>data?.activities??[],[data?.activities]);
   const moduleGroups=useMemo(()=>{
     if(!data)return [];
@@ -285,7 +169,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       .map(evaluation=>evaluation.id);
     if(!evaluationIds.length)return;
     void markActivityFeedbackNotificationsRead(evaluationIds,userId)
-      .then(()=>invalidateCachedQueries("student:unread-activity-feedback:"+userId))
+      .then(()=>invalidateCachedQueries("student:dashboard-context:"+userId))
       .catch(()=>undefined);
   },[data,userId]);
   const selectedUnitActivity = selectedUnitGroup?.activities.find(activity => activity.id === selectedUnit?.activityId);
@@ -293,65 +177,36 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     setSelectedUnit(null);
   }
 
-  const latestResponses=useMemo(
-    ()=>getLatestActivitySubmissions(data?.responses??[]),
-    [data?.responses],
-  );
-  const latestResponseIds=useMemo(()=>new Set(latestResponses.map(response=>response.id)),[latestResponses]);
-  const publishedResponseIds=useMemo(
-    ()=>new Set((data?.evaluations??[]).filter(evaluation=>latestResponseIds.has(evaluation.response_id)).map(evaluation=>evaluation.response_id)),
-    [data?.evaluations,latestResponseIds],
-  );
-  const availableActivitiesCount=useMemo(()=>{
-    if(!data)return 0;
-    return moduleGroups.reduce((total,group)=>total+getAvailableActivityIds(
-      group.activities.map(activity=>activity.id),
-      group.enrollmentId,
-      data.responses,
-      data.evaluations,
-    ).length,0);
-  },[data,moduleGroups]);
-  const pendingCorrections=latestResponses.filter(response=>!publishedResponseIds.has(response.id)).length;
-  const totalActivityCount=moduleGroups.reduce((total,group)=>total+group.totalCount,0);
-  const completedActivityCount=moduleGroups.reduce((total,group)=>total+group.completedCount,0);
-  const courseProgress=totalActivityCount>0?Math.round((completedActivityCount/totalActivityCount)*100):0;
-  // Explicit visual-preview mode: all sample values are local presentation only.
-  // No demo activity, attendance, or evaluation is written to Supabase.
-  const isDashboardDemo=new URLSearchParams(window.location.search).get("demo-home")==="1";
-  const dashboardStats={
-    available:isDashboardDemo?2:availableActivitiesCount,
-    pending:isDashboardDemo?1:pendingCorrections,
-    feedback:isDashboardDemo?1:unreadFeedbackCount,
-    progress:isDashboardDemo?45:courseProgress,
-    completed:isDashboardDemo?9:completedActivityCount,
-    total:isDashboardDemo?20:totalActivityCount,
+  const dashboardSummary = dashboardContext?.summary;
+  const dashboardStats = {
+    available: isDashboardDemo ? 2 : dashboardSummary?.available_activities ?? 0,
+    pending: isDashboardDemo ? 1 : dashboardSummary?.pending_corrections ?? 0,
+    feedback: isDashboardDemo ? 1 : dashboardContext?.unreadFeedbackCount ?? 0,
+    progress: isDashboardDemo
+      ? 45
+      : dashboardSummary?.total_activities
+        ? Math.round((dashboardSummary.completed_activities / dashboardSummary.total_activities) * 100)
+        : 0,
+    completed: isDashboardDemo ? 9 : dashboardSummary?.completed_activities ?? 0,
+    total: isDashboardDemo ? 20 : dashboardSummary?.total_activities ?? 0,
   };
-  const showDashboardSkeleton=isLoading&&!isDashboardDemo;
+  const showDashboardSkeleton = contextLoading && !isDashboardDemo;
   const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
 
   const enrolledClassIds=useMemo(
-    ()=>Array.from(new Set((data?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
-    [data?.enrollments],
+    ()=>Array.from(new Set((dashboardContext?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
+    [dashboardContext?.enrollments],
   );
   const [calendarMonth,setCalendarMonth]=useState(()=>{
-    const now=new Date();
-    return new Date(now.getFullYear(),now.getMonth(),1);
+    const boundedToday=clampStudentCalendarDate(new Date());
+    return new Date(boundedToday.getFullYear(),boundedToday.getMonth(),1);
   });
-  const [selectedDate,setSelectedDate]=useState(()=>localDateKey(new Date()));
-  const [expandedMaterialClassIds,setExpandedMaterialClassIds]=useState<string[]>([]);
-  const attendanceStreakQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
-  const {
-    data:attendanceStreak,
-    isLoading:attendanceStreakLoading,
-    error:attendanceStreakError,
-  }=useCachedQuery<StudentAttendanceStreak>(
-    "student:attendance-streak:"+userId,
-    getStudentAttendanceStreak,
-    60_000,
-    attendanceStreakQueryEnabled,
-  );
+  const [selectedDate,setSelectedDate]=useState(()=>localDateKey(clampStudentCalendarDate(new Date())));
+  const attendanceStreak = dashboardContext?.attendanceStreak;
+  const attendanceStreakLoading = contextLoading;
+  const attendanceStreakError = contextError;
   const demoAttendanceStreak:StudentAttendanceStreak={
     current_streak:4,
     best_streak:4,
@@ -367,7 +222,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
   const lessonsCountDisplay=isDashboardDemo?4:attendanceStreak?.total_attended_count??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
-  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&enrolledClassIds.length>0;
+  const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&!contextLoading&&enrolledClassIds.length>0
+    &&isStudentCalendarMonthAllowed(calendarMonth);
   const {
     data:calendarSessionWindow,
     isLoading:calendarLoading,
@@ -401,13 +257,15 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const dashboardSessionWindow=isDashboardDemo?demoUpcomingSessions:(calendarSessionWindow??[]);
   const calendarSessions=useMemo(()=>dashboardSessionWindow.filter(session=>{
     const sessionDate=new Date(session.starts_at);
-    return sessionDate.getFullYear()===calendarMonth.getFullYear()&&sessionDate.getMonth()===calendarMonth.getMonth();
+    return isStudentCalendarMonthAllowed(sessionDate)
+      &&sessionDate.getFullYear()===calendarMonth.getFullYear()
+      &&sessionDate.getMonth()===calendarMonth.getMonth();
   }),[dashboardSessionWindow,calendarMonth]);
   const nextSession=dashboardSessionWindow.find(session=>
     session.status==="scheduled"&&new Date(session.starts_at).getTime()>=Date.now(),
   )??null;
   const nextSessionClass=nextSession&&!isDashboardDemo
-    ? data?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
+    ? dashboardContext?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
     : undefined;
 
   const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
@@ -463,6 +321,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   },[section]);
 
   function changeCalendarMonth(nextMonth:Date){
+    if(!isStudentCalendarMonthAllowed(nextMonth))return;
     setCalendarMonth(new Date(nextMonth.getFullYear(),nextMonth.getMonth(),1));
   }
   function formatTime(value:string){
@@ -480,12 +339,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
           ) : null}
 
-          <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={isLoading&&!isDashboardDemo||undefined}>
+          <section className="student-home-hero" aria-label={t("Resumo do aluno")} aria-busy={showDashboardSkeleton||undefined}>
             <div className="student-home-hero__top">
               <div className="student-home-hero__copy">
                 <span className="student-home-hero__eyebrow">{t("Sua jornada")}</span>
                 <h1>{t("Olá,")} {firstName}!</h1>
-                <p>{isDashboardDemo?t("Nível Iniciante A1"):data?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
+                <p>{isDashboardDemo?t("Nível Iniciante A1"):dashboardContext?.classes[0]?.class_name||t("Seu espaço de inglês")}</p>
               </div>
               {(isDashboardDemo||enrolledClassIds.length>0) ? (
                 <span className="student-home-streak-pill" title={t("Aulas em que você participou")} aria-label={lessonsCountDisplay+" "+t(lessonsCountDisplay===1?"aula":"aulas")}>
@@ -504,7 +363,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <span>
                   {showDashboardSkeleton
                     ? <span className="student-home-skeleton student-home-skeleton--percentage" aria-hidden="true"/>
-                    : error&&!isDashboardDemo?"—":dashboardStats.progress+"%"}
+                    : contextError&&!isDashboardDemo?"—":dashboardStats.progress+"%"}
                 </span>
               </div>
               <div className="student-home-progress__visual">
@@ -515,7 +374,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     <div className="student-home-progress__track">
                       <span style={{width:dashboardStats.progress+"%"}}/>
                     </div>
-                    {!error||isDashboardDemo ? (
+                    {!contextError||isDashboardDemo ? (
                       <span
                         className="student-home-progress__buddy"
                         style={{left:"clamp(24px, "+dashboardStats.progress+"%, calc(100% - 24px))"}}
@@ -536,28 +395,28 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--blue" aria-hidden="true"><i className="fa-solid fa-pen-to-square"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : error?"—":dashboardStats.available}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError?"—":dashboardStats.available}</strong>
                   <small>{t("Disponíveis")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--violet" aria-hidden="true"><i className="fa-solid fa-hourglass-half"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : error?"—":dashboardStats.pending}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError?"—":dashboardStats.pending}</strong>
                   <small>{t("Em correção")}</small>
                 </span>
               </button>
               <button type="button" className="student-home-metric student-home-metric--feedback" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
                 <span className="student-home-metric__icon student-home-metric__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                 <span className="student-home-metric__copy">
-                  <strong>{showDashboardSkeleton||feedbackCountLoading&&!isDashboardDemo ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : feedbackCountError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
+                  <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
                   <small>{t("Devolutivas")}</small>
                 </span>
               </button>
             </div>
           </section>
 
-          {!isLoading&&!error&&!data?.enrollments.length&&!isDashboardDemo ? (
+          {!contextLoading&&!contextError&&!dashboardContext?.enrollments.length&&!isDashboardDemo ? (
             <div className="dashboard-card student-class-notice">
               <span className="student-class-notice__icon"><i className="fa-solid fa-user-clock" aria-hidden="true"/></span>
               <div>
@@ -635,6 +494,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
                 onMonthChange={changeCalendarMonth}
+                minMonth={STUDENT_CALENDAR_START}
+                maxMonth={new Date(2027, 11, 1)}
                 loading={calendarLoading}
               />
               {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
@@ -743,96 +604,29 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </section>
           ) : null}
         </>
-      ) : section==="Turma" ? (
-        <section className="student-class-area">
-          {isLoading ? <ListSkeleton rows={3}/> : error ? (
-            <p className="inline-error" role="alert">{describeSupabaseError(t("Turmas"),error,t)}</p>
-          ) : !data?.classes.length ? (
-            <>
-            <div className="student-empty-panel">
-              <EmptyState icon="fa-chalkboard-user" title={t("Você ainda não está vinculado a uma turma")} description={t("Assim que o professor vincular sua conta, os alunos e materiais aparecerão aqui.")}/>
-            </div>
-            </>
-          ) : (
-            <>
-            <div className="student-class-area__list">
-              {data.classes.map(classRow=>{
-                return (
-                <article className="student-class-card" key={classRow.class_id}>
-                  <header className="student-class-card__header">
-                    <span className="student-class-card__icon" aria-hidden="true"><i className="fa-solid fa-chalkboard-user"/></span>
-                    <div>
-                      <h2>{classRow.class_name}</h2>
-                      <p>{classRow.class_description||t("Sua turma de inglês no Buddy Class.")}</p>
-                    </div>
-                    <span className="status-pill status-pill--active">{t("Ativa")}</span>
-                  </header>
-                  <section className="student-class-card__section student-class-card__participants">
-                    <div className="student-class-card__section-title">
-                      <strong>{t("Alunos da turma")}</strong>
-                      <span className="student-class-card__count">{classRow.classmates.length} {t(classRow.classmates.length === 1 ? "participante" : "participantes")}</span>
-                    </div>
-                    {classRow.classmates.length ? (
-                      <div className="student-classmates">
-                        {classRow.classmates.map((student,index)=>(
-                          <div className="student-classmate" key={student.full_name+"-"+index}>
-                            <span className="student-classmate__avatar" aria-hidden="true">{student.full_name.trim().charAt(0).toLocaleUpperCase(locale)||"A"}</span>
-                            <strong>{student.full_name}</strong>
-                            {student.is_self?<small>{t("Você")}</small>:null}
-                          </div>
-                        ))}
-                      </div>
-                    ) : <p className="student-class-card__empty">{t("Nenhum aluno listado.")}</p>}
-                  </section>
-                  {classRow.materials_url ? (
-                    <section className="student-class-card__materials">
-                      <button
-                        type="button"
-                        className="student-class-card__materials-toggle"
-                        aria-expanded={expandedMaterialClassIds.includes(classRow.class_id)}
-                        aria-controls={"class-materials-content-"+classRow.class_id}
-                        onClick={()=>setExpandedMaterialClassIds(current=>
-                          current.includes(classRow.class_id)
-                            ? current.filter(id=>id!==classRow.class_id)
-                            : [...current,classRow.class_id]
-                        )}
-                      >
-                        <span className="student-class-card__materials-toggle-icon" aria-hidden="true">
-                          <i className="fa-brands fa-google-drive"/>
-                        </span>
-                        <span className="student-class-card__materials-toggle-copy">
-                          <strong>{t("Materiais das aulas")}</strong>
-                          <small>{classRow.materials_title||t("Pasta de materiais")}</small>
-                        </span>
-                        <span className="student-class-card__materials-badge">{t("Google Drive")}</span>
-                        <i className={"fa-solid "+(expandedMaterialClassIds.includes(classRow.class_id)?"fa-chevron-up":"fa-chevron-down")+" student-class-card__materials-chevron"} aria-hidden="true"/>
-                      </button>
-                      {expandedMaterialClassIds.includes(classRow.class_id) ? (
-                        <div className="student-class-card__materials-content" id={"class-materials-content-"+classRow.class_id}>
-                          <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
-                          <div className="student-class-card__materials-link">
-                            <span className="student-class-card__materials-folder"><i className="fa-regular fa-folder-open" aria-hidden="true"/></span>
-                            <span className="student-class-card__materials-copy">
-                              <strong>{classRow.materials_title||t("Pasta de materiais")}</strong>
-                              <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
-                            </span>
-                          </div>
-                          <a className="student-class-card__materials-button" href={classRow.materials_url} target="_blank" rel="noopener noreferrer">
-                            <i className="fa-brands fa-google-drive" aria-hidden="true"/> {t("Abrir pasta no Google Drive")} <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
-                          </a>
-                        </div>
-                      ) : null}
-                    </section>
-                  ) : null}
-                </article>
-                );
-              })}
-            </div>
-            </>
-          )}
-        </section>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
+          {dashboardContext?.individualMaterialUrl ? (
+            <section className="student-class-material student-class-material--individual">
+              <a
+                className="student-class-material__link"
+                href={dashboardContext.individualMaterialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span className="student-class-material__icon" aria-hidden="true">
+                  <i className="fa-brands fa-google-drive"/>
+                </span>
+                <span className="student-class-material__copy">
+                  <strong>{t("Material individual")}</strong>
+                  <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+                </span>
+                <span className="student-class-material__action" aria-hidden="true">
+                  <i className="fa-solid fa-arrow-up-right-from-square"/>
+                </span>
+              </a>
+            </section>
+          ) : null}
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
@@ -890,17 +684,21 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                             </span>
                             <div className="student-module-step__content">
                               {completed&&activity ? (
-                                <StudentActivity activity={activity}
-                                  unitNumber={unitNumber} completedCompact
-                                  enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                                  responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
-                                  onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                <Suspense fallback={<ListSkeleton rows={1}/>}>
+                                  <StudentActivity activity={activity}
+                                    unitNumber={unitNumber} completedCompact
+                                    enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                    responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                    onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                </Suspense>
                               ) : released&&activity ? (
-                                <StudentActivity activity={activity}
-                                  unitNumber={unitNumber}
-                                  enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                                  responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
-                                  onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                <Suspense fallback={<ListSkeleton rows={1}/>}>
+                                  <StudentActivity activity={activity}
+                                    unitNumber={unitNumber}
+                                    enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                    responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                    onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                </Suspense>
                               ) : (
                                 <article className={"student-activity-preview student-activity-preview--locked "+(nextLocked?"student-activity-preview--next":"student-activity-preview--compact")}
                                   aria-disabled="true">
@@ -951,22 +749,26 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               onClose={returnToModule}
               footer={<Button type="button" variant="secondary" onClick={returnToModule}><i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar ao módulo")}</Button>}
             >
-              <StudentActivity
-                activity={selectedUnitActivity}
-                unitNumber={selectedUnit.unitNumber}
-                enrollmentId={selectedUnit.enrollmentId}
-                items={data.items.filter(item=>item.activity_id===selectedUnitActivity.id)}
-                responses={data.responses}
-                evaluations={data.evaluations}
-                onSubmitted={()=>void refetch()}
-                onOpen={()=>undefined}
-                detailOnly
-              />
+              <Suspense fallback={<ListSkeleton rows={2}/>}>
+                <StudentActivity
+                  activity={selectedUnitActivity}
+                  unitNumber={selectedUnit.unitNumber}
+                  enrollmentId={selectedUnit.enrollmentId}
+                  items={data.items.filter(item=>item.activity_id===selectedUnitActivity.id)}
+                  responses={data.responses}
+                  evaluations={data.evaluations}
+                  onSubmitted={()=>void refetch()}
+                  onOpen={()=>undefined}
+                  detailOnly
+                />
+              </Suspense>
             </Modal>
           ) : null}
         </section>
       ) : (
-        <StudentFinancePage userId={userId}/>
+        <Suspense fallback={<ListSkeleton rows={3}/>}>
+          <StudentFinancePage userId={userId}/>
+        </Suspense>
       )}
     </div>
   );

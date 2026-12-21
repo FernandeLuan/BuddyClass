@@ -143,3 +143,13 @@ As operações de domínio estão centralizadas em `src/features/*/data.ts` e `s
 - `getActivityResponsesData` agrupa leituras relacionadas em paralelo e evita N+1, mas limita o conjunto administrativo às 150 respostas mais recentes.
 - `getActivityBuilderData` carrega catálogos de cursos/módulos/atividades/vínculos em consultas paralelas; está aceitável para o volume atual, mas não é uma listagem paginada.
 - O cache em `src/lib/queryCache.ts` deduplica requisições em andamento e separa entradas por usuário autenticado. Deve continuar sendo invalidado após mutações e troca de conta.
+
+## Atualização arquitetural e de desempenho — 21/12/2026
+
+- Todas as telas mobile carregam com `React.lazy`; a sessão e o perfil usam o componente neutro `AppBootstrap`, separado do formulário de login. O fallback dentro dos shells usa variante compacta.
+- O início do aluno e a aba Turma usam `get_student_dashboard_context()`, que devolve contexto da turma, materiais autorizados, ofensiva e contadores agregados. Perguntas, respostas completas, avaliações e feedback por questão só são carregados quando a aba Atividades é aberta.
+- O conteúdo de questões e o formulário de atividade do aluno foram extraídos para `screens/student/components/StudentActivity.tsx`.
+- O dashboard administrativo usa `get_admin_dashboard_summary()`; pendências são agregadas no PostgreSQL, sem transferir todo o histórico para o navegador.
+- O modal de correção do professor e o editor de chamada foram extraídos para componentes focados nas respectivas áreas.
+- O cache do resumo do aluno é invalidado quando feedback é recebido/lido e quando uma atividade é enviada.
+- O validador arquitetural também verifica direção de dependências, separação de telas por perfil e carregamento lazy. Os estilos continuam organizados por responsabilidade, mas a consolidação das regras duplicadas é gradual para preservar a cascata mobile.

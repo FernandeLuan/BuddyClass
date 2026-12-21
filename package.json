@@ -5,16 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/generate-pwa-icons.mjs && node scripts/generate-build-info.mjs && npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b && vite build",
+    "build": "node scripts/generate-pwa-icons.mjs && node scripts/generate-build-info.mjs && npm run check && vite build",
     "preview": "vite preview",
-    "typecheck": "npm run audit:architecture && node scripts/validate-styles.mjs && tsc -b",
+    "typecheck": "npm run check",
     "test": "node --experimental-strip-types --test tests/domain.test.ts tests/i18n.test.ts",
     "deploy": "npm run build && wrangler deploy",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "audit:styles": "node scripts/validate-styles.mjs",
-    "audit:architecture": "node scripts/validate-architecture.mjs"
+    "audit:architecture": "node scripts/validate-architecture.mjs",
+    "check": "npm run audit:architecture && npm run audit:styles && tsc -b"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.0",

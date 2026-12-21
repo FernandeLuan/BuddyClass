@@ -5,7 +5,7 @@ import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 
-type LoginPageProps = { onSignedIn: () => void; isVerifyingAccess?: boolean };
+type LoginPageProps = { onSignedIn: () => void };
 
 function getLoginError(code: string, message: string) {
   if (code === "email_not_confirmed" || /email not confirmed/i.test(message)) {
@@ -47,7 +47,7 @@ function getPasskeyLoginError(code: string, name = "") {
 }
 
 
-export function LoginPage({ onSignedIn, isVerifyingAccess = false }: LoginPageProps) {
+export function LoginPage({ onSignedIn }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -305,16 +305,7 @@ export function LoginPage({ onSignedIn, isVerifyingAccess = false }: LoginPagePr
             {error ? <p className="auth-error auth-login__message" role="alert">{error}</p> : null}
             {notice ? <p className="auth-success auth-login__message" role="status">{notice}</p> : null}
 
-            {isVerifyingAccess ? (
-              <div className="auth-login__verifying" role="status" aria-live="polite" aria-busy="true">
-                <div className="auth-login__verifying-lines" aria-hidden="true">
-                  <span className="auth-login__verifying-line auth-login__verifying-line--long"/>
-                  <span className="auth-login__verifying-line auth-login__verifying-line--short"/>
-                </div>
-                <strong>Validando seu acesso...</strong>
-                <p>Estamos confirmando sua conta e preparando sua área do Buddy Class.</p>
-              </div>
-            ) : !isSupabaseConfigured ? (
+            {!isSupabaseConfigured ? (
               <div className="auth-notice" role="status">
                 <strong>Configuração necessária</strong>
                 <span>

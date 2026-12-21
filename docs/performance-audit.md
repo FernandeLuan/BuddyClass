@@ -71,3 +71,23 @@ Após a migration, o Advisor identifica 14 funções SECURITY DEFINER executáve
 ### Limites de medição
 
 Não foi executado `EXPLAIN ANALYZE` com volume representativo nem benchmark de latência. O achado de maior custo no frontend segue sendo `getDashboardSummary`, que pagina todo o histórico de respostas e avaliações para calcular pendências. Financeiro e catálogo pedagógico também carregam conjuntos sem paginação. Próxima evolução recomendada: agregação no banco para pendências e paginação por cursor no financeiro/histórico, sem reduzir limites a ponto de ocultar dados.
+
+
+## Revisão de desempenho e modularidade — 21/12/2026
+
+### Alterações implementadas no branch de manutenção
+
+- `App.tsx` carrega telas mobile com `React.lazy` e usa `AppBootstrap` durante a restauração da sessão, validação do perfil e download de telas.
+- O carregamento inicial do aluno usa a RPC `get_student_dashboard_context()` para contexto, progresso, contadores, materiais e ofensiva.
+- Perguntas, respostas completas e feedback por questão foram retirados do carregamento da Home/Turma e movidos para a consulta ativada na aba Atividades.
+- O dashboard do professor recebe os contadores da RPC `get_admin_dashboard_summary()` em uma operação agregada no banco.
+- `StudentActivity`, `ActivityEvaluationModal` e `AttendancePanel` foram extraídos em componentes próprios.
+- Cache do contexto do aluno é invalidado quando notificações de feedback mudam e após o envio de uma atividade.
+
+### Limitações que permanecem
+
+- Não foi feito benchmark de latência com dispositivos reais nem medição de p95; os ganhos esperados decorrem da redução de trabalho e dados no carregamento inicial. Medir novamente após o deploy.
+- Não foi feita deduplicação em massa do CSS: muitas regras repetidas são sobrescritas por breakpoints/estados posteriores e remover automaticamente pode regredir o mobile. Consolidar por componente em PRs menores, com snapshots/inspeção visual.
+- Financeiro e catálogos administrativos ainda precisam de paginação baseada em volume real. Não encurtar o histórico apenas para diminuir a resposta.
+- O Advisor ainda lista FKs de tabelas de auditoria e configuração singleton sem índice; não adicionar índices redundantes sem olhar o plano e o volume da tabela.
+- O CI existente testa build, smoke público, integração de banco e RLS. O cenário Playwright autenticado continua condicionado a projeto Supabase isolado; não executá-lo em produção.

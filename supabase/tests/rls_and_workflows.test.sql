@@ -57,6 +57,11 @@ update public.student_profiles
 set account_status = 'inactive'
 where profile_id = '00000000-0000-0000-0000-000000000004';
 
+update public.student_profiles
+set post_class_material_url = 'https://drive.google.com/file/d/student-a-material'
+where profile_id = '00000000-0000-0000-0000-000000000002';
+
+
 insert into public.classes (id, name, status) values
   ('00000000-0000-0000-0000-000000001001', 'Integration Class A', 'active'),
   ('00000000-0000-0000-0000-000000001002', 'Integration Class B', 'active');
@@ -175,6 +180,17 @@ select set_config(
 );
 
 select extensions.is(public.is_admin(), true, 'Admin identity is resolved from the authenticated profile');
+
+select extensions.ok(
+  has_function_privilege('authenticated', 'public.get_admin_dashboard_summary(timestamptz)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.get_admin_dashboard_summary(timestamptz)', 'EXECUTE'),
+  'The dashboard aggregate is executable by authenticated users but not anon'
+);
+select extensions.is(
+  (select active_students from public.get_admin_dashboard_summary(now())),
+  2::bigint,
+  'The admin dashboard returns the two active student profiles without scanning them in the client'
+);
 
 select extensions.lives_ok(
   $class_schedule_test$select * from public.create_class_weekly_schedule(
@@ -713,6 +729,36 @@ select extensions.ok(
   (select count(*)::integer from public.get_student_module_activity_preview()
    where not is_released and activity_title is null and activity_id is null) >= 2,
   'Unreleased activities expose their positions but not their titles or IDs'
+);
+select extensions.is(
+  (public.get_student_dashboard_context()->'summary'->>'total_activities')::integer,
+  5,
+  'Student dashboard context returns all module activity positions, including activities created by the teacher RPC, without loading full activity content'
+);
+select extensions.is(
+  (public.get_student_dashboard_context()->'summary'->>'available_activities')::integer,
+  1,
+  'Student dashboard context counts only the released active activity as available'
+);
+select extensions.is(
+  jsonb_array_length(public.get_student_dashboard_context()->'classes'),
+  1,
+  'Student dashboard context returns only the enrolled class'
+);
+select extensions.is(
+  public.get_student_dashboard_context()->'classes'->0->>'class_name',
+  'Integration Class A',
+  'Student dashboard context does not expose another class'
+);
+select extensions.is(
+  public.get_student_dashboard_context()->>'individual_material_url',
+  'https://drive.google.com/file/d/student-a-material',
+  'Student dashboard context returns only the individual material configured for the authenticated student'
+);
+select extensions.ok(
+  has_function_privilege('authenticated', 'public.get_student_dashboard_context()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.get_student_dashboard_context()', 'EXECUTE'),
+  'Student dashboard context RPC is available only to authenticated users'
 );
 select extensions.is(
   (select count(*)::integer from public.activity_release_batches),

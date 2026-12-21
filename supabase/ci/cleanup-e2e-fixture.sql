@@ -74,6 +74,13 @@ delete from public.billing_schedules where id = 'e1000000-0000-4000-8000-0000000
 delete from public.billing_profiles
 where student_id = (select id from auth.users where email = 'e2e-student@buddyclass.invalid');
 
+delete from public.activity_releases
+where class_id = 'e1000000-0000-4000-8000-000000000001'
+  and activity_id in (
+    'e1000000-0000-4000-8000-000000000007',
+    'e1000000-0000-4000-8000-000000000008'
+  );
+
 delete from public.activity_release_batch_items
 where batch_id in (
   'e1000000-0000-4000-8000-000000000005',
@@ -100,13 +107,18 @@ where id in (
   'e1000000-0000-4000-8000-000000000006'
 );
 
+-- The schedule E2E creates additional recurrence rows with generated IDs.
+-- Scope cleanup to the dedicated fixture class, not only the static seed IDs.
 delete from public.class_sessions
-where id in (
-  'e1000000-0000-4000-8000-000000000012',
-  'e1000000-0000-4000-8000-000000000013',
-  'e1000000-0000-4000-8000-000000000014'
-);
-delete from public.recurrence_rules where id = 'e1000000-0000-4000-8000-000000000011';
+where class_id = 'e1000000-0000-4000-8000-000000000001'
+   or id in (
+     'e1000000-0000-4000-8000-000000000012',
+     'e1000000-0000-4000-8000-000000000013',
+     'e1000000-0000-4000-8000-000000000014'
+   );
+delete from public.recurrence_rules
+where class_id = 'e1000000-0000-4000-8000-000000000001'
+   or id = 'e1000000-0000-4000-8000-000000000011';
 
 delete from public.enrollments where id = 'e1000000-0000-4000-8000-000000000002';
 delete from public.class_modules

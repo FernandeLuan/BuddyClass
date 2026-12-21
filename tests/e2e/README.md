@@ -14,8 +14,8 @@ O workflow `.github/workflows/mobile-e2e.yml` executa manualmente ou de segunda 
 
 ## Testes autenticados e massa de dados
 
-A suíte autenticada ainda não deve ser executada em produção até existir uma conta de teste isolada para professor e outra para aluno, ambas identificadas como QA e sem dados pessoais reais. Não reutilizar a conta pessoal do administrador nem a conta de um aluno real.
+A suíte autenticada executa exclusivamente no workflow `.github/workflows/database-integration.yml`, usando uma instância Supabase local/efêmera e dois usuários reservados `.invalid` (professor e aluno).
 
-A massa de dados deve ser criada por operação idempotente, com identificadores/nome prefixados por `[QA]`, e removida somente por uma rotina que filtre exclusivamente esse marcador. Não usar `service_role` no navegador, não desativar RLS e não executar limpeza ampla em tabelas compartilhadas.
+O workflow gera sessões JWT assinadas com o segredo da instância descartável, apenas no processo Playwright. O segredo nunca é enviado ao bundle Vite nem usado contra produção. Os dados E2E são criados por operação idempotente e removidos por `cleanup-e2e-fixture.sql`; se o seed não terminar, a etapa de cleanup é ignorada porque o banco também é descartável. Os testes recusam a URL Supabase e o Worker de produção.
 
-O projeto já possui testes unitários e testes pgTAP de integração/RLS executados contra Supabase local. Esses testes continuam sendo a validação principal de regras de banco; o E2E público não substitui testes autenticados, de autorização ou de transações financeiras.
+Não usar `service_role` no navegador, não desativar RLS e não executar limpeza ampla em tabelas compartilhadas. O E2E verifica fluxos autenticados e carregamento progressivo; o pgTAP continua sendo a validação principal de políticas e transações de banco.

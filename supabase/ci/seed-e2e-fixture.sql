@@ -70,10 +70,12 @@ begin
     role = excluded.role,
     updated_at = now();
 
-  insert into public.student_profiles(profile_id, account_status, entry_date)
-  values (v_student, 'active', current_date)
+  insert into public.student_profiles(profile_id, account_status, entry_date, post_class_material_url)
+  values (v_student, 'active', current_date, 'https://drive.google.com/file/d/e2e-student-material')
   on conflict (profile_id) do update
-    set account_status = 'active', entry_date = current_date;
+    set account_status = 'active',
+        entry_date = current_date,
+        post_class_material_url = excluded.post_class_material_url;
 
   -- Keep the dedicated E2E professor out of the learner directory.
   update public.student_profiles
@@ -201,6 +203,21 @@ values
   ('e1000000-0000-4000-8000-000000000005', 'e1000000-0000-4000-8000-000000000007', 1),
   ('e1000000-0000-4000-8000-000000000006', 'e1000000-0000-4000-8000-000000000008', 1)
 on conflict (batch_id, activity_id) do update set position = excluded.position;
+
+-- The active model uses individual class/activity release grants. The legacy
+-- batch rows above remain only to test migration/backward-compatibility paths.
+insert into public.activity_releases(class_id, module_id, activity_id, released_by, released_at)
+values (
+  'e1000000-0000-4000-8000-000000000001',
+  'e1000000-0000-4000-8000-000000000004',
+  'e1000000-0000-4000-8000-000000000007',
+  (select id from public.profiles where email = 'e2e-admin@buddyclass.invalid'),
+  now()
+)
+on conflict (class_id, activity_id) do update
+set module_id = excluded.module_id,
+    released_by = excluded.released_by,
+    released_at = excluded.released_at;
 
 -- Upcoming and past meetings for calendar, completion and cancellation checks.
 insert into public.recurrence_rules(id, class_id, weekday, local_time, duration_minutes, timezone, starts_on, ends_on, active)

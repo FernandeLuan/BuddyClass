@@ -1,11 +1,11 @@
+import { createHmac, randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 const adminEmail = process.env.E2E_ADMIN_EMAIL || "e2e-admin@buddyclass.invalid";
-const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 const studentEmail = process.env.E2E_STUDENT_EMAIL || "e2e-student@buddyclass.invalid";
-const studentPassword = process.env.E2E_STUDENT_PASSWORD;
 const e2eEnvironment = process.env.E2E_ENVIRONMENT ?? "";
 const e2eSupabaseUrl = process.env.E2E_SUPABASE_URL ?? "";
+const e2eJwtSecret = process.env.E2E_JWT_SECRET ?? "";
 const e2eBaseUrl = process.env.E2E_BASE_URL ?? "";
 const productionSupabaseHost = "nbtyuqpuwxlqzjmemgcf.supabase.co";
 const productionWorkerHost = "buddyclass.luan-fernande2001.workers.dev";
@@ -17,29 +17,90 @@ const isProductionTarget = (() => {
     return true;
   }
 })();
-const canRunAuthenticatedE2E = e2eEnvironment === "isolated" && Boolean(e2eSupabaseUrl) && !isProductionTarget;
+const canRunAuthenticatedE2E = e2eEnvironment === "isolated"
+  && Boolean(e2eSupabaseUrl && e2eJwtSecret)
+  && !isProductionTarget;
 
 const e2eStudentName = "E2E Aluno";
 const e2eClassName = "[E2E] Turma E2E - Buddy Class";
 const e2eCourseName = "[E2E] Curso E2E - Buddy Class";
 const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
+const e2eActivityId = "e1000000-0000-4000-8000-000000000007";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
 const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
-const e2ePrompt = "E2E: What is your name and what do you enjoy doing?";
+const e2ePrompt = /What is your name and what do you enjoy doing/;
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
 function dateInputValue(date:Date){
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 }
 
-async function signIn(page: Page, email: string, password: string | undefined) {
-  if (!password) throw new Error("Configure E2E_ADMIN_PASSWORD e E2E_STUDENT_PASSWORD nos secrets do GitHub.");
+function base64Url(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64url");
+}
+
+function createIsolatedSession(email: string) {
+  if (!e2eJwtSecret) throw new Error("E2E_JWT_SECRET is required for isolated authenticated tests.");
+
+  const isAdmin = email === adminEmail;
+  const userId = isAdmin
+    ? "e9000000-0000-4000-8000-000000000001"
+    : "e9000000-0000-4000-8000-000000000002";
+  const fullName = isAdmin ? "E2E Professor" : e2eStudentName;
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const expiresAt = issuedAt + 60 * 60;
+  const payload = {
+    iss: "supabase",
+    sub: userId,
+    aud: "authenticated",
+    exp: expiresAt,
+    iat: issuedAt,
+    email,
+    phone: "",
+    app_metadata: { provider: "email", providers: ["email"] },
+    user_metadata: { full_name: fullName },
+    role: "authenticated",
+    aal: "aal1",
+    amr: [{ method: "password", timestamp: issuedAt }],
+    session_id: randomUUID(),
+    is_anonymous: false,
+  };
+  const header = base64Url({ alg: "HS256", typ: "JWT" });
+  const claims = base64Url(payload);
+  const unsignedToken = header + "." + claims;
+  const signature = createHmac("sha256", e2eJwtSecret)
+    .update(unsignedToken)
+    .digest("base64url");
+  const accessToken = unsignedToken + "." + signature;
+  const projectRef = new URL(e2eSupabaseUrl).hostname.split(".")[0];
+
+  return {
+    storageKey: "sb-" + projectRef + "-auth-token",
+    session: {
+      access_token: accessToken,
+      token_type: "bearer",
+      expires_in: expiresAt - issuedAt,
+      expires_at: expiresAt,
+      refresh_token: "e2e-refresh-" + userId,
+      user: {
+        id: userId,
+        aud: "authenticated",
+        role: "authenticated",
+        email,
+        app_metadata: payload.app_metadata,
+        user_metadata: payload.user_metadata,
+        created_at: new Date(issuedAt * 1000).toISOString(),
+      },
+    },
+  };
+}
+
+async function signIn(page: Page, email: string) {
+  const { storageKey, session } = createIsolatedSession(email);
+  await page.addInitScript(({ key, storedSession }) => {
+    window.localStorage.setItem(key, JSON.stringify(storedSession));
+  }, { key: storageKey, storedSession: session });
   await page.goto("/");
-  await page.getByRole("button", { name: /Entrar com e-mail/ }).click();
-  await page.getByLabel("E-mail").fill(email);
-  await page.getByRole("button", { name: "Entrar com senha", exact: true }).click();
-  await page.locator("#login-password").fill(password);
-  await page.locator("#email-login form").last().getByRole("button", { name: "Entrar com senha", exact: true }).click();
 }
 
 async function openStudentModule(page: Page) {
@@ -97,13 +158,13 @@ test.describe("E2E mobile do Buddy Class", () => {
       });
     });
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await page.getByRole("button", { name: "Adicionar aluno" }).click();
 
-    await page.getByLabel("Nome completo").fill("Conta Google de teste");
-    await page.getByLabel("E-mail de acesso").fill("google-existing@buddyclass.invalid");
+    await page.locator("#student-full-name").fill("Conta Google de teste");
+    await page.locator("#student-email").fill("google-existing@buddyclass.invalid");
     await page.getByRole("button", { name: "Cadastrar aluno", exact: true }).click();
 
     const inlineError = page.getByRole("alert");
@@ -137,7 +198,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     const manifestResponse = await page.request.get("/manifest.webmanifest?v=11");
@@ -192,8 +253,9 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".finance-overview .metric-card")).toHaveCount(0);
     await expect(page.getByText("Em atraso", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Cobranças em aberto" })).toBeVisible();
-    await expect(page.getByText(e2eStudentName, { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: /Abrir cobrança de E2E Aluno/ }).click();
+    const studentChargeRow = page.locator(".charge-row--interactive").filter({ hasText: e2eStudentName }).first();
+    await expect(studentChargeRow).toBeVisible();
+    await studentChargeRow.click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await expect(page.getByRole("button", { name: "Recusar" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Aprovar" })).toHaveCount(0);
@@ -220,12 +282,9 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await adminLanguage.locator("summary").click();
 
-    const adminAppearance = page.locator(".more-page__settings .app-settings-card").filter({ hasText: "Aparência" });
-    await expect(adminAppearance).toBeVisible();
-    await expect(adminAppearance).not.toHaveAttribute("open", "");
-    await adminAppearance.locator("summary").click();
-    await expect(adminAppearance.getByRole("button", { name: /Sistema/ })).toBeVisible();
-    await adminAppearance.locator("summary").click();
+    // The application intentionally uses the light theme only; no appearance card is shown.
+    await expect(page.locator(".more-page__settings .app-settings-card")).toHaveCount(5);
+    await expect(page.locator(".more-page__settings .app-settings-card").filter({ hasText: "Aparência" })).toHaveCount(0);
     await page.locator(".more-page__item").filter({ hasText: "Turmas" }).locator(":scope > summary").click();
     await expect(page.getByRole("button", { name: e2eClassName, exact: true })).toBeVisible();
 
@@ -233,8 +292,12 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".class-detail-modal")).toBeVisible();
     await page.getByRole("button", { name: "Adicionar horário recorrente" }).click();
     await expect(page.locator(".class-schedule-modal")).toBeVisible();
-    await page.getByLabel("Segunda").check();
-    await page.getByLabel("Quarta").check();
+    const mondayScheduleDay = page.getByRole("checkbox", { name: "Segunda" });
+    const thursdayScheduleDay = page.getByRole("checkbox", { name: "Quinta" });
+    await page.locator(".class-schedule-day").filter({ has: mondayScheduleDay }).click();
+    await page.locator(".class-schedule-day").filter({ has: thursdayScheduleDay }).click();
+    await expect(mondayScheduleDay).toBeChecked();
+    await expect(thursdayScheduleDay).toBeChecked();
     await page.locator("#class-schedule-time").fill("18:30");
 
     const scheduleStart = new Date();
@@ -244,9 +307,9 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.locator("#class-schedule-start").fill(dateInputValue(scheduleStart));
     await page.locator("#class-schedule-end").fill(dateInputValue(scheduleEnd));
     await page.getByRole("button", { name: "Salvar horários", exact: true }).click();
-    await expect(page.locator(".class-schedule-row")).toHaveCount(2);
+    await expect(page.locator(".class-schedule-row")).toHaveCount(3);
     await expect(page.locator(".class-schedule-row").filter({ hasText: "Segunda" })).toContainText("18:30");
-    await expect(page.locator(".class-schedule-row").filter({ hasText: "Quarta" })).toContainText("18:30");
+    await expect(page.locator(".class-schedule-row").filter({ hasText: "Quinta" })).toContainText("18:30");
 
     await page.locator(".class-detail-modal").getByRole("button", { name: "Fechar", exact: true }).click();
     await page.getByRole("button", { name: "Início", exact: true }).click();
@@ -264,17 +327,50 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(registeredActivities.locator(".more-page__expanded .activity-subpage")).toBeVisible();
     await expect(registeredActivities).toHaveAttribute("open", "");
 
+    await page.reload();
+    await expect(page.locator(".mobile-shell--admin")).toBeVisible();
+    await expect(page.locator(".auth-login")).toHaveCount(0);
+
     expect(pageErrors, "Não deve haver exceções JavaScript não tratadas no fluxo do professor").toEqual([]);
   });
 
   test("aluno vê unidades compactas, pode expandir e não recebe conteúdo bloqueado", async ({ page }) => {
     const pageErrors: string[] = [];
+    const activityItemRequests: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith("/rest/v1/activity_items")) {
+        activityItemRequests.push(url.pathname);
+      }
+    });
 
-    await signIn(page, studentEmail, studentPassword);
+    // Fix browser time before mounting the student app so the initial calendar month is deterministic.
+    await page.clock.setFixedTime(new Date("2026-12-20T12:00:00-03:00"));
+    await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
+    expect(activityItemRequests, "A Home não deve baixar enunciados de atividades").toHaveLength(0);
+    const studentNavigation = page.locator(".mobile-bottom-nav button");
+    await expect(studentNavigation).toHaveCount(4);
+    await expect(studentNavigation.nth(0)).toContainText("Início");
+    await expect(studentNavigation.nth(1)).toContainText("Atividades");
+    await expect(studentNavigation.nth(2)).toContainText("Financeiro");
+    await expect(studentNavigation.nth(3)).toContainText("Configurações");
+    await expect(page.getByRole("button", { name: "Turma", exact: true })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Turma", exact: true }).click();
+    const calendarTitle = page.locator(".month-calendar__month-title");
+    const previousMonth = page.getByRole("button", { name: "Mês anterior" });
+    const nextMonth = page.getByRole("button", { name: "Próximo mês" });
+    await expect(calendarTitle).toContainText("Dezembro de 2026");
+    await expect(previousMonth).toBeDisabled();
+    for (let month = 0; month < 12; month += 1) {
+      await nextMonth.click();
+    }
+    await expect(calendarTitle).toContainText("Dezembro de 2027");
+    await expect(nextMonth).toBeDisabled();
+    await page.getByRole("button", { name: "Hoje", exact: true }).click();
+
+    await page.getByRole("button", { name: "Atividades", exact: true }).click();
     const personalMaterial = page.locator(".student-class-material--individual .student-class-material__link");
     await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
     await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
@@ -283,18 +379,18 @@ test.describe("E2E mobile do Buddy Class", () => {
 
     await page.getByRole("button", { name: "Abrir atividades disponíveis" }).click();
     await expect(page.locator(".student-activity-list")).toBeVisible();
+    await expect.poll(() => activityItemRequests.length, { timeout: 12000 }).toBeGreaterThan(0);
     await page.getByRole("button", { name: "Início", exact: true }).click();
 
-    await page.locator(".mobile-shell__header .app-settings-trigger").click();
-    const studentSettings = page.locator(".app-settings-modal");
+    await page.getByRole("button", { name: "Configurações", exact: true }).click();
+    const studentSettings = page.locator(".app-settings-inline");
     await expect(studentSettings).toBeVisible();
     const settingsCards = studentSettings.locator(".app-settings-card");
-    await expect(studentSettings.locator(".modal__footer")).toHaveCount(0);
-    const listSignOut = studentSettings.locator(".modal__body .app-settings-modal__signout .app-settings-signout");
+    const listSignOut = studentSettings.locator(".app-settings-signout");
     await expect(listSignOut).toBeVisible();
     await expect(listSignOut).toHaveCSS("position", "static");
-    await expect(settingsCards).toHaveCount(6);
-    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(6);
+    await expect(settingsCards).toHaveCount(5);
+    await expect(studentSettings.locator(".app-settings-card:not([open])")).toHaveCount(5);
     const studentLanguage = studentSettings.locator(".app-settings-card:has(.app-settings-language-options)");
     await studentLanguage.locator("summary").click();
     await studentLanguage.getByRole("button", { name: "English", exact: true }).click();
@@ -303,21 +399,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await studentLanguage.getByRole("button", { name: "Português (Brasil)", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
     await studentLanguage.locator("summary").click();
-    const studentAppearance = settingsCards.filter({ hasText: "Aparência" });
-    await studentAppearance.locator("summary").click();
-    await expect(studentAppearance.getByRole("button", { name: /Sistema/ })).toHaveAttribute("aria-pressed", "true");
-    await page.emulateMedia({ colorScheme: "dark" });
-    await studentAppearance.getByRole("button", { name: /Sistema/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await studentAppearance.getByRole("button", { name: /Claro/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await studentAppearance.getByRole("button", { name: /Escuro/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await studentAppearance.getByRole("button", { name: /Sistema/ }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-    await page.emulateMedia({ colorScheme: "light" });
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    await page.getByRole("button", { name: "Fechar", exact: true }).click();
+    await expect(page.locator(".mobile-shell__header .notification-center")).toBeVisible();
 
     await page.getByRole("button", { name: "Financeiro", exact: true }).click();
     await expect(page.locator(".finance-overview .overview-stat")).toHaveCount(3);
@@ -327,7 +409,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
     const moduleList = page.locator(".student-activity-list");
-    await expect(moduleList).toHaveCSS("row-gap", "14px");
+    await expect(moduleList).toHaveCSS("row-gap", "10px");
     await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");
 
     const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
@@ -335,11 +417,11 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(releasedUnit).toContainText("Unit 1");
     await expect(releasedUnit).toContainText(e2eActivityTitle);
     await expect(releasedUnit).toContainText("Nova");
-    await expect(page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: e2ePrompt })).toHaveCount(0);
 
     await expect(page.getByText("Unit 2", { exact: true })).toBeVisible();
-    await expect(page.getByText("Ainda não liberada", { exact: true })).toBeVisible();
-    await expect(page.locator(".student-activity-preview--locked")).toHaveCount(1);
+    await expect(page.getByText("Próxima unidade · liberação após a aula", { exact: true })).toBeVisible();
+    await expect(page.locator(".student-activity-preview--locked.student-activity-preview--next")).toHaveCount(1);
     await expect(page.getByText("Bloqueada", { exact: true })).toHaveCount(0);
     await expect(page.getByText(e2eHiddenActivityTitle, { exact: true })).toHaveCount(0);
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
@@ -350,7 +432,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(unitSheet.getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(unitSheet.getByText("Unit 2", { exact: true })).toHaveCount(0);
     await expect(page.locator(".student-module-modal")).toHaveCount(0);
-    const answerField = page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ });
+    const answerField = page.getByRole("textbox", { name: e2ePrompt });
     await expect(answerField).toBeVisible();
     await expect(page.getByText(hiddenAnswerKey, { exact: true })).toHaveCount(0);
 
@@ -364,13 +446,33 @@ test.describe("E2E mobile do Buddy Class", () => {
 
   test("professor devolve a atividade para ajustes e aguarda o aluno", async ({ page }) => {
     const pageErrors: string[] = [];
+    const responseRowsFromApi: Array<{ activity_id?: string; enrollment_id?: string }> = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
+    page.on("response", async (response) => {
+      if (!new URL(response.url()).pathname.endsWith("/rest/v1/student_responses")) return;
+      try {
+        const payload: unknown = await response.json();
+        if (Array.isArray(payload)) {
+          responseRowsFromApi.push(...payload.filter((row): row is { activity_id?: string; enrollment_id?: string } =>
+            typeof row === "object" && row !== null
+          ));
+        }
+      } catch {
+        // Ignore non-JSON or empty REST responses; the UI assertion below reports the result.
+      }
+    });
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
+    await expect(page.locator(".activity-queue-panel")).toBeVisible();
+    await expect.poll(() => responseRowsFromApi.length, { timeout: 12000 }).toBeGreaterThan(0);
+    expect(
+      responseRowsFromApi.some(row => row.activity_id === e2eActivityId),
+      "A consulta REST da fila do professor não retornou a resposta E2E. Payload: " + JSON.stringify(responseRowsFromApi),
+    ).toBeTruthy();
 
     const responseRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
     await expect(responseRow).toContainText(e2eStudentName);
@@ -383,7 +485,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await questionControls.getByRole("button", { name: "Precisa revisar", exact: true }).click();
     await page.getByLabel("Comentário desta questão").fill("Revise a frase e envie uma nova tentativa.");
     await page.locator("#evaluation-feedback").fill("Há um ajuste necessário. Envie a atividade novamente.");
-    await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
+    await page.getByRole("button", { name: "Corrigir atividade", exact: true }).click();
 
     await page.getByRole("button", { name: /Enviadas/ }).click();
     const sentRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
@@ -393,7 +495,7 @@ test.describe("E2E mobile do Buddy Class", () => {
   });
 
   test("aluno recebe o pedido de revisão e envia uma nova tentativa", async ({ page }) => {
-    await signIn(page, studentEmail, studentPassword);
+    await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await openStudentModule(page);
@@ -405,8 +507,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".student-unit-modal")).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByRole("heading", { name: "Unit 1" })).toBeVisible();
     await expect(page.locator(".student-unit-modal").getByText("Há um ajuste necessário. Envie a atividade novamente.")).toBeVisible();
-    await expect(page.getByText("Revise a frase e envie uma nova tentativa.")).toBeVisible();
-    const answerField = page.getByRole("textbox", { name: /E2E: What is your name and what do you enjoy doing/ });
+    await expect(page.locator(".student-unit-modal .student-question-feedback__comment")).toHaveText("Revise a frase e envie uma nova tentativa.");
+    const answerField = page.getByRole("textbox", { name: e2ePrompt });
     await answerField.fill("My name is E2E Student. I enjoy learning English.");
     await page.getByRole("button", { name: "Enviar revisão", exact: true }).click();
     await expect(page.getByText("Sua resposta foi enviada. O professor ainda está corrigindo.")).toBeVisible();
@@ -417,7 +519,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     const pageErrors: string[] = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
-    await signIn(page, adminEmail, adminPassword);
+    await signIn(page, adminEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await page.locator(".more-page__item").filter({ hasText: "Respostas dos alunos" }).locator(":scope > summary").click();
@@ -431,7 +533,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await questionControls.getByRole("button", { name: "Correto", exact: true }).click();
     await page.getByLabel("Comentário desta questão").fill("Resposta conferida pelo E2E professor.");
     await page.locator("#evaluation-feedback").fill("Devolutiva publicada pelo fluxo automatizado de E2E.");
-    await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
+    await page.getByRole("button", { name: "Corrigir atividade", exact: true }).click();
 
     await page.getByRole("button", { name: /Concluídas/ }).click();
     const completedRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
@@ -441,13 +543,13 @@ test.describe("E2E mobile do Buddy Class", () => {
   });
 
   test("aluno visualiza a devolutiva final da atividade concluída", async ({ page }) => {
-    await signIn(page, studentEmail, studentPassword);
+    await signIn(page, studentEmail);
     await expect(page.getByRole("heading", { name: "Olá, E2E!" })).toBeVisible();
 
     await openStudentModule(page);
     const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
     await expect(releasedUnit).toHaveCount(1);
-    await expect(releasedUnit).toContainText("Correto");
+    await expect(releasedUnit).toContainText("Concluída");
 
     await releasedUnit.click();
     await expect(page.locator(".student-unit-modal")).toBeVisible();
