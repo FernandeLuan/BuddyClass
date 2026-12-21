@@ -92,6 +92,7 @@ const english: Record<string, string> = {
   "Português (Brasil)": "Português (Brasil)",
   "English": "English",
   "Idioma": "Language",
+  "Configuração": "Settings",
   "Configurações": "Settings",
   "Preferências da conta": "Account preferences",
   "PREFERÊNCIAS DA CONTA": "ACCOUNT PREFERENCES",
