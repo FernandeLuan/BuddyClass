@@ -24,6 +24,28 @@ begin
   if not exists (select 1 from public.activity_release_batches where id = 'e1000000-0000-4000-8000-000000000006' and status = 'draft') then
     raise exception 'Draft E2E batch is missing.';
   end if;
+  if not exists (
+    select 1 from public.activity_releases
+    where class_id = 'e1000000-0000-4000-8000-000000000001'
+      and module_id = 'e1000000-0000-4000-8000-000000000004'
+      and activity_id = 'e1000000-0000-4000-8000-000000000007'
+  ) then
+    raise exception 'Released E2E activity is missing its active class/activity grant.';
+  end if;
+  if exists (
+    select 1 from public.activity_releases
+    where class_id = 'e1000000-0000-4000-8000-000000000001'
+      and activity_id = 'e1000000-0000-4000-8000-000000000008'
+  ) then
+    raise exception 'Draft E2E activity must not have an individual release grant.';
+  end if;
+  if not exists (
+    select 1 from public.student_profiles
+    where profile_id = (select id from auth.users where email = 'e2e-student@buddyclass.invalid')
+      and post_class_material_url = 'https://drive.google.com/file/d/e2e-student-material'
+  ) then
+    raise exception 'The dedicated student material link is missing.';
+  end if;
   if not exists (select 1 from public.activities where id = 'e1000000-0000-4000-8000-000000000007' and active) then
     raise exception 'Released E2E activity is missing or inactive.';
   end if;
