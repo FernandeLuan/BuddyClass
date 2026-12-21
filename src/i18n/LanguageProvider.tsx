@@ -3,6 +3,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 export type AppLanguage = "pt-BR" | "en";
 const english: Record<string, string> = {
   "Navegação principal": "Main navigation",
+  "Nenhum aluno matriculado nesta aula": "No students enrolled for this lesson",
+  "Não havia alunos matriculados durante este encontro.": "No students were enrolled during this lesson.",
+
   "Aulas em que você participou": "Lessons you attended",
   "Registro de presença": "Attendance register",
   "Registre quem participou dos encontros para atualizar a ofensiva de cada aluno.": "Record who attended each lesson to update every student's streak.",
