@@ -15,6 +15,7 @@ import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { Modal } from "../../../../components/ui/Modal";
 import type { StudentPage } from "../../../../app/types";
 import { Button } from "../../../../components/ui/Button";
+import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { EmptyState } from "../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
@@ -515,14 +516,12 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       <span style={{width:dashboardStats.progress+"%"}}/>
                     </div>
                     {!error||isDashboardDemo ? (
-                      <span className="student-home-progress__buddy" style={{left:"clamp(48px, "+dashboardStats.progress+"%, calc(100% - 48px))"}}>
-                        <img
-                          className="student-home-progress__superhero"
-                          src="/images/buddy-mascot-english-v3.webp"
-                          alt=""
-                          aria-hidden="true"
-                          draggable={false}
-                        />
+                      <span
+                        className="student-home-progress__marker"
+                        style={{left:"clamp(18px, "+dashboardStats.progress+"%, calc(100% - 18px))"}}
+                        aria-hidden="true"
+                      >
+                        <i className="fa-solid fa-bolt"/>
                       </span>
                     ) : null}
                   </>
@@ -700,7 +699,10 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <p className="student-home-streak__message" role="alert">{t("Não foi possível carregar sua ofensiva agora.")}</p>
               ) : (
                 <div className="student-home-streak__body">
-                  <div className="student-home-streak__symbol" aria-hidden="true"><i className="fa-solid fa-fire"/></div>
+                  <div className="student-home-streak__mascot-wrap" aria-hidden="true">
+                    <BuddyMascot size="small" decorative className="student-home-streak__buddy"/>
+                    <span className="student-home-streak__flame"><i className="fa-solid fa-fire"/></span>
+                  </div>
                   <div className="student-home-streak__content">
                     <h3>
                       {attendanceStreakDisplay?.current_streak
