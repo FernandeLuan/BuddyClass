@@ -8,7 +8,7 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { Modal } from "../../../../components/ui/Modal";
 import { FormModal } from "../../../../components/ui/FormModal";
 import { invalidateCachedQueries, useCachedQuery } from "../../../../lib/queryCache";
-import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, linkModulesToClass, removeClassRecord, saveClassRecord, updateClassLessonMaterials, unlinkClassModule, updateClassRecurrence, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow } from "../../../../features/classes/data";
+import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass, removeStudentFromClass, getClassCatalog, getClassDetail, getClassSessionAttendance, getClassSessionAttendanceSummaries, saveClassSessionAttendance, linkModulesToClass, removeClassRecord, saveClassRecord, updateClassLessonMaterials, unlinkClassModule, updateClassRecurrence, type ClassAttendanceStatus, type ClassCatalog, type ClassRow, type ClassDetail, type ClassRecurrenceRow, type ClassSessionAttendanceSummary } from "../../../../features/classes/data";
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 
@@ -65,6 +65,11 @@ export function ClassesPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<ClassRow | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassRow | null>(null);
+  const [attendanceSession,setAttendanceSession]=useState<ClassSessionAttendanceSummary|null>(null);
+  const [attendanceStatuses,setAttendanceStatuses]=useState<Record<string,ClassAttendanceStatus>>({});
+  const [attendanceLoading,setAttendanceLoading]=useState(false);
+  const [attendanceSaving,setAttendanceSaving]=useState(false);
+  const [attendanceError,setAttendanceError]=useState<string|null>(null);
   const [materialsOpen,setMaterialsOpen]=useState(false);
   const [materialsTitle,setMaterialsTitle]=useState("");
   const [materialsUrl,setMaterialsUrl]=useState("");
@@ -96,6 +101,19 @@ export function ClassesPage() {
     () => getClassDetail(selectedClassId),
     30_000,
   );
+  const {
+    data:classAttendanceSessions=[],
+    isLoading:attendanceSessionsLoading,
+    error:attendanceSessionsError,
+  }=useCachedQuery<ClassSessionAttendanceSummary[]>(
+    "classes:attendance-sessions:"+(selectedClassId??"none"),
+    ()=>getClassSessionAttendanceSummaries(selectedClassId??""),
+    30_000,
+    Boolean(selectedClassId),
+  );
+  const activeAttendanceStudents=detail?.students.filter(student=>student.status==="active")??[];
+  const markedAttendanceCount=activeAttendanceStudents.filter(student=>Boolean(attendanceStatuses[student.enrollment_id])).length;
+  const canSaveAttendance=activeAttendanceStudents.length>0&&markedAttendanceCount===activeAttendanceStudents.length;
 
   const loadError = queryError
     ? describeSupabaseError("Carregamento das turmas", queryError)
@@ -132,6 +150,50 @@ export function ClassesPage() {
     setMaterialsTitle(selectedClass.auxiliary_content_title??"Materiais das aulas");
     setMaterialsUrl(selectedClass.auxiliary_content_url??"");
     setMaterialsOpen(true);
+  }
+
+
+  async function openAttendanceEditor(session:ClassSessionAttendanceSummary){
+    setAttendanceSession(session);
+    setAttendanceStatuses({});
+    setAttendanceError(null);
+    setAttendanceLoading(true);
+    try{
+      const records=await getClassSessionAttendance(session.id);
+      setAttendanceStatuses(Object.fromEntries(records.map(record=>[record.enrollment_id,record.status])));
+    }catch(cause){
+      setAttendanceError(describeSupabaseError(t("Carregar chamada"),cause,t));
+    }finally{
+      setAttendanceLoading(false);
+    }
+  }
+
+  function closeAttendanceEditor(){
+    if(attendanceSaving)return;
+    setAttendanceSession(null);
+    setAttendanceStatuses({});
+    setAttendanceError(null);
+  }
+
+  async function submitAttendance(){
+    if(!attendanceSession||!selectedClass||!canSaveAttendance)return;
+    const records=activeAttendanceStudents.map(student=>({
+      enrollment_id:student.enrollment_id,
+      status:attendanceStatuses[student.enrollment_id],
+    }));
+    setAttendanceSaving(true);
+    try{
+      await saveClassSessionAttendance(attendanceSession.id,records);
+      invalidateCachedQueries("classes:attendance-sessions:"+selectedClass.id);
+      invalidateCachedQueries("student:attendance-streak:");
+      setAttendanceSession(null);
+      setAttendanceStatuses({});
+      notify(t("Chamada salva. A sequência dos alunos foi atualizada."),"success");
+    }catch(cause){
+      notify(describeSupabaseError(t("Registrar presença"),cause,t),"error");
+    }finally{
+      setAttendanceSaving(false);
+    }
   }
 
   async function saveMaterials(event:FormEvent<HTMLFormElement>){
@@ -613,6 +675,101 @@ export function ClassesPage() {
               }
             </section>
 
+            <section className="class-detail-section class-attendance-section">
+              <div className="class-detail-section__heading">
+                <div>
+                  <strong>{t("Registro de presença")}</strong>
+                  <small>{t("Registre quem participou dos encontros para atualizar a ofensiva de cada aluno.")}</small>
+                </div>
+              </div>
+              {attendanceSession ? (
+                <div className="class-attendance-editor">
+                  <div className="class-attendance-editor__top">
+                    <div>
+                      <strong>{t("Chamada da aula")}</strong>
+                      <small>{new Date(attendanceSession.starts_at).toLocaleString("pt-BR",{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})} · {attendanceSession.duration_minutes} {t("min")}</small>
+                    </div>
+                    <button type="button" className="class-attendance-editor__back" onClick={closeAttendanceEditor} disabled={attendanceSaving}>
+                      <i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar")}
+                    </button>
+                  </div>
+                  {attendanceLoading ? <ListSkeleton rows={3}/> : attendanceError ? (
+                    <p className="inline-error" role="alert">{attendanceError}</p>
+                  ) : !activeAttendanceStudents.length ? (
+                    <EmptyState icon="fa-users" title={t("Nenhum aluno ativo")} description={t("Adicione alunos à turma antes de registrar a chamada.")}/>
+                  ) : (
+                    <>
+                      <div className="class-attendance-editor__progress">
+                        <strong>{markedAttendanceCount} {t("de")} {activeAttendanceStudents.length} {t("marcados")}</strong>
+                        <span>{Math.round(markedAttendanceCount/activeAttendanceStudents.length*100)}%</span>
+                      </div>
+                      <div className="class-attendance-roster">
+                        {activeAttendanceStudents.map(student=>{
+                          const selected=attendanceStatuses[student.enrollment_id];
+                          return (
+                            <article className="class-attendance-person" key={student.enrollment_id}>
+                              <div className="class-attendance-person__identity">
+                                <span className="class-roster-row__avatar">{student.full_name.slice(0,1).toUpperCase()}</span>
+                                <strong>{student.full_name}</strong>
+                              </div>
+                              <div className="class-attendance-person__choices" role="group" aria-label={t("Presença de")+" "+student.full_name}>
+                                <button type="button" className={"class-attendance-choice class-attendance-choice--present"+(selected==="present"?" is-selected":"")}
+                                  aria-pressed={selected==="present"} disabled={attendanceSaving}
+                                  onClick={()=>setAttendanceStatuses(current=>({...current,[student.enrollment_id]:"present"}))}>
+                                  <i className="fa-solid fa-check" aria-hidden="true"/><span>{t("Presente")}</span>
+                                </button>
+                                <button type="button" className={"class-attendance-choice class-attendance-choice--absent"+(selected==="absent"?" is-selected":"")}
+                                  aria-pressed={selected==="absent"} disabled={attendanceSaving}
+                                  onClick={()=>setAttendanceStatuses(current=>({...current,[student.enrollment_id]:"absent"}))}>
+                                  <i className="fa-solid fa-xmark" aria-hidden="true"/><span>{t("Ausente")}</span>
+                                </button>
+                                <button type="button" className={"class-attendance-choice class-attendance-choice--excused"+(selected==="excused"?" is-selected":"")}
+                                  aria-pressed={selected==="excused"} disabled={attendanceSaving}
+                                  onClick={()=>setAttendanceStatuses(current=>({...current,[student.enrollment_id]:"excused"}))}>
+                                  <i className="fa-solid fa-clipboard-check" aria-hidden="true"/><span>{t("Justificado")}</span>
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                      <div className="class-attendance-editor__footer">
+                        <span>{t("Todos os alunos precisam ser marcados para salvar.")}</span>
+                        <Button type="button" onClick={()=>void submitAttendance()} isLoading={attendanceSaving}
+                          loadingLabel={t("Salvando chamada...")} disabled={!canSaveAttendance||attendanceLoading}>
+                          <i className="fa-solid fa-clipboard-check" aria-hidden="true"/> {t("Salvar chamada")}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {attendanceSessionsLoading ? <ListSkeleton rows={3}/> : attendanceSessionsError ? (
+                    <p className="inline-error" role="alert">{describeSupabaseError(t("Aulas anteriores"),attendanceSessionsError,t)}</p>
+                  ) : classAttendanceSessions.length ? (
+                    <div className="class-attendance-session-list">
+                      {classAttendanceSessions.map(session=>(
+                        <article className="class-attendance-session-row" key={session.id}>
+                          <span className="class-attendance-session-row__icon"><i className="fa-solid fa-calendar-check" aria-hidden="true"/></span>
+                          <div className="class-attendance-session-row__copy">
+                            <strong>{new Date(session.starts_at).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short"})} · {new Date(session.starts_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</strong>
+                            <small>{session.duration_minutes} {t("min")} · {session.attendance_count>0?t("Chamada registrada"):t("Chamada pendente")}</small>
+                          </div>
+                          <Button type="button" variant={session.attendance_count>0?"secondary":"primary"}
+                            onClick={()=>void openAttendanceEditor(session)} disabled={attendanceSaving}>
+                            {session.attendance_count>0?t("Editar chamada"):t("Registrar chamada")}
+                          </Button>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <EmptyState icon="fa-clipboard-check" title={t("Nenhuma aula encerrada")}
+                      description={t("As aulas aparecerão aqui depois do horário previsto. Você poderá registrar a presença de cada aluno.")}/>
+                  )}
+                </>
+              )}
+            </section>
             <section className="class-detail-section class-lesson-materials-admin">
               <div className="class-detail-section__heading class-detail-section__heading--action">
                 <div>
