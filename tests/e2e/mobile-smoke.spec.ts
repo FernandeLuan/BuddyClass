@@ -162,8 +162,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Alunos", exact: true }).click();
     await page.getByRole("button", { name: "Adicionar aluno" }).click();
 
-    await page.getByLabel("Nome completo").fill("Conta Google de teste");
-    await page.getByLabel("E-mail de acesso").fill("google-existing@buddyclass.invalid");
+    await page.locator("#student-full-name").fill("Conta Google de teste");
+    await page.locator("#student-email").fill("google-existing@buddyclass.invalid");
     await page.getByRole("button", { name: "Cadastrar aluno", exact: true }).click();
 
     const inlineError = page.getByRole("alert");
