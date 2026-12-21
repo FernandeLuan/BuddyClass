@@ -4,6 +4,36 @@ import { EmptyState } from "../../../../../components/ui/EmptyState";
 import { ListSkeleton } from "../../../../../components/ui/Skeletons";
 import type { ClassRecurrenceRow, ClassRow } from "../../../../../features/classes/data";
 
+export function classStatusLabel(status: string) {
+  if (status === "active") return "Ativa";
+  if (status === "paused") return "Pausada";
+  if (status === "ended") return "Encerrada";
+  return "Planejada";
+}
+
+export const CLASS_WEEKDAYS = [
+  { value: 1, label: "Segunda", short: "S" },
+  { value: 2, label: "Terça", short: "T" },
+  { value: 3, label: "Quarta", short: "Q" },
+  { value: 4, label: "Quinta", short: "Q" },
+  { value: 5, label: "Sexta", short: "S" },
+  { value: 6, label: "Sábado", short: "S" },
+  { value: 0, label: "Domingo", short: "D" },
+] as const;
+
+export function dateInputValue(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+
+export function formatClassDate(value: string) {
+  return new Date(value + "T12:00:00").toLocaleDateString("pt-BR");
+}
+
+export function classWeekdayLabel(value: number) {
+  return CLASS_WEEKDAYS.find(day => day.value === value)?.label ?? "Dia não identificado";
+}
+
+
 type ClassScheduleListProps = {
   recurrences: ClassRecurrenceRow[];
   loading: boolean;
