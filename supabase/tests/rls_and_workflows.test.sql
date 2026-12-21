@@ -57,6 +57,11 @@ update public.student_profiles
 set account_status = 'inactive'
 where profile_id = '00000000-0000-0000-0000-000000000004';
 
+update public.student_profiles
+set post_class_material_url = 'https://drive.google.com/file/d/student-a-material'
+where profile_id = '00000000-0000-0000-0000-000000000002';
+
+
 insert into public.classes (id, name, status) values
   ('00000000-0000-0000-0000-000000001001', 'Integration Class A', 'active'),
   ('00000000-0000-0000-0000-000000001002', 'Integration Class B', 'active');
@@ -744,6 +749,11 @@ select extensions.is(
   public.get_student_dashboard_context()->'classes'->0->>'class_name',
   'Integration Class A',
   'Student dashboard context does not expose another class'
+);
+select extensions.is(
+  public.get_student_dashboard_context()->>'individual_material_url',
+  'https://drive.google.com/file/d/student-a-material',
+  'Student dashboard context returns only the individual material configured for the authenticated student'
 );
 select extensions.ok(
   has_function_privilege('authenticated', 'public.get_student_dashboard_context()', 'EXECUTE')
