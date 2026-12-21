@@ -2259,141 +2259,221 @@
   }
 }
 
-/* Student lesson materials: a Drive folder card matching the original class materials layout. */
+/* Lesson materials: a compact section divider and a closed-by-default Drive disclosure. */
 .student-complementary-materials {
   display: grid;
-  gap: 16px;
+  gap: 9px;
   min-width: 0;
-  margin-top: 5px;
-  padding: 20px;
-  border: 1px solid #d3e3ed;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 4px 16px rgba(37, 69, 98, .055), 0 10px 24px rgba(37, 69, 98, .035);
+  margin-top: 7px;
 }
 
-.student-complementary-materials__heading {
+.student-lesson-materials-divider {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+  padding: 5px 2px 1px;
 }
 
-.student-complementary-materials__heading h2 {
-  min-width: 0;
+.student-lesson-materials-divider h2 {
+  flex: 0 0 auto;
   margin: 0;
-  color: #142d45;
-  font: 850 20px/1.2 var(--font-heading);
+  color: #60798d;
+  font: 850 12px/1.2 var(--font-heading);
+  letter-spacing: .035em;
 }
 
-.student-lesson-materials__badge {
+.student-lesson-materials-divider > span {
+  width: 100%;
+  height: 1px;
+  background: #d7e4ec;
+}
+
+.student-lesson-materials {
+  overflow: hidden;
+  border: 1px solid #dce6ef;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 3px 13px rgba(37, 69, 98, .045), 0 8px 18px rgba(37, 69, 98, .035);
+}
+
+.student-lesson-materials__summary {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto 12px;
+  align-items: center;
+  gap: 9px;
+  min-height: 68px;
+  padding: 11px 13px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.student-lesson-materials__summary::-webkit-details-marker {
+  display: none;
+}
+
+.student-lesson-materials__summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+
+.student-lesson-materials__summary-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #d5e5f2;
+  border-radius: 12px;
+  background: #edf5fb;
+  color: #3479ad;
+  font-size: 17px;
+}
+
+.student-lesson-materials__summary-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.student-lesson-materials__summary-copy strong {
+  overflow: hidden;
+  color: #263f56;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-lesson-materials__summary-copy small {
+  overflow: hidden;
+  color: #7b91a5;
+  font-size: 10px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.student-lesson-materials__summary-drive {
   display: inline-flex;
   align-items: center;
-  flex: 0 0 auto;
-  gap: 8px;
-  padding: 9px 12px;
-  border: 1px solid #d5eadd;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 1px solid #d7e9dd;
   border-radius: 999px;
-  background: #edf8f1;
-  color: #315c4b;
-  font-size: 13px;
+  background: #f0f8f2;
+  color: #47755d;
+  font-size: 9px;
   font-weight: 850;
   white-space: nowrap;
 }
 
-.student-lesson-materials__badge i {
-  font-size: 17px;
+.student-lesson-materials__summary-drive i {
+  font-size: 12px;
 }
 
-.student-complementary-materials__description {
-  margin: 0;
-  color: #62778a;
-  font-size: 14px;
-  line-height: 1.55;
+.student-lesson-materials__summary-chevron {
+  color: #7890a4;
+  font-size: 11px;
+  transition: transform .18s ease;
 }
 
-.student-complementary-materials__list {
+.student-lesson-materials[open] .student-lesson-materials__summary {
+  border-bottom: 1px solid #e8eef3;
+}
+
+.student-lesson-materials[open] .student-lesson-materials__summary-chevron {
+  transform: rotate(180deg);
+}
+
+.student-lesson-materials__content {
   display: grid;
-  gap: 16px;
-  min-width: 0;
+  gap: 9px;
+  padding: 10px 11px 11px;
+}
+
+.student-lesson-materials__content > p {
+  margin: 0 1px 1px;
+  color: #72879a;
+  font-size: 10px;
+  line-height: 1.45;
 }
 
 .student-lesson-materials__item {
   display: grid;
-  gap: 14px;
+  gap: 8px;
   min-width: 0;
 }
 
 .student-lesson-materials__folder-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 38px minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 10px;
   min-width: 0;
-  padding: 16px;
-  border: 1px solid #dce8f0;
-  border-radius: 19px;
-  background: #f3f8fc;
+  padding: 9px 10px;
+  border: 1px solid #e0eaf2;
+  border-radius: 13px;
+  background: #f5f9fc;
 }
 
 .student-lesson-materials__folder-icon {
   display: grid;
-  width: 72px;
-  height: 72px;
+  width: 38px;
+  height: 38px;
   place-items: center;
-  border-radius: 17px;
-  background: #e4f0f8;
-  color: #197db6;
-  font-size: 31px;
+  border-radius: 10px;
+  background: #e5f1fa;
+  color: #187eb4;
+  font-size: 17px;
 }
 
 .student-lesson-materials__copy {
   display: grid;
   min-width: 0;
-  gap: 6px;
+  gap: 3px;
 }
 
 .student-lesson-materials__copy strong {
   overflow-wrap: anywhere;
-  color: #152f47;
-  font-size: 18px;
+  color: #263f56;
+  font-size: 12px;
   font-weight: 850;
   line-height: 1.2;
 }
 
 .student-lesson-materials__copy small {
-  color: #62778a;
-  font-size: 13px;
-  line-height: 1.4;
+  color: #8092a1;
+  font-size: 9px;
+  line-height: 1.35;
 }
 
 .student-lesson-materials__button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
-  min-height: 64px;
+  min-height: 42px;
   box-sizing: border-box;
-  padding: 13px 16px;
+  padding: 9px 12px;
   border: 0;
-  border-radius: 18px;
+  border-radius: 12px;
   background: #187fba;
   color: #fff;
-  font-size: 16px;
+  font-size: 11px;
   font-weight: 850;
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
-  box-shadow: 0 5px 13px rgba(22, 120, 185, .17);
+  box-shadow: 0 3px 8px rgba(22, 120, 185, .14);
   transition: background .18s ease, box-shadow .18s ease, transform .18s ease;
 }
 
 .student-lesson-materials__button:hover {
   background: #126fa7;
-  box-shadow: 0 7px 17px rgba(22, 120, 185, .22);
+  box-shadow: 0 5px 12px rgba(22, 120, 185, .19);
 }
 
 .student-lesson-materials__button:active {
@@ -2406,140 +2486,92 @@
 }
 
 .student-lesson-materials__button i:first-child {
-  font-size: 22px;
+  font-size: 15px;
 }
 
 .student-lesson-materials__button i:last-child {
-  font-size: 14px;
+  font-size: 10px;
 }
 
-.student-complementary-materials .student-class-material--individual {
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
+.student-lesson-materials__individual {
   margin: 0;
-  padding: 11px 12px;
+  padding: 8px 10px;
   border: 1px solid #e0eaf2;
-  border-radius: 14px;
-  background: #f7fbfe;
+  border-radius: 12px;
+  background: #fbfdff;
 }
 
-.student-complementary-materials .student-class-material__link {
+.student-lesson-materials__individual .student-class-material__link {
   min-width: 0;
-  gap: 10px;
+  gap: 9px;
 }
 
-.student-complementary-materials .student-class-material__icon {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  place-items: center;
-  border-radius: 11px;
-  background: #e5f1fa;
-  color: #187eb4;
-  font-size: 17px;
+.student-lesson-materials__individual .student-class-material__icon {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  font-size: 15px;
 }
 
-.student-complementary-materials .student-class-material__copy {
+.student-lesson-materials__individual .student-class-material__copy {
   min-width: 0;
-  gap: 3px;
+  gap: 2px;
 }
 
-.student-complementary-materials .student-class-material__copy strong {
-  overflow-wrap: anywhere;
-  color: #25435a;
-  font-size: 12px;
-  font-weight: 850;
+.student-lesson-materials__individual .student-class-material__copy strong {
+  font-size: 11px;
 }
 
-.student-complementary-materials .student-class-material__copy small {
-  color: #8092a1;
+.student-lesson-materials__individual .student-class-material__copy small {
   font-size: 9px;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
-.student-complementary-materials .student-class-material__action {
-  width: 34px;
-  height: 34px;
-  flex-basis: 34px;
+.student-lesson-materials__individual .student-class-material__action {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
 }
 
 .student-complementary-materials__empty {
   margin: 0;
-  padding: 13px 14px;
+  padding: 10px 11px;
   border: 1px dashed #d9e5ee;
-  border-radius: 13px;
+  border-radius: 11px;
   color: #8999a7;
   background: #fbfdff;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 10px;
+  line-height: 1.4;
 }
 
 @media (max-width: 390px) {
-  .student-complementary-materials {
-    gap: 14px;
-    padding: 15px;
-    border-radius: 20px;
+  .student-lesson-materials__summary {
+    grid-template-columns: 36px minmax(0, 1fr) auto 10px;
+    gap: 7px;
+    min-height: 64px;
+    padding: 10px;
   }
 
-  .student-complementary-materials__heading {
-    align-items: flex-start;
+  .student-lesson-materials__summary-icon {
+    width: 36px;
+    height: 36px;
   }
 
-  .student-complementary-materials__heading h2 {
-    font-size: 17px;
-  }
-
-  .student-lesson-materials__badge {
-    gap: 5px;
-    padding: 7px 8px;
-    font-size: 10px;
-  }
-
-  .student-lesson-materials__badge i {
-    font-size: 14px;
-  }
-
-  .student-complementary-materials__description {
+  .student-lesson-materials__summary-copy strong {
     font-size: 12px;
   }
 
-  .student-lesson-materials__folder-row {
-    grid-template-columns: 54px minmax(0, 1fr);
-    gap: 11px;
-    padding: 12px;
-    border-radius: 15px;
+  .student-lesson-materials__summary-copy small {
+    font-size: 9px;
   }
 
-  .student-lesson-materials__folder-icon {
-    width: 54px;
-    height: 54px;
-    border-radius: 13px;
-    font-size: 24px;
+  .student-lesson-materials__summary-drive {
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 8px;
   }
 
-  .student-lesson-materials__copy strong {
-    font-size: 15px;
-  }
-
-  .student-lesson-materials__copy small {
-    font-size: 10px;
-  }
-
-  .student-lesson-materials__button {
-    min-height: 56px;
-    gap: 8px;
-    padding-inline: 10px;
-    border-radius: 15px;
-    font-size: 13px;
-  }
-
-  .student-lesson-materials__button i:first-child {
-    font-size: 19px;
-  }
-
-  .student-lesson-materials__button i:last-child {
+  .student-lesson-materials__summary-drive i {
     font-size: 11px;
   }
 }

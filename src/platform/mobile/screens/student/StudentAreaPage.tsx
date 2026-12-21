@@ -826,54 +826,65 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             )
           }
           <section className="student-complementary-materials" aria-labelledby="student-complementary-title">
-            <div className="student-complementary-materials__heading">
+            <div className="student-lesson-materials-divider">
               <h2 id="student-complementary-title">{t("Materiais das aulas")}</h2>
-              <span className="student-lesson-materials__badge">
-                <i className="fa-brands fa-google-drive" aria-hidden="true"/>
-                {t("Google Drive")}
-              </span>
+              <span aria-hidden="true"/>
             </div>
-            <p className="student-complementary-materials__description">
-              {t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}
-            </p>
-            <div className="student-complementary-materials__list">
-              {complementaryMaterials.map(material=>(
-                <article className="student-lesson-materials__item student-lesson-materials__item--class" key={material.class_id}>
-                  <div className="student-lesson-materials__folder-row" title={material.class_name}>
-                    <span className="student-lesson-materials__folder-icon" aria-hidden="true">
-                      <i className="fa-solid fa-folder-open"/>
-                    </span>
-                    <span className="student-lesson-materials__copy">
-                      <strong>{material.materials_title?.trim()||t("Pasta de materiais")}</strong>
-                      <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
-                    </span>
-                  </div>
-                  <a className="student-lesson-materials__button" href={material.materials_url??undefined}
-                    target="_blank" rel="noopener noreferrer">
-                    <i className="fa-brands fa-google-drive" aria-hidden="true"/>
-                    {t("Abrir pasta no Google Drive")}
-                    <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
-                  </a>
-                </article>
-              ))}
-              {dashboardContext?.individualMaterialUrl ? (
-                <article className="student-class-material student-class-material--individual">
-                  <a className="student-class-material__link" href={dashboardContext.individualMaterialUrl}
-                    target="_blank" rel="noopener noreferrer">
-                    <span className="student-class-material__icon" aria-hidden="true"><i className="fa-brands fa-google-drive"/></span>
-                    <span className="student-class-material__copy">
-                      <strong>{t("Material individual")}</strong>
-                      <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
-                    </span>
-                    <span className="student-class-material__action" aria-hidden="true"><i className="fa-solid fa-arrow-up-right-from-square"/></span>
-                  </a>
-                </article>
-              ) : null}
-              {!contextLoading&&!dashboardContext?.individualMaterialUrl&&!complementaryMaterials.length ? (
-                <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais das aulas.")}</p>
-              ) : null}
-              {contextLoading&&!dashboardContext ? <ListSkeleton rows={1}/> : null}
-            </div>
+            <details className="student-lesson-materials">
+              <summary className="student-lesson-materials__summary">
+                <span className="student-lesson-materials__summary-icon" aria-hidden="true">
+                  <i className="fa-solid fa-folder-open"/>
+                </span>
+                <span className="student-lesson-materials__summary-copy">
+                  <strong>{t("Pastas da turma")}</strong>
+                  <small>{t("Materiais organizados por turma")}</small>
+                </span>
+                <span className="student-lesson-materials__summary-drive">
+                  <i className="fa-brands fa-google-drive" aria-hidden="true"/>
+                  {t("Drive")}
+                </span>
+                <i className="fa-solid fa-chevron-down student-lesson-materials__summary-chevron" aria-hidden="true"/>
+              </summary>
+              <div className="student-lesson-materials__content">
+                <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
+                {complementaryMaterials.map(material=>(
+                  <article className="student-lesson-materials__item student-lesson-materials__item--class" key={material.class_id}>
+                    <div className="student-lesson-materials__folder-row" title={material.class_name}>
+                      <span className="student-lesson-materials__folder-icon" aria-hidden="true">
+                        <i className="fa-solid fa-folder-open"/>
+                      </span>
+                      <span className="student-lesson-materials__copy">
+                        <strong>{material.materials_title?.trim()||t("Pasta de materiais")}</strong>
+                        <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
+                      </span>
+                    </div>
+                    <a className="student-lesson-materials__button" href={material.materials_url??undefined}
+                      target="_blank" rel="noopener noreferrer">
+                      <i className="fa-brands fa-google-drive" aria-hidden="true"/>
+                      {t("Abrir pasta no Google Drive")}
+                      <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
+                    </a>
+                  </article>
+                ))}
+                {dashboardContext?.individualMaterialUrl ? (
+                  <article className="student-class-material student-class-material--individual student-lesson-materials__individual">
+                    <a className="student-class-material__link" href={dashboardContext.individualMaterialUrl}
+                      target="_blank" rel="noopener noreferrer">
+                      <span className="student-class-material__icon" aria-hidden="true"><i className="fa-brands fa-google-drive"/></span>
+                      <span className="student-class-material__copy">
+                        <strong>{t("Material individual")}</strong>
+                        <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+                      </span>
+                      <span className="student-class-material__action" aria-hidden="true"><i className="fa-solid fa-arrow-up-right-from-square"/></span>
+                    </a>
+                  </article>
+                ) : null}
+                {!contextLoading&&!dashboardContext?.individualMaterialUrl&&!complementaryMaterials.length ? (
+                  <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais das aulas.")}</p>
+                ) : null}
+                {contextLoading&&!dashboardContext ? <ListSkeleton rows={1}/> : null}
+              </div>
+            </details>
           </section>
           {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
             <Modal
