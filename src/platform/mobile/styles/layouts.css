@@ -1,15 +1,2 @@
-.agenda-layout, .classes-layout { display: grid; grid-template-columns: minmax(300px,.82fr) minmax(0,1.18fr); gap: 16px; align-items: start; }
-.form-panel { position: sticky; top: 90px; }
-.feature-panel--empty { padding: 5px; }
-.more-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
-.more-card {
-  min-width: 0; min-height: 88px; display: grid; grid-template-columns: 44px minmax(0,1fr) 16px;
-  align-items: center; gap: 12px; padding: 15px; border: 1px solid var(--line);
-  border-radius: 16px; background: #fff; box-shadow: var(--shadow-soft); text-align: left; cursor: pointer;
-}
-.more-card__icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: var(--primary-soft); color: var(--primary); font-size: 17px; }
-.more-card strong, .more-card small { display: block; }
-.more-card strong { color: var(--ink); font-size: 12px; }
-.more-card small { margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.4; }
-.more-card__chevron { color: var(--muted); font-size: 10px; }
+
 .more-card:hover { border-color: #c7deef; background: #fbfdff; }
