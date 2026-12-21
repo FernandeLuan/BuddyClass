@@ -162,6 +162,7 @@ export default function App() {
   const handleStudentNotification = (notification: NotificationRow) => {
     if (notification.related_entity_type === "evaluation_attempt" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");
+      invalidateCachedQueries("student:dashboard-context:");
       setStudentFocusEvaluationId(notification.related_entity_id);
       setStudentFocusActivityId(null);
       navigateStudent("Atividades");
@@ -174,6 +175,7 @@ export default function App() {
     }
     if (notification.related_entity_type === "activity" && notification.related_entity_id) {
       invalidateCachedQueries("student:learning:");
+      invalidateCachedQueries("student:dashboard-context:");
       setStudentFocusActivityId(notification.related_entity_id);
       setStudentFocusEvaluationId(null);
       navigateStudent("Atividades");
