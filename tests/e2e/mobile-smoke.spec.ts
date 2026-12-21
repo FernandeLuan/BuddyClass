@@ -292,11 +292,11 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Adicionar horário recorrente" }).click();
     await expect(page.locator(".class-schedule-modal")).toBeVisible();
     const mondayScheduleDay = page.getByRole("checkbox", { name: "Segunda" });
-    const wednesdayScheduleDay = page.getByRole("checkbox", { name: "Quarta" });
+    const thursdayScheduleDay = page.getByRole("checkbox", { name: "Quinta" });
     await page.locator(".class-schedule-day").filter({ has: mondayScheduleDay }).click();
-    await page.locator(".class-schedule-day").filter({ has: wednesdayScheduleDay }).click();
+    await page.locator(".class-schedule-day").filter({ has: thursdayScheduleDay }).click();
     await expect(mondayScheduleDay).toBeChecked();
-    await expect(wednesdayScheduleDay).toBeChecked();
+    await expect(thursdayScheduleDay).toBeChecked();
     await page.locator("#class-schedule-time").fill("18:30");
 
     const scheduleStart = new Date();
@@ -306,9 +306,9 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.locator("#class-schedule-start").fill(dateInputValue(scheduleStart));
     await page.locator("#class-schedule-end").fill(dateInputValue(scheduleEnd));
     await page.getByRole("button", { name: "Salvar horários", exact: true }).click();
-    await expect(page.locator(".class-schedule-row")).toHaveCount(2);
+    await expect(page.locator(".class-schedule-row")).toHaveCount(3);
     await expect(page.locator(".class-schedule-row").filter({ hasText: "Segunda" })).toContainText("18:30");
-    await expect(page.locator(".class-schedule-row").filter({ hasText: "Quarta" })).toContainText("18:30");
+    await expect(page.locator(".class-schedule-row").filter({ hasText: "Quinta" })).toContainText("18:30");
 
     await page.locator(".class-detail-modal").getByRole("button", { name: "Fechar", exact: true }).click();
     await page.getByRole("button", { name: "Início", exact: true }).click();
