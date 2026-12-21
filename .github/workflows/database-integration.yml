@@ -17,7 +17,7 @@ jobs:
   database:
     name: Supabase local integration tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -105,7 +105,7 @@ jobs:
       - name: Bootstrap dedicated E2E identities in ephemeral Supabase
         run: supabase db query --local --file supabase/ci/bootstrap-e2e-users.sql
 
-      - name: Validate E2E fixture setup and cleanup in ephemeral Supabase
+      - name: Seed E2E fixture in ephemeral Supabase
         shell: bash
         run: |
           set -euo pipefail
@@ -114,6 +114,75 @@ jobs:
           # Seed twice to prove the [E2E] fixture is idempotent.
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/seed-e2e-fixture.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-e2e-fixture.sql
+
+      - name: Prepare disposable Auth credentials for authenticated E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          source <(supabase status --output env)
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+
+          admin_password='BuddyClass-CI-Admin-Only-2026!'
+          student_password='BuddyClass-CI-Student-Only-2026!'
+
+          curl --fail-with-body --silent --show-error \
+            --request PUT "$API_URL/auth/v1/admin/users/e9000000-0000-4000-8000-000000000001" \
+            --header "apikey: $SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data "{\"password\":\"$admin_password\"}" >/dev/null
+
+          curl --fail-with-body --silent --show-error \
+            --request PUT "$API_URL/auth/v1/admin/users/e9000000-0000-4000-8000-000000000002" \
+            --header "apikey: $SERVICE_ROLE_KEY" \
+            --header "Authorization: Bearer $SERVICE_ROLE_KEY" \
+            --header "Content-Type: application/json" \
+            --data "{\"password\":\"$student_password\"}" >/dev/null
+
+          {
+            echo "VITE_SUPABASE_URL=$API_URL"
+            echo "VITE_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+            echo "E2E_ENVIRONMENT=isolated"
+            echo "E2E_SUPABASE_URL=$API_URL"
+            echo "E2E_BASE_URL=http://127.0.0.1:4173"
+            echo "E2E_ADMIN_PASSWORD=$admin_password"
+            echo "E2E_STUDENT_PASSWORD=$student_password"
+          } >> "$GITHUB_ENV"
+
+      - name: Build app against disposable Supabase
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start preview and run authenticated mobile E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > /tmp/buddyclass-auth-e2e.log 2>&1 &
+          echo $! > /tmp/buddyclass-auth-e2e.pid
+
+          ready=false
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent "$E2E_BASE_URL/" >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != "true" ]]; then
+            cat /tmp/buddyclass-auth-e2e.log
+            exit 1
+          fi
+
+          npx playwright test tests/e2e/mobile-smoke.spec.ts --project=mobile-chromium
+
+      - name: Clean up E2E fixture and Auth identities
+        if: always() && steps.setup-supabase-cli.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          db_url="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/cleanup-e2e-fixture.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --file supabase/ci/verify-e2e-cleanup.sql
           psql "$db_url" --set ON_ERROR_STOP=1 --command "delete from auth.users where email in ('e2e-admin@buddyclass.invalid', 'e2e-student@buddyclass.invalid')"
