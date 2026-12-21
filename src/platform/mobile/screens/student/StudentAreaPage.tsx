@@ -348,7 +348,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   }=useCachedQuery<StudentAttendanceStreak>(
     "student:attendance-streak:"+userId,
     getStudentAttendanceStreak,
-    180_000,
+    60_000,
     attendanceStreakQueryEnabled,
   );
   const demoAttendanceStreak:StudentAttendanceStreak={
