@@ -232,7 +232,6 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
     : {data:[],error:null};
   if(evaluationsQuery.error)throw evaluationsQuery.error;
   const evaluationRows=evaluationsQuery.data??[];
-  const evaluationIds=evaluationRows.map(evaluation=>evaluation.id);
 
   return {
     enrollments:activeEnrollments,
