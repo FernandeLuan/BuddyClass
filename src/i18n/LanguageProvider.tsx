@@ -557,6 +557,20 @@ Object.assign(english, {
   "O valor é obrigatório.": "The amount is required."
 });
 
+Object.assign(english, {
+  "Participe em": "Attend on",
+  "para manter o foguinho aceso.": "to keep your streak going.",
+  "Confira sua agenda e participe da próxima aula para manter sua sequência.": "Check your schedule and attend your next lesson to keep your streak going.",
+  "Últimas aulas": "Recent lessons",
+  "Presenças registradas": "Recorded attendance",
+  "As presenças registradas aparecerão aqui.": "Your recorded attendance will appear here.",
+  "Esta semana": "This week",
+  "Nenhuma aula agendada nos próximos sete dias.": "No lessons scheduled for the next seven days.",
+  "Atividades complementares": "Supplementary activities",
+  "Materiais extras para continuar praticando inglês.": "Extra materials to keep practicing English.",
+  "O professor ainda não disponibilizou materiais complementares.": "Your teacher has not added supplementary materials yet."
+});
+
 type LanguageContextValue = {
   language: AppLanguage;
   setLanguage: (language: AppLanguage) => void;
