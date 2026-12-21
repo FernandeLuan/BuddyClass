@@ -74,6 +74,13 @@ delete from public.billing_schedules where id = 'e1000000-0000-4000-8000-0000000
 delete from public.billing_profiles
 where student_id = (select id from auth.users where email = 'e2e-student@buddyclass.invalid');
 
+delete from public.activity_releases
+where class_id = 'e1000000-0000-4000-8000-000000000001'
+  and activity_id in (
+    'e1000000-0000-4000-8000-000000000007',
+    'e1000000-0000-4000-8000-000000000008'
+  );
+
 delete from public.activity_release_batch_items
 where batch_id in (
   'e1000000-0000-4000-8000-000000000005',
