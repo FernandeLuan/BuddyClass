@@ -4109,26 +4109,48 @@ a.directory-student-row__email:hover {
   }
 }
 
-/* More is one scrolling list: the sign-out action follows all navigation and settings cards. */
+/* The More screen keeps its navigation/settings list scrollable and docks
+   sign-out in a dedicated footer above the bottom navigation. */
+.mobile-shell__content:has(.more-page) {
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.more-page {
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto;
+  flex:1 1 auto;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
 .more-page__scroll {
   display:grid;
   align-content:start;
   gap:10px;
   min-height:0;
   overflow-y:auto;
-  padding-bottom:16px;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:8px;
 }
-.more-page__signout {
+.more-page__footer {
   display:block;
-  margin-top:2px;
-  padding-top:8px;
+  position:relative;
+  z-index:2;
+  flex:0 0 auto;
+  min-width:0;
+  padding:8px 0 calc(8px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);
+  background:var(--page);
 }
-.more-page__signout .app-settings-signout {
+.more-page__footer .app-settings-signout {
   width:100%;
   min-height:58px;
+  margin:0;
   box-shadow:var(--shadow-soft);
 }
-.more-page__footer { display:none !important; }
 
 /* Language choices span the whole card width in two equal columns. */
 .app-settings-language-options {
