@@ -11,7 +11,7 @@ export const studentNavigation: StudentNavigationItem[] = [
   { page: "Início", label: "Início", icon: "fa-house" },
   { page: "Atividades", label: "Atividades", icon: "fa-list-check" },
   { page: "Financeiro", label: "Financeiro", icon: "fa-wallet" },
-  { page: "Configuração", label: "Configuração", icon: "fa-gear" },
+  { page: "Configuração", label: "Configurações", icon: "fa-gear" },
 ];
 
 export const moreNavigation: NavigationItem[] = [
