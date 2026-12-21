@@ -28,6 +28,7 @@ const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
 const e2eActivityId = "e1000000-0000-4000-8000-000000000007";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
 const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
+const e2eClassMaterialsUrl = "https://drive.google.com/drive/folders/e2e-class-materials";
 const e2ePrompt = /What is your name and what do you enjoy doing/;
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
@@ -391,11 +392,16 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Atividades", exact: true }).click();
     await expect(page.locator(".mobile-shell__brand-copy small")).toHaveText("Pratique inglês");
     const complementarySection = page.locator(".student-complementary-materials");
-    await expect(complementarySection.getByRole("heading", { name: "Atividades complementares" })).toBeVisible();
+    await expect(complementarySection.getByRole("heading", { name: "Materiais das aulas" })).toBeVisible();
+    await expect(complementarySection.locator(".student-lesson-materials__badge")).toContainText("Google Drive");
+    await expect(complementarySection.getByText("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")).toBeVisible();
+    const classMaterial = complementarySection.locator(".student-lesson-materials__item--class").first();
+    await expect(classMaterial.locator(".student-lesson-materials__copy strong")).toHaveText("Module 1");
+    await expect(classMaterial.locator(".student-lesson-materials__copy small")).toContainText("Acesso pelo Google Drive");
+    await expect(classMaterial.getByRole("link", { name: /Abrir pasta no Google Drive/ })).toHaveAttribute("href", e2eClassMaterialsUrl);
     const personalMaterial = complementarySection.locator(".student-class-material--individual .student-class-material__link");
     await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
     await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
-    await expect(page.locator(".student-class-material:not(.student-class-material--individual)")).toHaveCount(0);
     const lastModule = page.locator(".student-module-card").last();
     if (await lastModule.count()) {
       const moduleBox = await lastModule.boundingBox();
