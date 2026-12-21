@@ -291,12 +291,12 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.locator(".class-detail-modal")).toBeVisible();
     await page.getByRole("button", { name: "Adicionar horário recorrente" }).click();
     await expect(page.locator(".class-schedule-modal")).toBeVisible();
-    const mondayScheduleDay = page.locator(".class-schedule-day").filter({ hasText: "Segunda" });
-    const wednesdayScheduleDay = page.locator(".class-schedule-day").filter({ hasText: "Quarta" });
-    await mondayScheduleDay.click();
-    await wednesdayScheduleDay.click();
-    await expect(page.getByLabel("Segunda")).toBeChecked();
-    await expect(page.getByLabel("Quarta")).toBeChecked();
+    const mondayScheduleDay = page.getByRole("checkbox", { name: "Segunda" });
+    const wednesdayScheduleDay = page.getByRole("checkbox", { name: "Quarta" });
+    await mondayScheduleDay.check();
+    await wednesdayScheduleDay.check();
+    await expect(mondayScheduleDay).toBeChecked();
+    await expect(wednesdayScheduleDay).toBeChecked();
     await page.locator("#class-schedule-time").fill("18:30");
 
     const scheduleStart = new Date();
@@ -464,7 +464,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await questionControls.getByRole("button", { name: "Precisa revisar", exact: true }).click();
     await page.getByLabel("Comentário desta questão").fill("Revise a frase e envie uma nova tentativa.");
     await page.locator("#evaluation-feedback").fill("Há um ajuste necessário. Envie a atividade novamente.");
-    await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
+    await page.getByRole("button", { name: "Corrigir atividade", exact: true }).click();
 
     await page.getByRole("button", { name: /Enviadas/ }).click();
     const sentRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
