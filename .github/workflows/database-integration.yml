@@ -106,6 +106,7 @@ jobs:
         run: supabase db query --local --file supabase/ci/bootstrap-e2e-users.sql
 
       - name: Seed E2E fixture in ephemeral Supabase
+        id: seed-e2e-fixture
         shell: bash
         run: |
           set -euo pipefail
@@ -178,7 +179,7 @@ jobs:
           npx playwright test tests/e2e/mobile-smoke.spec.ts --project=mobile-chromium
 
       - name: Clean up E2E fixture and Auth identities
-        if: always() && steps.setup-supabase-cli.outcome == 'success'
+        if: always() && steps.seed-e2e-fixture.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
