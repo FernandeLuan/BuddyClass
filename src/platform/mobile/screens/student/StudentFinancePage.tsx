@@ -176,27 +176,36 @@ export function StudentFinancePage({ userId }: { userId: string }) {
         <>
 
 
-          <div className="overview-stat-grid overview-stat-grid--3 finance-overview finance-overview--three" aria-label={t("Resumo financeiro")}>
-            <button type="button" className={"overview-stat overview-stat--amber overview-stat--interactive" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
+          <div className="overview-stat-grid overview-stat-grid--3 finance-overview finance-overview--three student-finance-summary" aria-label={t("Resumo financeiro")}>
+            <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive student-finance-summary-card" + (chargeFilter==="pending" ? " is-selected" : "")} aria-pressed={chargeFilter==="pending"} onClick={()=>toggleChargeFilter("pending")}>
+              <span className="student-finance-summary-card__icon" aria-hidden="true"><i className="fa-solid fa-wallet"/></span>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.open, "BRL")}</strong>
-                <small>{t("Em aberto")}</small>
+                <span className="student-finance-summary-card__label">
+                  <small>{t("Em aberto")}</small>
+                  <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
+                </span>
               </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.open > 0 ? "100" : "0") + "%" }}/></span>
             </button>
-            <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive" + (chargeFilter==="future" ? " is-selected" : "")} aria-pressed={chargeFilter==="future"} onClick={()=>toggleChargeFilter("future")}>
+            <button type="button" className={"overview-stat overview-stat--blue overview-stat--interactive student-finance-summary-card" + (chargeFilter==="future" ? " is-selected" : "")} aria-pressed={chargeFilter==="future"} onClick={()=>toggleChargeFilter("future")}>
+              <span className="student-finance-summary-card__icon" aria-hidden="true"><i className="fa-solid fa-calendar-days"/></span>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.future, "BRL")}</strong>
-                <small>{t("Futuros")}</small>
+                <span className="student-finance-summary-card__label">
+                  <small>{t("A vencer")}</small>
+                  <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
+                </span>
               </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.future > 0 ? "100" : "0") + "%" }}/></span>
             </button>
-            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
+            <button type="button" className={"overview-stat overview-stat--green overview-stat--interactive student-finance-summary-card student-finance-summary-card--paid" + (chargeFilter==="paid" ? " is-selected" : "")} aria-pressed={chargeFilter==="paid"} onClick={()=>toggleChargeFilter("paid")}>
+              <span className="student-finance-summary-card__icon" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
               <span className="overview-stat__copy">
                 <strong>{formatMoney(totals.paid, "BRL")}</strong>
-                <small>{t("Já pago")}</small>
+                <span className="student-finance-summary-card__label">
+                  <small>{t("Pagos")}</small>
+                  <i className="fa-solid fa-chevron-right" aria-hidden="true"/>
+                </span>
               </span>
-              <span className="overview-stat__track"><i style={{ width: (totals.paid > 0 ? "100" : "0") + "%" }}/></span>
             </button>
           </div>
           <details className="feature-panel student-payment-details student-payment-details--compact">
