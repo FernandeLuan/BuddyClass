@@ -1864,3 +1864,68 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* Mobile finance metrics use a vertical compact layout so currency values get
+   the full card width instead of competing with the icon for horizontal space. */
+@media (max-width: 390px) {
+  .student-finance-page .student-finance-summary .student-finance-summary-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 3px;
+    height: 68px !important;
+    min-height: 68px !important;
+    max-height: 68px !important;
+    padding: 6px 8px !important;
+    box-sizing: border-box;
+  }
+
+  .student-finance-page .student-finance-summary-card .student-finance-summary-card__icon {
+    display: flex;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    align-items: center;
+    justify-content: flex-start;
+    font-size: 12px;
+  }
+
+  .student-finance-page .student-finance-summary-card .overview-stat__copy {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .student-finance-page .student-finance-summary-card .overview-stat__copy > strong {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    font-size: clamp(9px, 2.45vw, 10px);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .student-finance-page .student-finance-summary-card__label {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .student-finance-page .student-finance-summary-card__label small {
+    font-size: 8px;
+    line-height: 1;
+  }
+}
