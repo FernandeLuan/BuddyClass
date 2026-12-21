@@ -517,11 +517,11 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     </div>
                     {!error||isDashboardDemo ? (
                       <span
-                        className="student-home-progress__marker"
-                        style={{left:"clamp(18px, "+dashboardStats.progress+"%, calc(100% - 18px))"}}
+                        className="student-home-progress__buddy"
+                        style={{left:"clamp(24px, "+dashboardStats.progress+"%, calc(100% - 24px))"}}
                         aria-hidden="true"
                       >
-                        <i className="fa-solid fa-bolt"/>
+                        <BuddyMascot size="small" decorative className="student-home-progress__buddy-mascot"/>
                       </span>
                     ) : null}
                   </>
