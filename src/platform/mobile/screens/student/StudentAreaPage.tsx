@@ -494,6 +494,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
                 onMonthChange={changeCalendarMonth}
+                minMonth={STUDENT_CALENDAR_START}
+                maxMonth={new Date(2027, 11, 1)}
                 loading={calendarLoading}
               />
               {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
