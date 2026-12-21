@@ -55,6 +55,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     data: dashboardContext,
     isLoading: contextLoading,
     error: contextError,
+    refetch: refetchDashboardContext,
   } = useCachedQuery<StudentDashboardContextData>(
     "student:dashboard-context:" + userId,
     getStudentDashboardContext,
@@ -414,6 +415,14 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 </span>
               </button>
             </div>
+            {contextError&&!isDashboardDemo ? (
+              <div className="student-home-data-error" role="alert">
+                <span>{t("Não foi possível carregar os dados da sua conta.")}</span>
+                <button type="button" onClick={() => void refetchDashboardContext().catch(() => undefined)}>
+                  {t("Tentar novamente")}
+                </button>
+              </div>
+            ) : null}
           </section>
 
           {!contextLoading&&!contextError&&!dashboardContext?.enrollments.length&&!isDashboardDemo ? (
@@ -430,7 +439,13 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             <div className="student-home-section__heading">
               <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
             </div>
-            {calendarError&&calendarQueryEnabled ? (
+            {contextLoading ? (
+              <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
+                <span/><span/><span/>
+              </div>
+            ) : contextError&&!isDashboardDemo ? (
+              <p className="inline-error" role="alert">{t("Não foi possível consultar seus próximos encontros. Tente novamente.")}</p>
+            ) : calendarError&&calendarQueryEnabled ? (
               <p className="inline-error" role="alert">{calendarLoadError}</p>
             ) : calendarLoading&&calendarQueryEnabled ? (
               <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
@@ -496,7 +511,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 onMonthChange={changeCalendarMonth}
                 minMonth={STUDENT_CALENDAR_START}
                 maxMonth={new Date(2027, 11, 1)}
-                loading={calendarLoading}
+                loading={contextLoading||calendarLoading||Boolean(contextError&&!isDashboardDemo)}
               />
               {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
                 <div className="home-calendar__day">
