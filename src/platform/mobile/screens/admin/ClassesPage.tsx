@@ -12,7 +12,7 @@ import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { AttendancePanel } from "./components/AttendancePanel";
-import { ClassMaterialsCard, ClassScheduleList } from "./components/ClassDetailSections";
+import { ClassMaterialsCard, ClassScheduleList, ClassStatusPanel } from "./components/ClassDetailSections";
 
 function classStatusLabel(status:string){
   if(status==="active")return "Ativa";
@@ -578,30 +578,17 @@ export function ClassesPage() {
           className="class-detail-modal"
           onClose={() => { setSelectedClass(null); setAttendanceSession(null); setAttendanceStatuses({}); setAttendanceError(null); }}
         >
-          <section className="class-status-panel">
-            <div className="class-status-panel__heading">
-              <div>
-                <strong>{t("Situação da turma")}</strong>
-                <small>{t("Altere o status sem precisar procurar o menu geral de ações.")}</small>
-              </div>
-              <Button type="button" variant="ghost" className="class-add-student-icon" onClick={()=>{
-                const current=selectedClass;
-                setSelectedClass(null);
-                openEditClass(current);
-              }} aria-label={t("Editar situação da turma")} title={t("Editar situação da turma")}>
-                <i className="fa-solid fa-pen" aria-hidden="true"/>
-              </Button>
-              <Button type="button" variant="ghost" className="class-add-student-icon class-add-student-icon--danger"
-                onClick={() => void deleteClass(selectedClass)}
-                disabled={saving}
-                aria-label={t("Excluir turma")} title={t("Excluir turma")}>
-                <i className="fa-solid fa-trash" aria-hidden="true"/>
-              </Button>
-            </div>
-            <div className="class-status-panel__value">
-              <span className={"status-pill status-pill--"+selectedClass.status}>{t(classStatusLabel(selectedClass.status))}</span>
-            </div>
-          </section>
+          <ClassStatusPanel
+            classRow={selectedClass}
+            saving={saving}
+            statusLabel={classStatusLabel}
+            onEdit={() => {
+              const current = selectedClass;
+              setSelectedClass(null);
+              openEditClass(current);
+            }}
+            onDelete={() => void deleteClass(selectedClass)}
+          />
           <div className="class-detail-sections">
             <section className="class-detail-section">
               <div className="class-detail-section__heading class-detail-section__heading--action">
