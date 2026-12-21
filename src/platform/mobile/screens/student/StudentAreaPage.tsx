@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getStudentActivityContentData, getStudentCalendarSessions, getStudentDashboardContext, getStudentLearningData } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
@@ -7,7 +7,6 @@ import type {
   StudentDashboardContextData,
 } from "../../../../features/students/learning";
 import { describeSupabaseError } from "../../../../lib/supabaseError";
-import { StudentFinancePage } from "./StudentFinancePage";
 import { MonthCalendar, localDateKey, type CalendarSession } from "../../../../components/ui/MonthCalendar";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { Modal } from "../../../../components/ui/Modal";
@@ -19,7 +18,13 @@ import { ListSkeleton } from "../../../../components/ui/Skeletons";
 import { useCachedQuery, invalidateCachedQueries } from "../../../../lib/queryCache";
 import { getCompletedActivityIds } from "../../../../features/shared/domain";
 import { markActivityFeedbackNotificationsRead } from "../../../../features/notifications/data";
-import { StudentActivity } from "./components/StudentActivity";
+
+const StudentFinancePage = lazy(() =>
+  import("./StudentFinancePage").then(module => ({ default: module.StudentFinancePage })),
+);
+const StudentActivity = lazy(() =>
+  import("./components/StudentActivity").then(module => ({ default: module.StudentActivity })),
+);
 
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
 
@@ -744,17 +749,21 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                             </span>
                             <div className="student-module-step__content">
                               {completed&&activity ? (
-                                <StudentActivity activity={activity}
-                                  unitNumber={unitNumber} completedCompact
-                                  enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                                  responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
-                                  onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                <Suspense fallback={<ListSkeleton rows={1}/>}>
+                                  <StudentActivity activity={activity}
+                                    unitNumber={unitNumber} completedCompact
+                                    enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                    responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                    onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                </Suspense>
                               ) : released&&activity ? (
-                                <StudentActivity activity={activity}
-                                  unitNumber={unitNumber}
-                                  enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                                  responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
-                                  onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                <Suspense fallback={<ListSkeleton rows={1}/>}>
+                                  <StudentActivity activity={activity}
+                                    unitNumber={unitNumber}
+                                    enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                    responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                    onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                </Suspense>
                               ) : (
                                 <article className={"student-activity-preview student-activity-preview--locked "+(nextLocked?"student-activity-preview--next":"student-activity-preview--compact")}
                                   aria-disabled="true">
@@ -805,22 +814,26 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               onClose={returnToModule}
               footer={<Button type="button" variant="secondary" onClick={returnToModule}><i className="fa-solid fa-arrow-left" aria-hidden="true"/> {t("Voltar ao módulo")}</Button>}
             >
-              <StudentActivity
-                activity={selectedUnitActivity}
-                unitNumber={selectedUnit.unitNumber}
-                enrollmentId={selectedUnit.enrollmentId}
-                items={data.items.filter(item=>item.activity_id===selectedUnitActivity.id)}
-                responses={data.responses}
-                evaluations={data.evaluations}
-                onSubmitted={()=>void refetch()}
-                onOpen={()=>undefined}
-                detailOnly
-              />
+              <Suspense fallback={<ListSkeleton rows={2}/>}>
+                <StudentActivity
+                  activity={selectedUnitActivity}
+                  unitNumber={selectedUnit.unitNumber}
+                  enrollmentId={selectedUnit.enrollmentId}
+                  items={data.items.filter(item=>item.activity_id===selectedUnitActivity.id)}
+                  responses={data.responses}
+                  evaluations={data.evaluations}
+                  onSubmitted={()=>void refetch()}
+                  onOpen={()=>undefined}
+                  detailOnly
+                />
+              </Suspense>
             </Modal>
           ) : null}
         </section>
       ) : (
-        <StudentFinancePage userId={userId}/>
+        <Suspense fallback={<ListSkeleton rows={3}/>}>
+          <StudentFinancePage userId={userId}/>
+        </Suspense>
       )}
     </div>
   );
