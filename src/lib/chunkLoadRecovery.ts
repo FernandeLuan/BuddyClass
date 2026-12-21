@@ -3,6 +3,7 @@ const RECOVERY_COOLDOWN_MS = 60_000;
 
 type VitePreloadErrorEvent = Event & {
   payload?: unknown;
+  detail?: unknown;
 };
 
 function errorMessage(error: unknown): string {
@@ -54,8 +55,7 @@ export function installChunkLoadRecovery(target: Window = window): void {
 
   target.addEventListener("vite:preloadError", (event) => {
     const preloadEvent = event as VitePreloadErrorEvent;
-    const customEvent = event as CustomEvent<unknown>;
-    recover(event, preloadEvent.payload ?? customEvent.detail);
+    recover(event, preloadEvent.payload ?? preloadEvent.detail);
   });
 
   target.addEventListener("unhandledrejection", (event) => {
