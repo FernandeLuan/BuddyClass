@@ -176,9 +176,10 @@ test.describe("Buddy Class — acesso público mobile", () => {
     await page.getByRole("button", { name: "Mais", exact: true }).click();
     await expect(page.locator(".more-page")).toBeVisible();
 
-    const signOutButton = page.locator(".more-page__signout .app-settings-signout");
+    const signOutButton = page.locator(".more-page__footer .app-settings-signout");
     await expect(signOutButton).toBeVisible();
-    await expect(page.locator(".more-page__footer")).toHaveCount(0);
+    await expect(page.locator(".more-page__signout")).toHaveCount(0);
+    await expect(page.locator(".more-page__footer")).toBeVisible();
     await expect(signOutButton).toHaveCSS("position", "static");
     await signOutButton.click();
     const confirmation = page.getByRole("alertdialog");
