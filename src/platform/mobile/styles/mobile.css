@@ -471,7 +471,6 @@
   cursor:pointer;
   list-style:none;
 }
-.student-payment-details__summary::-webkit-details-marker { display:none; }
 .student-payment-details__summary::marker { content:""; }
 .student-payment-details__summary-copy { display:grid; gap:4px; min-width:0; }
 .student-payment-details__summary-copy strong { color:var(--ink); font:800 18px/1.2 var(--font-heading); }
@@ -1200,17 +1199,6 @@ textarea:focus-visible {
 .mobile-bottom-nav .mobile-bottom-nav__item--signout:focus-visible {
   background: #fff2f2;
   color: #ae3f4b !important;
-}
-
-/* -------------------------------------------------------------------------
-   Home dashboard — unified blue visual system.
-   Keep semantic finance/status colors independent from brand accents.
-   ------------------------------------------------------------------------- */
-
-html,
-body,
-#root {
-  background: var(--page);
 }
 
 .mobile-shell,
@@ -2190,14 +2178,6 @@ a.directory-student-row__email:hover {
   .student-dashboard-overview .metric-card {
     transition: none;
   }
-}
-
-/* Student area — align the learning experience with the admin blue identity. */
-.mobile-shell--student {
-  background:
-    radial-gradient(ellipse at 14% 8%, rgba(255,255,255,.72), transparent 38%),
-    radial-gradient(ellipse at 88% 72%, rgba(194,228,250,.34), transparent 42%),
-    linear-gradient(155deg, var(--page-gradient-top) 0%, var(--page-gradient-mid) 54%, var(--page-gradient-bottom) 100%);
 }
 .mobile-shell--student .mobile-shell__header {
   border-bottom-color: #d4e3ef;
@@ -3685,7 +3665,6 @@ a.directory-student-row__email:hover {
 .app-settings-inline__heading { display:grid; gap:5px; }
 .app-settings-inline__heading h2 { margin:0; color:var(--ink); font:800 19px/1.2 var(--font-heading); }
 .app-settings-inline__heading p { margin:0; color:var(--muted-strong); font-size:12px; line-height:1.45; }
-.app-settings-modal { width:min(560px,100%); }
 .app-settings-body { display:grid; gap:10px; }
 .app-settings-section.app-settings-card { display:block; overflow:hidden; padding:0; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--shadow-soft); }
 .app-settings-card__summary { display:grid; grid-template-columns:42px minmax(0,1fr) 16px; align-items:center; gap:11px; min-height:68px; padding:11px 13px; list-style:none; cursor:pointer; }
@@ -3702,7 +3681,6 @@ a.directory-student-row__email:hover {
 .app-settings-card__body > p { margin:0; color:var(--muted-strong); font-size:11px; line-height:1.5; }
 .app-settings-card--danger .app-settings-card__icon { background:var(--danger-soft); color:var(--danger); }
 .app-settings-signout { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px; border:1px solid color-mix(in srgb,var(--danger) 35%,var(--line)); border-radius:12px; background:var(--danger-soft); color:var(--danger); font:inherit; font-size:12px; font-weight:850; }
-.app-settings-push-status { color:var(--muted-strong); font-size:11px; line-height:1.5; }
 
 /* The directory and finance cards share a more balanced name/metadata rhythm. */
 .directory-student-row--button .student-row__copy { gap:0; }
@@ -3985,7 +3963,6 @@ a.directory-student-row__email:hover {
   -webkit-overflow-scrolling:touch;
   padding-bottom:6px;
 }
-.more-page__list { display:grid; gap:9px; min-width:0; }
 .more-page__item {
   display:block;
   min-width:0;
@@ -4017,7 +3994,6 @@ a.directory-student-row__email:hover {
   background:var(--surface);
 }
 .more-page__expanded > .feature-page { min-width:0; }
-.more-page__settings { display:grid; gap:9px; min-width:0; }
 .more-page__footer {
   position:relative;
   z-index:2;
