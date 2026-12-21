@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getStudentActivityContentData, getStudentCalendarSessions, getStudentDashboardContext, getStudentLearningData } from "../../../../features/students/learning";
 import type {
   StudentLearningActivity as Activity,
@@ -43,9 +43,11 @@ function isStudentCalendarMonthAllowed(date: Date): boolean {
   return monthOrdinal >= minOrdinal && monthOrdinal <= maxOrdinal;
 }
 
-type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;onNavigate:(page:StudentPage)=>void};
+type StudentActivityFocusCategory = "available" | "pending" | "feedback";
+type StudentActivityFocus = { category: StudentActivityFocusCategory; requestId: number };
+type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;focusActivityCategory:StudentActivityFocus|null;onNavigateToActivityCategory:(category:StudentActivityFocusCategory)=>void};
 
-export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,onNavigate}:StudentHomePageProps){
+export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focusActivityId,focusActivityCategory,onNavigateToActivityCategory}:StudentHomePageProps){
   const { t, language } = useLanguage();
   const locale = language === "en" ? "en-US" : "pt-BR";
   // Home and Activities use a lightweight aggregate for dashboard context and the personal material link.
@@ -195,6 +197,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const firstName=fullName.trim().split(/\s+/)[0]||t("Aluno");
   const handledFocusId=useRef<string|null>(null);
   const handledActivityFocusId=useRef<string|null>(null);
+  const handledFocusCategoryRequestId=useRef<number|null>(null);
 
   const enrolledClassIds=useMemo(
     ()=>Array.from(new Set((dashboardContext?.enrollments??[]).map(enrollment=>enrollment.class_id))).sort(),
@@ -221,6 +224,23 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     })),
   };
   const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
+  const upcomingStreakSessions=useMemo(()=>{
+    const now=Date.now();
+    const weekEnd=now+7*24*60*60*1000;
+    return (dashboardContext?.classes??[])
+      .flatMap(classItem=>(classItem.upcoming_sessions??[]).map(session=>({...session,class_name:classItem.class_name})))
+      .filter(session=>{
+        const startsAt=new Date(session.starts_at).getTime();
+        return Number.isFinite(startsAt)&&startsAt>=now&&startsAt<=weekEnd;
+      })
+      .sort((a,b)=>a.starts_at.localeCompare(b.starts_at))
+      .slice(0,4);
+  },[dashboardContext?.classes]);
+  const nextStreakSession=upcomingStreakSessions[0]??null;
+  const complementaryMaterials=useMemo(
+    ()=> (dashboardContext?.classes??[]).filter(classItem=>Boolean(classItem.materials_url)),
+    [dashboardContext?.classes],
+  );
   const lessonsCountDisplay=isDashboardDemo?4:attendanceStreak?.total_attended_count??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&!contextLoading&&enrolledClassIds.length>0
@@ -314,12 +334,72 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     );
   },[section,focusActivityId,data,visibleActivities,moduleGroups,openStudentActivity]);
 
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     if(section!=="Atividades"){
-
       setSelectedUnit(null);
     }
   },[section]);
+
+  useEffect(()=>{
+    if(section!=="Atividades"||!focusActivityCategory||!data||isLoading||error)return;
+    if(handledFocusCategoryRequestId.current===focusActivityCategory.requestId)return;
+
+    const candidates: Array<{
+      group: typeof moduleGroups[number];
+      activity: Activity;
+      unitNumber: number;
+      submittedAt: string;
+      publishedAt: string;
+      hasResponse: boolean;
+      hasEvaluation: boolean;
+      needsRevision: boolean;
+    }> = [];
+
+    for(const group of moduleGroups){
+      for(const activity of group.activities){
+        const preview=group.previewItems.find(item=>item.activity_id===activity.id&&item.is_released);
+        if(!preview)continue;
+        const attempts=data.responses
+          .filter(response=>response.activity_id===activity.id&&response.enrollment_id===group.enrollmentId)
+          .sort((a,b)=>b.attempt_number-a.attempt_number||b.submitted_at.localeCompare(a.submitted_at));
+        const latestResponse=attempts[0];
+        const latestEvaluation=latestResponse
+          ? data.evaluations
+              .filter(evaluation=>evaluation.response_id===latestResponse.id)
+              .sort((a,b)=>b.published_at.localeCompare(a.published_at)||b.created_at.localeCompare(a.created_at))[0]
+          : undefined;
+        candidates.push({
+          group,
+          activity,
+          unitNumber:preview.activity_position+((group.modulePosition-1)*15),
+          submittedAt:latestResponse?.submitted_at??"",
+          publishedAt:latestEvaluation?.published_at??"",
+          hasResponse:Boolean(latestResponse),
+          hasEvaluation:Boolean(latestEvaluation),
+          needsRevision:latestEvaluation?.result==="needs_revision",
+        });
+      }
+    }
+
+    const matching=candidates.filter(candidate=>{
+      if(focusActivityCategory.category==="available")return !candidate.hasResponse||candidate.needsRevision;
+      if(focusActivityCategory.category==="pending")return candidate.hasResponse&&!candidate.hasEvaluation;
+      return candidate.hasResponse&&candidate.hasEvaluation;
+    });
+    if(matching.length){
+      const target=focusActivityCategory.category==="available"
+        ? matching[0]
+        : matching.sort((a,b)=>{
+            const dateA=focusActivityCategory.category==="feedback"?a.publishedAt:a.submittedAt;
+            const dateB=focusActivityCategory.category==="feedback"?b.publishedAt:b.submittedAt;
+            return dateB.localeCompare(dateA);
+          })[0];
+      handledFocusCategoryRequestId.current=focusActivityCategory.requestId;
+      openStudentActivity(target.group.key,target.activity.id,target.group.enrollmentId,target.unitNumber);
+      return;
+    }
+    handledFocusCategoryRequestId.current=focusActivityCategory.requestId;
+  },[section,focusActivityCategory,data,moduleGroups,isLoading,error,openStudentActivity]);
 
   function changeCalendarMonth(nextMonth:Date){
     if(!isStudentCalendarMonthAllowed(nextMonth))return;
@@ -393,21 +473,21 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
 
             <div className="student-home-metrics" aria-label={t("Resumo das atividades")}>
-              <button type="button" className="student-home-metric" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigate("Atividades")}>
+              <button type="button" className="student-home-metric" aria-label={t("Abrir atividades disponíveis")} onClick={()=>onNavigateToActivityCategory("available")}>
                 <span className="student-home-metric__icon student-home-metric__icon--blue" aria-hidden="true"><i className="fa-solid fa-pen-to-square"/></span>
                 <span className="student-home-metric__copy">
                   <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError?"—":dashboardStats.available}</strong>
                   <small>{t("Disponíveis")}</small>
                 </span>
               </button>
-              <button type="button" className="student-home-metric" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigate("Atividades")}>
+              <button type="button" className="student-home-metric" aria-label={t("Abrir atividades aguardando correção")} onClick={()=>onNavigateToActivityCategory("pending")}>
                 <span className="student-home-metric__icon student-home-metric__icon--violet" aria-hidden="true"><i className="fa-solid fa-hourglass-half"/></span>
                 <span className="student-home-metric__copy">
                   <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError?"—":dashboardStats.pending}</strong>
                   <small>{t("Em correção")}</small>
                 </span>
               </button>
-              <button type="button" className="student-home-metric student-home-metric--feedback" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigate("Atividades")}>
+              <button type="button" className="student-home-metric student-home-metric--feedback" aria-label={t("Abrir devolutivas do professor")} onClick={()=>onNavigateToActivityCategory("feedback")}>
                 <span className="student-home-metric__icon student-home-metric__icon--green" aria-hidden="true"><i className="fa-solid fa-circle-check"/></span>
                 <span className="student-home-metric__copy">
                   <strong>{showDashboardSkeleton ? <span className="student-home-skeleton student-home-skeleton--metric" aria-hidden="true"/> : contextError&&!isDashboardDemo?"—":dashboardStats.feedback}</strong>
@@ -574,6 +654,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               ) : attendanceStreakError&&!isDashboardDemo ? (
                 <p className="student-home-streak__message" role="alert">{t("Não foi possível carregar sua ofensiva agora.")}</p>
               ) : (
+                <>
                 <div className="student-home-streak__body">
                   <div className="student-home-streak__mascot-wrap" aria-hidden="true">
                     <BuddyMascot size="small" decorative className="student-home-streak__buddy"/>
@@ -589,59 +670,66 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                       {attendanceStreakDisplay?.current_streak ? <i className="fa-solid fa-fire" aria-hidden="true"/> : null}
                     </h3>
                     <p>
-                      {attendanceStreakDisplay?.current_streak
-                        ? t("Participe da próxima aula para manter sua sequência.")
-                        : t("Quando o professor registrar sua presença, sua ofensiva começa a contar.")}
+                      {nextStreakSession
+                        ? <>{t("Participe em")} <strong>{new Date(nextStreakSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"2-digit",month:"short"})}</strong> {t("para manter o foguinho aceso.")}</>
+                        : t("Confira sua agenda e participe da próxima aula para manter sua sequência.")}
                     </p>
-                    {attendanceStreakDisplay?.recent_sessions.length ? (
-                      <div className="student-home-streak__days" aria-label={t("Aulas recentes")}>
-                        {[...attendanceStreakDisplay.recent_sessions].slice(0,5).reverse().map(session=>(
-                          <span key={session.session_id}
-                            className={session.status==="present"?"is-attended":"is-absent"}
-                            title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
-                            <i className={"fa-solid "+(session.status==="present"?"fa-fire":"fa-xmark")} aria-hidden="true"/>
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="student-home-streak__days" aria-hidden="true">
-                        <span className="is-next"><i className="fa-regular fa-circle"/></span>
-                        <span className="is-next"><i className="fa-regular fa-circle"/></span>
-                        <span className="is-next"><i className="fa-regular fa-circle"/></span>
-                      </div>
-                    )}
-                    {attendanceStreakDisplay?.best_streak ? (
-                      <small className="student-home-streak__best">{t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}</small>
-                    ) : null}
                   </div>
                 </div>
+                <div className="student-home-streak__timeline">
+                  <div className="student-home-streak__timeline-group">
+                    <div className="student-home-streak__timeline-heading">
+                      <strong>{t("Últimas aulas")}</strong>
+                      <small>{t("Presenças registradas")}</small>
+                    </div>
+                    <div className="student-home-streak__timeline-items">
+                      {attendanceStreakDisplay?.recent_sessions.length ? (
+                        [...attendanceStreakDisplay.recent_sessions].slice(0,5).reverse().map(session=>(
+                          <span key={session.session_id}
+                            className={"student-home-streak__day "+(session.status==="present"?"is-attended":"is-absent")}
+                            title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                            <i className={"fa-solid "+(session.status==="present"?"fa-fire":"fa-xmark")} aria-hidden="true"/>
+                            <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                          </span>
+                        ))
+                      ) : (
+                        <p className="student-home-streak__empty">{t("As presenças registradas aparecerão aqui.")}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="student-home-streak__timeline-group">
+                    <div className="student-home-streak__timeline-heading">
+                      <strong>{t("Esta semana")}</strong>
+                      <small>{t("Próximas aulas")}</small>
+                    </div>
+                    <div className="student-home-streak__timeline-items">
+                      {upcomingStreakSessions.length ? (
+                        upcomingStreakSessions.map(session=>(
+                          <span key={session.id} className="student-home-streak__day is-upcoming"
+                            title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                            <i className="fa-regular fa-calendar" aria-hidden="true"/>
+                            <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                          </span>
+                        ))
+                      ) : (
+                        <p className="student-home-streak__empty">{t("Nenhuma aula agendada nos próximos sete dias.")}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                {attendanceStreakDisplay?.best_streak ? (
+                  <small className="student-home-streak__best">
+                    <i className="fa-solid fa-award" aria-hidden="true"/>
+                    {t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}
+                  </small>
+                ) : null}
+                </>
               )}
             </section>
           ) : null}
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
-          {dashboardContext?.individualMaterialUrl ? (
-            <section className="student-class-material student-class-material--individual">
-              <a
-                className="student-class-material__link"
-                href={dashboardContext.individualMaterialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="student-class-material__icon" aria-hidden="true">
-                  <i className="fa-brands fa-google-drive"/>
-                </span>
-                <span className="student-class-material__copy">
-                  <strong>{t("Material individual")}</strong>
-                  <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
-                </span>
-                <span className="student-class-material__action" aria-hidden="true">
-                  <i className="fa-solid fa-arrow-up-right-from-square"/>
-                </span>
-              </a>
-            </section>
-          ) : null}
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
@@ -754,6 +842,47 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               })
             )
           }
+          <section className="student-complementary-materials" aria-labelledby="student-complementary-title">
+            <div className="student-complementary-materials__heading">
+              <span className="student-complementary-materials__heading-icon" aria-hidden="true"><i className="fa-solid fa-puzzle-piece"/></span>
+              <div>
+                <h2 id="student-complementary-title">{t("Atividades complementares")}</h2>
+                <p>{t("Materiais extras para continuar praticando inglês.")}</p>
+              </div>
+            </div>
+            <div className="student-complementary-materials__list">
+              {dashboardContext?.individualMaterialUrl ? (
+                <article className="student-class-material student-class-material--individual">
+                  <a className="student-class-material__link" href={dashboardContext.individualMaterialUrl}
+                    target="_blank" rel="noopener noreferrer">
+                    <span className="student-class-material__icon" aria-hidden="true"><i className="fa-brands fa-google-drive"/></span>
+                    <span className="student-class-material__copy">
+                      <strong>{t("Material individual")}</strong>
+                      <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+                    </span>
+                    <span className="student-class-material__action" aria-hidden="true"><i className="fa-solid fa-arrow-up-right-from-square"/></span>
+                  </a>
+                </article>
+              ) : null}
+              {complementaryMaterials.map(material=>(
+                <article className="student-class-material student-class-material--complementary" key={material.class_id}>
+                  <a className="student-class-material__link" href={material.materials_url??undefined}
+                    target="_blank" rel="noopener noreferrer">
+                    <span className="student-class-material__icon" aria-hidden="true"><i className="fa-brands fa-google-drive"/></span>
+                    <span className="student-class-material__copy">
+                      <strong>{material.materials_title?.trim()||t("Atividades complementares")}</strong>
+                      <small>{material.class_name}</small>
+                    </span>
+                    <span className="student-class-material__action" aria-hidden="true"><i className="fa-solid fa-arrow-up-right-from-square"/></span>
+                  </a>
+                </article>
+              ))}
+              {!contextLoading&&!dashboardContext?.individualMaterialUrl&&!complementaryMaterials.length ? (
+                <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais complementares.")}</p>
+              ) : null}
+              {contextLoading&&!dashboardContext ? <ListSkeleton rows={1}/> : null}
+            </div>
+          </section>
           {selectedUnit&&selectedUnitGroup&&selectedUnitActivity&&data ? (
             <Modal
               title={t("Unit")+" "+selectedUnit.unitNumber}
