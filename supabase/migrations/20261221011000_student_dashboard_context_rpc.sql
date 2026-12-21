@@ -143,6 +143,12 @@ begin
       ), '[]'::jsonb),
       'classes',
       (select value from class_context),
+      'individual_material_url',
+      (
+        select sp.post_class_material_url
+        from public.student_profiles sp
+        where sp.profile_id = v_user_id
+      ),
       'summary',
       (
         select jsonb_build_object(
