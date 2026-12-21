@@ -486,7 +486,7 @@ export default function App() {
 
   if (passwordRecovery) {
     return (
-      <Suspense fallback={<AppBootstrap />}>
+      <Suspense fallback={null}>
         <PasswordRecoveryPage
           onComplete={() => setPasswordRecovery(false)}
           onCancel={() => signOut()}
