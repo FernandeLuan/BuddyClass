@@ -12,36 +12,17 @@ import { cancelClassRecurrence, createClassWeeklySchedule, enrollStudentsInClass
 import { enrollmentStatusLabel } from "../../../../features/shared/domain";
 import { useLanguage } from "../../../../i18n/LanguageProvider";
 import { AttendancePanel } from "./components/AttendancePanel";
-import { ClassMaterialsCard, ClassScheduleList, ClassStatusPanel } from "./components/ClassDetailSections";
+import {
+  CLASS_WEEKDAYS,
+  ClassMaterialsCard,
+  ClassScheduleList,
+  ClassStatusPanel,
+  classStatusLabel,
+  classWeekdayLabel,
+  dateInputValue,
+  formatClassDate,
+} from "./components/ClassDetailSections";
 
-function classStatusLabel(status:string){
-  if(status==="active")return "Ativa";
-  if(status==="paused")return "Pausada";
-  if(status==="ended")return "Encerrada";
-  return "Planejada";
-}
-
-const CLASS_WEEKDAYS = [
-  { value: 1, label: "Segunda", short: "S" },
-  { value: 2, label: "Terça", short: "T" },
-  { value: 3, label: "Quarta", short: "Q" },
-  { value: 4, label: "Quinta", short: "Q" },
-  { value: 5, label: "Sexta", short: "S" },
-  { value: 6, label: "Sábado", short: "S" },
-  { value: 0, label: "Domingo", short: "D" },
-] as const;
-
-function dateInputValue(date:Date){
-  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
-}
-
-function formatClassDate(value:string){
-  return new Date(value+"T12:00:00").toLocaleDateString("pt-BR");
-}
-
-function classWeekdayLabel(value:number){
-  return CLASS_WEEKDAYS.find((day)=>day.value===value)?.label??"Dia não identificado";
-}
 
 export function ClassesPage() {
   const { t } = useLanguage();
