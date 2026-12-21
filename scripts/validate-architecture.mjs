@@ -69,8 +69,10 @@ for (const file of files) {
     errors.push(normalizedFile + ": the mobile platform must not import web-platform code.");
   }
 
-  if (!allowedDirectAccess.has(normalizedFile)
-    && ( /from\s+["'][^"']*\/lib\/supabase(?:\.ts)?["']/.test(source)
+  const isUiLayer = normalizedFile.startsWith("src/components/")
+    || normalizedFile.startsWith("src/platform/mobile/");
+  if (isUiLayer && !allowedDirectAccess.has(normalizedFile)
+    && (/from\s+["'][^"']*\/lib\/supabase(?:\.ts)?["']/.test(source)
       || /\bsupabase\s*\.\s*(?:from|rpc|channel|functions)\s*\(/.test(source))) {
     errors.push(normalizedFile + ": UI/platform code performs direct Supabase access; move the operation to src/features or an explicit auth boundary.");
   }
