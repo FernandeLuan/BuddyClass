@@ -549,7 +549,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await openStudentModule(page);
     const releasedUnit = page.locator(".student-module-card button.student-activity-item__summary");
     await expect(releasedUnit).toHaveCount(1);
-    await expect(releasedUnit).toContainText("Correto");
+    await expect(releasedUnit).toContainText("Concluída");
 
     await releasedUnit.click();
     await expect(page.locator(".student-unit-modal")).toBeVisible();
