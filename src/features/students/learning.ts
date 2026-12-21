@@ -38,6 +38,7 @@ export type StudentClassOverview = {
 export type StudentDashboardContextData = {
   enrollments: { id: string; class_id: string }[];
   classes: StudentClassOverview[];
+  individualMaterialUrl: string | null;
   summary: {
     total_activities: number;
     completed_activities: number;
@@ -123,6 +124,9 @@ export async function getStudentDashboardContext(): Promise<StudentDashboardCont
           : [],
       };
     }),
+    individualMaterialUrl: typeof value.individual_material_url === "string"
+      ? value.individual_material_url
+      : null,
     summary: {
       total_activities: Number(rawSummary.total_activities ?? 0),
       completed_activities: Number(rawSummary.completed_activities ?? 0),
