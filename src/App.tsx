@@ -4,11 +4,10 @@ import type { NotificationRow } from "./features/notifications/data";
 import { supabase } from "./lib/supabase";
 import type { AdminPage, Profile, StudentPage } from "./app/types";
 import { navigateWithTransition } from "./app/navigation";
-import { getStudentCalendarSessions, getStudentDashboardContext } from "./features/students/learning";
 import { AdminAppShell } from "./platform/mobile/layouts/AdminAppShell";
 import { StudentAppShell } from "./platform/mobile/layouts/StudentAppShell";
 import { Button } from "./components/ui/Button";
-import { invalidateCachedQueries, setCachedQueryData, setQueryCacheScope } from "./lib/queryCache";
+import { invalidateCachedQueries, setQueryCacheScope } from "./lib/queryCache";
 import { reportApplicationError } from "./lib/errorMonitoring";
 
 const LoginPage = lazy(() => import("./platform/mobile/screens/auth/LoginPage").then(module => ({ default: module.LoginPage })));
@@ -379,46 +378,6 @@ export default function App() {
             );
           } else {
             const nextProfile = data as unknown as Profile;
-
-            // During an interactive login, preload Home before leaving the login screen.
-            // A normal reload skips this step and lets each Home section show its skeleton.
-            if (nextProfile.role === "student" && interactiveSignInPendingRef.current) {
-              try {
-                const dashboardContext = await getStudentDashboardContext();
-                setCachedQueryData(
-                  "student:dashboard-context:" + sessionUserId,
-                  dashboardContext,
-                  60000,
-                );
-
-                const classIds = [...new Set(
-                  dashboardContext.enrollments.map(enrollment => enrollment.class_id),
-                )].sort();
-
-                if (classIds.length > 0) {
-                  const minMonth = new Date(2026, 11, 1);
-                  const maxMonthExclusive = new Date(2028, 0, 1);
-                  const today = new Date();
-                  const boundedToday = new Date(Math.min(
-                    Math.max(today.getTime(), minMonth.getTime()),
-                    maxMonthExclusive.getTime() - 1,
-                  ));
-                  const calendarMonth = new Date(
-                    boundedToday.getFullYear(),
-                    boundedToday.getMonth(),
-                    1,
-                  );
-                  const monthKey = calendarMonth.getFullYear() + "-" +
-                    String(calendarMonth.getMonth() + 1).padStart(2, "0");
-                  const calendarKey = "student:calendar-window:" + sessionUserId + ":" +
-                    monthKey + ":" + classIds.join(",");
-                  const calendarSessions = await getStudentCalendarSessions(classIds, calendarMonth);
-                  setCachedQueryData(calendarKey, calendarSessions, 180000);
-                }
-              } catch {
-                // Student Home presents a local retry state if its data source is unavailable.
-              }
-            }
 
             if (!active) return;
             setProfile(nextProfile);
