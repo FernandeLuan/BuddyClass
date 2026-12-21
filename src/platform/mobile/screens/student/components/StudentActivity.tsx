@@ -82,7 +82,6 @@ export function StudentActivity({ activity,unitNumber,enrollmentId,items,respons
       await submitStudentActivityResponse(enrollmentId,activity.id,responseText);
       setAnswers({});
       invalidateCachedQueries("home:dashboard:");
-      invalidateCachedQueries("student:learning:");
       invalidateCachedQueries("student:dashboard-context:");
       onSubmitted();
     }catch(cause){setError(describeSupabaseError(t("Envio da atividade"),cause,t))}
