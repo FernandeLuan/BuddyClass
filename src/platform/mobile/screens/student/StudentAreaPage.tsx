@@ -588,6 +588,27 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </>
           ) : (
             <>
+            {dashboardContext?.individualMaterialUrl ? (
+              <section className="student-class-material student-class-material--individual">
+                <a
+                  className="student-class-material__link"
+                  href={dashboardContext.individualMaterialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="student-class-material__icon" aria-hidden="true">
+                    <i className="fa-brands fa-google-drive"/>
+                  </span>
+                  <span className="student-class-material__copy">
+                    <strong>{t("Material individual")}</strong>
+                    <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
+                  </span>
+                  <span className="student-class-material__action" aria-hidden="true">
+                    <i className="fa-solid fa-arrow-up-right-from-square"/>
+                  </span>
+                </a>
+              </section>
+            ) : null}
             <div className="student-class-area__list">
               {(dashboardContext?.classes??[]).map(classRow=>{
                 return (
