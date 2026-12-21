@@ -533,7 +533,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await questionControls.getByRole("button", { name: "Correto", exact: true }).click();
     await page.getByLabel("Comentário desta questão").fill("Resposta conferida pelo E2E professor.");
     await page.locator("#evaluation-feedback").fill("Devolutiva publicada pelo fluxo automatizado de E2E.");
-    await page.getByRole("button", { name: "Enviar correção", exact: true }).click();
+    await page.getByRole("button", { name: "Corrigir atividade", exact: true }).click();
 
     await page.getByRole("button", { name: /Concluídas/ }).click();
     const completedRow = page.locator(".activity-response-row").filter({ hasText: e2eActivityTitle });
