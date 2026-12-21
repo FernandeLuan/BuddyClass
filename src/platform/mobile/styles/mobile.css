@@ -4594,3 +4594,34 @@ a.directory-student-row__email:hover {
   .student-module-step--completed .student-activity-item__copy strong { font-size:10px; }
   .student-module-step--completed .student-activity-item__summary .status-pill { font-size:8px; }
 }
+
+
+.student-class-material {
+  display:block;
+  min-width:0;
+  margin:0 0 14px;
+  padding:13px;
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--surface);
+}
+.student-class-material--individual {
+  border-color:#b9d6e9;
+  background:linear-gradient(135deg,#f6fbff 0%,#edf7fd 100%);
+}
+.student-class-material__icon {
+  display:grid;
+  width:40px;
+  height:40px;
+  flex:0 0 40px;
+  place-items:center;
+  border-radius:12px;
+  background:var(--primary-soft);
+  color:var(--primary);
+  font-size:17px;
+}
+.student-class-material__link:focus-visible {
+  outline:3px solid rgba(25,127,189,.24);
+  outline-offset:3px;
+  border-radius:10px;
+}
