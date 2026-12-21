@@ -1564,3 +1564,123 @@
 @media(prefers-reduced-motion:reduce) {
   .student-home-streak__flame { animation:none; }
 }
+
+
+/* Student finance: three compact summary cards inspired by the requested reference.
+   Scope is intentionally limited to the student finance screen; admin finance stays unchanged. */
+.student-finance-page .student-finance-summary {
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:10px;
+}
+.student-finance-page .student-finance-summary .student-finance-summary-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:34px minmax(0,1fr);
+  align-content:stretch;
+  align-items:start;
+  justify-items:stretch;
+  gap:12px;
+  box-sizing:border-box;
+  min-width:0;
+  min-height:146px;
+  padding:14px 13px;
+  overflow:hidden;
+  border:1px solid #dfe6ed;
+  border-radius:19px;
+  background:#fff;
+  box-shadow:0 2px 8px rgba(30,66,96,.045);
+  text-align:left;
+}
+.student-finance-page .student-finance-summary-card__icon {
+  display:grid;
+  width:34px;
+  height:34px;
+  place-items:center;
+  border-radius:10px;
+  background:#e8f3fb;
+  color:#197fbd;
+  font-size:17px;
+}
+.student-finance-page .student-finance-summary-card .overview-stat__copy {
+  display:flex;
+  width:100%;
+  min-width:0;
+  height:100%;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:13px;
+}
+.student-finance-page .student-finance-summary-card .overview-stat__copy strong {
+  display:block;
+  min-width:0;
+  color:#12243d;
+  font:800 clamp(14px,4.3vw,20px)/1.1 var(--font-heading);
+  letter-spacing:-.035em;
+  white-space:nowrap;
+}
+.student-finance-page .student-finance-summary-card__label {
+  display:flex;
+  width:100%;
+  min-width:0;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+  color:#526779;
+}
+.student-finance-page .student-finance-summary-card__label small {
+  color:#526779;
+  font-size:12px;
+  font-weight:650;
+  line-height:1.2;
+  white-space:nowrap;
+}
+.student-finance-page .student-finance-summary-card__label > i {
+  flex:0 0 auto;
+  color:#71869a;
+  font-size:11px;
+}
+.student-finance-page .student-finance-summary-card--paid {
+  border-color:#9acbad;
+  background:#eaf7ef;
+  box-shadow:0 2px 8px rgba(38,112,75,.05);
+}
+.student-finance-page .student-finance-summary-card--paid .student-finance-summary-card__icon {
+  background:transparent;
+  color:#279665;
+  font-size:20px;
+}
+.student-finance-page .student-finance-summary-card--paid .overview-stat__copy strong,
+.student-finance-page .student-finance-summary-card--paid .student-finance-summary-card__label,
+.student-finance-page .student-finance-summary-card--paid .student-finance-summary-card__label small,
+.student-finance-page .student-finance-summary-card--paid .student-finance-summary-card__label > i {
+  color:#176b4d;
+}
+.student-finance-page .student-finance-summary-card.is-selected {
+  border-color:#b4cfe3;
+  box-shadow:0 0 0 2px rgba(25,127,189,.10),0 3px 10px rgba(30,66,96,.05);
+}
+.student-finance-page .student-finance-summary-card--paid.is-selected {
+  border-color:#77bc95;
+  box-shadow:0 0 0 2px rgba(39,150,101,.10),0 3px 10px rgba(30,66,96,.05);
+}
+.student-finance-page .student-finance-summary-card:focus-visible {
+  outline:3px solid rgba(25,127,189,.25);
+  outline-offset:2px;
+}
+@media(max-width:390px) {
+  .student-finance-page .student-finance-summary { gap:6px; }
+  .student-finance-page .student-finance-summary .student-finance-summary-card {
+    min-height:136px;
+    gap:10px;
+    padding:11px 9px;
+    border-radius:16px;
+  }
+  .student-finance-page .student-finance-summary-card .overview-stat__copy strong {
+    font-size:clamp(13px,4.1vw,16px);
+  }
+  .student-finance-page .student-finance-summary-card__label small { font-size:10px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .student-finance-page .student-finance-summary-card { transition:none; }
+}
