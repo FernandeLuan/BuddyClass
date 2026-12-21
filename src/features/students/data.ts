@@ -110,7 +110,7 @@ export async function updateStudentDetails(
   }
   if (postClassMaterialUrl && (
     postClassMaterialUrl.length > 2048
-    || !/^https:\/\/[^\\s]+$/i.test(postClassMaterialUrl)
+    || !/^https:\/\/[^\s]+$/i.test(postClassMaterialUrl)
   )) {
     throw new Error("O link do material deve ser uma URL HTTPS válida.");
   }
