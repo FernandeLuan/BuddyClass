@@ -1234,41 +1234,6 @@
 
 
 
-/* Login remains visible while Supabase confirms the session and profile. */
-.auth-login__verifying {
-  display: grid;
-  gap: 9px;
-  padding: 16px;
-  border: 1px solid #d4e6f1;
-  border-radius: 15px;
-  background: #f4faff;
-}
-.auth-login__verifying-lines {
-  display: grid;
-  gap: 7px;
-  margin-bottom: 2px;
-}
-.auth-login__verifying-line {
-  display: block;
-  height: 10px;
-  border-radius: 999px;
-  background: linear-gradient(100deg,#dcecf6 18%,#f7fbff 42%,#dcecf6 66%);
-  background-size: 220% 100%;
-  animation: buddy-skeleton-shimmer 1.35s ease-in-out infinite;
-}
-.auth-login__verifying-line--long { width: 76%; }
-.auth-login__verifying-line--short { width: 48%; }
-.auth-login__verifying strong {
-  color: #23445f;
-  font: 800 13px/1.3 var(--font-heading);
-}
-.auth-login__verifying p {
-  margin: 0;
-  color: #627e93;
-  font-size: 11px;
-  line-height: 1.45;
-}
-
 /* Home metrics use local skeletons after the user has entered the app. */
 .student-home-skeleton {
   display: block;
@@ -1683,4 +1648,89 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .student-finance-page .student-finance-summary-card { transition:none; }
+}
+
+
+/* Shared bootstrap surface for auth restoration, profile validation and lazy screens. */
+.app-bootstrap {
+  display:grid;
+  min-height:100svh;
+  place-items:center;
+  padding:24px;
+  background:
+    radial-gradient(ellipse at 16% 12%,rgba(255,255,255,.94),transparent 45%),
+    linear-gradient(155deg,#f4faff 0%,#e7f4fc 58%,#d8edfb 100%);
+}
+.app-bootstrap__surface {
+  display:grid;
+  width:min(100%,340px);
+  justify-items:center;
+  gap:10px;
+  padding:27px 23px 24px;
+  border:1px solid rgba(196,220,238,.88);
+  border-radius:23px;
+  background:rgba(255,255,255,.86);
+  box-shadow:0 15px 42px rgba(38,84,119,.09);
+  text-align:center;
+}
+.app-bootstrap__mascot {
+  display:grid;
+  width:66px;
+  height:78px;
+  place-items:center;
+  overflow:hidden;
+  margin-bottom:1px;
+  border-radius:20px;
+  background:#edf7fd;
+}
+.app-bootstrap__mascot .buddy-mascot {
+  width:58px;
+  height:72px;
+}
+.app-bootstrap__surface > strong {
+  color:#203c55;
+  font:800 16px/1.3 var(--font-heading);
+}
+.app-bootstrap__surface > p {
+  margin:0;
+  color:#6c8497;
+  font-size:12px;
+  line-height:1.45;
+}
+.app-bootstrap__skeleton {
+  display:grid;
+  width:100%;
+  gap:8px;
+  margin-top:7px;
+}
+.app-bootstrap__skeleton-line,
+.app-bootstrap__skeleton-progress {
+  display:block;
+  overflow:hidden;
+  height:9px;
+  border-radius:999px;
+  background:linear-gradient(100deg,#dcecf6 18%,#f7fbff 42%,#dcecf6 66%);
+  background-size:220% 100%;
+  animation:buddy-skeleton-shimmer 1.35s ease-in-out infinite;
+}
+.app-bootstrap__skeleton-line--wide { width:82%; }
+.app-bootstrap__skeleton-line--short { width:55%; }
+.app-bootstrap__skeleton-progress { height:6px; margin-top:4px; }
+.app-bootstrap__skeleton-progress i {
+  display:block;
+  width:36%;
+  height:100%;
+  border-radius:inherit;
+  background:#2286bd;
+  animation:app-bootstrap-progress 1.55s ease-in-out infinite;
+}
+@keyframes app-bootstrap-progress {
+  0% { transform:translateX(-110%); }
+  100% { transform:translateX(290%); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-bootstrap__skeleton-line,
+  .app-bootstrap__skeleton-progress,
+  .app-bootstrap__skeleton-progress i { animation:none; }
+  .app-bootstrap__skeleton-progress i { transform:translateX(0); }
 }
