@@ -566,6 +566,8 @@ Object.assign(english, {
   "As presenças registradas aparecerão aqui.": "Your recorded attendance will appear here.",
   "Esta semana": "This week",
   "Nenhuma aula agendada nos próximos sete dias.": "No lessons scheduled for the next seven days.",
+  "Duas últimas presenças": "Last two attendances",
+  "Nenhuma próxima aula agendada.": "No upcoming lessons scheduled.",
   "Atividades complementares": "Supplementary activities",
   "Materiais extras para continuar praticando inglês.": "Extra materials to keep practicing English.",
   "O professor ainda não disponibilizou materiais complementares.": "Your teacher has not added supplementary materials yet."

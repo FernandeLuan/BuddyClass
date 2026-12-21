@@ -224,17 +224,17 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
     })),
   };
   const attendanceStreakDisplay=isDashboardDemo?demoAttendanceStreak:attendanceStreak??null;
+  const recentAttendedSessions=(attendanceStreakDisplay?.recent_sessions??[]).filter(session=>session.status==="present").slice(0,2).reverse();
   const upcomingStreakSessions=useMemo(()=>{
     const now=Date.now();
-    const weekEnd=now+7*24*60*60*1000;
+    const lookAheadEnd=now+30*24*60*60*1000;
     return (dashboardContext?.classes??[])
       .flatMap(classItem=>(classItem.upcoming_sessions??[]).map(session=>({...session,class_name:classItem.class_name})))
       .filter(session=>{
         const startsAt=new Date(session.starts_at).getTime();
-        return Number.isFinite(startsAt)&&startsAt>=now&&startsAt<=weekEnd;
+        return Number.isFinite(startsAt)&&startsAt>=now&&startsAt<=lookAheadEnd;
       })
-      .sort((a,b)=>a.starts_at.localeCompare(b.starts_at))
-      .slice(0,4);
+      .sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
   },[dashboardContext?.classes]);
   const nextStreakSession=upcomingStreakSessions[0]??null;
   const complementaryMaterials=useMemo(
@@ -677,32 +677,25 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                   </div>
                 </div>
                 <div className="student-home-streak__timeline">
-                  <div className="student-home-streak__timeline-group">
-                    <div className="student-home-streak__timeline-heading">
-                      <strong>{t("Últimas aulas")}</strong>
-                      <small>{t("Presenças registradas")}</small>
-                    </div>
-                    <div className="student-home-streak__timeline-items">
-                      {attendanceStreakDisplay?.recent_sessions.length ? (
-                        [...attendanceStreakDisplay.recent_sessions].slice(0,5).reverse().map(session=>(
-                          <span key={session.session_id}
-                            className={"student-home-streak__day "+(session.status==="present"?"is-attended":"is-absent")}
-                            title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
-                            <i className={"fa-solid "+(session.status==="present"?"fa-fire":"fa-xmark")} aria-hidden="true"/>
-                            <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
-                          </span>
-                        ))
+                  <div className="student-home-streak__timeline-group student-home-streak__timeline-group--recent">
+                    <div className="student-home-streak__timeline-items" aria-label={t("Duas últimas presenças")}>
+                      {recentAttendedSessions.length ? (
+                        recentAttendedSessions.map(session=>(
+                            <span key={session.session_id}
+                              className="student-home-streak__day is-attended"
+                              title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                              <i className="fa-solid fa-fire" aria-hidden="true"/>
+                              <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                            </span>
+                          ))
                       ) : (
                         <p className="student-home-streak__empty">{t("As presenças registradas aparecerão aqui.")}</p>
                       )}
                     </div>
                   </div>
-                  <div className="student-home-streak__timeline-group">
-                    <div className="student-home-streak__timeline-heading">
-                      <strong>{t("Esta semana")}</strong>
-                      <small>{t("Próximas aulas")}</small>
-                    </div>
-                    <div className="student-home-streak__timeline-items">
+                  <div className="student-home-streak__timeline-group student-home-streak__timeline-group--upcoming">
+                    <div className="student-home-streak__timeline-items student-home-streak__timeline-items--scrollable"
+                      role="region" aria-label={t("Próximas aulas")} tabIndex={0}>
                       {upcomingStreakSessions.length ? (
                         upcomingStreakSessions.map(session=>(
                           <span key={session.id} className="student-home-streak__day is-upcoming"
@@ -712,7 +705,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           </span>
                         ))
                       ) : (
-                        <p className="student-home-streak__empty">{t("Nenhuma aula agendada nos próximos sete dias.")}</p>
+                        <p className="student-home-streak__empty">{t("Nenhuma próxima aula agendada.")}</p>
                       )}
                     </div>
                   </div>
