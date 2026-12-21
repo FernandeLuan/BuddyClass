@@ -85,19 +85,25 @@ end;
 $qa$;
 
 -- One class and one active enrollment for the dedicated E2E student.
-insert into public.classes(id, name, description, status, start_date)
+insert into public.classes(
+  id, name, description, status, start_date, auxiliary_content_title, auxiliary_content_url
+)
 values (
   'e1000000-0000-4000-8000-000000000001',
   '[E2E] Turma E2E - Buddy Class',
   'Dados fictícios exclusivos para homologação do Buddy Class.',
   'active',
-  current_date
+  current_date,
+  'Module 1',
+  'https://drive.google.com/drive/folders/e2e-class-materials'
 )
 on conflict (id) do update set
   name = excluded.name,
   description = excluded.description,
   status = excluded.status,
-  start_date = excluded.start_date;
+  start_date = excluded.start_date,
+  auxiliary_content_title = excluded.auxiliary_content_title,
+  auxiliary_content_url = excluded.auxiliary_content_url;
 
 insert into public.enrollments(id, class_id, student_id, status, enrolled_at, ended_at)
 select
