@@ -189,6 +189,36 @@ class AdminPageErrorBoundary extends Component<{
   }
 }
 
+const PROFILE_ROLE_CACHE_PREFIX = "buddy-class:profile-role:";
+
+/** Presentation hint only. All access is still validated against the live profile below. */
+function readCachedProfileRole(userId: string): string | null {
+  try {
+    const role = window.localStorage.getItem(PROFILE_ROLE_CACHE_PREFIX + userId);
+    return role === "student" || role === "admin" ? role : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedProfileRole(userId: string, role: string): void {
+  try {
+    if (role === "student" || role === "admin") {
+      window.localStorage.setItem(PROFILE_ROLE_CACHE_PREFIX + userId, role);
+    }
+  } catch {
+    // The cache is optional; a browser storage restriction must not block sign-in.
+  }
+}
+
+function clearCachedProfileRole(userId: string): void {
+  try {
+    window.localStorage.removeItem(PROFILE_ROLE_CACHE_PREFIX + userId);
+  } catch {
+    // The cache is optional; a browser storage restriction must not block sign-out.
+  }
+}
+
 function AccessDenied({ message, onSignOut }: { message: string; onSignOut: () => void }) {
   return (
     <main className="auth-screen">
@@ -321,6 +351,9 @@ export default function App() {
   }, []);
 
   const sessionUserId = session?.user.id ?? null;
+  const hasCachedStudentRole = sessionUserId
+    ? readCachedProfileRole(sessionUserId) === "student"
+    : false;
 
   useLayoutEffect(() => {
     const scrollToTop = () => {
@@ -380,6 +413,7 @@ export default function App() {
             const nextProfile = data as unknown as Profile;
 
             if (!active) return;
+            writeCachedProfileRole(sessionUserId, nextProfile.role);
             setProfile(nextProfile);
           }
         }
@@ -407,6 +441,7 @@ export default function App() {
     // authenticated screen while a refresh-token revocation request is pending.
     activeUserIdRef.current = null;
     interactiveSignInPendingRef.current = false;
+    clearCachedProfileRole(session.user.id);
     setQueryCacheScope(null);
     setSession(null);
     setProfile(null);
@@ -464,6 +499,19 @@ export default function App() {
         <Suspense fallback={null}>
           <LoginPage onSignedIn={() => navigate("Início")} isPreparing />
         </Suspense>
+      );
+    }
+    if (sessionUserId && hasCachedStudentRole) {
+      return (
+        <StudentAppShell
+          userId={sessionUserId}
+          activePage="Início"
+          onNavigate={navigateStudent}
+          onSignOut={signOut}
+          onNotificationSelect={handleStudentNotification}
+        >
+          <StudentHomePageSkeleton />
+        </StudentAppShell>
       );
     }
     return null;
