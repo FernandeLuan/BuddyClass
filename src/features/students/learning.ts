@@ -248,6 +248,23 @@ export async function getStudentCalendarSessions(
  * Returns upcoming scheduled lessons for the student's active class enrollments.
  * The query stays scoped to enrolled classes and loads only the next lessons.
  */
+
+/**
+ * Counts class sessions marked completed in the student's active classes.
+ * RLS limits this exact-count query to sessions from classes the student belongs to.
+ * This is a class completion count, not proof of individual attendance.
+ */
+export async function getStudentCompletedSessionsCount(classIds:string[]):Promise<number>{
+  if(!classIds.length)return 0;
+  const {count,error}=await requireSupabase()
+    .from("class_sessions")
+    .select("id",{count:"exact",head:true})
+    .in("class_id",classIds)
+    .eq("status","completed");
+  if(error)throw error;
+  return count??0;
+}
+
 export async function getStudentUpcomingSessions(
   classIds: string[],
   referenceDate: Date = new Date(),
