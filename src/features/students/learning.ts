@@ -141,14 +141,11 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
     };
   }
 
-  const [itemsQuery,responsesQuery]=await Promise.all([
-    client.from("activity_items").select("id,activity_id,prompt,context,position,answer_type,answer_options")
-      .in("activity_id",eligibleActivityIds).order("position"),
-    client.from("student_responses")
-      .select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
-      .in("activity_id",eligibleActivityIds).in("enrollment_id",enrollmentIds).order("submitted_at"),
-  ]);
-  if(itemsQuery.error)throw itemsQuery.error;
+  // The overview needs submission/evaluation status for progress, but not question text.
+  // Full prompts and per-question feedback are fetched only when the student opens Activities.
+  const responsesQuery=await client.from("student_responses")
+    .select("id,enrollment_id,activity_id,response_text,attempt_number,submitted_at")
+    .in("activity_id",eligibleActivityIds).in("enrollment_id",enrollmentIds).order("submitted_at");
   if(responsesQuery.error)throw responsesQuery.error;
   const responseRows=(responsesQuery.data??[]) as StudentLearningResponse[];
   const responseIds=responseRows.map(response=>response.id);
@@ -160,37 +157,66 @@ export async function getStudentLearningData(userId:string):Promise<StudentLearn
   if(evaluationsQuery.error)throw evaluationsQuery.error;
   const evaluationRows=evaluationsQuery.data??[];
   const evaluationIds=evaluationRows.map(evaluation=>evaluation.id);
-  const itemFeedbackQuery=evaluationIds.length
-    ? await client.from("activity_evaluation_item_feedback")
-      .select("evaluation_attempt_id,activity_item_id,result,feedback")
-      .in("evaluation_attempt_id",evaluationIds)
-    : {data:[],error:null};
-  if(itemFeedbackQuery.error)throw itemFeedbackQuery.error;
-  const itemFeedbackByEvaluation=new Map<string,StudentLearningItemFeedback[]>();
-  for(const row of itemFeedbackQuery.data??[]){
-    const current=itemFeedbackByEvaluation.get(row.evaluation_attempt_id)??[];
-    current.push({
-      activity_item_id:row.activity_item_id,
-      result:row.result as "correct"|"needs_revision",
-      feedback:row.feedback??"",
-    });
-    itemFeedbackByEvaluation.set(row.evaluation_attempt_id,current);
-  }
 
   return {
     enrollments:activeEnrollments,
     classes,
     modules,moduleAssignments,modulePreviews,moduleActivityCounts,
     activities:eligibleActivities,
-    items:(itemsQuery.data??[]) as StudentLearningItem[],
+    items:[],
     responses:responseRows,
     evaluations:evaluationRows.map(evaluation=>({
       ...evaluation,
-      item_feedback:itemFeedbackByEvaluation.get(evaluation.id)??[],
+      item_feedback:[],
     })) as StudentLearningEvaluation[],
     moduleReleases,
   };
 }
+export type StudentActivityContentData = {
+  items: StudentLearningItem[];
+  itemFeedbackByEvaluation: Record<string, StudentLearningItemFeedback[]>;
+};
+
+/** Loads question text and per-question feedback only for the active Activities screen. */
+export async function getStudentActivityContentData(
+  activityIds: string[],
+  evaluationIds: string[],
+): Promise<StudentActivityContentData> {
+  if (!activityIds.length) return { items: [], itemFeedbackByEvaluation: {} };
+
+  const client = requireSupabase();
+  const [itemsQuery, feedbackQuery] = await Promise.all([
+    client.from("activity_items")
+      .select("id,activity_id,prompt,context,position,answer_type,answer_options")
+      .in("activity_id", activityIds)
+      .order("position"),
+    evaluationIds.length
+      ? client.from("activity_evaluation_item_feedback")
+        .select("evaluation_attempt_id,activity_item_id,result,feedback")
+        .in("evaluation_attempt_id", evaluationIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (itemsQuery.error) throw itemsQuery.error;
+  if (feedbackQuery.error) throw feedbackQuery.error;
+
+  const itemFeedbackByEvaluation = new Map<string, StudentLearningItemFeedback[]>();
+  for (const row of feedbackQuery.data ?? []) {
+    const current = itemFeedbackByEvaluation.get(row.evaluation_attempt_id) ?? [];
+    current.push({
+      activity_item_id: row.activity_item_id,
+      result: row.result as "correct" | "needs_revision",
+      feedback: row.feedback ?? "",
+    });
+    itemFeedbackByEvaluation.set(row.evaluation_attempt_id, current);
+  }
+
+  return {
+    items: (itemsQuery.data ?? []) as StudentLearningItem[],
+    itemFeedbackByEvaluation: Object.fromEntries(itemFeedbackByEvaluation),
+  };
+}
+
 export async function submitStudentActivityResponse(
   enrollmentId:string,activityId:string,responseText:string,
 ):Promise<void>{
