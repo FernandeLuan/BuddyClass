@@ -30,7 +30,7 @@ export function StudentAppShell({
   const headerCopy = {
     "Início": ["Buddy Class", "Seu espaço de inglês"],
     "Turma": ["Turma", "Veja seus encontros e colegas."],
-    "Atividades": ["Atividades", "Pratique inglês e acompanhe sua evolução."],
+    "Atividades": ["Atividades", "Pratique inglês"],
     "Financeiro": ["Financeiro", "Mensalidades e pagamentos."],
   }[activePage];
   return (

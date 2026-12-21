@@ -11,6 +11,7 @@ const english: Record<string, string> = {
   "Mais": "More",
   "Turma": "Class",
   "Atividades": "Activities",
+  "Pratique inglês": "Practice English",
   "Turmas": "Classes",
   "Dados para recebimento": "Payout details",
   "Cursos e módulos": "Courses and modules",

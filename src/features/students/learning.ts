@@ -217,8 +217,10 @@ export async function getStudentCalendarSessions(
 ): Promise<StudentCalendarSession[]> {
   if (!classIds.length) return [];
   if (!supabase) throw new Error("Supabase não configurado.");
-  const start = new Date(month.getFullYear(), month.getMonth(), 1);
-  const end = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  // One bounded window feeds both the visible month and the next-lesson card.
+  // Six months on either side avoids a second upcoming-lessons query.
+  const start = new Date(month.getFullYear(), month.getMonth() - 6, 1);
+  const end = new Date(month.getFullYear(), month.getMonth() + 7, 1);
   const { data, error } = await supabase.from("class_sessions")
     .select("id,class_id,starts_at,duration_minutes,meet_url,status,class:classes(name)")
     .in("class_id", classIds)
