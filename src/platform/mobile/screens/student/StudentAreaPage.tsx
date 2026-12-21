@@ -44,6 +44,7 @@ function isStudentCalendarMonthAllowed(date: Date): boolean {
 }
 
 type StudentActivityFocusCategory = "available" | "pending" | "feedback";
+type StudentModuleFilter = "all" | "in-progress" | "blocked";
 type StudentActivityFocus = { category: StudentActivityFocusCategory; requestId: number };
 type StudentHomePageProps={fullName:string;userId:string;section:StudentPage;focusEvaluationId:string|null;focusActivityId:string|null;focusActivityCategory:StudentActivityFocus|null;onNavigateToActivityCategory:(category:StudentActivityFocusCategory)=>void};
 
@@ -158,8 +159,25 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         };
       });
   },[data,t]);
+  const moduleCourseNames=useMemo(()=>{
+    if(!data)return [];
+    const names=moduleGroups.map(group=>{
+      const classId=data.enrollments.find(enrollment=>enrollment.id===group.enrollmentId)?.class_id;
+      return dashboardContext?.classes.find(classItem=>classItem.class_id===classId)?.class_name?.trim();
+    }).filter((name):name is string=>Boolean(name));
+    return [...new Set(names)];
+  },[data?.enrollments,moduleGroups,dashboardContext?.classes]);
+  const filteredModuleGroups=useMemo(()=>moduleGroups.filter(group=>{
+    const releasedCount=group.previewItems.filter(item=>item.is_released).length;
+    const blocked=releasedCount===0;
+    const completed=group.totalCount>0&&group.completedCount>=group.totalCount;
+    if(moduleFilter==="blocked")return blocked;
+    if(moduleFilter==="in-progress")return !blocked&&!completed;
+    return true;
+  }),[moduleGroups,moduleFilter]);
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const [expandedModuleKeys,setExpandedModuleKeys]=useState<string[]>([]);
+  const [moduleFilter,setModuleFilter]=useState<StudentModuleFilter>("all");
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
   const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
     setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
@@ -723,9 +741,39 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <EmptyState icon="fa-layer-group" title={t("Nenhum módulo vinculado")} description={t("O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui.")}/>
               </div>
             ) : (
-              moduleGroups.map(group=>{
+              <>
+                <div className="student-activity-filters" role="group" aria-label={t("Filtrar módulos")}>
+                  {([
+                    ["all","Todos"],
+                    ["in-progress","Em andamento"],
+                    ["blocked","Bloqueados"],
+                  ] as const).map(([filter,label])=>(
+                    <button type="button" key={filter}
+                      className={moduleFilter===filter?"is-active":""}
+                      aria-pressed={moduleFilter===filter}
+                      onClick={()=>setModuleFilter(filter)}>
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
+                <div className="student-activity-course-heading">
+                  <h2>{t("MÓDULOS DO CURSO")}</h2>
+                  <div className="student-activity-course-heading__courses">
+                    {(moduleCourseNames.length?moduleCourseNames:[t("Curso de inglês")]).map(courseName=>(
+                      <span className="student-activity-course-pill" key={courseName}>
+                        <span aria-hidden="true">🇬🇧</span>
+                        {courseName}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              {filteredModuleGroups.map(group=>{
                 const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
                 const releasedCount=group.previewItems.filter(item=>item.is_released).length;
+                const isBlocked=releasedCount===0;
+                const isCompleted=group.totalCount>0&&group.completedCount>=group.totalCount;
+                const moduleStatus=isBlocked?"Bloqueado":isCompleted?"Concluído":"Em andamento";
+                const moduleStatusClass=isBlocked?"is-blocked":isCompleted?"is-completed":"is-in-progress";
                 const firstLockedIndex=group.previewItems.findIndex(item=>!item.is_released);
                 const expanded=expandedModuleKeys.includes(group.key);
                 const hasExpandableLockedUnits=firstLockedIndex>=0&&group.previewItems.some((item,index)=>!item.is_released&&index>firstLockedIndex+2);
@@ -735,19 +783,26 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 const visiblePositions=new Set(visiblePreviewItems.map(item=>item.activity_position));
                 const hiddenLockedCount=group.previewItems.filter(item=>!item.is_released&&!visiblePositions.has(item.activity_position)).length;
                 return (
-                  <details className="student-module-card" key={group.key}>
+                  <details className={"student-module-card"+(isBlocked?" student-module-card--blocked":"")} key={group.key}>
                     <summary className="student-module-card__summary">
-                      <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
+                      <span className={"student-module-card__icon"+(isBlocked?" student-module-card__icon--blocked":"")} aria-hidden="true">
+                        <i className={"fa-solid "+(isBlocked?"fa-lock":"fa-book-open")}/>
+                      </span>
                       <span className="student-module-card__identity">
-                        <strong>{group.moduleTitle}</strong>
-                        <small>{releasedCount} {t("de")} {group.totalCount} {t("atividades liberadas")}</small>
+                        <span className="student-module-card__title-row">
+                          <strong>{group.moduleTitle}</strong>
+                          <span className={"student-module-card__status "+moduleStatusClass}>{t(moduleStatus)}</span>
+                        </span>
+                        <span className="student-module-card__meta">
+                          <small>{releasedCount} {t("liberadas")}</small>
+                          <small>{group.completedCount} {t("concluídas")}</small>
+                        </span>
                       </span>
                       <span className="student-module-card__progress-copy">
-                        <strong>{group.completedCount} {t("de")} {group.totalCount}</strong>
-                        <small>{t("Concluídas")}</small>
+                        <strong>{progress}%</strong>
                       </span>
                       <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
-                        aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
+                        aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
                         <span style={{width:progress+"%"}}/>
                       </span>
                       <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
@@ -822,7 +877,13 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     ) : null}
                   </details>
                 );
-              })
+              })}
+              {filteredModuleGroups.length===0 ? (
+                <div className="student-module-filter-empty">
+                  {moduleFilter==="blocked"?t("Nenhum módulo bloqueado."):t("Nenhum módulo em andamento.")}
+                </div>
+              ) : null}
+              </>
             )
           }
           <section className="student-complementary-materials" aria-labelledby="student-complementary-title">
