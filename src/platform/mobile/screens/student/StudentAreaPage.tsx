@@ -654,6 +654,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               ) : attendanceStreakError&&!isDashboardDemo ? (
                 <p className="student-home-streak__message" role="alert">{t("Não foi possível carregar sua ofensiva agora.")}</p>
               ) : (
+                <>
                 <div className="student-home-streak__body">
                   <div className="student-home-streak__mascot-wrap" aria-hidden="true">
                     <BuddyMascot size="small" decorative className="student-home-streak__buddy"/>
@@ -722,6 +723,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                     {t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}
                   </small>
                 ) : null}
+                </>
               )}
             </section>
           ) : null}
