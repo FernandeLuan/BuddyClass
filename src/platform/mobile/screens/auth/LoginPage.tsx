@@ -5,7 +5,7 @@ import { BuddyMascot } from "../../../../components/mascot/BuddyMascot";
 import { Button } from "../../../../components/ui/Button";
 import { FormField } from "../../../../components/ui/FormField";
 
-type LoginPageProps = { onSignedIn: () => void };
+type LoginPageProps = { onSignedIn: () => void; isPreparing?: boolean };
 
 function getLoginError(code: string, message: string) {
   if (code === "email_not_confirmed" || /email not confirmed/i.test(message)) {
@@ -47,7 +47,7 @@ function getPasskeyLoginError(code: string, name = "") {
 }
 
 
-export function LoginPage({ onSignedIn }: LoginPageProps) {
+export function LoginPage({ onSignedIn, isPreparing = false }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -299,13 +299,18 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
             <header className="auth-login__intro">
               <span className="auth-login__eyebrow">SEU ESPAÇO DE APRENDIZADO</span>
               <h1 id="login-title">Vamos começar?</h1>
-              <p>Entre na sua conta para acessar suas aulas.</p>
+              <p>{isPreparing ? "Acesso confirmado. Estamos carregando sua página inicial." : "Entre na sua conta para acessar suas aulas."}</p>
             </header>
 
             {error ? <p className="auth-error auth-login__message" role="alert">{error}</p> : null}
             {notice ? <p className="auth-success auth-login__message" role="status">{notice}</p> : null}
 
-            {!isSupabaseConfigured ? (
+            {isPreparing ? (
+              <div className="auth-notice" role="status" aria-live="polite" aria-busy="true">
+                <strong>Finalizando seu acesso</strong>
+                <span>Estamos carregando seu resumo, suas aulas e seu calendário.</span>
+              </div>
+            ) : !isSupabaseConfigured ? (
               <div className="auth-notice" role="status">
                 <strong>Configuração necessária</strong>
                 <span>
