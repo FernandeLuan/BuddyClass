@@ -4585,3 +4585,91 @@ a.directory-student-row__email:hover {
   outline-offset:3px;
   border-radius:10px;
 }
+
+
+/* Student activities overview: compact module cards with visible release state. */
+.student-activity-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:2px;
+}
+.student-activity-filters {
+  display:flex;
+  gap:7px;
+  min-width:0;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.student-activity-filters::-webkit-scrollbar { display:none; }
+.student-activity-filters button {
+  min-height:38px;
+  padding:7px 14px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--ink-soft);
+  font:700 12px/1.2 var(--font-body);
+  white-space:nowrap;
+}
+.student-activity-filters button.is-active {
+  border-color:var(--primary);
+  background:var(--primary);
+  color:#fff;
+}
+.student-activity-level {
+  flex:0 0 auto;
+  padding:7px 11px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--surface);
+  color:var(--ink);
+  font-size:11px;
+  font-weight:800;
+}
+.student-activity-section-title {
+  margin:8px 0 0;
+  color:var(--ink);
+  font-size:15px;
+  font-weight:800;
+  text-transform:uppercase;
+}
+.student-activity-list .student-module-card__summary {
+  display:grid;
+  grid-template-columns:52px minmax(0,1fr) auto 16px;
+  align-items:center;
+  gap:9px 11px;
+  padding:14px;
+}
+.student-activity-list .student-module-card__identity { display:grid; gap:4px; min-width:0; }
+.student-activity-list .student-module-card__identity strong { font-size:15px; }
+.student-activity-list .student-module-card__identity small { font-size:11px; line-height:1.35; }
+.student-activity-list .student-module-card__percentage { color:var(--ink); font-size:16px; font-weight:800; }
+.student-activity-list .student-module-card__icon--locked { background:#edf1f5; color:#8493a2; }
+.student-activity-list .student-module-card__progress {
+  grid-column:1 / -1;
+  position:static;
+  display:block;
+  width:100%;
+  height:8px;
+  overflow:hidden;
+  border-radius:999px;
+  background:#e7edf3;
+}
+.student-activity-list .student-module-card__progress > span {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:var(--primary);
+}
+.student-activity-list .student-module-card__chevron { color:var(--muted); }
+.student-activity-list .student-lesson-materials-divider h2 { text-transform:uppercase; }
+.student-home-streak__flame { transform:translateY(-5px); }
+
+@media (max-width:760px) {
+  .mobile-shell__content {
+    padding-bottom:calc(var(--mobile-nav-height) + 24px + env(safe-area-inset-bottom));
+  }
+}
