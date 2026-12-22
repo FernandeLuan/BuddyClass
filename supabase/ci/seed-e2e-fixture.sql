@@ -241,7 +241,7 @@ session_rows as (
     (session_date + time '19:00') at time zone 'America/Sao_Paulo' as starts_at,
     60 as duration_minutes,
     'America/Sao_Paulo'::text as timezone,
-    'scheduled'::text as status,
+    'scheduled'::public.session_status as status,
     null::timestamptz as completed_at
   from next_sunday
   union all
@@ -252,7 +252,7 @@ session_rows as (
     now() - interval '3 days',
     60,
     'America/Sao_Paulo',
-    'completed',
+    'completed'::public.session_status,
     now() - interval '2 days 23 hours'
   union all
   select
@@ -262,7 +262,7 @@ session_rows as (
     now() - interval '1 day',
     60,
     'America/Sao_Paulo',
-    'canceled',
+    'canceled'::public.session_status,
     null::timestamptz
 )
 insert into public.class_sessions(id, class_id, recurrence_rule_id, starts_at, duration_minutes, timezone, status, completed_at)
