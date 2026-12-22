@@ -826,7 +826,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           }
           <section className="student-complementary-materials" aria-labelledby="student-complementary-title">
             <div className="student-lesson-materials-divider">
-              <h2 id="student-complementary-title">{t("Atividades complementares")}</h2>
+              <h2 id="student-complementary-title">{t("Materiais das aulas")}</h2>
               <span aria-hidden="true"/>
             </div>
             <details className="student-lesson-materials">
