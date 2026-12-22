@@ -795,3 +795,10 @@ Object.assign(english, {
   "Não foi possível carregar a agenda da semana.": "Could not load this week’s schedule.",
   "Não cadastrado": "Not added",
 });
+
+Object.assign(english, {
+  "Filtrar módulos": "Filter modules",
+  "Beginner A1": "Beginner A1",
+  "Em andamento": "In progress",
+  "Bloqueado": "Locked",
+});
