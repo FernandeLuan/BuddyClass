@@ -160,6 +160,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   },[data,t]);
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const [expandedModuleKeys,setExpandedModuleKeys]=useState<string[]>([]);
+  const [moduleFilter,setModuleFilter]=useState<"all"|"active"|"blocked">("all");
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
   const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
     setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
@@ -713,6 +714,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
+          <div className="student-activity-toolbar"><div className="student-activity-filters" role="group" aria-label={t("Filtrar módulos")}>{(["all","active","blocked"] as const).map(filter=><button key={filter} type="button" className={moduleFilter===filter?"is-active":""} aria-pressed={moduleFilter===filter} onClick={()=>setModuleFilter(filter)}>{t(filter==="all"?"Todos":filter==="active"?"Em andamento":"Bloqueados")}</button>)}</div><span className="student-activity-level">{dashboardContext?.classes[0]?.class_name||t("Beginner A1")}</span></div><h2 className="student-activity-section-title">{t("Módulos do curso")}</h2>
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
@@ -723,7 +725,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <EmptyState icon="fa-layer-group" title={t("Nenhum módulo vinculado")} description={t("O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui.")}/>
               </div>
             ) : (
-              moduleGroups.map(group=>{
+              moduleGroups.filter(group=>{const released=group.previewItems.some(item=>item.is_released);return moduleFilter==="all"||(moduleFilter==="active"?released:!released);}).map(group=>{
                 const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
                 const releasedCount=group.previewItems.filter(item=>item.is_released).length;
                 const firstLockedIndex=group.previewItems.findIndex(item=>!item.is_released);
@@ -742,10 +744,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                         <strong>{group.moduleTitle}</strong>
                         <small>{releasedCount} {t("de")} {group.totalCount} {t("atividades liberadas")}</small>
                       </span>
-                      <span className="student-module-card__progress-copy">
-                        <strong>{group.completedCount} {t("de")} {group.totalCount}</strong>
-                        <small>{t("Concluídas")}</small>
-                      </span>
+                      <span className="student-module-card__progress-copy"><strong>{progress}%</strong><small>{releasedCount?t("Em andamento"):t("Bloqueado")}</small></span>
                       <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
                         aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
                         <span style={{width:progress+"%"}}/>
@@ -827,7 +826,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
           }
           <section className="student-complementary-materials" aria-labelledby="student-complementary-title">
             <div className="student-lesson-materials-divider">
-              <h2 id="student-complementary-title">{t("Materiais das aulas")}</h2>
+              <h2 id="student-complementary-title">{t("Atividades complementares")}</h2>
               <span aria-hidden="true"/>
             </div>
             <details className="student-lesson-materials">
