@@ -363,7 +363,7 @@ export function StudentsPage() {
           <FormField label="Telefone" htmlFor="student-edit-phone" optional>
             <input id="student-edit-phone" type="tel" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
           </FormField>
-          <FormField label="Link da pasta de materiais do aluno (Google Drive)" htmlFor="student-edit-post-class-material" optional>
+          <FormField label={t("Link da pasta de materiais do aluno (Google Drive)")} htmlFor="student-edit-post-class-material" optional>
             <input
               id="student-edit-post-class-material"
               type="url"
