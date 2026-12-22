@@ -226,8 +226,36 @@ set module_id = excluded.module_id,
     released_at = excluded.released_at;
 
 -- Upcoming and past meetings for calendar, completion and cancellation checks.
--- Keep the seed recurrence on Sunday so it never overlaps the Monday/Thursday
--- recurrences created by the mobile smoke test, regardless of the CI run date.
+-- Seed the referenced recurrence rule explicitly; class_sessions enforces this FK.
+-- Keep it on Sunday so it never overlaps the Monday/Thursday recurrences
+-- created by the mobile smoke test, regardless of the CI run date.
+insert into public.recurrence_rules(
+  id, class_id, weekday, local_time, duration_minutes, timezone,
+  starts_on, ends_on, meet_url, active
+)
+values (
+  'e1000000-0000-4000-8000-000000000011',
+  'e1000000-0000-4000-8000-000000000001',
+  0,
+  time '19:00',
+  60,
+  'America/Sao_Paulo',
+  current_date,
+  null,
+  null,
+  true
+)
+on conflict (id) do update set
+  class_id = excluded.class_id,
+  weekday = excluded.weekday,
+  local_time = excluded.local_time,
+  duration_minutes = excluded.duration_minutes,
+  timezone = excluded.timezone,
+  starts_on = excluded.starts_on,
+  ends_on = excluded.ends_on,
+  meet_url = excluded.meet_url,
+  active = excluded.active;
+
 with next_sunday as (
   select current_date
     + ((7 - extract(dow from current_date)::integer) % 7)
