@@ -2579,3 +2579,18 @@
 @media (prefers-reduced-motion: reduce) {
   .student-learning .student-home-streak__flame { animation: none; }
 }
+
+
+/* Locked modules are informational cards, not expandable accordions. */
+.student-activity-list .student-module-card--locked .student-module-card__summary {
+  cursor: default;
+}
+
+/* Match both activity section titles to the dashboard section heading hierarchy. */
+.student-activity-list .student-activity-section-title,
+.student-activity-list .student-lesson-materials-divider h2 {
+  color: #28445e;
+  font: 800 15px/1.2 var(--font-heading);
+  letter-spacing: -.12px;
+  text-transform: uppercase;
+}
