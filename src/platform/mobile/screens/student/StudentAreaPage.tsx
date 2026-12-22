@@ -238,10 +238,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
       .sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
   },[dashboardContext?.classes]);
   const nextStreakSession=upcomingStreakSessions[0]??null;
-  const complementaryMaterials=useMemo(
-    ()=> (dashboardContext?.classes??[]).filter(classItem=>Boolean(classItem.materials_url)),
-    [dashboardContext?.classes],
-  );
   const lessonsCountDisplay=isDashboardDemo?4:attendanceStreak?.total_attended_count??0;
   const monthKey=calendarMonth.getFullYear()+"-"+String(calendarMonth.getMonth()+1).padStart(2,"0");
   const calendarQueryEnabled=section==="Início"&&!isDashboardDemo&&!contextLoading&&enrolledClassIds.length>0
@@ -286,9 +282,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   const nextSession=dashboardSessionWindow.find(session=>
     session.status==="scheduled"&&new Date(session.starts_at).getTime()>=Date.now(),
   )??null;
-  const nextSessionClass=nextSession&&!isDashboardDemo
-    ? dashboardContext?.classes.find(classRow=>classRow.class_id===nextSession.class_id)
-    : undefined;
 
   const selectedSessions=calendarSessions.filter(session=>localDateKey(new Date(session.starts_at))===selectedDate);
   const [showAllSessions,setShowAllSessions]=useState(false);
@@ -506,135 +499,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             ) : null}
           </section>
 
-          {!contextLoading&&!contextError&&!dashboardContext?.enrollments.length&&!isDashboardDemo ? (
-            <div className="dashboard-card student-class-notice">
-              <span className="student-class-notice__icon"><i className="fa-solid fa-user-clock" aria-hidden="true"/></span>
-              <div>
-                <strong>{t("Sua conta ainda não está vinculada a uma turma")}</strong>
-                <p>{t("Quando o professor vincular sua conta, os encontros e as atividades liberadas aparecerão aqui.")}</p>
-              </div>
-            </div>
-          ) : null}
-
-          <section className="student-home-section" aria-labelledby="student-next-lesson-title">
-            <div className="student-home-section__heading">
-              <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
-            </div>
-            {contextLoading ? (
-              <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
-                <span/><span/><span/>
-              </div>
-            ) : contextError&&!isDashboardDemo ? (
-              <p className="inline-error" role="alert">{t("Não foi possível consultar seus próximos encontros. Tente novamente.")}</p>
-            ) : calendarError&&calendarQueryEnabled ? (
-              <p className="inline-error" role="alert">{calendarLoadError}</p>
-            ) : calendarLoading&&calendarQueryEnabled ? (
-              <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
-                <span/>
-                <span/>
-                <span/>
-              </div>
-            ) : nextSession ? (
-              <article className="student-home-next-card">
-                <div className="student-home-next-card__top">
-                  <span className="student-home-live-pill">
-                    <i className={"fa-solid "+(nextSession.meet_url||isDashboardDemo?"fa-video":"fa-calendar-day")} aria-hidden="true"/>
-                    {nextSession.meet_url||isDashboardDemo?t("ONLINE · AO VIVO"):t("AULA AGENDADA")}
-                  </span>
-                  <span className="student-home-next-card__duration">{nextSession.duration_minutes} {t("min")}</span>
-                </div>
-                <p className="student-home-next-card__date">
-                  {new Date(nextSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,letter=>letter.toLocaleUpperCase(locale))}
-                  {" · "}{formatTime(nextSession.starts_at)}
-                </p>
-                <div className="student-home-next-card__actions">
-                  {nextSession.meet_url ? (
-                    <a className="student-home-action student-home-action--primary" href={nextSession.meet_url} target="_blank" rel="noreferrer">
-                      <i className="fa-solid fa-video" aria-hidden="true"/>
-                      {t("Entrar na aula")}
-                    </a>
-                  ) : isDashboardDemo ? (
-                    <button type="button" className="student-home-action student-home-action--primary" disabled>
-                      <i className="fa-solid fa-video" aria-hidden="true"/>{t("Entrar na aula")}
-                    </button>
-                  ) : null}
-                  {nextSessionClass?.materials_url ? (
-                    <a className="student-home-action student-home-action--secondary" href={nextSessionClass.materials_url} target="_blank" rel="noreferrer">
-                      <i className="fa-solid fa-book-open" aria-hidden="true"/>
-                      {t("Material de apoio")}
-                    </a>
-                  ) : isDashboardDemo ? (
-                    <button type="button" className="student-home-action student-home-action--secondary" disabled>
-                      <i className="fa-solid fa-book-open" aria-hidden="true"/>{t("Material de apoio")}
-                    </button>
-                  ) : null}
-                </div>
-              </article>
-            ) : (
-              <div className="student-home-next-empty">
-                <span><i className="fa-regular fa-calendar" aria-hidden="true"/></span>
-                <p>{t("Ainda não há encontros futuros agendados.")}</p>
-              </div>
-            )}
-          </section>
-
-          <section className="student-home-section student-home-full-calendar" id="student-calendar" aria-labelledby="student-calendar-title">
-            <div className="student-home-section__heading">
-              <h2 id="student-calendar-title">{t("Calendário de aulas")}</h2>
-            </div>
-            <div className="dashboard-card dashboard-card--calendar student-calendar-card">
-              <MonthCalendar
-                compact
-                month={calendarMonth}
-                sessions={calendarSessions}
-                selectedDate={selectedDate}
-                onSelectDate={setSelectedDate}
-                onMonthChange={changeCalendarMonth}
-                minMonth={STUDENT_CALENDAR_START}
-                maxMonth={new Date(2027, 11, 1)}
-                loading={contextLoading||calendarLoading||Boolean(contextError&&!isDashboardDemo)}
-              />
-              {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
-                <div className="home-calendar__day">
-                  <div className="home-calendar__day-heading">
-                    <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
-                    <span>{selectedSessions.length} {t(selectedSessions.length===1?"aula":"aulas")}</span>
-                  </div>
-                  <div className="home-calendar__events-wrap">
-                    <div className="home-calendar__events">
-                      {visibleSessions.map(session=>(
-                        <article className="home-calendar__event-card" key={session.id}>
-                          <div className="home-calendar__event">
-                            <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
-                            <span className="home-calendar__event-title">
-                              <span className="home-calendar__event-name">{session.class_name}</span>
-                              <span className="home-calendar__event-duration">{session.duration_minutes} {t("min")}</span>
-                            </span>
-                            {session.meet_url&&session.status==="scheduled" ? (
-                              <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
-                                <i className="fa-solid fa-video" aria-hidden="true"/>
-                                <span>{t("Entrar")}</span>
-                              </a>
-                            ) : <span aria-hidden="true"/>}
-                          </div>
-                          {session.status==="completed" ? <small className="home-calendar__completed">{t("Aula concluída")}</small>:null}
-                        </article>
-                      ))}
-                    </div>
-                    {selectedSessions.length>1?(
-                      <button type="button" className="home-calendar__show-more"
-                        aria-expanded={showAllSessions}
-                        onClick={()=>setShowAllSessions(current=>!current)}>
-                        {showAllSessions?t("Ver menos"):t("Ver mais (")+(selectedSessions.length-1)+")"}
-                        <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
-                      </button>
-                    ):null}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          </section>
-
           {(enrolledClassIds.length>0||isDashboardDemo) ? (
             <section className="student-home-streak" aria-label={t("Sua ofensiva")}>
               <div className="student-home-streak__heading">
@@ -711,10 +575,140 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
               )}
             </section>
           ) : null}
+
+          {!contextLoading&&!contextError&&!dashboardContext?.enrollments.length&&!isDashboardDemo ? (
+            <div className="dashboard-card student-class-notice">
+              <span className="student-class-notice__icon"><i className="fa-solid fa-user-clock" aria-hidden="true"/></span>
+              <div>
+                <strong>{t("Sua conta ainda não está vinculada a uma turma")}</strong>
+                <p>{t("Quando o professor vincular sua conta, os encontros e as atividades liberadas aparecerão aqui.")}</p>
+              </div>
+            </div>
+          ) : null}
+
+          <section className="student-home-section" aria-labelledby="student-next-lesson-title">
+            <div className="student-home-section__heading">
+              <h2 id="student-next-lesson-title">{t("Próxima aula")}</h2>
+            </div>
+            {contextLoading ? (
+              <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
+                <span/><span/><span/>
+              </div>
+            ) : contextError&&!isDashboardDemo ? (
+              <p className="inline-error" role="alert">{t("Não foi possível consultar seus próximos encontros. Tente novamente.")}</p>
+            ) : calendarError&&calendarQueryEnabled ? (
+              <p className="inline-error" role="alert">{calendarLoadError}</p>
+            ) : calendarLoading&&calendarQueryEnabled ? (
+              <div className="student-home-next-card student-home-next-card--loading" aria-label={t("Carregando próximas aulas")}>
+                <span/>
+                <span/>
+                <span/>
+              </div>
+            ) : nextSession ? (
+              <article className="student-home-next-card">
+                <div className="student-home-next-card__top">
+                  <span className="student-home-live-pill">
+                    <i className={"fa-solid "+(nextSession.meet_url||isDashboardDemo?"fa-video":"fa-calendar-day")} aria-hidden="true"/>
+                    {nextSession.meet_url||isDashboardDemo?t("ONLINE · AO VIVO"):t("AULA AGENDADA")}
+                  </span>
+                  <span className="student-home-next-card__duration">{nextSession.duration_minutes} {t("min")}</span>
+                </div>
+                <p className="student-home-next-card__date">
+                  {new Date(nextSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"numeric",month:"long"}).replace(/^./,letter=>letter.toLocaleUpperCase(locale))}
+                  {" · "}{formatTime(nextSession.starts_at)}
+                </p>
+                <div className="student-home-next-card__actions">
+                  {nextSession.meet_url ? (
+                    <a className="student-home-action student-home-action--primary" href={nextSession.meet_url} target="_blank" rel="noreferrer">
+                      <i className="fa-solid fa-video" aria-hidden="true"/>
+                      {t("Entrar na aula")}
+                    </a>
+                  ) : isDashboardDemo ? (
+                    <button type="button" className="student-home-action student-home-action--primary" disabled>
+                      <i className="fa-solid fa-video" aria-hidden="true"/>{t("Entrar na aula")}
+                    </button>
+                  ) : null}
+                </div>
+              </article>
+            ) : (
+              <div className="student-home-next-empty">
+                <span><i className="fa-regular fa-calendar" aria-hidden="true"/></span>
+                <p>{t("Ainda não há encontros futuros agendados.")}</p>
+              </div>
+            )}
+          </section>
+
+          <section className="student-home-section student-home-full-calendar" id="student-calendar" aria-labelledby="student-calendar-title">
+            <div className="student-home-section__heading">
+              <h2 id="student-calendar-title">{t("Calendário de aulas")}</h2>
+            </div>
+            <div className="dashboard-card dashboard-card--calendar student-calendar-card">
+              <MonthCalendar
+                compact
+                month={calendarMonth}
+                sessions={calendarSessions}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onMonthChange={changeCalendarMonth}
+                minMonth={STUDENT_CALENDAR_START}
+                maxMonth={new Date(2027, 11, 1)}
+                loading={contextLoading||calendarLoading||Boolean(contextError&&!isDashboardDemo)}
+              />
+              {calendarLoadError ? <p className="inline-error" role="alert">{calendarLoadError}</p> : selectedSessions.length > 0 && !calendarLoading ? (
+                <div className="home-calendar__day">
+                  <div className="home-calendar__day-heading">
+                    <strong>{selectedDateLabel.charAt(0).toLocaleUpperCase(locale)+selectedDateLabel.slice(1)}</strong>
+                    <span>{selectedSessions.length} {t(selectedSessions.length===1?"aula":"aulas")}</span>
+                  </div>
+                  <div className="home-calendar__events-wrap">
+                    <div className="home-calendar__events">
+                      {visibleSessions.map(session=>(
+                        <article className="home-calendar__event-card" key={session.id}>
+                          <div className="home-calendar__event">
+                            <span className="home-calendar__event-time">{formatTime(session.starts_at)}</span>
+                            <span className="home-calendar__event-title">
+                              <span className="home-calendar__event-name">{session.class_name}</span>
+                              <span className="home-calendar__event-duration">{session.duration_minutes} {t("min")}</span>
+                            </span>
+                            {session.meet_url&&session.status==="scheduled" ? (
+                              <a className="home-calendar__event-join" href={session.meet_url} target="_blank" rel="noreferrer" aria-label={t("Entrar na aula de")+" "+session.class_name}>
+                                <i className="fa-solid fa-video" aria-hidden="true"/>
+                                <span>{t("Entrar")}</span>
+                              </a>
+                            ) : <span aria-hidden="true"/>}
+                          </div>
+                          {session.status==="completed" ? <small className="home-calendar__completed">{t("Aula concluída")}</small>:null}
+                        </article>
+                      ))}
+                    </div>
+                    {selectedSessions.length>1?(
+                      <button type="button" className="home-calendar__show-more"
+                        aria-expanded={showAllSessions}
+                        onClick={()=>setShowAllSessions(current=>!current)}>
+                        {showAllSessions?t("Ver menos"):t("Ver mais (")+(selectedSessions.length-1)+")"}
+                        <i className={"fa-solid "+(showAllSessions?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                      </button>
+                    ):null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
-          <div className="student-activity-toolbar"><div className="student-activity-filters" role="group" aria-label={t("Filtrar módulos")}>{(["all","active","blocked"] as const).map(filter=><button key={filter} type="button" className={moduleFilter===filter?"is-active":""} aria-pressed={moduleFilter===filter} onClick={()=>setModuleFilter(filter)}>{t(filter==="all"?"Todos":filter==="active"?"Em andamento":"Bloqueados")}</button>)}</div><span className="student-activity-level">{dashboardContext?.classes[0]?.class_name||t("Beginner A1")}</span></div><h2 className="student-activity-section-title">{t("Módulos do curso")}</h2>
+          <div className="student-activity-toolbar">
+            <div className="student-activity-filters" role="group" aria-label={t("Filtrar módulos")}>
+              {(["all","active","blocked"] as const).map(filter=>(
+                <button key={filter} type="button" className={moduleFilter===filter?"is-active":""}
+                  aria-pressed={moduleFilter===filter} onClick={()=>setModuleFilter(filter)}>
+                  {t(filter==="all"?"Todos":filter==="active"?"Em andamento":"Bloqueados")}
+                </button>
+              ))}
+            </div>
+          </div>
+          <h2 className="student-activity-section-title">{t("Módulos do curso")}</h2>
           {isLoading?<ListSkeleton rows={3}/>:error?<p className="inline-error" role="alert">{describeSupabaseError(t("Atividades"),error,t)}</p>:
             !data?.enrollments.length ? (
               <div className="student-empty-panel">
@@ -835,8 +829,8 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                   <i className="fa-solid fa-folder-open"/>
                 </span>
                 <span className="student-lesson-materials__summary-copy">
-                  <strong>{t("Pastas da turma")}</strong>
-                  <small>{t("Materiais organizados por turma")}</small>
+                  <strong>{t("Materiais do aluno")}</strong>
+                  <small>{t("Arquivos organizados para você")}</small>
                 </span>
                 <span className="student-lesson-materials__summary-drive">
                   <i className="fa-brands fa-google-drive" aria-hidden="true"/>
@@ -845,41 +839,22 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <i className="fa-solid fa-chevron-down student-lesson-materials__summary-chevron" aria-hidden="true"/>
               </summary>
               <div className="student-lesson-materials__content">
-                <p>{t("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")}</p>
-                {complementaryMaterials.map(material=>(
-                  <article className="student-lesson-materials__item student-lesson-materials__item--class" key={material.class_id}>
-                    <div className="student-lesson-materials__folder-row" title={material.class_name}>
-                      <span className="student-lesson-materials__folder-icon" aria-hidden="true">
-                        <i className="fa-solid fa-folder-open"/>
-                      </span>
-                      <span className="student-lesson-materials__copy">
-                        <strong>{material.materials_title?.trim()||t("Pasta de materiais")}</strong>
-                        <small>{t("Materiais das aulas · Acesso pelo Google Drive")}</small>
-                      </span>
-                    </div>
-                    <a className="student-lesson-materials__button" href={material.materials_url??undefined}
-                      target="_blank" rel="noopener noreferrer">
-                      <i className="fa-brands fa-google-drive" aria-hidden="true"/>
-                      {t("Abrir pasta no Google Drive")}
-                      <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"/>
-                    </a>
-                  </article>
-                ))}
+                <p>{t("Acesse sua pasta com livros, slides, PDFs, áudios e outros materiais disponibilizados pelo professor.")}</p>
                 {dashboardContext?.individualMaterialUrl ? (
                   <article className="student-class-material student-class-material--individual student-lesson-materials__individual">
                     <a className="student-class-material__link" href={dashboardContext.individualMaterialUrl}
                       target="_blank" rel="noopener noreferrer">
                       <span className="student-class-material__icon" aria-hidden="true"><i className="fa-brands fa-google-drive"/></span>
                       <span className="student-class-material__copy">
-                        <strong>{t("Material individual")}</strong>
+                        <strong>{t("Minha pasta de materiais")}</strong>
                         <small>{t("Conteúdo disponibilizado pelo professor apenas para você.")}</small>
                       </span>
                       <span className="student-class-material__action" aria-hidden="true"><i className="fa-solid fa-arrow-up-right-from-square"/></span>
                     </a>
                   </article>
                 ) : null}
-                {!contextLoading&&!dashboardContext?.individualMaterialUrl&&!complementaryMaterials.length ? (
-                  <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais das aulas.")}</p>
+                {!contextLoading&&!dashboardContext?.individualMaterialUrl ? (
+                  <p className="student-complementary-materials__empty">{t("O professor ainda não disponibilizou materiais para você.")}</p>
                 ) : null}
                 {contextLoading&&!dashboardContext ? <ListSkeleton rows={1}/> : null}
               </div>
