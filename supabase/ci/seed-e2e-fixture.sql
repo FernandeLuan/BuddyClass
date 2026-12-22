@@ -226,11 +226,18 @@ set module_id = excluded.module_id,
     released_at = excluded.released_at;
 
 -- Upcoming and past meetings for calendar, completion and cancellation checks.
+-- Keep the seed recurrence on Sunday so it never overlaps the Monday/Thursday
+-- recurrences created by the mobile smoke test, regardless of the CI run date.
+with next_sunday as (
+  select current_date
+    + ((7 - extract(dow from current_date)::integer) % 7)
+    + case when extract(dow from current_date)::integer = 0 then 7 else 0 end as session_date
+)
 insert into public.recurrence_rules(id, class_id, weekday, local_time, duration_minutes, timezone, starts_on, ends_on, active)
 values (
   'e1000000-0000-4000-8000-000000000011',
   'e1000000-0000-4000-8000-000000000001',
-  extract(dow from current_date + 2)::smallint,
+  0,
   time '19:00',
   60,
   'America/Sao_Paulo',
@@ -248,10 +255,22 @@ on conflict (id) do update set
   ends_on = excluded.ends_on,
   active = excluded.active;
 
+with next_sunday as (
+  select current_date
+    + ((7 - extract(dow from current_date)::integer) % 7)
+    + case when extract(dow from current_date)::integer = 0 then 7 else 0 end as session_date
+)
 insert into public.class_sessions(id, class_id, recurrence_rule_id, starts_at, duration_minutes, timezone, status, completed_at)
-values
-  ('e1000000-0000-4000-8000-000000000012', 'e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000011',
-   (current_date + 2 + time '19:00') at time zone 'America/Sao_Paulo', 60, 'America/Sao_Paulo', 'scheduled', null),
+select
+  'e1000000-0000-4000-8000-000000000012',
+  'e1000000-0000-4000-8000-000000000001',
+  'e1000000-0000-4000-8000-000000000011',
+  (next_sunday.session_date + time '19:00') at time zone 'America/Sao_Paulo',
+  60,
+  'America/Sao_Paulo',
+  'scheduled',
+  null
+from next_sunday;
   ('e1000000-0000-4000-8000-000000000013', 'e1000000-0000-4000-8000-000000000001', null,
    now() - interval '3 days', 60, 'America/Sao_Paulo', 'completed', now() - interval '2 days 23 hours'),
   ('e1000000-0000-4000-8000-000000000014', 'e1000000-0000-4000-8000-000000000001', null,
