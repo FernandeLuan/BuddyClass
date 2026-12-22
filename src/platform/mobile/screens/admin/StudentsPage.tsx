@@ -326,7 +326,7 @@ export function StudentsPage() {
             <div><span>{t("E-mail")}</span><strong>{selectedStudent.profile?.email ?? t("Não informado")}</strong></div>
             <div><span>{t("Telefone")}</span><strong>{selectedStudent.profile?.phone || t("Não informado")}</strong></div>
             <div>
-              <span>{t("Material individual")}</span>
+              <span>{t("Pasta de materiais")}</span>
               {selectedStudent.post_class_material_url ? (
                 <a href={selectedStudent.post_class_material_url} target="_blank" rel="noopener noreferrer">
                   {t("Abrir material")}
@@ -343,7 +343,7 @@ export function StudentsPage() {
       {editingStudent && selectedStudent ? (
         <FormModal
           title={t("Editar cadastro")}
-          description={t("Atualize nome, telefone e o link de material individual. A pasta compartilhada permanece configurada no detalhe da turma.")}
+          description={t("Atualize nome, telefone e o link da pasta de materiais deste aluno.")}
           eyebrow="ALUNOS"
           icon="fa-user-pen"
           className="directory-create-modal"
@@ -363,7 +363,7 @@ export function StudentsPage() {
           <FormField label="Telefone" htmlFor="student-edit-phone" optional>
             <input id="student-edit-phone" type="tel" value={editPhone} onChange={(event) => setEditPhone(event.target.value)} maxLength={30} autoComplete="tel" placeholder="(00) 00000-0000"/>
           </FormField>
-          <FormField label="Link do material individual (Google Drive)" htmlFor="student-edit-post-class-material" optional>
+          <FormField label="Link da pasta de materiais do aluno (Google Drive)" htmlFor="student-edit-post-class-material" optional>
             <input
               id="student-edit-post-class-material"
               type="url"
