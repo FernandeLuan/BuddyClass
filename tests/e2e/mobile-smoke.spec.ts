@@ -449,7 +449,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByText(/Registrada em/)).toHaveCount(0);
     await openStudentModule(page);
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
-    await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 de 2 atividades liberadas", { exact: true })).toBeVisible();
     const moduleList = page.locator(".student-activity-list");
     await expect(moduleList).toHaveCSS("row-gap", "10px");
     await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");
