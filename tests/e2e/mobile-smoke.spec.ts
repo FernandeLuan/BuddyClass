@@ -449,6 +449,14 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByText(/Registrada em/)).toHaveCount(0);
     await openStudentModule(page);
     const moduleList = page.locator(".student-activity-list");
+    const lockedModuleCard = moduleList.locator(".student-module-card--locked");
+    await expect(lockedModuleCard).toHaveCount(1);
+    await expect(lockedModuleCard).toContainText("0 de 2 liberadas");
+    await expect(lockedModuleCard.locator(".student-module-card__activities")).toHaveCount(0);
+    await expect(lockedModuleCard.locator(".student-module-card__chevron")).toHaveCount(0);
+    await page.getByRole("button", { name: "Bloqueados", exact: true }).click();
+    await expect(moduleList.locator(".student-module-card")).toHaveCount(1);
+    await expect(moduleList.locator(".student-module-card--locked")).toHaveCount(1);
     await page.getByRole("button", { name: "Concluídos", exact: true }).click();
     await expect(moduleList.locator(".student-module-card")).toHaveCount(0);
     await page.getByRole("button", { name: "Todos", exact: true }).click();
