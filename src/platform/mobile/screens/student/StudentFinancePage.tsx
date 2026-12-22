@@ -299,7 +299,7 @@ export function StudentFinancePage({ userId }: { userId: string }) {
                   ? visibleFinanceRows.length + " de " + futureRows.length + " previsões/lançamentos futuros"
                   : visibleFinanceRows.length + " de " + charges.length + " lançamento(s)"}</p>
               </div>
-              <span className="page-count">{chargeFilter === "future" ? futureRows.length : charges.length}</span>
+              {chargeFilter !== "pending" ? <span className="page-count">{chargeFilter === "future" ? futureRows.length : charges.length}</span> : null}
             </div>
             {visibleFinanceRows.length ? (
               <>
