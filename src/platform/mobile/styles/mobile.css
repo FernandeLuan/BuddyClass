@@ -4591,7 +4591,7 @@ a.directory-student-row__email:hover {
 .student-activity-toolbar {
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:flex-start;
   gap:10px;
   flex-wrap:wrap;
   margin-bottom:2px;
@@ -4605,29 +4605,19 @@ a.directory-student-row__email:hover {
 }
 .student-activity-filters::-webkit-scrollbar { display:none; }
 .student-activity-filters button {
-  min-height:38px;
-  padding:7px 14px;
+  min-height:32px;
+  padding:5px 10px;
   border:1px solid var(--line);
   border-radius:999px;
   background:var(--surface);
   color:var(--ink-soft);
-  font:700 12px/1.2 var(--font-body);
+  font:700 11px/1.2 var(--font-body);
   white-space:nowrap;
 }
 .student-activity-filters button.is-active {
   border-color:var(--primary);
   background:var(--primary);
   color:#fff;
-}
-.student-activity-level {
-  flex:0 0 auto;
-  padding:7px 11px;
-  border:1px solid var(--line);
-  border-radius:999px;
-  background:var(--surface);
-  color:var(--ink);
-  font-size:11px;
-  font-weight:800;
 }
 .student-activity-section-title {
   margin:8px 0 0;

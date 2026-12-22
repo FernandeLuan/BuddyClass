@@ -28,7 +28,6 @@ const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
 const e2eActivityId = "e1000000-0000-4000-8000-000000000007";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
 const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
-const e2eClassMaterialsUrl = "https://drive.google.com/drive/folders/e2e-class-materials";
 const e2ePrompt = /What is your name and what do you enjoy doing/;
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
@@ -396,16 +395,13 @@ test.describe("E2E mobile do Buddy Class", () => {
     const materialsDisclosure = complementarySection.locator("details.student-lesson-materials");
     await expect(materialsDisclosure).toBeVisible();
     await expect(materialsDisclosure).not.toHaveAttribute("open", "");
-    await expect(materialsDisclosure.locator("summary")).toContainText("Pastas da turma");
+    await expect(materialsDisclosure.locator("summary")).toContainText("Materiais do aluno");
     await expect(materialsDisclosure.locator(".student-lesson-materials__summary-drive")).toContainText("Drive");
     await expect(materialsDisclosure.locator(".student-lesson-materials__content")).toBeHidden();
     await materialsDisclosure.locator("summary").click();
     await expect(materialsDisclosure.locator(".student-lesson-materials__content")).toBeVisible();
-    await expect(materialsDisclosure.getByText("Acesse livros, slides, PDFs, áudios e outros arquivos utilizados nas aulas desta turma.")).toBeVisible();
-    const classMaterial = materialsDisclosure.locator(".student-lesson-materials__item--class").first();
-    await expect(classMaterial.locator(".student-lesson-materials__copy strong")).toHaveText("Module 1");
-    await expect(classMaterial.locator(".student-lesson-materials__copy small")).toContainText("Acesso pelo Google Drive");
-    await expect(classMaterial.getByRole("link", { name: /Abrir pasta no Google Drive/ })).toHaveAttribute("href", e2eClassMaterialsUrl);
+    await expect(materialsDisclosure.getByText("Acesse sua pasta com livros, slides, PDFs, áudios e outros materiais disponibilizados pelo professor.")).toBeVisible();
+    await expect(materialsDisclosure.locator(".student-lesson-materials__item--class")).toHaveCount(0);
     const personalMaterial = materialsDisclosure.locator(".student-class-material--individual .student-class-material__link");
     await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
     await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
@@ -453,7 +449,7 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(page.getByText(/Registrada em/)).toHaveCount(0);
     await openStudentModule(page);
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
-    await expect(page.getByText("0 de 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("1 de 2 atividades liberadas", { exact: true })).toBeVisible();
     const moduleList = page.locator(".student-activity-list");
     await expect(moduleList).toHaveCSS("row-gap", "10px");
     await expect(moduleList.locator(".student-module-card")).toHaveCSS("margin-top", "0px");

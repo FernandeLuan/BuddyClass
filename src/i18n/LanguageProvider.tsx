@@ -155,8 +155,11 @@ const english: Record<string, string> = {
   "Use Adicionar aluno para escolher entre os cadastros ativos.": "Use Add student to choose from active student records.",
   "Nenhum horário recorrente": "No recurring schedule",
   "Materiais das aulas": "Lesson materials",
-  "Pastas da turma": "Class folders",
-  "Materiais organizados por turma": "Materials organized by class",
+  "Materiais do aluno": "Student materials",
+  "Arquivos organizados para você": "Files organized for you",
+  "Acesse sua pasta com livros, slides, PDFs, áudios e outros materiais disponibilizados pelo professor.": "Access your folder with books, slides, PDFs, audio, and other materials shared by your teacher.",
+  "Minha pasta de materiais": "My materials folder",
+  "O professor ainda não disponibilizou materiais para você.": "Your teacher has not shared any materials with you yet.",
   "Drive": "Drive",
   "Google Drive": "Google Drive",
   "Disponibilize a pasta do Google Drive para os alunos desta turma.": "Make the Google Drive folder available to students in this class.",
@@ -572,9 +575,6 @@ Object.assign(english, {
   "Duas últimas presenças": "Last two attendances",
   "Nenhuma próxima aula agendada.": "No upcoming lessons scheduled.",
   "Presenças concluídas e próximas aulas": "Completed attendances and upcoming lessons",
-  "Atividades complementares": "Supplementary activities",
-  "Materiais extras para continuar praticando inglês.": "Extra materials to keep practicing English.",
-  "O professor ainda não disponibilizou materiais complementares.": "Your teacher has not added supplementary materials yet.",
   "O professor ainda não disponibilizou materiais das aulas.": "Your teacher has not added lesson materials yet."
 });
 
@@ -738,6 +738,8 @@ Object.assign(english, {
   "min": "min",
   "Material pós-aula": "Post-class material",
   "Material individual": "Individual material",
+  "Atualize nome, telefone e o link da pasta de materiais deste aluno.": "Update this student's name, phone number, and materials folder link.",
+  "Link da pasta de materiais do aluno (Google Drive)": "Student materials folder link (Google Drive)",
   "Conteúdo disponibilizado pelo professor apenas para você.": "Material shared by your teacher just for you.",
   "Link do material pós-aula": "Post-class material link",
   "Cole o link HTTPS do Drive exclusivo deste aluno. Ele não será compartilhado com a turma.": "Paste this student's private HTTPS Drive link. It will not be shared with the class.",
@@ -794,4 +796,11 @@ Object.assign(english, {
   "Participe da próxima aula para manter sua sequência.": "Attend your next lesson to keep your streak going.",
   "Não foi possível carregar a agenda da semana.": "Could not load this week’s schedule.",
   "Não cadastrado": "Not added",
+});
+
+Object.assign(english, {
+  "Filtrar módulos": "Filter modules",
+  "Beginner A1": "Beginner A1",
+  "Em andamento": "In progress",
+  "Bloqueado": "Locked",
 });

@@ -226,16 +226,23 @@ set module_id = excluded.module_id,
     released_at = excluded.released_at;
 
 -- Upcoming and past meetings for calendar, completion and cancellation checks.
-insert into public.recurrence_rules(id, class_id, weekday, local_time, duration_minutes, timezone, starts_on, ends_on, active)
+-- Seed the referenced recurrence rule explicitly; class_sessions enforces this FK.
+-- Keep it on Sunday so it never overlaps the Monday/Thursday recurrences
+-- created by the mobile smoke test, regardless of the CI run date.
+insert into public.recurrence_rules(
+  id, class_id, weekday, local_time, duration_minutes, timezone,
+  starts_on, ends_on, meet_url, active
+)
 values (
   'e1000000-0000-4000-8000-000000000011',
   'e1000000-0000-4000-8000-000000000001',
-  extract(dow from current_date + 2)::smallint,
+  0,
   time '19:00',
   60,
   'America/Sao_Paulo',
   current_date,
-  current_date + 30,
+  null,
+  null,
   true
 )
 on conflict (id) do update set
@@ -246,16 +253,49 @@ on conflict (id) do update set
   timezone = excluded.timezone,
   starts_on = excluded.starts_on,
   ends_on = excluded.ends_on,
+  meet_url = excluded.meet_url,
   active = excluded.active;
 
+with next_sunday as (
+  select current_date
+    + ((7 - extract(dow from current_date)::integer) % 7)
+    + case when extract(dow from current_date)::integer = 0 then 7 else 0 end as session_date
+),
+session_rows as (
+  select
+    'e1000000-0000-4000-8000-000000000012'::uuid as id,
+    'e1000000-0000-4000-8000-000000000001'::uuid as class_id,
+    'e1000000-0000-4000-8000-000000000011'::uuid as recurrence_rule_id,
+    (session_date + time '19:00') at time zone 'America/Sao_Paulo' as starts_at,
+    60 as duration_minutes,
+    'America/Sao_Paulo'::text as timezone,
+    'scheduled'::public.session_status as status,
+    null::timestamptz as completed_at
+  from next_sunday
+  union all
+  select
+    'e1000000-0000-4000-8000-000000000013'::uuid,
+    'e1000000-0000-4000-8000-000000000001'::uuid,
+    null::uuid,
+    now() - interval '3 days',
+    60,
+    'America/Sao_Paulo',
+    'completed'::public.session_status,
+    now() - interval '2 days 23 hours'
+  union all
+  select
+    'e1000000-0000-4000-8000-000000000014'::uuid,
+    'e1000000-0000-4000-8000-000000000001'::uuid,
+    null::uuid,
+    now() - interval '1 day',
+    60,
+    'America/Sao_Paulo',
+    'canceled'::public.session_status,
+    null::timestamptz
+)
 insert into public.class_sessions(id, class_id, recurrence_rule_id, starts_at, duration_minutes, timezone, status, completed_at)
-values
-  ('e1000000-0000-4000-8000-000000000012', 'e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000011',
-   (current_date + 2 + time '19:00') at time zone 'America/Sao_Paulo', 60, 'America/Sao_Paulo', 'scheduled', null),
-  ('e1000000-0000-4000-8000-000000000013', 'e1000000-0000-4000-8000-000000000001', null,
-   now() - interval '3 days', 60, 'America/Sao_Paulo', 'completed', now() - interval '2 days 23 hours'),
-  ('e1000000-0000-4000-8000-000000000014', 'e1000000-0000-4000-8000-000000000001', null,
-   now() - interval '1 day', 60, 'America/Sao_Paulo', 'canceled', null)
+select id, class_id, recurrence_rule_id, starts_at, duration_minutes, timezone, status, completed_at
+from session_rows
 on conflict (id) do update set
   class_id = excluded.class_id,
   recurrence_rule_id = excluded.recurrence_rule_id,
