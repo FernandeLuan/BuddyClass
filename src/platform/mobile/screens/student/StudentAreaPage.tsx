@@ -743,13 +743,13 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           </span>
                           <span className="student-module-card__identity">
                             <strong>{group.moduleTitle}</strong>
-                            <small>{group.totalCount} {t("de")} {group.totalCount} {t("liberadas")}</small>
+                            <small>{releasedCount} {t("de")} {group.totalCount} {t("liberadas")}</small>
                           </span>
                           <span className="student-module-card__progress-copy">
                             <strong>{progress}%</strong><small>{t("Bloqueado")}</small>
                           </span>
                           <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
-                            aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
+                            aria-valuemin={0} aria-valuemax={Math.max(group.totalCount,1)} aria-valuenow={group.completedCount}>
                             <span style={{width:progress+"%"}}/>
                           </span>
                         </div>
