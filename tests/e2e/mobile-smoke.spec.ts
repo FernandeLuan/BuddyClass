@@ -452,6 +452,8 @@ test.describe("E2E mobile do Buddy Class", () => {
     await page.getByRole("button", { name: "Concluídos", exact: true }).click();
     await expect(moduleList.locator(".student-module-card")).toHaveCount(0);
     await page.getByRole("button", { name: "Todos", exact: true }).click();
+    await moduleList.locator(".student-module-card").first().locator(":scope > .student-module-card__summary").click();
+    await expect(moduleList.locator(".student-module-card").first()).toHaveAttribute("open", "");
     await expect(page.getByRole("heading", { name: "Seus módulos" })).toHaveCount(0);
     await expect(page.getByText("1 liberada · 0 concluídas", { exact: true })).toBeVisible();
     await expect(moduleList).toHaveCSS("row-gap", "10px");
