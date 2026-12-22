@@ -743,7 +743,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                           </span>
                           <span className="student-module-card__identity">
                             <strong>{group.moduleTitle}</strong>
-                            <small>{releasedCount} {t("de")} {group.totalCount} {t("liberadas")}</small>
+                            <small>{group.totalCount>0 ? <>{releasedCount} {t("de")} {group.totalCount} {t("liberadas")}</> : t("Ainda não há atividades cadastradas neste módulo.")}</small>
                           </span>
                           <span className="student-module-card__progress-copy">
                             <strong>{progress}%</strong><small>{t("Bloqueado")}</small>
