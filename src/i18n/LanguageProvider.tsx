@@ -738,7 +738,6 @@ Object.assign(english, {
   "min": "min",
   "Material pós-aula": "Post-class material",
   "Material individual": "Individual material",
-  "Pasta de materiais": "Materials folder",
   "Atualize nome, telefone e o link da pasta de materiais deste aluno.": "Update this student's name, phone number, and materials folder link.",
   "Link da pasta de materiais do aluno (Google Drive)": "Student materials folder link (Google Drive)",
   "Conteúdo disponibilizado pelo professor apenas para você.": "Material shared by your teacher just for you.",
