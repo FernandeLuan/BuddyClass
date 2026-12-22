@@ -139,7 +139,7 @@ on conflict (id) do update set
 insert into public.class_modules(class_id, module_id, position)
 values
   ('e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000004', 1),
-  ('e1000000-0000-4000-8000-000000000020', 2)
+  ('e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000020', 2)
 on conflict (class_id, module_id) do update set position = excluded.position;
 
 -- One released batch and one draft batch make visibility rules testable.
