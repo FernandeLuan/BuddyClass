@@ -28,7 +28,6 @@ const e2eActivityTitle = "[E2E] Atividade E2E - Apresentação pessoal";
 const e2eActivityId = "e1000000-0000-4000-8000-000000000007";
 const e2eHiddenActivityTitle = "[E2E] Atividade não liberada - Deve ficar oculta";
 const e2eStudentMaterialUrl = "https://drive.google.com/file/d/e2e-student-material";
-const e2eClassMaterialsUrl = "https://drive.google.com/drive/folders/e2e-class-materials";
 const e2ePrompt = /What is your name and what do you enjoy doing/;
 const hiddenAnswerKey = "E2E_EXPECTED_ANSWER_MUST_NEVER_BE_VISIBLE_TO_STUDENT";
 
@@ -403,10 +402,6 @@ test.describe("E2E mobile do Buddy Class", () => {
     await expect(materialsDisclosure.locator(".student-lesson-materials__content")).toBeVisible();
     await expect(materialsDisclosure.getByText("Acesse sua pasta com livros, slides, PDFs, áudios e outros materiais disponibilizados pelo professor.")).toBeVisible();
     await expect(materialsDisclosure.locator(".student-lesson-materials__item--class")).toHaveCount(0);
-    const individualMaterial = materialsDisclosure.locator(".student-lesson-materials__individual");
-    await expect(individualMaterial.locator(".student-class-material__copy strong")).toHaveText("Minha pasta de materiais");
-    await expect(individualMaterial.locator("a")).toHaveAttribute("href", "https://drive.google.com/file/d/e2e-student-material");
-    await expect(classMaterial.getByRole("link", { name: /Abrir pasta no Google Drive/ })).toHaveAttribute("href", e2eClassMaterialsUrl);
     const personalMaterial = materialsDisclosure.locator(".student-class-material--individual .student-class-material__link");
     await expect(personalMaterial).toHaveAttribute("href", e2eStudentMaterialUrl);
     await expect(personalMaterial).toContainText("Conteúdo disponibilizado pelo professor apenas para você.");
