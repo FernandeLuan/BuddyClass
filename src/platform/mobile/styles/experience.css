@@ -323,9 +323,19 @@
 }
 
 
+/* Keep the fixed dock above the page and let empty areas of main pass taps through.
+   Interactive page descendants retain normal pointer handling inside the content layer. */
+.mobile-shell__content {
+  pointer-events: none;
+}
+.mobile-shell__content * {
+  pointer-events: auto;
+}
+
 /* Navigation dock stays above animated page content during native screen transitions. */
 .mobile-shell .mobile-bottom-nav {
-  z-index: 60;
+  z-index: 1000;
+  pointer-events: auto;
   view-transition-name: buddy-mobile-navigation;
 }
 
@@ -335,7 +345,7 @@
   z-index: 1;
 }
 ::view-transition-group(buddy-mobile-navigation) {
-  z-index: 60;
+  z-index: 1000;
 }
 ::view-transition-old(buddy-mobile-navigation),
 ::view-transition-new(buddy-mobile-navigation) {
