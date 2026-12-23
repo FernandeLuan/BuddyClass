@@ -160,7 +160,7 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
   },[data,t]);
   const [selectedUnit, setSelectedUnit] = useState<{ moduleKey: string; activityId: string; enrollmentId: string; unitNumber: number } | null>(null);
   const [expandedModuleKeys,setExpandedModuleKeys]=useState<string[]>([]);
-  const [moduleFilter,setModuleFilter]=useState<"all"|"active"|"blocked">("all");
+  const [moduleFilter,setModuleFilter]=useState<"all"|"active"|"completed"|"blocked">("all");
   const selectedUnitGroup = selectedUnit ? moduleGroups.find(group => group.key === selectedUnit.moduleKey) : undefined;
   const openStudentActivity=useCallback((moduleKey:string,activityId:string,enrollmentId:string,unitNumber:number)=>{
     setSelectedUnit({moduleKey,activityId,enrollmentId,unitNumber});
@@ -499,82 +499,6 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             ) : null}
           </section>
 
-          {(enrolledClassIds.length>0||isDashboardDemo) ? (
-            <section className="student-home-streak" aria-label={t("Sua ofensiva")}>
-              <div className="student-home-streak__heading">
-                <h2>{t("Sua ofensiva")}</h2>
-                <span>
-                  {attendanceStreakDisplay?.current_streak
-                    ? t("Não deixe apagar!")
-                    : t("Acenda sua chama")}
-                  {" "}<i className="fa-solid fa-fire" aria-hidden="true"/>
-                </span>
-              </div>
-              {attendanceStreakLoading&&!isDashboardDemo ? (
-                <div className="student-home-streak__loading" aria-label={t("Carregando ofensiva")}>
-                  <span className="student-home-skeleton student-home-skeleton--streak-title"/>
-                  <span className="student-home-skeleton student-home-skeleton--streak-copy"/>
-                  <span className="student-home-skeleton student-home-skeleton--streak-days"/>
-                </div>
-              ) : attendanceStreakError&&!isDashboardDemo ? (
-                <p className="student-home-streak__message" role="alert">{t("Não foi possível carregar sua ofensiva agora.")}</p>
-              ) : (
-                <>
-                <div className="student-home-streak__body">
-                  <div className="student-home-streak__mascot-wrap" aria-hidden="true">
-                    <BuddyMascot size="small" decorative className="student-home-streak__buddy"/>
-                    <span className="student-home-streak__flame"><i className="fa-solid fa-fire"/></span>
-                  </div>
-                  <div className="student-home-streak__content">
-                    <h3>
-                      {attendanceStreakDisplay?.current_streak
-                        ? attendanceStreakDisplay.current_streak+" "+t(attendanceStreakDisplay.current_streak===1?"aula seguida!":"aulas seguidas!")
-                        : attendanceStreakDisplay?.recent_sessions.length
-                          ? t("Sua ofensiva pode recomeçar na próxima aula.")
-                          : t("Sua primeira presença começa sua ofensiva.")}
-                      {attendanceStreakDisplay?.current_streak ? <i className="fa-solid fa-fire" aria-hidden="true"/> : null}
-                    </h3>
-                    <p>
-                      {nextStreakSession
-                        ? <>{t("Participe em")} <strong>{new Date(nextStreakSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"2-digit",month:"short"})}</strong> {t("para manter o foguinho aceso.")}</>
-                        : t("Confira sua agenda e participe da próxima aula para manter sua sequência.")}
-                    </p>
-                  </div>
-                </div>
-                <div className="student-home-streak__timeline">
-                  <div className="student-home-streak__timeline-items student-home-streak__timeline-items--scrollable"
-                    role="region" aria-label={t("Presenças concluídas e próximas aulas")} tabIndex={0}>
-                    {recentAttendedSessions.map(session=>(
-                      <span key={session.session_id}
-                        className="student-home-streak__day is-attended"
-                        title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
-                        <i className="fa-solid fa-fire" aria-hidden="true"/>
-                        <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
-                      </span>
-                    ))}
-                    {upcomingStreakSessions.length ? (
-                      upcomingStreakSessions.map(session=>(
-                        <span key={session.id} className="student-home-streak__day is-upcoming"
-                          title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
-                          <i className="fa-regular fa-calendar" aria-hidden="true"/>
-                          <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
-                        </span>
-                      ))
-                    ) : !recentAttendedSessions.length ? (
-                      <p className="student-home-streak__empty">{t("Nenhuma próxima aula agendada.")}</p>
-                    ) : null}
-                  </div>
-                </div>
-                {attendanceStreakDisplay?.best_streak ? (
-                  <small className="student-home-streak__best">
-                    <i className="fa-solid fa-award" aria-hidden="true"/>
-                    {t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}
-                  </small>
-                ) : null}
-                </>
-              )}
-            </section>
-          ) : null}
 
           {!contextLoading&&!contextError&&!dashboardContext?.enrollments.length&&!isDashboardDemo ? (
             <div className="dashboard-card student-class-notice">
@@ -695,15 +619,93 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
             </div>
           </section>
 
+
+          {(enrolledClassIds.length>0||isDashboardDemo) ? (
+            <section className="student-home-streak" aria-label={t("Sua ofensiva")}>
+              <div className="student-home-streak__heading">
+                <h2>{t("Sua ofensiva")}</h2>
+                <span>
+                  {attendanceStreakDisplay?.current_streak
+                    ? t("Não deixe apagar!")
+                    : t("Acenda sua chama")}
+                  {" "}<i className="fa-solid fa-fire" aria-hidden="true"/>
+                </span>
+              </div>
+              {attendanceStreakLoading&&!isDashboardDemo ? (
+                <div className="student-home-streak__loading" aria-label={t("Carregando ofensiva")}>
+                  <span className="student-home-skeleton student-home-skeleton--streak-title"/>
+                  <span className="student-home-skeleton student-home-skeleton--streak-copy"/>
+                  <span className="student-home-skeleton student-home-skeleton--streak-days"/>
+                </div>
+              ) : attendanceStreakError&&!isDashboardDemo ? (
+                <p className="student-home-streak__message" role="alert">{t("Não foi possível carregar sua ofensiva agora.")}</p>
+              ) : (
+                <>
+                <div className="student-home-streak__body">
+                  <div className="student-home-streak__mascot-wrap" aria-hidden="true">
+                    <BuddyMascot size="small" decorative className="student-home-streak__buddy"/>
+                    <span className="student-home-streak__flame"><i className="fa-solid fa-fire"/></span>
+                  </div>
+                  <div className="student-home-streak__content">
+                    <h3>
+                      {attendanceStreakDisplay?.current_streak
+                        ? attendanceStreakDisplay.current_streak+" "+t(attendanceStreakDisplay.current_streak===1?"aula seguida!":"aulas seguidas!")
+                        : attendanceStreakDisplay?.recent_sessions.length
+                          ? t("Sua ofensiva pode recomeçar na próxima aula.")
+                          : t("Sua primeira presença começa sua ofensiva.")}
+                      {attendanceStreakDisplay?.current_streak ? <i className="fa-solid fa-fire" aria-hidden="true"/> : null}
+                    </h3>
+                    <p>
+                      {nextStreakSession
+                        ? <>{t("Participe em")} <strong>{new Date(nextStreakSession.starts_at).toLocaleDateString(locale,{weekday:"long",day:"2-digit",month:"short"})}</strong> {t("para manter o foguinho aceso.")}</>
+                        : t("Confira sua agenda e participe da próxima aula para manter sua sequência.")}
+                    </p>
+                  </div>
+                </div>
+                <div className="student-home-streak__timeline">
+                  <div className="student-home-streak__timeline-items student-home-streak__timeline-items--scrollable"
+                    role="region" aria-label={t("Presenças concluídas e próximas aulas")} tabIndex={0}>
+                    {recentAttendedSessions.map(session=>(
+                      <span key={session.session_id}
+                        className="student-home-streak__day is-attended"
+                        title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                        <i className="fa-solid fa-fire" aria-hidden="true"/>
+                        <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                      </span>
+                    ))}
+                    {upcomingStreakSessions.length ? (
+                      upcomingStreakSessions.map(session=>(
+                        <span key={session.id} className="student-home-streak__day is-upcoming"
+                          title={session.class_name+" · "+new Date(session.starts_at).toLocaleDateString(locale)}>
+                          <i className="fa-regular fa-calendar" aria-hidden="true"/>
+                          <small>{new Date(session.starts_at).toLocaleDateString(locale,{weekday:"short",day:"2-digit"})}</small>
+                        </span>
+                      ))
+                    ) : !recentAttendedSessions.length ? (
+                      <p className="student-home-streak__empty">{t("Nenhuma próxima aula agendada.")}</p>
+                    ) : null}
+                  </div>
+                </div>
+                {attendanceStreakDisplay?.best_streak ? (
+                  <small className="student-home-streak__best">
+                    <i className="fa-solid fa-award" aria-hidden="true"/>
+                    {t("Melhor sequência")}: {attendanceStreakDisplay.best_streak} {t(attendanceStreakDisplay.best_streak===1?"aula":"aulas")}
+                  </small>
+                ) : null}
+                </>
+              )}
+            </section>
+          ) : null}
+
         </>
       ) : section==="Atividades" ? (
         <section className="student-activity-list">
           <div className="student-activity-toolbar">
             <div className="student-activity-filters" role="group" aria-label={t("Filtrar módulos")}>
-              {(["all","active","blocked"] as const).map(filter=>(
+              {(["all","active","completed","blocked"] as const).map(filter=>(
                 <button key={filter} type="button" className={moduleFilter===filter?"is-active":""}
                   aria-pressed={moduleFilter===filter} onClick={()=>setModuleFilter(filter)}>
-                  {t(filter==="all"?"Todos":filter==="active"?"Em andamento":"Bloqueados")}
+                  {t(filter==="all"?"Todos":filter==="active"?"Em andamento":filter==="completed"?"Concluídos":"Bloqueados")}
                 </button>
               ))}
             </div>
@@ -719,103 +721,139 @@ export function StudentAreaPage({fullName,userId,section,focusEvaluationId,focus
                 <EmptyState icon="fa-layer-group" title={t("Nenhum módulo vinculado")} description={t("O professor ainda não vinculou módulos às suas turmas. Quando isso acontecer, o conteúdo e as prévias das atividades aparecerão aqui.")}/>
               </div>
             ) : (
-              moduleGroups.filter(group=>{const released=group.previewItems.some(item=>item.is_released);return moduleFilter==="all"||(moduleFilter==="active"?released:!released);}).map(group=>{
-                const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
-                const releasedCount=group.previewItems.filter(item=>item.is_released).length;
-                const firstLockedIndex=group.previewItems.findIndex(item=>!item.is_released);
-                const expanded=expandedModuleKeys.includes(group.key);
-                const hasExpandableLockedUnits=firstLockedIndex>=0&&group.previewItems.some((item,index)=>!item.is_released&&index>firstLockedIndex+2);
-                const visiblePreviewItems=expanded
-                  ? group.previewItems
-                  : group.previewItems.filter((item,index)=>item.is_released||firstLockedIndex<0||index<=firstLockedIndex+2);
-                const visiblePositions=new Set(visiblePreviewItems.map(item=>item.activity_position));
-                const hiddenLockedCount=group.previewItems.filter(item=>!item.is_released&&!visiblePositions.has(item.activity_position)).length;
-                return (
-                  <details className="student-module-card" key={group.key}>
-                    <summary className="student-module-card__summary">
-                      <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
-                      <span className="student-module-card__identity">
-                        <strong>{group.moduleTitle}</strong>
-                        <small>{releasedCount} {t("de")} {group.totalCount} {t("atividades liberadas")}</small>
-                      </span>
-                      <span className="student-module-card__progress-copy"><strong>{progress}%</strong><small>{releasedCount?t("Em andamento"):t("Bloqueado")}</small></span>
-                      <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
-                        aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
-                        <span style={{width:progress+"%"}}/>
-                      </span>
-                      <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
-                    </summary>
-                    <div className="student-module-card__activities student-module-timeline">
-                      {group.previewItems.length===0 ? <div className="student-module-empty">{t("Ainda não há atividades cadastradas neste módulo.")}</div> : null}
-                      {visiblePreviewItems.map(preview=>{
-                        const activity=preview.activity_id
-                          ? group.activities.find(item=>item.id===preview.activity_id)
-                          : undefined;
-                        const completed=Boolean(activity&&group.completedActivityIds.has(activity.id));
-                        const released=Boolean(activity&&preview.is_released&&!completed);
-                        const unitNumber=preview.activity_position+((group.modulePosition-1)*15);
-                        const nextLocked=!preview.is_released&&firstLockedIndex>=0&&preview.activity_position===group.previewItems[firstLockedIndex]?.activity_position;
-                        return (
-                          <div className={"student-module-step "+(completed?"student-module-step--completed":released?"student-module-step--released":nextLocked?"student-module-step--next":"student-module-step--compact")}
-                            key={group.key+"-step-"+preview.activity_position}>
-                            <span className="student-module-step__marker" aria-hidden="true">
-                              <i className={"fa-solid "+(completed?"fa-check":released?"fa-book-open":"fa-lock")}/>
-                            </span>
-                            <div className="student-module-step__content">
-                              {completed&&activity ? (
-                                <Suspense fallback={<ListSkeleton rows={1}/>}>
-                                  <StudentActivity activity={activity}
-                                    unitNumber={unitNumber} completedCompact
-                                    enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                                    responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
-                                    onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
-                                </Suspense>
-                              ) : released&&activity ? (
-                                <Suspense fallback={<ListSkeleton rows={1}/>}>
-                                  <StudentActivity activity={activity}
-                                    unitNumber={unitNumber}
-                                    enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
-                                    responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
-                                    onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
-                                </Suspense>
-                              ) : (
-                                <article className={"student-activity-preview student-activity-preview--locked "+(nextLocked?"student-activity-preview--next":"student-activity-preview--compact")}
-                                  aria-disabled="true">
-                                  <span className="student-activity-preview__copy">
-                                    <strong>{t("Unit")} {unitNumber}</strong>
-                                    <small>{nextLocked?t("Próxima unidade · liberação após a aula"):t("Ainda não liberada")}</small>
-                                  </span>
-                                </article>
-                              )}
+              moduleGroups
+                .map(group=>{
+                  const releasedCount=group.previewItems.filter(item=>item.is_released).length;
+                  const status=group.totalCount>0&&group.completedCount>=group.totalCount
+                    ?"completed"
+                    :releasedCount>0
+                      ?"active"
+                      :"blocked";
+                  const progress=group.totalCount?Math.round(group.completedCount/group.totalCount*100):0;
+                  return {group,releasedCount,status,progress};
+                })
+                .filter(item=>moduleFilter==="all"||item.status===moduleFilter)
+                .map(({group,releasedCount,status,progress})=>{
+                  if(status==="blocked"){
+                    return (
+                      <article className="student-module-card student-module-card--locked" key={group.key} aria-disabled="true">
+                        <div className="student-module-card__summary">
+                          <span className="student-module-card__icon student-module-card__icon--locked" aria-hidden="true">
+                            <i className="fa-solid fa-lock"/>
+                          </span>
+                          <span className="student-module-card__identity">
+                            <strong>{group.moduleTitle}</strong>
+                            <small>{group.totalCount>0 ? <>{releasedCount} {t("de")} {group.totalCount} {t("liberadas")}</> : t("Ainda não há atividades cadastradas neste módulo.")}</small>
+                          </span>
+                          <span className="student-module-card__progress-copy">
+                            <strong>{progress}%</strong><small>{t("Bloqueado")}</small>
+                          </span>
+                          <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
+                            aria-valuemin={0} aria-valuemax={Math.max(group.totalCount,1)} aria-valuenow={group.completedCount}>
+                            <span style={{width:progress+"%"}}/>
+                          </span>
+                        </div>
+                      </article>
+                    );
+                  }
+
+                  const firstLockedIndex=group.previewItems.findIndex(item=>!item.is_released);
+                  const expanded=expandedModuleKeys.includes(group.key);
+                  const hasExpandableLockedUnits=firstLockedIndex>=0&&group.previewItems.some((item,index)=>!item.is_released&&index>firstLockedIndex+2);
+                  const visiblePreviewItems=expanded
+                    ? group.previewItems
+                    : group.previewItems.filter((item,index)=>item.is_released||firstLockedIndex<0||index<=firstLockedIndex+2);
+                  const visiblePositions=new Set(visiblePreviewItems.map(item=>item.activity_position));
+                  const hiddenLockedCount=group.previewItems.filter(item=>!item.is_released&&!visiblePositions.has(item.activity_position)).length;
+                  const statusLabel=status==="completed"?"Concluído":"Em andamento";
+
+                  return (
+                    <details className="student-module-card" key={group.key}>
+                      <summary className="student-module-card__summary">
+                        <span className="student-module-card__icon" aria-hidden="true"><i className="fa-solid fa-book-open"/></span>
+                        <span className="student-module-card__identity">
+                          <strong>{group.moduleTitle}</strong>
+                          <small>{releasedCount} {t(releasedCount===1?"liberada":"liberadas")} · {group.completedCount} {t(group.completedCount===1?"concluída":"concluídas")}</small>
+                        </span>
+                        <span className="student-module-card__progress-copy">
+                          <strong>{progress}%</strong><small>{t(statusLabel)}</small>
+                        </span>
+                        <span className="student-module-card__progress" role="progressbar" aria-label={t("Progresso de")+" "+group.moduleTitle}
+                          aria-valuemin={0} aria-valuemax={group.totalCount} aria-valuenow={group.completedCount}>
+                          <span style={{width:progress+"%"}}/>
+                        </span>
+                        <i className="fa-solid fa-chevron-down student-module-card__chevron" aria-hidden="true"/>
+                      </summary>
+                      <div className="student-module-card__activities student-module-timeline">
+                        {visiblePreviewItems.map(preview=>{
+                          const activity=preview.activity_id
+                            ? group.activities.find(item=>item.id===preview.activity_id)
+                            : undefined;
+                          const completed=Boolean(activity&&group.completedActivityIds.has(activity.id));
+                          const released=Boolean(activity&&preview.is_released&&!completed);
+                          const unitNumber=preview.activity_position+((group.modulePosition-1)*15);
+                          const nextLocked=!preview.is_released&&firstLockedIndex>=0&&preview.activity_position===group.previewItems[firstLockedIndex]?.activity_position;
+                          return (
+                            <div className={"student-module-step "+(completed?"student-module-step--completed":released?"student-module-step--released":nextLocked?"student-module-step--next":"student-module-step--compact")}
+                              key={group.key+"-step-"+preview.activity_position}>
+                              <span className="student-module-step__marker" aria-hidden="true">
+                                <i className={"fa-solid "+(completed?"fa-check":released?"fa-book-open":"fa-lock")}/>
+                              </span>
+                              <div className="student-module-step__content">
+                                {completed&&activity ? (
+                                  <Suspense fallback={<ListSkeleton rows={1}/>}>
+                                    <StudentActivity activity={activity}
+                                      unitNumber={unitNumber} completedCompact
+                                      enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                      responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                      onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                  </Suspense>
+                                ) : released&&activity ? (
+                                  <Suspense fallback={<ListSkeleton rows={1}/>}>
+                                    <StudentActivity activity={activity}
+                                      unitNumber={unitNumber}
+                                      enrollmentId={group.enrollmentId} items={data.items.filter(item=>item.activity_id===activity.id)}
+                                      responses={data.responses} evaluations={data.evaluations} onSubmitted={()=>void refetch()}
+                                      onOpen={()=>openStudentActivity(group.key,activity.id,group.enrollmentId,unitNumber)}/>
+                                  </Suspense>
+                                ) : (
+                                  <article className={"student-activity-preview student-activity-preview--locked "+(nextLocked?"student-activity-preview--next":"student-activity-preview--compact")}
+                                    aria-disabled="true">
+                                    <span className="student-activity-preview__copy">
+                                      <strong>{t("Unit")} {unitNumber}</strong>
+                                      <small>{nextLocked?t("Próxima unidade · liberação após a aula"):t("Ainda não liberada")}</small>
+                                    </span>
+                                  </article>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {hasExpandableLockedUnits ? (
-                      <div className="student-module-more">
-                        {!expanded ? (
-                          <>
-                            <div className="student-module-more__heading">
-                              <i className="fa-solid fa-lock" aria-hidden="true"/>
-                              <strong>+{hiddenLockedCount} {t("unidades bloqueadas")}</strong>
-                            </div>
-                            <p>{t("As próximas unidades serão liberadas pelo professor após cada encontro.")}</p>
-                          </>
-                        ) : null}
-                        <button type="button" className="student-module-more__toggle"
-                          aria-expanded={expanded}
-                          onClick={()=>setExpandedModuleKeys(current=>expanded
-                            ? current.filter(key=>key!==group.key)
-                            : [...current,group.key])}>
-                          {expanded?t("Ver menos"):t("Ver todos os temas")}
-                          <i className={"fa-solid "+(expanded?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
-                        </button>
+                          );
+                        })}
                       </div>
-                    ) : null}
-                  </details>
-                );
-              })
+                      {hasExpandableLockedUnits ? (
+                        <div className="student-module-more">
+                          {!expanded ? (
+                            <>
+                              <div className="student-module-more__heading">
+                                <i className="fa-solid fa-lock" aria-hidden="true"/>
+                                <strong>+{hiddenLockedCount} {t("unidades bloqueadas")}</strong>
+                              </div>
+                              <p>{t("As próximas unidades serão liberadas pelo professor após cada encontro.")}</p>
+                            </>
+                          ) : null}
+                          <button type="button" className="student-module-more__toggle"
+                            aria-expanded={expanded}
+                            onClick={()=>setExpandedModuleKeys(current=>expanded
+                              ? current.filter(key=>key!==group.key)
+                              : [...current,group.key])}>
+                            {expanded?t("Ver menos"):t("Ver todos os temas")}
+                            <i className={"fa-solid "+(expanded?"fa-chevron-up":"fa-chevron-down")} aria-hidden="true"/>
+                          </button>
+                        </div>
+                      ) : null}
+                    </details>
+                  );
+                })
             )
           }
           <section className="student-complementary-materials" aria-labelledby="student-complementary-title">

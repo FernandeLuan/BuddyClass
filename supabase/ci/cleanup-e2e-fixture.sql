@@ -54,7 +54,9 @@ where response_id in (
 delete from public.student_responses
 where activity_id in (
   'e1000000-0000-4000-8000-000000000007',
-  'e1000000-0000-4000-8000-000000000008'
+  'e1000000-0000-4000-8000-000000000008',
+  'e1000000-0000-4000-8000-000000000021',
+  'e1000000-0000-4000-8000-000000000022'
 );
 
 delete from public.payment_records
@@ -99,7 +101,9 @@ where id in (
 delete from public.activities
 where id in (
   'e1000000-0000-4000-8000-000000000007',
-  'e1000000-0000-4000-8000-000000000008'
+  'e1000000-0000-4000-8000-000000000008',
+  'e1000000-0000-4000-8000-000000000021',
+  'e1000000-0000-4000-8000-000000000022'
 );
 delete from public.activity_release_batches
 where id in (
@@ -124,7 +128,11 @@ delete from public.enrollments where id = 'e1000000-0000-4000-8000-000000000002'
 delete from public.class_modules
 where class_id = 'e1000000-0000-4000-8000-000000000001';
 delete from public.classes where id = 'e1000000-0000-4000-8000-000000000001';
-delete from public.modules where id = 'e1000000-0000-4000-8000-000000000004';
+delete from public.modules
+where id in (
+  'e1000000-0000-4000-8000-000000000004',
+  'e1000000-0000-4000-8000-000000000020'
+);
 delete from public.courses where id = 'e1000000-0000-4000-8000-000000000003';
 
 commit;

@@ -127,13 +127,9 @@ values ('e1000000-0000-4000-8000-000000000003', '[E2E] Curso E2E - Buddy Class',
 on conflict (id) do update set name = excluded.name, language_code = excluded.language_code;
 
 insert into public.modules(id, course_id, title, position, archived_at)
-values (
-  'e1000000-0000-4000-8000-000000000004',
-  'e1000000-0000-4000-8000-000000000003',
-  '[E2E] Módulo E2E - Apresentações',
-  1,
-  null
-)
+values
+  ('e1000000-0000-4000-8000-000000000004', 'e1000000-0000-4000-8000-000000000003', '[E2E] Módulo E2E - Apresentações', 1, null),
+  ('e1000000-0000-4000-8000-000000000020', 'e1000000-0000-4000-8000-000000000003', '[E2E] Módulo bloqueado - Sem liberações', 2, null)
 on conflict (id) do update set
   course_id = excluded.course_id,
   title = excluded.title,
@@ -141,11 +137,9 @@ on conflict (id) do update set
   archived_at = null;
 
 insert into public.class_modules(class_id, module_id, position)
-values (
-  'e1000000-0000-4000-8000-000000000001',
-  'e1000000-0000-4000-8000-000000000004',
-  1
-)
+values
+  ('e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000004', 1),
+  ('e1000000-0000-4000-8000-000000000001', 'e1000000-0000-4000-8000-000000000020', 2)
 on conflict (class_id, module_id) do update set position = excluded.position;
 
 -- One released batch and one draft batch make visibility rules testable.
@@ -169,7 +163,15 @@ values
   ('e1000000-0000-4000-8000-000000000008', 'e1000000-0000-4000-8000-000000000004',
    '[E2E] Atividade não liberada - Deve ficar oculta',
    'Esta atividade permanece em um lote de rascunho.',
-   2, true, current_date + 14)
+   2, true, current_date + 14),
+  ('e1000000-0000-4000-8000-000000000021', 'e1000000-0000-4000-8000-000000000020',
+   '[E2E] Unidade bloqueada 1',
+   'Esta unidade pertence a um módulo sem liberações.',
+   1, true, current_date + 21),
+  ('e1000000-0000-4000-8000-000000000022', 'e1000000-0000-4000-8000-000000000020',
+   '[E2E] Unidade bloqueada 2',
+   'Esta unidade pertence a um módulo sem liberações.',
+   2, true, current_date + 28)
 on conflict (id) do update set
   module_id = excluded.module_id,
   title = excluded.title,

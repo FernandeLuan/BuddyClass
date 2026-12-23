@@ -46,6 +46,20 @@ begin
   ) then
     raise exception 'The dedicated student material link is missing.';
   end if;
+  if not exists (
+    select 1 from public.class_modules
+    where class_id = 'e1000000-0000-4000-8000-000000000001'
+      and module_id = 'e1000000-0000-4000-8000-000000000020'
+  ) or (select count(*) from public.activities where module_id = 'e1000000-0000-4000-8000-000000000020') <> 2 then
+    raise exception 'The fully locked E2E module and its two unreleased units are missing.';
+  end if;
+  if exists (
+    select 1 from public.activity_releases
+    where class_id = 'e1000000-0000-4000-8000-000000000001'
+      and module_id = 'e1000000-0000-4000-8000-000000000020'
+  ) then
+    raise exception 'The fully locked E2E module must not contain released activities.';
+  end if;
   if not exists (select 1 from public.activities where id = 'e1000000-0000-4000-8000-000000000007' and active) then
     raise exception 'Released E2E activity is missing or inactive.';
   end if;
